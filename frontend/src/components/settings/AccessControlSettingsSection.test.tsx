@@ -49,7 +49,7 @@ describe('components/settings/AccessControlSettingsSection', () => {
 		expect(screen.getByText('notebook')).toBeInTheDocument();
 		expect(screen.getByText('SETTINGS_ACCESS_CONTROL_YOUR_IP:192.168.1.77')).toBeInTheDocument();
 
-		fireEvent.click(screen.getByRole('checkbox'));
+		fireEvent.click(screen.getByRole('switch'));
 		expect(mockHandleToggle).toHaveBeenCalledWith(1, false);
 
 		fireEvent.click(screen.getByText('SETTINGS_ACCESS_CONTROL_REMOVE'));

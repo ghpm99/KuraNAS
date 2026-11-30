@@ -90,7 +90,7 @@ describe('components/settings/EmailSettingsSection', () => {
 	it('toggles sync and removes accounts', () => {
 		render(<EmailSettingsSection />);
 
-		const switches = screen.getAllByRole('checkbox');
+		const switches = screen.getAllByRole('switch');
 		fireEvent.click(switches[0]!);
 		expect(mockHandleToggleSync).toHaveBeenCalledWith(1, false);
 

@@ -56,7 +56,7 @@ describe('components/settings/StorageRootsSettingsSection', () => {
         expect(screen.getByText('SETTINGS_STORAGE_ROOTS_PRIMARY')).toBeInTheDocument();
 
         // The primary root's switch and remove button stay disabled.
-        const switches = screen.getAllByRole('checkbox');
+        const switches = screen.getAllByRole('switch');
         expect(switches[0]).toBeDisabled();
         expect(switches[1]).not.toBeDisabled();
 
