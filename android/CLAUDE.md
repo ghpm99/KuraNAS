@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-The current Android client: Kotlin + Jetpack Compose (Material 3), `applicationId com.kuranas.android`. Standalone Gradle project (wrapper: Gradle 8.13). `minSdk 33`, `targetSdk 36`, `compileSdk 36`, JVM target 11. Supersedes the Java client in `../mobile`.
+The current Android client: Kotlin + Jetpack Compose (Material 3), `applicationId com.kuranas.android`. Standalone Gradle project (wrapper: Gradle 9.9.3, AGP 9.5 with built-in Kotlin 2.4). `minSdk 33`, `targetSdk 37`, `compileSdk 37.2`, JVM target 11. Supersedes the Java client in `../mobile`.
 
 ## Commands (`cd android`)
 
@@ -12,7 +12,7 @@ The current Android client: Kotlin + Jetpack Compose (Material 3), `applicationI
 
 ## Stack (`app/build.gradle.kts`, version catalog)
 
-Hilt (DI, KSP), Retrofit + OkHttp + `kotlinx.serialization` (JSON), Coroutines, Media3 ExoPlayer (`exoplayer`, `ui`, `session`, `hls` — audio/video/HLS), DataStore (preferences + `security.crypto`), Coil, WorkManager, Navigation Compose. Tests: JUnit, MockK, Turbine, `okhttp mockwebserver`, coroutines-test.
+Hilt (DI, KSP), Retrofit 3 + OkHttp 5 + `kotlinx.serialization` (JSON), Coroutines, Media3 ExoPlayer (`exoplayer`, `ui`, `session`, `hls` — audio/video/HLS), DataStore (preferences + `security.crypto`), Coil 3, WorkManager, Navigation Compose. Tests: JUnit, MockK, Turbine, `okhttp mockwebserver`, coroutines-test.
 
 ## Architecture
 
