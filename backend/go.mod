@@ -1,8 +1,8 @@
 module nas-go/api
 
-go 1.25.0
+go 1.27
 
-toolchain go1.25.11
+toolchain go1.27.4
 
 require (
 	github.com/fsnotify/fsnotify v1.10.1

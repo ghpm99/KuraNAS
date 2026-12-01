@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Go 1.24 + Gin HTTP server, module `nas-go/api`. The single source of truth for the whole product; also serves the built web UI from `./dist`.
+Go 1.27 + Gin HTTP server, module `nas-go/api`. The single source of truth for the whole product; also serves the built web UI from `./dist`.
 
 ## Commands (`cd backend`)
 
