@@ -1,7 +1,7 @@
 package com.kuranas.android.feature.files.data
 
 import android.content.Context
-import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import com.kuranas.android.core.network.AppResult
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest

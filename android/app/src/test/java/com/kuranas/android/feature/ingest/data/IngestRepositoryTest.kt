@@ -1,6 +1,6 @@
 package com.kuranas.android.feature.ingest.data
 
-import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import com.kuranas.android.core.network.AppResult
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json

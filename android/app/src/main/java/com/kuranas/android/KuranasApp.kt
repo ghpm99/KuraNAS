@@ -3,16 +3,18 @@ package com.kuranas.android
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
-import coil.ImageLoader
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
 import com.kuranas.android.feature.cameraupload.data.CameraUploadStartup
-import coil.ImageLoaderFactory
-import coil.disk.DiskCache
-import coil.memory.MemoryCache
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
+import okio.Path.Companion.toOkioPath
 
 @HiltAndroidApp
-class KuranasApp : Application(), ImageLoaderFactory, Configuration.Provider {
+class KuranasApp : Application(), SingletonImageLoader.Factory, Configuration.Provider {
 
     @Inject
     lateinit var hiltWorkerFactory: HiltWorkerFactory
@@ -30,16 +32,16 @@ class KuranasApp : Application(), ImageLoaderFactory, Configuration.Provider {
             .setWorkerFactory(hiltWorkerFactory)
             .build()
 
-    override fun newImageLoader(): ImageLoader =
-        ImageLoader.Builder(this)
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader.Builder(context)
             .memoryCache {
-                MemoryCache.Builder(this)
-                    .maxSizePercent(0.25)
+                MemoryCache.Builder()
+                    .maxSizePercent(context, 0.25)
                     .build()
             }
             .diskCache {
                 DiskCache.Builder()
-                    .directory(cacheDir.resolve("image_cache"))
+                    .directory(cacheDir.resolve("image_cache").toOkioPath())
                     .maxSizePercent(0.02)
                     .build()
             }

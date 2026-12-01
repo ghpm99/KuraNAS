@@ -1,6 +1,6 @@
 package com.kuranas.android.core.network
 
-import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import com.kuranas.android.BuildConfig
 import com.kuranas.android.core.client.ClientIdInterceptor
 import com.kuranas.android.core.client.ClientIdProvider

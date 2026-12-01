@@ -1,6 +1,6 @@
 package com.kuranas.android.feature.video.data
 
-import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import com.kuranas.android.core.network.AppResult
 import com.kuranas.android.core.server.ServerStore
 import com.kuranas.android.feature.files.data.FileStarStore
