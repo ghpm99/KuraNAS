@@ -33,22 +33,26 @@ const FileSelectionToolbar = ({ selectableFiles }: FileSelectionToolbarProps) =>
             sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, minWidth: 0 }}
         >
             <Tooltip title={t('FILES_CLEAR_SELECTION')}>
-                <IconButton
-                    size="small"
-                    aria-label={t('FILES_CLEAR_SELECTION')}
-                    onClick={clear}
-                >
+                <IconButton size="small" aria-label={t('FILES_CLEAR_SELECTION')} onClick={clear}>
                     <X size={16} />
                 </IconButton>
             </Tooltip>
-            <Typography variant="body2" fontWeight={600} sx={{ mr: 1 }}>
+            <Typography
+                variant="body2"
+                sx={{
+                    fontWeight: 600,
+                    mr: 1,
+                }}
+            >
                 {t('FILES_SELECTION_COUNT', { count: String(selectedCount) })}
             </Typography>
             <Button
                 size="small"
                 variant="outlined"
                 startIcon={<CheckCheck size={16} />}
-                onClick={() => selectAll(selectableFiles ?? resolveListedFiles(selectedItem, files))}
+                onClick={() =>
+                    selectAll(selectableFiles ?? resolveListedFiles(selectedItem, files))
+                }
             >
                 {t('FILES_SELECT_ALL')}
             </Button>
@@ -79,7 +83,9 @@ const FileSelectionToolbar = ({ selectableFiles }: FileSelectionToolbarProps) =>
             <Button
                 size="small"
                 variant="outlined"
-                startIcon={<Star size={16} fill={allSelectedAreFavorites ? 'currentColor' : 'none'} />}
+                startIcon={
+                    <Star size={16} fill={allSelectedAreFavorites ? 'currentColor' : 'none'} />
+                }
                 onClick={favoriteSelected}
             >
                 {allSelectedAreFavorites ? t('FILES_UNFAVORITE') : t('FILES_FAVORITE')}

@@ -2,7 +2,11 @@ import type { IMusicData } from '@/types/music';
 import { readInitialFormValues } from './trackMetadataFormValues';
 
 const trackWithGenre = (genre: string | undefined): IMusicData =>
-    ({ id: 1, name: 'one.mp3', metadata: { genre } }) as IMusicData;
+    ({
+        id: 1,
+        name: 'one.mp3',
+        metadata: { genre },
+    }) as IMusicData;
 
 describe('readInitialFormValues genres', () => {
     it('splits the genre tag on semicolon, comma and pipe', () => {

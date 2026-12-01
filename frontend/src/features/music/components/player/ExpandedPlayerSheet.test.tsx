@@ -115,15 +115,22 @@ describe('ExpandedPlayerSheet', () => {
         const seekSlider = screen.getByRole('slider', { name: 'PLAYER_ARIA_SEEK' });
         const sliderRoot = seekSlider.closest('.MuiSlider-root') as HTMLElement;
         sliderRoot.getBoundingClientRect = () =>
-            ({ left: 0, width: 100, top: 0, height: 10, right: 100, bottom: 10 }) as DOMRect;
+            ({
+                left: 0,
+                width: 100,
+                top: 0,
+                height: 10,
+                right: 100,
+                bottom: 10,
+            }) as DOMRect;
 
-        fireEvent.mouseDown(sliderRoot, { clientX: 50, clientY: 5 });
-        fireEvent.mouseMove(document, { clientX: 75, clientY: 5, buttons: 1 });
+        fireEvent.pointerDown(sliderRoot, { clientX: 50, clientY: 5 });
+        fireEvent.pointerMove(document, { clientX: 75, clientY: 5, buttons: 1 });
 
         expect(screen.getByText('1:30')).toBeInTheDocument();
         expect(player.seek).not.toHaveBeenCalled();
 
-        fireEvent.mouseUp(document, { clientX: 75, clientY: 5 });
+        fireEvent.pointerUp(document, { clientX: 75, clientY: 5 });
 
         expect(player.seek).toHaveBeenCalledTimes(1);
         expect(player.seek).toHaveBeenCalledWith(90);

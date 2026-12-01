@@ -84,7 +84,10 @@ export default function QueueTrackRow({
                     <GripVertical size={14} />
                 </Box>
             )}
-            <ListItemButton onClick={onPlay} sx={{ borderRadius: 1, py: 0.5, px: 1, minWidth: 0, gap: 1 }}>
+            <ListItemButton
+                onClick={onPlay}
+                sx={{ borderRadius: 1, py: 0.5, px: 1, minWidth: 0, gap: 1 }}
+            >
                 <Box
                     sx={{
                         width: 32,
@@ -106,14 +109,19 @@ export default function QueueTrackRow({
                 <ListItemText
                     primary={trackTitle}
                     secondary={getMusicArtist(track, t('MUSIC_UNKNOWN_ARTIST'))}
-                    primaryTypographyProps={{ variant: 'body2', noWrap: true, fontWeight: 500 }}
-                    secondaryTypographyProps={{ variant: 'caption', noWrap: true }}
+                    slotProps={{
+                        primary: { variant: 'body2', noWrap: true, sx: { fontWeight: 500 } },
+                        secondary: { variant: 'caption', noWrap: true },
+                    }}
                 />
                 {durationSeconds > 0 && (
                     <Typography
                         variant="caption"
-                        color="text.secondary"
-                        sx={{ ml: 1, flexShrink: 0 }}
+                        sx={{
+                            color: 'text.secondary',
+                            ml: 1,
+                            flexShrink: 0,
+                        }}
                     >
                         {formatMusicDuration(durationSeconds)}
                     </Typography>

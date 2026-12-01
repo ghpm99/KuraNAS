@@ -14,7 +14,12 @@ const FolderStatsSection = ({ folderId }: { folderId?: number }) => {
         return (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 0.5 }}>
                 <CircularProgress size={14} aria-label={t('FOLDER_STATS_CALCULATING')} />
-                <Typography variant="caption" color="text.secondary">
+                <Typography
+                    variant="caption"
+                    sx={{
+                        color: 'text.secondary',
+                    }}
+                >
                     {t('FOLDER_STATS_CALCULATING')}
                 </Typography>
             </Box>

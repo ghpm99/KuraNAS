@@ -145,7 +145,50 @@ export const GlobalMusicProvider = ({ children }: { children: React.ReactNode })
         []
     );
 
-    const handleTrackEnded = useCallback(() => {
+    const notifyPlaybackFailure = useCallback(() => {
+        const failedTrack = currentIndex !== undefined ? queue[currentIndex] : undefined;
+        const title = failedTrack ? getMusicTitle(failedTrack) : '';
+        enqueueSnackbar(t('MUSIC_PLAYBACK_FAILED', { title }), { variant: 'error' });
+    }, [currentIndex, queue, enqueueSnackbar, t]);
+
+    const handleTrackEndedRef = useRef<() => void>(() => undefined);
+    const dispatchTrackEnded = useCallback(() => handleTrackEndedRef.current(), []);
+
+    const engine = useAudioEngine(dispatchTrackEnded, notifyPlaybackFailure);
+
+    const { canPlayType, loadAndPlayUrl } = engine;
+
+    const resolveStreamSource = useCallback(
+        (track: IMusicData): TrackStreamSource => resolveTrackStreamSource(track, canPlayType),
+        [canPlayType]
+    );
+
+    const playTrack = useCallback(
+        (track: IMusicData) => {
+            const streamSource = resolveStreamSource(track);
+            loadAndPlayUrl(streamSource.url, streamSource.transcodedStream);
+        },
+        [resolveStreamSource, loadAndPlayUrl]
+    );
+
+    usePlayReporting({
+        queueEntryId: currentTrack?.queueEntryId,
+        trackId: currentTrack?.id,
+        isPlaying: engine.isPlaying,
+        currentTime: engine.currentTime,
+        trackDurationSeconds: getTrackDurationSeconds(currentTrack?.metadata) || engine.duration,
+    });
+
+    const { syncState } = useMusicStateSync({
+        getCurrentTrackId: () => currentTrack?.id,
+        getCurrentTime: () => engine.getPositionSeconds(),
+        volume: engine.volume,
+        shuffle,
+        repeatMode,
+        playbackContext,
+    });
+
+    const handleTrackEnded = () => {
         if (repeatMode === 'one') {
             engine.seek(0);
             engine.audioRef.current?.play().catch(() => {});
@@ -188,47 +231,10 @@ export const GlobalMusicProvider = ({ children }: { children: React.ReactNode })
         } else {
             engine.stop();
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [currentIndex, queue, repeatMode, shuffle]);
+    };
 
-    const notifyPlaybackFailure = useCallback(() => {
-        const failedTrack = currentIndex !== undefined ? queue[currentIndex] : undefined;
-        const title = failedTrack ? getMusicTitle(failedTrack) : '';
-        enqueueSnackbar(t('MUSIC_PLAYBACK_FAILED', { title }), { variant: 'error' });
-    }, [currentIndex, queue, enqueueSnackbar, t]);
-
-    const engine = useAudioEngine(handleTrackEnded, notifyPlaybackFailure);
-
-    const { canPlayType, loadAndPlayUrl } = engine;
-
-    const resolveStreamSource = useCallback(
-        (track: IMusicData): TrackStreamSource => resolveTrackStreamSource(track, canPlayType),
-        [canPlayType]
-    );
-
-    const playTrack = useCallback(
-        (track: IMusicData) => {
-            const streamSource = resolveStreamSource(track);
-            loadAndPlayUrl(streamSource.url, streamSource.transcodedStream);
-        },
-        [resolveStreamSource, loadAndPlayUrl]
-    );
-
-    usePlayReporting({
-        queueEntryId: currentTrack?.queueEntryId,
-        trackId: currentTrack?.id,
-        isPlaying: engine.isPlaying,
-        currentTime: engine.currentTime,
-        trackDurationSeconds: getTrackDurationSeconds(currentTrack?.metadata) || engine.duration,
-    });
-
-    const { syncState } = useMusicStateSync({
-        getCurrentTrackId: () => currentTrack?.id,
-        getCurrentTime: () => engine.getPositionSeconds(),
-        volume: engine.volume,
-        shuffle,
-        repeatMode,
-        playbackContext,
+    useEffect(() => {
+        handleTrackEndedRef.current = handleTrackEnded;
     });
 
     const { loadUrlPaused, setVolume: setEngineVolume } = engine;

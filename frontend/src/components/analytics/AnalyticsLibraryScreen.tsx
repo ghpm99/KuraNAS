@@ -180,12 +180,20 @@ const AnalyticsLibraryScreen = ({ state }: AnalyticsLibraryScreenProps) => {
                     >
                         <Box className={styles.statusHeader}>
                             <Chip label={healthStatusLabel} color={healthStatusColor} />
-                            <Typography color="text.secondary">
+                            <Typography
+                                sx={{
+                                    color: 'text.secondary',
+                                }}
+                            >
                                 {t('ANALYTICS_INDEXED_FILES')}:{' '}
                                 {(data?.health.indexed_files ?? 0).toLocaleString()} •{' '}
                                 {t('ANALYTICS_ERRORS_24H')}: {data?.health.errors_last_24h ?? 0}
                             </Typography>
-                            <Typography color="text.secondary">
+                            <Typography
+                                sx={{
+                                    color: 'text.secondary',
+                                }}
+                            >
                                 {t('ANALYTICS_LAST_SCAN')}:{' '}
                                 {formatDate(data?.health.last_scan_at ?? '')}
                             </Typography>

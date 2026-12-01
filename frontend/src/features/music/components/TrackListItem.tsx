@@ -146,8 +146,10 @@ const TrackListItem = ({
                             <Typography
                                 className="track-index"
                                 variant="body2"
-                                color="text.secondary"
-                                sx={{ fontVariantNumeric: 'tabular-nums' }}
+                                sx={{
+                                    color: 'text.secondary',
+                                    fontVariantNumeric: 'tabular-nums',
+                                }}
                             >
                                 {trackNumber ?? index + 1}
                             </Typography>
@@ -184,13 +186,22 @@ const TrackListItem = ({
                     <Typography
                         variant="body2"
                         noWrap
-                        fontWeight={isCurrentTrack ? 600 : 400}
                         color={isCurrentTrack ? 'primary.main' : 'text.primary'}
+                        sx={{
+                            fontWeight: isCurrentTrack ? 600 : 400,
+                        }}
                     >
                         {trackTitle}
                     </Typography>
                     {showArtist && (
-                        <Typography variant="caption" color="text.secondary" noWrap component="div">
+                        <Typography
+                            variant="caption"
+                            noWrap
+                            component="div"
+                            sx={{
+                                color: 'text.secondary',
+                            }}
+                        >
                             {trackArtist}
                         </Typography>
                     )}
@@ -220,8 +231,8 @@ const TrackListItem = ({
                 {duration ? (
                     <Typography
                         variant="caption"
-                        color="text.secondary"
                         sx={{
+                            color: 'text.secondary',
                             flexShrink: 0,
                             fontVariantNumeric: 'tabular-nums',
                             minWidth: 36,

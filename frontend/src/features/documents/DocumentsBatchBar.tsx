@@ -34,7 +34,13 @@ const DocumentsBatchBar = ({ selectableFiles }: DocumentsBatchBarProps) => {
                     <X size={16} />
                 </IconButton>
             </Tooltip>
-            <Typography variant="body2" fontWeight={600} sx={{ mr: 1 }}>
+            <Typography
+                variant="body2"
+                sx={{
+                    fontWeight: 600,
+                    mr: 1,
+                }}
+            >
                 {t('FILES_SELECTION_COUNT', { count: String(selectedCount) })}
             </Typography>
             <Button

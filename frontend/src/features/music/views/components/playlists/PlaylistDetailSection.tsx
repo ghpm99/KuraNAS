@@ -159,8 +159,11 @@ export default function PlaylistDetailSection({
             ) : tracks.length === 0 ? (
                 <Typography
                     variant="body2"
-                    color="text.secondary"
-                    sx={{ textAlign: 'center', p: 4 }}
+                    sx={{
+                        color: 'text.secondary',
+                        textAlign: 'center',
+                        p: 4,
+                    }}
                 >
                     {t(isRulePlaylist ? 'MUSIC_PLAYLIST_RULE_EMPTY' : 'MUSIC_PLAYLIST_EMPTY')}
                 </Typography>
@@ -266,8 +269,10 @@ export default function PlaylistDetailSection({
                                                 <Typography
                                                     className="track-index"
                                                     variant="body2"
-                                                    color="text.secondary"
-                                                    sx={{ fontVariantNumeric: 'tabular-nums' }}
+                                                    sx={{
+                                                        color: 'text.secondary',
+                                                        fontVariantNumeric: 'tabular-nums',
+                                                    }}
                                                 >
                                                     {index + 1}
                                                 </Typography>
@@ -285,16 +290,20 @@ export default function PlaylistDetailSection({
                                         <Typography
                                             variant="body2"
                                             noWrap
-                                            fontWeight={isCurrentTrack ? 600 : 400}
                                             color={isCurrentTrack ? 'primary.main' : 'text.primary'}
+                                            sx={{
+                                                fontWeight: isCurrentTrack ? 600 : 400,
+                                            }}
                                         >
                                             {getMusicTitle(track.file)}
                                         </Typography>
                                         <Typography
                                             variant="caption"
-                                            color="text.secondary"
                                             noWrap
                                             component="div"
+                                            sx={{
+                                                color: 'text.secondary',
+                                            }}
                                         >
                                             {getMusicArtist(track.file, t('MUSIC_UNKNOWN_ARTIST'))}
                                         </Typography>
@@ -334,8 +343,8 @@ export default function PlaylistDetailSection({
                                     {duration ? (
                                         <Typography
                                             variant="caption"
-                                            color="text.secondary"
                                             sx={{
+                                                color: 'text.secondary',
                                                 flexShrink: 0,
                                                 fontVariantNumeric: 'tabular-nums',
                                                 minWidth: 36,

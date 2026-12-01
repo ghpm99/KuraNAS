@@ -217,27 +217,33 @@ const GlobalPlayerControl = () => {
                         <Box sx={{ minWidth: 0, flex: 1 }}>
                             <Typography
                                 variant="body2"
-                                fontWeight={600}
                                 noWrap
-                                sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}
+                                sx={{
+                                    fontWeight: 600,
+                                    fontSize: { xs: '0.8rem', sm: '0.875rem' },
+                                }}
                             >
                                 {currentTrackTitle}
                             </Typography>
                             <Typography
                                 variant="caption"
-                                color="text.secondary"
                                 noWrap
                                 component="div"
+                                sx={{
+                                    color: 'text.secondary',
+                                }}
                             >
                                 {currentTrackArtist}
                             </Typography>
                             {playbackContextLabel && (
                                 <Typography
                                     variant="caption"
-                                    color="text.secondary"
                                     noWrap
                                     component="div"
-                                    sx={{ display: { xs: 'none', md: 'block' } }}
+                                    sx={{
+                                        color: 'text.secondary',
+                                        display: { xs: 'none', md: 'block' },
+                                    }}
                                 >
                                     {t('MUSIC_PLAYBACK_FROM', { context: playbackContextLabel })}
                                 </Typography>

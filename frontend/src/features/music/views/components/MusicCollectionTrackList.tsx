@@ -84,8 +84,11 @@ export default function MusicCollectionTrackList({
                                 <Typography
                                     component="h3"
                                     variant="subtitle2"
-                                    color="text.secondary"
-                                    sx={{ px: 1, pt: 1 }}
+                                    sx={{
+                                        color: 'text.secondary',
+                                        px: 1,
+                                        pt: 1,
+                                    }}
                                 >
                                     {t('MUSIC_DISC_HEADING', {
                                         number: String(discGroup.discNumber),

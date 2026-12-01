@@ -240,14 +240,18 @@ function GenreListView({
                                             >
                                                 <Typography
                                                     variant="subtitle2"
-                                                    fontWeight={600}
                                                     noWrap
+                                                    sx={{
+                                                        fontWeight: 600,
+                                                    }}
                                                 >
                                                     {genre.genre}
                                                 </Typography>
                                                 <Typography
                                                     variant="caption"
-                                                    color="text.secondary"
+                                                    sx={{
+                                                        color: 'text.secondary',
+                                                    }}
                                                 >
                                                     {genre.track_count} {t('MUSIC_TRACKS_COUNT')}
                                                 </Typography>

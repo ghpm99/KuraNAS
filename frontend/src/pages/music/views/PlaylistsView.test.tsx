@@ -198,7 +198,7 @@ describe('pages/music/views/PlaylistsView', () => {
         });
 
         const deleteButton = container
-            .querySelector('svg.lucide-trash2')
+            .querySelector('svg.lucide-trash-2')
             ?.closest('button') as HTMLElement;
         fireEvent.click(deleteButton);
         expect(mockDeletePlaylist).not.toHaveBeenCalled();
@@ -223,7 +223,7 @@ describe('pages/music/views/PlaylistsView', () => {
         );
 
         const removeButton = container
-            .querySelector('svg.lucide-trash2')
+            .querySelector('svg.lucide-trash-2')
             ?.closest('button') as HTMLElement;
         fireEvent.click(removeButton);
         expect(mockRemoveTrackFromPlaylist).toHaveBeenCalledWith(1, 90);

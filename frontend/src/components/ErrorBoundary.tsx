@@ -31,8 +31,11 @@ const GlobalErrorFallback = ({ error, onReset }: ErrorFallbackProps) => {
             <Typography variant="h5">{t('SOMETHING_WENT_WRONG')}</Typography>
             <Typography
                 variant="body2"
-                color="text.secondary"
-                sx={{ maxWidth: 600, textAlign: 'center' }}
+                sx={{
+                    color: 'text.secondary',
+                    maxWidth: 600,
+                    textAlign: 'center',
+                }}
             >
                 {t('ROUTE_ERROR_DESCRIPTION')}
             </Typography>

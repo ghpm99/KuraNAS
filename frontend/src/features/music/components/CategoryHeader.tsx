@@ -85,28 +85,47 @@ const CategoryHeader = ({
                     {icon}
                 </Box>
                 <Box sx={{ minWidth: 0, width: { xs: '100%', sm: 'auto' }, flex: { sm: 1 } }}>
-                    <Typography variant="h5" fontWeight={700} noWrap sx={{ mb: 0.5 }}>
+                    <Typography
+                        variant="h5"
+                        noWrap
+                        sx={{
+                            fontWeight: 700,
+                            mb: 0.5,
+                        }}
+                    >
                         {title}
                     </Typography>
                     {subtitle && (
                         <Typography
                             variant="body2"
-                            color="text.secondary"
                             noWrap
                             component="div"
-                            sx={{ mb: 0.5 }}
+                            sx={{
+                                color: 'text.secondary',
+                                mb: 0.5,
+                            }}
                         >
                             {subtitle}
                         </Typography>
                     )}
                     <Box sx={{ display: 'flex', flexWrap: 'wrap', columnGap: 1 }}>
                         {trackCount !== undefined && (
-                            <Typography variant="caption" color="text.secondary">
+                            <Typography
+                                variant="caption"
+                                sx={{
+                                    color: 'text.secondary',
+                                }}
+                            >
                                 {trackCount} {t('MUSIC_TRACKS_COUNT')}
                             </Typography>
                         )}
                         {totalLengthSeconds !== undefined && totalLengthSeconds > 0 && (
-                            <Typography variant="caption" color="text.secondary">
+                            <Typography
+                                variant="caption"
+                                sx={{
+                                    color: 'text.secondary',
+                                }}
+                            >
                                 {trackCount !== undefined ? '· ' : ''}
                                 {formatTotalDuration(totalLengthSeconds, t)}
                             </Typography>

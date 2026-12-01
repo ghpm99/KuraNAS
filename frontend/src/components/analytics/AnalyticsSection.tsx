@@ -25,7 +25,12 @@ export default function AnalyticsSection({
 }: AnalyticsSectionProps) {
     return (
         <Card>
-            <CardHeader title={title} titleTypographyProps={{ variant: 'h6' }} />
+            <CardHeader
+                title={title}
+                slotProps={{
+                    title: { variant: 'h6' },
+                }}
+            />
             <CardContent>
                 {loading ? <Skeleton variant="rectangular" height={160} /> : null}
                 {!loading && errorKey ? (

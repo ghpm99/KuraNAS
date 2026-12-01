@@ -48,7 +48,12 @@ export default function SearchView() {
 
     if (searchText === '') {
         return (
-            <Typography color="text.secondary" sx={{ p: 3 }}>
+            <Typography
+                sx={{
+                    color: 'text.secondary',
+                    p: 3,
+                }}
+            >
                 {t('MUSIC_SEARCH_PROMPT')}
             </Typography>
         );
@@ -66,14 +71,25 @@ export default function SearchView() {
 
     return (
         <Box sx={{ p: 2 }}>
-            <Typography variant="h6" fontWeight={700} sx={{ pb: 1 }}>
+            <Typography
+                variant="h6"
+                sx={{
+                    fontWeight: 700,
+                    pb: 1,
+                }}
+            >
                 {t('MUSIC_SEARCH_TITLE', { query: searchText })}
             </Typography>
 
             <TrackSelectionControls selection={selection} loadedTracks={tracks} />
 
             {tracks.length === 0 && (
-                <Typography color="text.secondary" sx={{ py: 2 }}>
+                <Typography
+                    sx={{
+                        color: 'text.secondary',
+                        py: 2,
+                    }}
+                >
                     {t('MUSIC_SEARCH_EMPTY')}
                 </Typography>
             )}

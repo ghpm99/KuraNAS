@@ -12,7 +12,10 @@ const loadFreshModule = (): PlayerClientIdModule => {
 };
 
 const buildRequestConfig = (url: string) =>
-    ({ url, headers: new AxiosHeaders() }) as InternalAxiosRequestConfig;
+    ({
+        url,
+        headers: new AxiosHeaders(),
+    }) as InternalAxiosRequestConfig;
 
 describe('service/playerClientId', () => {
     afterEach(() => {

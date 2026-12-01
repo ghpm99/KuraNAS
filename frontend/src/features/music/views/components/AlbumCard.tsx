@@ -70,10 +70,23 @@ export default function AlbumCard({ album, onSelect }: AlbumCardProps) {
                         />
                     </Box>
                     <CardContent sx={{ p: 1.5, '&:last-child': { pb: 1.5 } }}>
-                        <Typography variant="subtitle2" fontWeight={600} noWrap>
+                        <Typography
+                            variant="subtitle2"
+                            noWrap
+                            sx={{
+                                fontWeight: 600,
+                            }}
+                        >
                             {album.album}
                         </Typography>
-                        <Typography variant="caption" color="text.secondary" noWrap component="div">
+                        <Typography
+                            variant="caption"
+                            noWrap
+                            component="div"
+                            sx={{
+                                color: 'text.secondary',
+                            }}
+                        >
                             {album.artist} {album.year ? `· ${album.year}` : ''}
                         </Typography>
                     </CardContent>

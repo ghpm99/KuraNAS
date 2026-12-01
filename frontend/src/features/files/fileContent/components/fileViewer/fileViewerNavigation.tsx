@@ -31,7 +31,12 @@ const FileViewerNavigation = ({ file }: { file: FileData }) => {
             >
                 <ChevronLeft size={18} />
             </IconButton>
-            <Typography variant="caption" color="text.secondary">
+            <Typography
+                variant="caption"
+                sx={{
+                    color: 'text.secondary',
+                }}
+            >
                 {t('FILE_VIEWER_POSITION', { position: String(position), total: String(total) })}
             </Typography>
             <IconButton

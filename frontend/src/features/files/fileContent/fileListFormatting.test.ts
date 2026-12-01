@@ -5,7 +5,13 @@ import { formatModifiedDate, formatSizeColumn, formatTypeColumn } from './fileLi
 const translate = (key: string) => key;
 
 const buildFile = (overrides: Partial<FileData>): FileData =>
-    ({ type: FileType.File, format: '.mp3', size: 2048, directory_content_count: 0, ...overrides }) as FileData;
+    ({
+        type: FileType.File,
+        format: '.mp3',
+        size: 2048,
+        directory_content_count: 0,
+        ...overrides,
+    }) as FileData;
 
 describe('fileListFormatting', () => {
     it('formats the modified date with the requested locale', () => {
@@ -23,14 +29,23 @@ describe('fileListFormatting', () => {
     it('shows byte size for files and item count for directories', () => {
         expect(formatSizeColumn(buildFile({}), translate)).toBe('2.00 KB');
         expect(
-            formatSizeColumn(buildFile({ type: FileType.Directory, directory_content_count: 1 }), translate)
+            formatSizeColumn(
+                buildFile({ type: FileType.Directory, directory_content_count: 1 }),
+                translate
+            )
         ).toBe('1 ITEM');
         expect(
-            formatSizeColumn(buildFile({ type: FileType.Directory, directory_content_count: 3 }), translate)
+            formatSizeColumn(
+                buildFile({ type: FileType.Directory, directory_content_count: 3 }),
+                translate
+            )
         ).toBe('3 ITENS');
         expect(
             formatSizeColumn(
-                buildFile({ type: FileType.Directory, directory_content_count: undefined as never }),
+                buildFile({
+                    type: FileType.Directory,
+                    directory_content_count: undefined as never,
+                }),
                 translate
             )
         ).toBe('0 ITENS');

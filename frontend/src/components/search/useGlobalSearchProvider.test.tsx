@@ -1031,8 +1031,16 @@ describe('useGlobalSearchProvider', () => {
     });
 
     describe('section ordering and action matching with a query', () => {
-        const arrowDown = () => ({ key: 'ArrowDown', preventDefault: jest.fn() }) as any;
-        const enterKey = () => ({ key: 'Enter', preventDefault: jest.fn() }) as any;
+        const arrowDown = () =>
+            ({
+                key: 'ArrowDown',
+                preventDefault: jest.fn(),
+            }) as any;
+        const enterKey = () =>
+            ({
+                key: 'Enter',
+                preventDefault: jest.fn(),
+            }) as any;
 
         it('keeps quick actions first when the query is empty', () => {
             mockUseQueryReturn = { data: undefined, isFetching: false };

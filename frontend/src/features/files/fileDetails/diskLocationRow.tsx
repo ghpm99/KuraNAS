@@ -25,7 +25,12 @@ const DiskLocationRow = ({ fileId }: { fileId?: number }) => {
     return (
         <Box sx={{ py: 0.5 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Typography variant="caption" color="text.secondary">
+                <Typography
+                    variant="caption"
+                    sx={{
+                        color: 'text.secondary',
+                    }}
+                >
                     {t('FILE_DISK_LOCATION')}
                 </Typography>
                 <Tooltip title={t('FILE_DISK_LOCATION_COPY')}>
@@ -41,8 +46,12 @@ const DiskLocationRow = ({ fileId }: { fileId?: number }) => {
             <Typography
                 variant="caption"
                 component="code"
-                display="block"
-                sx={{ fontFamily: 'monospace', overflowWrap: 'anywhere', wordBreak: 'break-all' }}
+                sx={{
+                    display: 'block',
+                    fontFamily: 'monospace',
+                    overflowWrap: 'anywhere',
+                    wordBreak: 'break-all',
+                }}
             >
                 {location.disk_path}
             </Typography>
@@ -59,7 +68,14 @@ const DiskLocationRow = ({ fileId }: { fileId?: number }) => {
                 </Button>
             ) : null}
             {location.exists_on_disk ? null : (
-                <Typography variant="caption" color="warning.main" display="block" sx={{ mt: 0.5 }}>
+                <Typography
+                    variant="caption"
+                    sx={{
+                        color: 'warning.main',
+                        display: 'block',
+                        mt: 0.5,
+                    }}
+                >
                     {t('FILE_DISK_LOCATION_MISSING')}
                 </Typography>
             )}

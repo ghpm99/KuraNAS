@@ -23,7 +23,12 @@ const TrackLyricsPanel = ({ track }: TrackLyricsPanelProps) => {
     if (lyrics === '') {
         return (
             <Box className={styles.panel}>
-                <Typography variant="body2" color="text.secondary">
+                <Typography
+                    variant="body2"
+                    sx={{
+                        color: 'text.secondary',
+                    }}
+                >
                     {t('PLAYER_LYRICS_UNAVAILABLE')}
                 </Typography>
             </Box>

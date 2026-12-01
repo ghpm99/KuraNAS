@@ -56,9 +56,14 @@ const DeleteItemsDialogBody = <TItem,>({
                 <Typography variant="body2" gutterBottom>
                     {confirmationMessage}
                 </Typography>
-                <Typography variant="body2" color="text.secondary" gutterBottom>
-                    {t('FILES_DELETE_TRASH_NOTICE')}{' '}
-                    <TrashPageLink onNavigate={onClose} />
+                <Typography
+                    variant="body2"
+                    gutterBottom
+                    sx={{
+                        color: 'text.secondary',
+                    }}
+                >
+                    {t('FILES_DELETE_TRASH_NOTICE')} <TrashPageLink onNavigate={onClose} />
                 </Typography>
                 <FormControlLabel
                     label={t('FILES_DELETE_PERMANENTLY')}
@@ -77,7 +82,11 @@ const DeleteItemsDialogBody = <TItem,>({
             </DialogContent>
             <DialogActions>
                 <Button onClick={onClose}>{t('ACTION_CANCEL')}</Button>
-                <Button onClick={() => onConfirm(items, isPermanent)} variant="contained" color="error">
+                <Button
+                    onClick={() => onConfirm(items, isPermanent)}
+                    variant="contained"
+                    color="error"
+                >
                     {isPermanent ? t('FILES_DELETE_PERMANENTLY') : t('DELETE')}
                 </Button>
             </DialogActions>

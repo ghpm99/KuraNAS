@@ -85,7 +85,9 @@ export default function PlaylistRow({
                     <ListItemText
                         primary={playlist.name}
                         secondary={`${playlist.track_count} ${t('MUSIC_TRACKS_COUNT')}${playlist.description ? ` · ${playlist.description}` : ''}`}
-                        primaryTypographyProps={{ fontWeight: 500 }}
+                        slotProps={{
+                            primary: { sx: { fontWeight: 500 } },
+                        }}
                     />
                     <Box
                         className="playlist-actions"

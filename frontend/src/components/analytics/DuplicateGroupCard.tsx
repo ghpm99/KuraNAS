@@ -60,10 +60,12 @@ const DuplicateGroupCard = ({ group, selection, onDeleteCopy }: DuplicateGroupCa
                                     size="small"
                                     checked={selection.isSelected(copy.id)}
                                     onChange={() => selection.toggle(copy)}
-                                    inputProps={{
-                                        'aria-label': t('ANALYTICS_DUPLICATES_SELECT_COPY', {
-                                            path: copy.path,
-                                        }),
+                                    slotProps={{
+                                        input: {
+                                            'aria-label': t('ANALYTICS_DUPLICATES_SELECT_COPY', {
+                                                path: copy.path,
+                                            }),
+                                        },
                                     }}
                                 />
                                 <Link

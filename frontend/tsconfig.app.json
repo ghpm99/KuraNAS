@@ -13,6 +13,7 @@
         "moduleDetection": "force",
         "noEmit": true,
         "jsx": "react-jsx",
+        "types": ["node", "jest", "@testing-library/jest-dom", "vite/client"],
         "resolveJsonModule": true,
         "esModuleInterop": true,
         "allowSyntheticDefaultImports": true,
@@ -20,10 +21,9 @@
         "skipLibCheck": true,
 
         /* Caminhos e organização */
-        "baseUrl": "./",
         "paths": {
-            "@/*": ["src/*"],
-            "@tests/*": ["tests/*"]
+            "@/*": ["./src/*"],
+            "@tests/*": ["./tests/*"]
         },
 
         /* Verificações e qualidade de código */

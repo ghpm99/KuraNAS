@@ -26,7 +26,12 @@ const DuplicateSelectionBar = ({
                     <X size={16} />
                 </IconButton>
             </Tooltip>
-            <Typography variant="body2" fontWeight={600}>
+            <Typography
+                variant="body2"
+                sx={{
+                    fontWeight: 600,
+                }}
+            >
                 {t('FILES_SELECTION_COUNT', { count: String(selectedCount) })}
             </Typography>
             <Button

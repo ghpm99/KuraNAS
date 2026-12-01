@@ -39,7 +39,12 @@ const ActiveIngestDownloads = () => {
                             <Typography variant="subtitle1">
                                 {download.title ?? download.url}
                             </Typography>
-                            <Typography variant="body2" color="text.secondary">
+                            <Typography
+                                variant="body2"
+                                sx={{
+                                    color: 'text.secondary',
+                                }}
+                            >
                                 {t('INGEST_ACTIVE_DESTINATION', { destination })}
                                 {' · '}
                                 {t('INGEST_ACTIVE_FORMAT', {
@@ -54,7 +59,12 @@ const ActiveIngestDownloads = () => {
                                 />
                                 <Typography variant="body2">{progress}%</Typography>
                             </div>
-                            <Typography variant="body2" color="text.secondary">
+                            <Typography
+                                variant="body2"
+                                sx={{
+                                    color: 'text.secondary',
+                                }}
+                            >
                                 {download.speed_bytes_per_second !== null &&
                                     `${t('INGEST_ACTIVE_SPEED', {
                                         speed: formatSize(download.speed_bytes_per_second),

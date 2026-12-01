@@ -15,7 +15,10 @@ jest.mock('@/service/playerStateFlush', () => ({
     flushPlayerQueue: jest.fn(),
 }));
 
-const track = (id: number) => ({ id }) as IMusicData;
+const track = (id: number) =>
+    ({
+        id,
+    }) as IMusicData;
 
 type HookProps = { isEnabled: boolean; queue: IMusicData[]; currentIndex: number | undefined };
 

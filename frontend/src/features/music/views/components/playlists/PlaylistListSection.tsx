@@ -58,7 +58,12 @@ export default function PlaylistListSection({
                     mb: 1,
                 }}
             >
-                <Typography variant="h6" fontWeight={700}>
+                <Typography
+                    variant="h6"
+                    sx={{
+                        fontWeight: 700,
+                    }}
+                >
                     {t('MUSIC_PLAYLISTS')}
                 </Typography>
                 <Button
@@ -86,8 +91,11 @@ export default function PlaylistListSection({
             {ownPlaylists.length === 0 && (
                 <Typography
                     variant="body2"
-                    color="text.secondary"
-                    sx={{ textAlign: 'center', p: 4 }}
+                    sx={{
+                        color: 'text.secondary',
+                        textAlign: 'center',
+                        p: 4,
+                    }}
                 >
                     {t('MUSIC_NO_PLAYLISTS_MSG')}
                 </Typography>
@@ -99,7 +107,13 @@ export default function PlaylistListSection({
                     aria-label={t('MUSIC_PLAYLISTS_SUGGESTIONS')}
                     sx={{ mt: 2 }}
                 >
-                    <Typography variant="h6" fontWeight={700} sx={{ p: 1 }}>
+                    <Typography
+                        variant="h6"
+                        sx={{
+                            fontWeight: 700,
+                            p: 1,
+                        }}
+                    >
                         {t('MUSIC_PLAYLISTS_SUGGESTIONS')}
                     </Typography>
                     <List sx={{ width: '100%' }}>

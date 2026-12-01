@@ -10,14 +10,24 @@ export default function AnalyticsKpiCard({ title, value, helpText }: AnalyticsKp
     return (
         <Card>
             <CardContent>
-                <Typography variant="body2" color="text.secondary">
+                <Typography
+                    variant="body2"
+                    sx={{
+                        color: 'text.secondary',
+                    }}
+                >
                     {title}
                 </Typography>
                 <Typography variant="h5" sx={{ mt: 1 }}>
                     {value}
                 </Typography>
                 {helpText ? (
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography
+                        variant="caption"
+                        sx={{
+                            color: 'text.secondary',
+                        }}
+                    >
                         {helpText}
                     </Typography>
                 ) : null}

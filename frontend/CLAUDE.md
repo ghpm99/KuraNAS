@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-React 19 + Vite 7 + TypeScript web UI (Yarn 1, `packageManager` pinned to `yarn@1.22.22`). Its production build is bundled into the backend binary's working dir and served same-origin.
+React 19 + Vite 8 + TypeScript web UI (Yarn 1, `packageManager` pinned to `yarn@1.22.22`). Its production build is bundled into the backend binary's working dir and served same-origin.
 
 ## Commands (`cd frontend`)
 

@@ -47,7 +47,13 @@ const FileDetails = ({ file, onClose }: FileDetailsProps) => {
                     alignItems: 'center',
                 }}
             >
-                <Typography variant="subtitle1" fontWeight={600} gutterBottom>
+                <Typography
+                    variant="subtitle1"
+                    gutterBottom
+                    sx={{
+                        fontWeight: 600,
+                    }}
+                >
                     {t('FILE_DETAILS_TITLE')}
                 </Typography>
                 <Box sx={{ display: 'flex' }}>
@@ -64,7 +70,14 @@ const FileDetails = ({ file, onClose }: FileDetailsProps) => {
                     </IconButton>
                 </Box>
             </Box>
-            <Typography variant="caption" color="text.secondary" display="block" gutterBottom>
+            <Typography
+                variant="caption"
+                gutterBottom
+                sx={{
+                    color: 'text.secondary',
+                    display: 'block',
+                }}
+            >
                 {t('FILE_DETAILS_SUBTITLE')}
             </Typography>
 
@@ -89,7 +102,14 @@ const FileDetails = ({ file, onClose }: FileDetailsProps) => {
                 />
             ) : null}
 
-            <Typography variant="overline" color="text.secondary" display="block" sx={{ mt: 2 }}>
+            <Typography
+                variant="overline"
+                sx={{
+                    color: 'text.secondary',
+                    display: 'block',
+                    mt: 2,
+                }}
+            >
                 {t('PROPERTIES')}
             </Typography>
             <List dense disablePadding>
@@ -129,7 +149,13 @@ const FileDetails = ({ file, onClose }: FileDetailsProps) => {
                 <>
                     <FileTypeMetadataSection file={file} />
                     <Divider sx={{ my: 1.5 }} />
-                    <Typography variant="overline" color="text.secondary" display="block">
+                    <Typography
+                        variant="overline"
+                        sx={{
+                            color: 'text.secondary',
+                            display: 'block',
+                        }}
+                    >
                         {t('RECENT_ACTIVITY')}
                     </Typography>
                     {isLoadingAccessData ? (
@@ -150,7 +176,12 @@ const FileDetails = ({ file, onClose }: FileDetailsProps) => {
                                             <Typography variant="caption">
                                                 {access.ip_address}
                                             </Typography>
-                                            <Typography variant="caption" color="text.secondary">
+                                            <Typography
+                                                variant="caption"
+                                                sx={{
+                                                    color: 'text.secondary',
+                                                }}
+                                            >
                                                 {formatDate(access.accessed_at)}
                                             </Typography>
                                         </Box>

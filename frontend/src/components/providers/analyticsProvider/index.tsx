@@ -16,7 +16,6 @@ import {
 import { AnalyticsOverview, DuplicatesType } from '@/types/analytics';
 import { useQueries } from '@tanstack/react-query';
 import { analyticsStaleTimeMs } from '../queryFreshness';
-import { useMemo } from 'react';
 import { useAnalyticsPeriodParam } from './analyticsPeriodParam';
 import { AnalyticsContext } from './analyticsContext';
 
@@ -127,82 +126,72 @@ export const AnalyticsProvider = ({ children, duplicatesType }: AnalyticsProvide
         aiUsageQuery,
     ] = results;
 
-    const value = useMemo(() => {
-        const storage = storageQuery.data;
-        const duplicatesSummary = duplicatesQuery.data;
+    const storage = storageQuery.data;
+    const duplicatesSummary = duplicatesQuery.data;
 
-        const data: AnalyticsOverview | null = storage
-            ? {
-                  period,
-                  generated_at: storageQuery.dataUpdatedAt
-                      ? new Date(storageQuery.dataUpdatedAt).toISOString()
-                      : new Date().toISOString(),
-                  storage: storage.storage,
-                  counts: storage.counts,
-                  time_series: timeSeriesQuery.data ?? [],
-                  types: typesQuery.data ?? [],
-                  extensions: extensionsQuery.data ?? [],
-                  hot_folders: hotFoldersQuery.data ?? [],
-                  top_folders: topFoldersQuery.data ?? [],
-                  recent_files: recentFilesQuery.data ?? [],
-                  duplicates: {
-                      groups: duplicatesSummary?.groups ?? 0,
-                      files: duplicatesSummary?.files ?? 0,
-                      reclaimable_size: duplicatesSummary?.reclaimable_size ?? 0,
-                      top_groups: duplicateGroupsQuery.data ?? [],
-                  },
-                  library: libraryQuery.data ?? {
-                      categorized_media: 0,
-                      audio_with_metadata: 0,
-                      video_with_metadata: 0,
-                      image_with_metadata: 0,
-                      image_classified: 0,
-                  },
-                  processing: processingQuery.data ?? {
-                      metadata_pending: 0,
-                      metadata_failed: 0,
-                      thumbnail_pending: 0,
-                      thumbnail_failed: 0,
-                      recurring_timeouts: 0,
-                  },
-                  health: healthQuery.data ?? {
-                      status: 'ok',
-                      last_scan_at: '',
-                      last_scan_seconds: 0,
-                      indexed_files: 0,
-                      errors_last_24h: 0,
-                      recent_errors: [],
-                  },
-                  ai_usage: aiUsageQuery.data ?? {
-                      total: 0,
-                      success: 0,
-                      failure: 0,
-                      total_tokens: 0,
-                      avg_latency_ms: 0,
-                  },
-              }
-            : null;
+    const data: AnalyticsOverview | null = storage
+        ? {
+              period,
+              generated_at: storageQuery.dataUpdatedAt
+                  ? new Date(storageQuery.dataUpdatedAt).toISOString()
+                  : new Date().toISOString(),
+              storage: storage.storage,
+              counts: storage.counts,
+              time_series: timeSeriesQuery.data ?? [],
+              types: typesQuery.data ?? [],
+              extensions: extensionsQuery.data ?? [],
+              hot_folders: hotFoldersQuery.data ?? [],
+              top_folders: topFoldersQuery.data ?? [],
+              recent_files: recentFilesQuery.data ?? [],
+              duplicates: {
+                  groups: duplicatesSummary?.groups ?? 0,
+                  files: duplicatesSummary?.files ?? 0,
+                  reclaimable_size: duplicatesSummary?.reclaimable_size ?? 0,
+                  top_groups: duplicateGroupsQuery.data ?? [],
+              },
+              library: libraryQuery.data ?? {
+                  categorized_media: 0,
+                  audio_with_metadata: 0,
+                  video_with_metadata: 0,
+                  image_with_metadata: 0,
+                  image_classified: 0,
+              },
+              processing: processingQuery.data ?? {
+                  metadata_pending: 0,
+                  metadata_failed: 0,
+                  thumbnail_pending: 0,
+                  thumbnail_failed: 0,
+                  recurring_timeouts: 0,
+              },
+              health: healthQuery.data ?? {
+                  status: 'ok',
+                  last_scan_at: '',
+                  last_scan_seconds: 0,
+                  indexed_files: 0,
+                  errors_last_24h: 0,
+                  recent_errors: [],
+              },
+              ai_usage: aiUsageQuery.data ?? {
+                  total: 0,
+                  success: 0,
+                  failure: 0,
+                  total_tokens: 0,
+                  avg_latency_ms: 0,
+              },
+          }
+        : null;
 
-        return {
-            period,
-            duplicatesType,
-            data,
-            loading: results.some((query) => query.isLoading),
-            error: storageQuery.isError ? 'ANALYTICS_ERROR_LOAD_BLOCK' : '',
-            setPeriod,
-            refresh: async () => {
-                await Promise.all(results.map((query) => query.refetch()));
-            },
-        };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [
+    const value = {
         period,
-        setPeriod,
         duplicatesType,
-        ...results.map((query) => query.data),
-        ...results.map((query) => query.isLoading),
-        storageQuery.isError,
-    ]);
+        data,
+        loading: results.some((query) => query.isLoading),
+        error: storageQuery.isError ? 'ANALYTICS_ERROR_LOAD_BLOCK' : '',
+        setPeriod,
+        refresh: async () => {
+            await Promise.all(results.map((query) => query.refetch()));
+        },
+    };
 
     return <AnalyticsContext.Provider value={value}>{children}</AnalyticsContext.Provider>;
 };

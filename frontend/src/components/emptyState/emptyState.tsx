@@ -27,7 +27,13 @@ const EmptyState = ({ title, description, icon, actions }: EmptyStateProps) => (
         }}
     >
         {icon}
-        <Typography variant="subtitle1" fontWeight={600} color="text.primary">
+        <Typography
+            variant="subtitle1"
+            sx={{
+                fontWeight: 600,
+                color: 'text.primary',
+            }}
+        >
             {title}
         </Typography>
         {description ? <Typography variant="body2">{description}</Typography> : null}

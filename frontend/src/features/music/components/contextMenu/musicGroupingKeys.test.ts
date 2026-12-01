@@ -1,7 +1,11 @@
 import type { IMusicData } from '@/types/music';
 import { getTrackAlbumKey, getTrackArtistKey } from './musicGroupingKeys';
 
-const trackWith = (metadata: IMusicData['metadata']) => ({ id: 1, metadata }) as IMusicData;
+const trackWith = (metadata: IMusicData['metadata']) =>
+    ({
+        id: 1,
+        metadata,
+    }) as IMusicData;
 
 describe('musicGroupingKeys', () => {
     it('mirrors the backend normalization preferring the album artist', () => {

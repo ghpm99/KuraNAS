@@ -151,7 +151,13 @@ const ExpandedPlayerSheet = ({
                     <Typography variant="h3" noWrap>
                         {trackTitle}
                     </Typography>
-                    <Typography variant="body2" color="text.secondary" noWrap>
+                    <Typography
+                        variant="body2"
+                        noWrap
+                        sx={{
+                            color: 'text.secondary',
+                        }}
+                    >
                         {trackArtist}
                     </Typography>
                 </Box>

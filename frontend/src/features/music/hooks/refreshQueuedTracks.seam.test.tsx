@@ -71,7 +71,11 @@ jest.mock('@/components/providers/settingsProvider/settingsContext', () => ({
 const mockedApi = apiBase as unknown as { get: jest.Mock; put: jest.Mock };
 
 const createTrack = (id: number, title: string): IMusicData =>
-    ({ id, name: `track-${id}`, metadata: { title } }) as IMusicData;
+    ({
+        id,
+        name: `track-${id}`,
+        metadata: { title },
+    }) as IMusicData;
 
 const wrapper = ({ children }: { children?: ReactNode }) => (
     <QueryClientProvider

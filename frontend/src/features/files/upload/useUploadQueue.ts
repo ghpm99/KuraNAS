@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { extractBackendMessage } from './backendErrorMessage';
 import {
     loadConflictPolicy,
@@ -100,7 +100,10 @@ export const useUploadQueue = ({
     const nextIdRef = useRef(0);
     const conflictPolicyRef = useRef(conflictPolicy);
     const onFileFinishedRef = useRef(onFileFinished);
-    onFileFinishedRef.current = onFileFinished;
+
+    useEffect(() => {
+        onFileFinishedRef.current = onFileFinished;
+    }, [onFileFinished]);
 
     const commitItems = useCallback((nextItems: UploadItem[]) => {
         itemsRef.current = nextItems;
@@ -207,7 +210,10 @@ export const useUploadQueue = ({
             void runItem(nextItem);
         }
     }, [maxConcurrent, runItem]);
-    pumpRef.current = pump;
+
+    useEffect(() => {
+        pumpRef.current = pump;
+    }, [pump]);
 
     const enqueue = useCallback(
         (entries: UploadEntry[], targetFolderId?: number) => {

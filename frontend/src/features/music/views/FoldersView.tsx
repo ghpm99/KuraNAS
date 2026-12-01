@@ -190,7 +190,9 @@ function FolderListView({
                                     <ListItemText
                                         primary={getFolderName(folder.folder)}
                                         secondary={`${folder.track_count} ${t('MUSIC_TRACKS_COUNT')}`}
-                                        primaryTypographyProps={{ fontWeight: 500 }}
+                                        slotProps={{
+                                            primary: { sx: { fontWeight: 500 } },
+                                        }}
                                     />
                                     <IconButton
                                         className="folder-play"

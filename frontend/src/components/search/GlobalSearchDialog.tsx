@@ -126,7 +126,9 @@ const GlobalSearchDialog = ({
             fullScreen={isPhoneViewport}
             fullWidth
             maxWidth="md"
-            PaperProps={{ className: styles.dialogPaper }}
+            slotProps={{
+                paper: { className: styles.dialogPaper },
+            }}
         >
             <DialogContent className={styles.content}>
                 <div className={styles.searchField}>

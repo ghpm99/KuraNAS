@@ -196,8 +196,16 @@ const FolderPicker = ({ open, mode = 'move', onClose, onSelect }: FolderPickerPr
                         {t('ROOT_FOLDER')}
                     </Typography>
                     {breadcrumbs.map((crumb, i) => (
-                        <Box key={crumb.id} sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                            <Typography variant="body2" color="text.secondary">
+                        <Box
+                            key={crumb.id}
+                            sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
+                        >
+                            <Typography
+                                variant="body2"
+                                sx={{
+                                    color: 'text.secondary',
+                                }}
+                            >
                                 /
                             </Typography>
                             <Typography
@@ -243,8 +251,11 @@ const FolderPicker = ({ open, mode = 'move', onClose, onSelect }: FolderPickerPr
                             emptyState={
                                 <Typography
                                     variant="body2"
-                                    color="text.secondary"
-                                    sx={{ p: 2, textAlign: 'center' }}
+                                    sx={{
+                                        color: 'text.secondary',
+                                        p: 2,
+                                        textAlign: 'center',
+                                    }}
                                 >
                                     {t('EMPTY_FILE_LIST')}
                                 </Typography>
@@ -263,7 +274,9 @@ const FolderPicker = ({ open, mode = 'move', onClose, onSelect }: FolderPickerPr
                                         </ListItemIcon>
                                         <ListItemText
                                             primary={folder.name}
-                                            primaryTypographyProps={{ variant: 'body2' }}
+                                            slotProps={{
+                                                primary: { variant: 'body2' },
+                                            }}
                                         />
                                     </ListItemButton>
                                 ))}

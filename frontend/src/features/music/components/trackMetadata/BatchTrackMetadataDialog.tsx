@@ -74,7 +74,12 @@ export default function BatchTrackMetadataDialog({
                     {form.topError && <Alert severity="error">{form.topError}</Alert>}
                     {step.kind === 'editing' && (
                         <>
-                            <Typography variant="body2" color="text.secondary">
+                            <Typography
+                                variant="body2"
+                                sx={{
+                                    color: 'text.secondary',
+                                }}
+                            >
                                 {t('MUSIC_BATCH_METADATA_HINT')}
                             </Typography>
                             <TrackMetadataFieldsEditor

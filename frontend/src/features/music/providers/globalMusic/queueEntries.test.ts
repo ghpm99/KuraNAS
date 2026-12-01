@@ -6,7 +6,11 @@ import {
     replaceTrackDataInQueue,
 } from './queueEntries';
 
-const createTrack = (id: number) => ({ id, name: `track-${id}` }) as IMusicData;
+const createTrack = (id: number) =>
+    ({
+        id,
+        name: `track-${id}`,
+    }) as IMusicData;
 
 describe('queueEntries', () => {
     it('gives every entry a unique id even for the same track', () => {
@@ -33,7 +37,11 @@ describe('queueEntries', () => {
     });
 
     describe('replaceTrackDataInQueue', () => {
-        const renamedTrack = (id: number, newName: string) => ({ id, name: newName }) as IMusicData;
+        const renamedTrack = (id: number, newName: string) =>
+            ({
+                id,
+                name: newName,
+            }) as IMusicData;
 
         it('replaces the data of every entry with the same track id keeping each queueEntryId', () => {
             const queue = createQueueEntries([createTrack(1), createTrack(2), createTrack(1)]);

@@ -64,7 +64,9 @@ export const AppShell = ({ children, banner }: AppShellProps) => {
             <Drawer
                 open={mobileOpen}
                 onClose={handleCloseMobileMenu}
-                PaperProps={{ className: styles.drawerPaper }}
+                slotProps={{
+                    paper: { className: styles.drawerPaper },
+                }}
             >
                 <Sidebar mobile onNavigate={handleCloseMobileMenu} />
             </Drawer>

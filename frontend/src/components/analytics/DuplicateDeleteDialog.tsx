@@ -67,7 +67,12 @@ const DuplicateDeleteDialog = ({
                         <Typography variant="body2" gutterBottom>
                             {message}
                         </Typography>
-                        <Typography variant="body2" color="text.secondary">
+                        <Typography
+                            variant="body2"
+                            sx={{
+                                color: 'text.secondary',
+                            }}
+                        >
                             {t('FILES_DELETE_TRASH_NOTICE')}
                         </Typography>
                     </>

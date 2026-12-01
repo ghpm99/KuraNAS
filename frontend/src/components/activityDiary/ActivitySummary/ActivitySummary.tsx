@@ -16,12 +16,23 @@ function SummaryItem({
 }) {
     return (
         <Box>
-            <Typography variant="body2" color="text.secondary" gutterBottom>
+            <Typography
+                variant="body2"
+                gutterBottom
+                sx={{
+                    color: 'text.secondary',
+                }}
+            >
                 {title}
             </Typography>
             <Typography variant="h5">{value}</Typography>
             {subtitle && (
-                <Typography variant="caption" color="text.secondary">
+                <Typography
+                    variant="caption"
+                    sx={{
+                        color: 'text.secondary',
+                    }}
+                >
                     {subtitle}
                 </Typography>
             )}

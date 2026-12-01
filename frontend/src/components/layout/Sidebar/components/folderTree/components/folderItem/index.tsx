@@ -33,7 +33,9 @@ const FolderItem = ({
                 </ListItemIcon>
                 <ListItemText
                     primary={formatLabel()}
-                    primaryTypographyProps={{ variant: 'body2', noWrap: true }}
+                    slotProps={{
+                        primary: { variant: 'body2', noWrap: true },
+                    }}
                 />
             </ListItemButton>
             {children && expanded && <>{children}</>}

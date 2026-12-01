@@ -49,7 +49,13 @@ export default function TrackSelectionControls({
                     >
                         {t('MUSIC_SELECTION_CANCEL')}
                     </Button>
-                    <Typography variant="body2" fontWeight={600} sx={{ mr: 1 }}>
+                    <Typography
+                        variant="body2"
+                        sx={{
+                            fontWeight: 600,
+                            mr: 1,
+                        }}
+                    >
                         {t('MUSIC_SELECTION_COUNT', { count: String(selection.selectedCount) })}
                     </Typography>
                     <Button

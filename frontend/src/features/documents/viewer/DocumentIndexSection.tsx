@@ -23,20 +23,38 @@ const DocumentIndexSection = ({ fileId }: { fileId: number }) => {
 
     return (
         <Box sx={{ px: 2, pb: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Typography component="h2" variant="subtitle2" fontWeight={600}>
+            <Typography
+                component="h2"
+                variant="subtitle2"
+                sx={{
+                    fontWeight: 600,
+                }}
+            >
                 {t('DOCUMENTS_INDEX_SECTION_TITLE')}
             </Typography>
             {isPending ? <DocumentViewerLoading label={t('DOCUMENTS_INDEX_LOADING')} /> : null}
             {isError ? <Alert severity="warning">{t('DOCUMENTS_INDEX_LOAD_ERROR')}</Alert> : null}
             {indexState ? (
                 <Box component="dl" sx={{ m: 0, display: 'grid', gap: 0.5 }}>
-                    <Typography component="dt" variant="caption" color="text.secondary">
+                    <Typography
+                        component="dt"
+                        variant="caption"
+                        sx={{
+                            color: 'text.secondary',
+                        }}
+                    >
                         {t('DOCUMENTS_INDEX_LABEL_STATE')}
                     </Typography>
                     <Typography component="dd" variant="body2" sx={{ m: 0 }}>
                         {t(`DOCUMENTS_INDEX_STATE_${String(indexState.state).toUpperCase()}`)}
                     </Typography>
-                    <Typography component="dt" variant="caption" color="text.secondary">
+                    <Typography
+                        component="dt"
+                        variant="caption"
+                        sx={{
+                            color: 'text.secondary',
+                        }}
+                    >
                         {t('DOCUMENTS_INDEX_LABEL_BYTES')}
                     </Typography>
                     <Typography component="dd" variant="body2" sx={{ m: 0 }}>
@@ -44,7 +62,13 @@ const DocumentIndexSection = ({ fileId }: { fileId: number }) => {
                     </Typography>
                     {reasonMessageKey ? (
                         <>
-                            <Typography component="dt" variant="caption" color="text.secondary">
+                            <Typography
+                                component="dt"
+                                variant="caption"
+                                sx={{
+                                    color: 'text.secondary',
+                                }}
+                            >
                                 {t('DOCUMENTS_INDEX_LABEL_REASON')}
                             </Typography>
                             <Typography component="dd" variant="body2" sx={{ m: 0 }}>
@@ -54,7 +78,13 @@ const DocumentIndexSection = ({ fileId }: { fileId: number }) => {
                     ) : null}
                     {indexState.error ? (
                         <>
-                            <Typography component="dt" variant="caption" color="text.secondary">
+                            <Typography
+                                component="dt"
+                                variant="caption"
+                                sx={{
+                                    color: 'text.secondary',
+                                }}
+                            >
                                 {t('DOCUMENTS_INDEX_LABEL_ERROR')}
                             </Typography>
                             <Typography component="dd" variant="body2" sx={{ m: 0 }}>

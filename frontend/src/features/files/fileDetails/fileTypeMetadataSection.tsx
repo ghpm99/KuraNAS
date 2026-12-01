@@ -13,7 +13,13 @@ const FileTypeMetadataSection = ({ file }: { file: Pick<FileData, 'id' | 'type' 
     return (
         <>
             <Divider sx={{ my: 1.5 }} />
-            <Typography variant="overline" color="text.secondary" display="block">
+            <Typography
+                variant="overline"
+                sx={{
+                    color: 'text.secondary',
+                    display: 'block',
+                }}
+            >
                 {t('FILE_METADATA_TITLE')}
             </Typography>
             <List dense disablePadding>

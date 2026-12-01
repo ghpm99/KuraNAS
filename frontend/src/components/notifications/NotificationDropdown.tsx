@@ -66,7 +66,12 @@ export default function NotificationDropdown({ onClose }: NotificationDropdownPr
             <Box sx={{ flex: 1, overflow: 'auto', py: 0.5 }}>
                 {notifications.length === 0 ? (
                     <Box sx={{ p: 3, textAlign: 'center' }}>
-                        <Typography variant="body2" color="text.secondary">
+                        <Typography
+                            variant="body2"
+                            sx={{
+                                color: 'text.secondary',
+                            }}
+                        >
                             {t('NO_NOTIFICATIONS')}
                         </Typography>
                     </Box>

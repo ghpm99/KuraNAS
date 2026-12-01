@@ -6,8 +6,9 @@ import { createServerFailure } from './testSupport/createServerFailure';
 import { renderWithVacuumProviders } from './testSupport/renderWithVacuumProviders';
 import VacuumPreferencesBlock from './VacuumPreferencesBlock';
 
-jest.mock('@/components/i18n/provider/i18nContext', () =>
-    require('./testSupport/interpolatingI18nMock').interpolatingI18nMock
+jest.mock(
+    '@/components/i18n/provider/i18nContext',
+    () => require('./testSupport/interpolatingI18nMock').interpolatingI18nMock
 );
 jest.mock('@/service/vacuum', () => ({
     ...jest.requireActual('@/service/vacuum'),
@@ -65,12 +66,16 @@ describe('VacuumPreferencesBlock', () => {
 
         expect(await screen.findByText('VACUUM_PREFERENCE_SUCTION')).toBeInTheDocument();
         expect(screen.getByText('VACUUM_PREFERENCE_WATER_LEVEL')).toBeInTheDocument();
-        expect(screen.getByRole('switch', { name: 'VACUUM_PREFERENCE_CARPET_BOOST' })).toBeChecked();
+        expect(
+            screen.getByRole('switch', { name: 'VACUUM_PREFERENCE_CARPET_BOOST' })
+        ).toBeChecked();
         expect(
             screen.getByRole('switch', { name: 'VACUUM_PREFERENCE_RESUME_AFTER_CHARGE' })
         ).not.toBeChecked();
         expect(screen.getByRole('slider', { name: 'VACUUM_PREFERENCE_VOLUME' })).toHaveValue('4');
-        expect(screen.getByRole('switch', { name: 'VACUUM_PREFERENCE_DO_NOT_DISTURB' })).not.toBeChecked();
+        expect(
+            screen.getByRole('switch', { name: 'VACUUM_PREFERENCE_DO_NOT_DISTURB' })
+        ).not.toBeChecked();
         expect(screen.getByRole('switch', { name: 'VACUUM_PREFERENCE_AUTO_EMPTY' })).toBeChecked();
         expect(screen.getByText('VACUUM_PREFERENCE_AUTO_EMPTY_FREQUENCY')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: '2' })).toHaveAttribute('aria-pressed', 'true');
@@ -82,11 +87,15 @@ describe('VacuumPreferencesBlock', () => {
 
         renderWithVacuumProviders(<VacuumPreferencesBlock />);
 
-        expect(await screen.findByRole('slider', { name: 'VACUUM_PREFERENCE_VOLUME' })).toBeInTheDocument();
+        expect(
+            await screen.findByRole('slider', { name: 'VACUUM_PREFERENCE_VOLUME' })
+        ).toBeInTheDocument();
         expect(screen.queryByText('VACUUM_PREFERENCE_SUCTION')).not.toBeInTheDocument();
         expect(screen.queryByText('VACUUM_PREFERENCE_WATER_LEVEL')).not.toBeInTheDocument();
         expect(screen.queryByRole('switch')).not.toBeInTheDocument();
-        expect(screen.queryByText('VACUUM_PREFERENCE_AUTO_EMPTY_FREQUENCY')).not.toBeInTheDocument();
+        expect(
+            screen.queryByText('VACUUM_PREFERENCE_AUTO_EMPTY_FREQUENCY')
+        ).not.toBeInTheDocument();
     });
 
     it('says the robot reported no setting when every field is null', async () => {
@@ -114,7 +123,9 @@ describe('VacuumPreferencesBlock', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'VACUUM_SUCTION_MAX' }));
 
-        await waitFor(() => expect(mockedUpdatePreferences).toHaveBeenCalledWith({ suction: 'max' }));
+        await waitFor(() =>
+            expect(mockedUpdatePreferences).toHaveBeenCalledWith({ suction: 'max' })
+        );
         expect(mockedUpdatePreferences).toHaveBeenCalledTimes(1);
         await waitFor(() =>
             expect(screen.getByRole('button', { name: 'VACUUM_SUCTION_MAX' })).toHaveAttribute(
@@ -146,7 +157,9 @@ describe('VacuumPreferencesBlock', () => {
         mockedUpdatePreferences.mockResolvedValue({ ...fullPreferences, is_carpet_boost: false });
         renderWithVacuumProviders(<VacuumPreferencesBlock />);
 
-        fireEvent.click(await screen.findByRole('switch', { name: 'VACUUM_PREFERENCE_CARPET_BOOST' }));
+        fireEvent.click(
+            await screen.findByRole('switch', { name: 'VACUUM_PREFERENCE_CARPET_BOOST' })
+        );
 
         await waitFor(() =>
             expect(mockedUpdatePreferences).toHaveBeenCalledWith({ is_carpet_boost: false })
@@ -155,7 +168,10 @@ describe('VacuumPreferencesBlock', () => {
 
     it('patches the auto empty frequency as the text the contract uses', async () => {
         mockedGetPreferences.mockResolvedValue(fullPreferences);
-        mockedUpdatePreferences.mockResolvedValue({ ...fullPreferences, auto_empty_frequency: '3' });
+        mockedUpdatePreferences.mockResolvedValue({
+            ...fullPreferences,
+            auto_empty_frequency: '3',
+        });
         renderWithVacuumProviders(<VacuumPreferencesBlock />);
 
         fireEvent.click(await screen.findByRole('button', { name: '3' }));
@@ -172,12 +188,19 @@ describe('VacuumPreferencesBlock', () => {
         await screen.findByText('VACUUM_PREFERENCE_AUTO_EMPTY_FREQUENCY');
         const sliderTrack = container.querySelector('.MuiSlider-root') as HTMLElement;
         sliderTrack.getBoundingClientRect = () =>
-            ({ left: 0, width: 100, top: 0, height: 10, right: 100, bottom: 10 }) as DOMRect;
+            ({
+                left: 0,
+                width: 100,
+                top: 0,
+                height: 10,
+                right: 100,
+                bottom: 10,
+            }) as DOMRect;
 
-        fireEvent.mouseDown(sliderTrack, { clientX: 70, buttons: 1 });
+        fireEvent.pointerDown(sliderTrack, { clientX: 70, buttons: 1 });
         expect(mockedUpdatePreferences).not.toHaveBeenCalled();
 
-        fireEvent.mouseUp(document);
+        fireEvent.pointerUp(document);
         await waitFor(() => expect(mockedUpdatePreferences).toHaveBeenCalledWith({ volume: 7 }));
         expect(mockedUpdatePreferences).toHaveBeenCalledTimes(1);
     });
@@ -190,7 +213,9 @@ describe('VacuumPreferencesBlock', () => {
         expect(
             await screen.findByText('VACUUM_PREFERENCE_CURRENT_READ_ONLY:VACUUM_SUCTION_MOP')
         ).toBeInTheDocument();
-        expect(screen.queryByRole('button', { name: 'VACUUM_SUCTION_MOP' })).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: 'VACUUM_SUCTION_MOP' })
+        ).not.toBeInTheDocument();
     });
 
     it('shows any other unlisted value as unknown', async () => {
@@ -230,6 +255,8 @@ describe('VacuumPreferencesBlock', () => {
             expect(screen.getByRole('button', { name: 'VACUUM_SUCTION_MAX' })).toBeDisabled()
         );
         expect(screen.getByRole('button', { name: 'VACUUM_WATER_LOW' })).toBeEnabled();
-        expect(screen.getByRole('switch', { name: 'VACUUM_PREFERENCE_CARPET_BOOST' })).toBeEnabled();
+        expect(
+            screen.getByRole('switch', { name: 'VACUUM_PREFERENCE_CARPET_BOOST' })
+        ).toBeEnabled();
     });
 });

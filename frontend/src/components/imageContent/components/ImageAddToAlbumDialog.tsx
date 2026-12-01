@@ -74,7 +74,12 @@ const ImageAddToAlbumDialogBody = ({
                     ))}
                 </List>
                 {matchingAlbums.length === 0 && (
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography
+                        variant="body2"
+                        sx={{
+                            color: 'text.secondary',
+                        }}
+                    >
                         {t('IMAGES_ALBUM_NO_RESULTS')}
                     </Typography>
                 )}

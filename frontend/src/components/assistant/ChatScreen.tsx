@@ -92,7 +92,9 @@ const ChatScreen = () => {
                             onChange={(event) => setInput(event.target.value)}
                             onKeyDown={handleKeyDown}
                             placeholder={t('ASSISTANT_PLACEHOLDER')}
-                            inputProps={{ 'aria-label': t('ASSISTANT_PLACEHOLDER') }}
+                            slotProps={{
+                                htmlInput: { 'aria-label': t('ASSISTANT_PLACEHOLDER') },
+                            }}
                         />
                         <IconButton
                             aria-label={t('ASSISTANT_SEND')}

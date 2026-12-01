@@ -47,7 +47,12 @@ const TextFileViewer = ({ file }: { file: Pick<FileData, 'id' | 'size'> }) => {
                 </Alert>
             ) : null}
             {preview.text === '' ? (
-                <Typography variant="body2" color="text.secondary">
+                <Typography
+                    variant="body2"
+                    sx={{
+                        color: 'text.secondary',
+                    }}
+                >
                     {t('TEXT_VIEWER_EMPTY')}
                 </Typography>
             ) : (

@@ -84,7 +84,12 @@ const QueueDrawer = () => {
             >
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <ListMusic size={20} />
-                    <Typography variant="subtitle1" fontWeight={700}>
+                    <Typography
+                        variant="subtitle1"
+                        sx={{
+                            fontWeight: 700,
+                        }}
+                    >
                         {t('MUSIC_QUEUE')}
                     </Typography>
                 </Box>
@@ -121,9 +126,11 @@ const QueueDrawer = () => {
                 <Box sx={{ px: 2, pb: 1 }}>
                     <Typography
                         variant="overline"
-                        color="primary.main"
-                        fontWeight={600}
-                        sx={{ fontSize: '0.65rem' }}
+                        sx={{
+                            color: 'primary.main',
+                            fontWeight: 600,
+                            fontSize: '0.65rem',
+                        }}
                     >
                         {t('MUSIC_NOW_PLAYING')}
                     </Typography>
@@ -158,18 +165,32 @@ const QueueDrawer = () => {
                             )}
                         </Box>
                         <Box sx={{ minWidth: 0, flex: 1 }}>
-                            <Typography variant="body2" fontWeight={600} noWrap>
+                            <Typography
+                                variant="body2"
+                                noWrap
+                                sx={{
+                                    fontWeight: 600,
+                                }}
+                            >
                                 {getMusicTitle(currentTrack)}
                             </Typography>
-                            <Typography variant="caption" color="text.secondary" noWrap>
+                            <Typography
+                                variant="caption"
+                                noWrap
+                                sx={{
+                                    color: 'text.secondary',
+                                }}
+                            >
                                 {getMusicArtist(currentTrack, t('MUSIC_UNKNOWN_ARTIST'))}
                             </Typography>
                             {playbackContextLabel && (
                                 <Typography
                                     variant="caption"
-                                    color="text.secondary"
                                     noWrap
                                     component="div"
+                                    sx={{
+                                        color: 'text.secondary',
+                                    }}
                                 >
                                     {t('MUSIC_PLAYBACK_FROM', { context: playbackContextLabel })}
                                 </Typography>
@@ -178,8 +199,10 @@ const QueueDrawer = () => {
                         {getTrackDurationSeconds(currentTrack.metadata) > 0 && (
                             <Typography
                                 variant="caption"
-                                color="text.secondary"
-                                sx={{ flexShrink: 0 }}
+                                sx={{
+                                    color: 'text.secondary',
+                                    flexShrink: 0,
+                                }}
                             >
                                 {formatMusicDuration(
                                     getTrackDurationSeconds(currentTrack.metadata)
@@ -194,8 +217,10 @@ const QueueDrawer = () => {
                 <Box sx={{ px: 2, pt: 1 }}>
                     <Typography
                         variant="overline"
-                        color="text.secondary"
-                        sx={{ fontSize: '0.65rem' }}
+                        sx={{
+                            color: 'text.secondary',
+                            fontSize: '0.65rem',
+                        }}
                     >
                         {t('MUSIC_NEXT_IN_QUEUE')}
                     </Typography>

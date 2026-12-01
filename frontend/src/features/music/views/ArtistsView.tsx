@@ -193,10 +193,21 @@ function ArtistListView({
                                                 '&:last-child': { pb: 1.5 },
                                             }}
                                         >
-                                            <Typography variant="subtitle2" fontWeight={600} noWrap>
+                                            <Typography
+                                                variant="subtitle2"
+                                                noWrap
+                                                sx={{
+                                                    fontWeight: 600,
+                                                }}
+                                            >
                                                 {artist.artist}
                                             </Typography>
-                                            <Typography variant="caption" color="text.secondary">
+                                            <Typography
+                                                variant="caption"
+                                                sx={{
+                                                    color: 'text.secondary',
+                                                }}
+                                            >
                                                 {artist.album_count} {t('MUSIC_ALBUMS')}
                                             </Typography>
                                         </CardContent>

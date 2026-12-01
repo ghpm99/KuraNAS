@@ -31,10 +31,21 @@ const UnsupportedFileCard = ({
             }}
         >
             <FileQuestion size={48} aria-hidden="true" />
-            <Typography variant="subtitle1" fontWeight={600} sx={{ wordBreak: 'break-all' }}>
+            <Typography
+                variant="subtitle1"
+                sx={{
+                    fontWeight: 600,
+                    wordBreak: 'break-all',
+                }}
+            >
                 {file.name}
             </Typography>
-            <Typography variant="body2" color="text.secondary">
+            <Typography
+                variant="body2"
+                sx={{
+                    color: 'text.secondary',
+                }}
+            >
                 {t(fileType.description)} · {formatSize(file.size ?? 0)}
             </Typography>
             <Typography variant="body2">{t(reasonKey)}</Typography>

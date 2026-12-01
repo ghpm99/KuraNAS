@@ -50,7 +50,12 @@ const FinishedIngestDownloads = () => {
                                 <Typography variant="subtitle1">
                                     {download.title ?? download.url}
                                 </Typography>
-                                <Typography variant="body2" color="text.secondary">
+                                <Typography
+                                    variant="body2"
+                                    sx={{
+                                        color: 'text.secondary',
+                                    }}
+                                >
                                     {t(stateLabelKeyOf(download.state))}
                                     {' · '}
                                     {formatDateTime(download.ended_at ?? download.created_at)}
@@ -117,7 +122,12 @@ const FinishedIngestDownloads = () => {
                         ))}
                     </ul>
                     {!history.hasNextPage && !history.isNextPageError ? (
-                        <Typography variant="body2" color="text.secondary">
+                        <Typography
+                            variant="body2"
+                            sx={{
+                                color: 'text.secondary',
+                            }}
+                        >
                             {t('INGEST_HISTORY_END')}
                         </Typography>
                     ) : null}

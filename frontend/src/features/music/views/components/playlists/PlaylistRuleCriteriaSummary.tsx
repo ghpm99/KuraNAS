@@ -68,7 +68,13 @@ export default function PlaylistRuleCriteriaSummary({ rules }: PlaylistRuleCrite
                         mb: 0.5,
                     }}
                 >
-                    <Typography variant="caption" color="text.secondary" sx={{ mr: 0.5 }}>
+                    <Typography
+                        variant="caption"
+                        sx={{
+                            color: 'text.secondary',
+                            mr: 0.5,
+                        }}
+                    >
                         {group.label}
                     </Typography>
                     {group.values.map((value) => (
@@ -95,7 +101,14 @@ export default function PlaylistRuleCriteriaSummary({ rules }: PlaylistRuleCrite
             {rules.favorites_only && (
                 <Chip size="small" label={t('MUSIC_PLAYLIST_RULE_FAVORITES_ONLY')} />
             )}
-            <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 1 }}>
+            <Typography
+                variant="caption"
+                component="div"
+                sx={{
+                    color: 'text.secondary',
+                    mt: 1,
+                }}
+            >
                 {t('MUSIC_PLAYLIST_RULE_REMOVED_NOTE')}
             </Typography>
         </Box>

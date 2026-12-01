@@ -54,7 +54,12 @@ function OpenVideoDetailsPanel({ video, onClose }: OpenVideoDetailsPanelProps) {
                 <Box
                     sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
                 >
-                    <Typography variant="subtitle1" fontWeight={600}>
+                    <Typography
+                        variant="subtitle1"
+                        sx={{
+                            fontWeight: 600,
+                        }}
+                    >
                         {t('VIDEO_DETAILS_TITLE')}
                     </Typography>
                     <IconButton size="small" onClick={onClose} aria-label={t('CLOSE')}>
@@ -121,11 +126,23 @@ function OpenVideoDetailsPanel({ video, onClose }: OpenVideoDetailsPanelProps) {
                 ) : null}
                 {hasFailed ? (
                     <Box role="alert" sx={{ mt: 1.5 }}>
-                        <Typography variant="caption" color="warning.main" display="block">
+                        <Typography
+                            variant="caption"
+                            sx={{
+                                color: 'warning.main',
+                                display: 'block',
+                            }}
+                        >
                             {t('VIDEO_DETAILS_METADATA_UNAVAILABLE')}
                         </Typography>
                         {backendMessage ? (
-                            <Typography variant="caption" color="text.secondary" display="block">
+                            <Typography
+                                variant="caption"
+                                sx={{
+                                    color: 'text.secondary',
+                                    display: 'block',
+                                }}
+                            >
                                 {backendMessage}
                             </Typography>
                         ) : null}

@@ -24,7 +24,12 @@ const ChecksumRow = ({ checksum }: ChecksumRowProps) => {
     return (
         <Box sx={{ py: 0.5 }}>
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Typography variant="caption" color="text.secondary">
+                <Typography
+                    variant="caption"
+                    sx={{
+                        color: 'text.secondary',
+                    }}
+                >
                     {t('FILE_DETAILS_CHECKSUM')}
                 </Typography>
                 {hasChecksum ? (
@@ -43,8 +48,8 @@ const ChecksumRow = ({ checksum }: ChecksumRowProps) => {
                 <Typography
                     variant="caption"
                     component="code"
-                    display="block"
                     sx={{
+                        display: 'block',
                         fontFamily: 'monospace',
                         overflowWrap: 'anywhere',
                         wordBreak: 'break-all',
@@ -53,7 +58,13 @@ const ChecksumRow = ({ checksum }: ChecksumRowProps) => {
                     {checksum}
                 </Typography>
             ) : (
-                <Typography variant="caption" color="text.secondary" display="block">
+                <Typography
+                    variant="caption"
+                    sx={{
+                        color: 'text.secondary',
+                        display: 'block',
+                    }}
+                >
                     {t('FILE_DETAILS_CHECKSUM_CALCULATING')}
                 </Typography>
             )}

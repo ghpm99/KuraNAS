@@ -95,15 +95,33 @@ const FileCard = ({
                     sx={{ height: 140, objectFit: 'cover' }}
                 />
                 <CardContent sx={{ py: 1 }}>
-                    <Typography variant="body2" fontWeight={500} noWrap>
+                    <Typography
+                        variant="body2"
+                        noWrap
+                        sx={{
+                            fontWeight: 500,
+                        }}
+                    >
                         {title}
                     </Typography>
                     {secondaryText ? (
-                        <Typography variant="caption" color="text.secondary" display="block" noWrap>
+                        <Typography
+                            variant="caption"
+                            noWrap
+                            sx={{
+                                color: 'text.secondary',
+                                display: 'block',
+                            }}
+                        >
                             {secondaryText}
                         </Typography>
                     ) : null}
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography
+                        variant="caption"
+                        sx={{
+                            color: 'text.secondary',
+                        }}
+                    >
                         {metadata}
                     </Typography>
                 </CardContent>

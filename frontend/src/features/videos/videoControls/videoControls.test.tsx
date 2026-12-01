@@ -166,15 +166,15 @@ describe('features/videos/videoControls/videoControls', () => {
             const { container } = render(<VideoControls {...props} />);
             const sliderRoot = mockSliderGeometry(container);
 
-            fireEvent.mouseDown(sliderRoot, { clientX: 40, clientY: 5 });
-            fireEvent.mouseMove(document, { clientX: 70, clientY: 5, buttons: 1 });
-            fireEvent.mouseMove(document, { clientX: 120, clientY: 5, buttons: 1 });
+            fireEvent.pointerDown(sliderRoot, { clientX: 40, clientY: 5, buttons: 1 });
+            fireEvent.pointerMove(document, { clientX: 70, clientY: 5, buttons: 1 });
+            fireEvent.pointerMove(document, { clientX: 120, clientY: 5, buttons: 1 });
 
             expect(props.seekTo).not.toHaveBeenCalled();
             expect(getTimeSlider(container)).toHaveValue('60');
             expect(screen.getAllByText('1:00').length).toBeGreaterThan(0);
 
-            fireEvent.mouseUp(document, { clientX: 120, clientY: 5 });
+            fireEvent.pointerUp(document, { clientX: 120, clientY: 5 });
 
             expect(props.seekTo).toHaveBeenCalledTimes(1);
             expect(props.seekTo).toHaveBeenCalledWith(60);
@@ -185,12 +185,12 @@ describe('features/videos/videoControls/videoControls', () => {
             const { container, rerender } = render(<VideoControls {...props} />);
             const sliderRoot = mockSliderGeometry(container);
 
-            fireEvent.mouseDown(sliderRoot, { clientX: 120, clientY: 5 });
+            fireEvent.pointerDown(sliderRoot, { clientX: 120, clientY: 5 });
             rerender(<VideoControls {...props} currentTime={5} />);
 
             expect(getTimeSlider(container)).toHaveValue('60');
 
-            fireEvent.mouseUp(document, { clientX: 120, clientY: 5 });
+            fireEvent.pointerUp(document, { clientX: 120, clientY: 5 });
         });
 
         it('applies the seek once when a keyboard step is confirmed', () => {

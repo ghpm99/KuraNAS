@@ -10,7 +10,12 @@ interface CardProps {
 export default function Card({ title, children }: CardProps) {
     return (
         <MuiCard>
-            <CardHeader title={title} titleTypographyProps={{ variant: 'h6' }} />
+            <CardHeader
+                title={title}
+                slotProps={{
+                    title: { variant: 'h6' },
+                }}
+            />
             <CardContent>{children}</CardContent>
         </MuiCard>
     );

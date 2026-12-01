@@ -174,7 +174,7 @@ describe('playlist sections', () => {
         );
 
         expect(screen.getByText('track-1')).toBeInTheDocument();
-        expect(container.querySelector('svg.lucide-trash2')).toBeNull();
+        expect(container.querySelector('svg.lucide-trash-2')).toBeNull();
     });
 
     it('handles list section actions and play context', async () => {
@@ -210,7 +210,7 @@ describe('playlist sections', () => {
             )
         );
 
-        const deleteButtons = container.querySelectorAll('svg.lucide-trash2');
+        const deleteButtons = container.querySelectorAll('svg.lucide-trash-2');
         fireEvent.click(deleteButtons[0]!.closest('button') as HTMLElement);
         expect(onDelete).not.toHaveBeenCalled();
         fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'DELETE' }));
@@ -274,7 +274,7 @@ describe('playlist sections', () => {
         );
 
         const removeButton = container
-            .querySelector('svg.lucide-trash2')
+            .querySelector('svg.lucide-trash-2')
             ?.closest('button') as HTMLElement;
         fireEvent.click(removeButton);
         expect(onRemoveTrack).toHaveBeenCalledWith(100);

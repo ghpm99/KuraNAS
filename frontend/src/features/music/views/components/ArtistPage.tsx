@@ -78,7 +78,14 @@ export default function ArtistPage({ artistKey, onBack }: ArtistPageProps) {
 
             {albums.length > 0 && (
                 <Box component="section" sx={{ mb: 3 }}>
-                    <Typography component="h2" variant="h6" fontWeight={600} sx={{ mb: 1.5 }}>
+                    <Typography
+                        component="h2"
+                        variant="h6"
+                        sx={{
+                            fontWeight: 600,
+                            mb: 1.5,
+                        }}
+                    >
                         {t('MUSIC_ALBUMS')}
                     </Typography>
                     <ListFeedback
@@ -104,7 +111,14 @@ export default function ArtistPage({ artistKey, onBack }: ArtistPageProps) {
                 </Box>
             )}
 
-            <Typography component="h2" variant="h6" fontWeight={600} sx={{ mb: 1 }}>
+            <Typography
+                component="h2"
+                variant="h6"
+                sx={{
+                    fontWeight: 600,
+                    mb: 1,
+                }}
+            >
                 {t('MUSIC_ARTIST_ALL_TRACKS')}
             </Typography>
             <MusicCollectionTrackList

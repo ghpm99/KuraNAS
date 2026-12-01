@@ -276,7 +276,7 @@ describe('FilesExplorerScreen', () => {
             fireEvent.click(screen.getByText('ActionBarMock'));
 
             const drawer = screen.getByRole('presentation');
-            expect(drawer.querySelector('.MuiDrawer-paperAnchorBottom')).not.toBeNull();
+            expect(drawer).toHaveClass('MuiDrawer-anchorBottom');
             expect(screen.getByText(/FileDetailsMock:media/)).toBeInTheDocument();
         });
 
