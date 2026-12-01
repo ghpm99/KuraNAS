@@ -3,6 +3,7 @@ package music
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"strings"
 )
 
@@ -89,6 +90,42 @@ type TrackMetadataPatch struct {
 	Year        optionalInteger  `json:"year"`
 	DiscNumber  optionalInteger  `json:"disc_number"`
 	TrackNumber optionalInteger  `json:"track_number"`
+}
+
+func (patch *TrackMetadataPatch) UnmarshalJSON(rawPatch []byte) error {
+	var rawFields map[string]json.RawMessage
+	if err := json.Unmarshal(rawPatch, &rawFields); err != nil {
+		return err
+	}
+	fieldDecoders := map[string]json.Unmarshaler{
+		"title":        &patch.Title,
+		"artist":       &patch.Artist,
+		"album":        &patch.Album,
+		"album_artist": &patch.AlbumArtist,
+		"genres":       &patch.Genres,
+		"year":         &patch.Year,
+		"disc_number":  &patch.DiscNumber,
+		"track_number": &patch.TrackNumber,
+	}
+	for fieldName, fieldDecoder := range fieldDecoders {
+		rawField, isPresent := rawFields[fieldName]
+		if !isPresent {
+			continue
+		}
+		if err := fieldDecoder.UnmarshalJSON(rawField); err != nil {
+			return namedFieldTypeError(fieldName, err)
+		}
+	}
+	return nil
+}
+
+func namedFieldTypeError(fieldName string, decodeError error) error {
+	var typeError *json.UnmarshalTypeError
+	if !errors.As(decodeError, &typeError) {
+		return decodeError
+	}
+	typeError.Field = fieldName
+	return typeError
 }
 
 func isJSONNull(rawValue []byte) bool {
