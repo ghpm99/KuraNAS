@@ -45,6 +45,14 @@ export const getIngestDownloads = async ({
     return response.data;
 };
 
+export const getIngestDownload = async (downloadId: number): Promise<IngestDownload> => {
+    const response = await apiBase.get<IngestDownload>(`/ingest/downloads/${downloadId}`);
+    if (typeof response.data?.id !== 'number') {
+        throw new Error('invalid ingest download response');
+    }
+    return response.data;
+};
+
 export const retryIngestDownload = async (downloadId: number): Promise<IngestDownload> => {
     const response = await apiBase.post<IngestDownload>(`/ingest/downloads/${downloadId}/retry`);
     return response.data;

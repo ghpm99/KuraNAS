@@ -20,7 +20,7 @@ describe('components/notifications/notificationTargetRoute', () => {
 		['job', '42', '/jobs/42'],
 		['file', '7', '/open-file/7'],
 		['capture', '3', '/captures'],
-		['ingest_download', '5', '/ingest'],
+		['ingest_download', '5', '/open-download/5'],
 		['takeout_import', '9', '/takeout'],
 		['email_account', '2', '/settings#email'],
 		['email_message', '11', '/settings#email'],

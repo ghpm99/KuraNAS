@@ -8,6 +8,7 @@ jest.mock('./index', () => ({
 import { apiBase } from './index';
 import {
     fetchFromUrl,
+    getIngestDownload,
     getIngestDownloads,
     getIngestPresets,
     getIngestTargets,
@@ -147,5 +148,20 @@ describe('service/ingest', () => {
 
         expect(mockedApi.post).toHaveBeenCalledWith('/ingest/downloads/12/retry');
         expect(response).toEqual(retriedDownload);
+    });
+
+    it('gets one ingest download by id', async () => {
+        mockedApi.get.mockResolvedValue({ data: { id: 5, state: 'completed', file_id: 7 } });
+
+        const download = await getIngestDownload(5);
+
+        expect(mockedApi.get).toHaveBeenCalledWith('/ingest/downloads/5');
+        expect(download.file_id).toBe(7);
+    });
+
+    it('throws when the ingest download response has no numeric id', async () => {
+        mockedApi.get.mockResolvedValue({ data: {} });
+
+        await expect(getIngestDownload(5)).rejects.toThrow();
     });
 });

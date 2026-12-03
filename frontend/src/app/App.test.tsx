@@ -93,6 +93,7 @@ jest.mock('@/pages/takeout/importedPhotos', () => () => (
     <div>TakeoutImportedPhotosRedirectPage</div>
 ));
 jest.mock('@/pages/files/open', () => () => <div>OpenFileRedirectPage</div>);
+jest.mock('@/pages/ingest/open', () => () => <div>OpenDownloadRedirectPage</div>);
 jest.mock('@/pages/captures', () => () => <div>CapturesPage</div>);
 jest.mock('@/pages/vacuum', () => () => <div>VacuumPage</div>);
 jest.mock('@/pages/ingest', () => () => <div>IngestPage</div>);

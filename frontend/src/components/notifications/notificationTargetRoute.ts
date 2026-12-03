@@ -1,4 +1,4 @@
-import { appRoutes, buildJobDetailUrl, buildOpenFileUrl } from '@/app/routes';
+import { appRoutes, buildJobDetailUrl, buildOpenDownloadUrl, buildOpenFileUrl } from '@/app/routes';
 import type { Notification } from '@/types/notification';
 
 const settingsSectionByScreenId: Readonly<Record<string, string>> = {
@@ -30,6 +30,9 @@ const resolveJobRoute = (jobId: string): string | undefined => {
 const resolveFileRoute = (fileId: string): string | undefined =>
     /^\d+$/.test(fileId) ? buildOpenFileUrl(Number(fileId)) : undefined;
 
+const resolveDownloadRoute = (downloadId: string): string | undefined =>
+    /^\d+$/.test(downloadId) ? buildOpenDownloadUrl(Number(downloadId)) : undefined;
+
 export const resolveNotificationTargetRoute = (notification: Notification): string | undefined => {
     const { target_type: targetType, target_id: targetId } = notification;
     if (!targetType || !targetId) return undefined;
@@ -42,7 +45,7 @@ export const resolveNotificationTargetRoute = (notification: Notification): stri
         case 'capture':
             return appRoutes.captures;
         case 'ingest_download':
-            return appRoutes.ingest;
+            return resolveDownloadRoute(targetId);
         case 'takeout_import':
             return appRoutes.takeout;
         case 'email_account':

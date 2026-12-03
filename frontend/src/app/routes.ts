@@ -3,6 +3,7 @@ export const appRoutes = {
     home: '/home',
     files: '/files',
     openFile: '/open-file',
+    openDownload: '/open-download',
     favorites: '/favorites',
     legacyFavorites: '/starred',
     settings: '/settings',
@@ -38,31 +39,11 @@ export const buildVideoPlayerUrl = (fileId: number): string =>
     `${appRoutes.videoPlayerBase}/${fileId}`;
 
 export type ImageSection =
-    | 'library'
-    | 'recent'
-    | 'captures'
-    | 'photos'
-    | 'favorites'
-    | 'folders'
-    | 'albums';
+    'library' | 'recent' | 'captures' | 'photos' | 'favorites' | 'folders' | 'albums';
 export type MusicSection =
-    | 'home'
-    | 'search'
-    | 'tracks'
-    | 'playlists'
-    | 'artists'
-    | 'albums'
-    | 'genres'
-    | 'folders';
+    'home' | 'search' | 'tracks' | 'playlists' | 'artists' | 'albums' | 'genres' | 'folders';
 export type VideoSection =
-    | 'home'
-    | 'continue'
-    | 'series'
-    | 'movies'
-    | 'personal'
-    | 'clips'
-    | 'folders'
-    | 'hidden';
+    'home' | 'continue' | 'series' | 'movies' | 'personal' | 'clips' | 'folders' | 'hidden';
 export type AnalyticsSection = 'overview' | 'library' | 'largest' | 'duplicates';
 
 export const getImageRoute = (section: ImageSection) => {
@@ -149,6 +130,9 @@ export const buildBrowserUrl = (browserRootPath: string, filePath: string): stri
 };
 
 export const buildOpenFileUrl = (fileId: number): string => `${appRoutes.openFile}/${fileId}`;
+
+export const buildOpenDownloadUrl = (downloadId: number): string =>
+    `${appRoutes.openDownload}/${downloadId}`;
 
 export const buildFilesUrl = (filePath: string): string =>
     buildBrowserUrl(appRoutes.files, filePath);
