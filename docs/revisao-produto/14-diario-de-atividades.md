@@ -51,7 +51,7 @@ Spec: [`docs/especificacao/17-diario-de-atividades.md`](../especificacao/17-diar
 - [x] 17. Seletor de dia (hoje, anterior, seguinte) dirigindo resumo e lista; resumo com tempo por atividade — `RF-03`, `CA-04`, `CA-05`, `CA-08`. Depende da 12.
 - [x] 18. Lista agrupada por dia com Repetir (com `aria-label`), Editar e Excluir (com confirmação); destaque de "em andamento" por `ended_at` — `RF-04`, `RN-06`, `RN-08`, `CA-07`. Depende da 17.
 - [x] 19. Diálogo de edição (nome, descrição, início, fim) mostrando o `400`/`409` do servidor — `RF-04`, `RN-05`, `CA-06`. Depende da 18.
-- [ ] 20. "Recarregar" da tela; loading e erro do resumo visíveis; falhas das mutações com a mensagem do servidor — `RF-05`, `00/RN-40`. Depende da 17.
+- [x] 20. "Recarregar" da tela; loading e erro do resumo visíveis; falhas das mutações com a mensagem do servidor — `RF-05`, `00/RN-40`. Depende da 17.
 - [ ] 21. Datas pelo formatador comum e duração sem literal — `00/RN-44`.
 - [ ] 22. Render sem mock de `ActivityDiaryForm`, `ActivitySummary`, `ActivityList`, `ActivityDiaryMessage` e `ActivityDiaryProvider` — `00/RN-30`.
 
