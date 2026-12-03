@@ -85,7 +85,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [x] 32.1. `GET /notifications` aceita paginação por cursor (`before_created_at` + `before_id`, ordem `created_at DESC, id DESC`) além de `page`, devolvendo o cursor da próxima página — para a lista não pular item quando outro sai da aba "Não lidas" — `CA-05`, `00/RN-03`, `RN-07`. Contrato só cresce.
 - [x] 32.2. Tela de notificações pede a próxima página pelo cursor — `CA-05`. Depende da 32.1.
 - [x] 33. Menu do item (lida/não lida, excluir) e "Limpar lidas" com confirmação — `RF-04`, `RF-05`. Depende da 29.
-- [ ] 34. Render sem mock de `NotificationDropdown` e `NotificationProvider` — `00/RN-30`.
+- [x] 34. Render sem mock de `NotificationDropdown` e `NotificationProvider` — `00/RN-30`.
 
 ### Android
 - [ ] 35. Notificações com `page`/`page_size`, scroll infinito, filtros e aba "Não lidas" — `RF-11`, `CA-13`.
