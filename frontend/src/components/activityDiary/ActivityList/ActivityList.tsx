@@ -10,11 +10,16 @@ import {
     TableCell,
     TableHead,
     TableRow,
+    Tooltip,
     Typography,
 } from '@mui/material';
-import { Copy } from 'lucide-react';
+import { Copy, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import ListFeedback from '@/components/listFeedback/ListFeedback';
+import ConfirmDialog from '@/components/confirmDialog/ConfirmDialog';
+import { ActivityDiaryData } from '@/components/providers/activityDiaryProvider/ActivityDiaryContext';
+import { isActivityInProgress } from './isActivityInProgress';
 
 const noop = () => undefined;
 
@@ -23,6 +28,8 @@ const ActivityList = () => {
         data,
         getCurrentDuration,
         copyActivity,
+        deleteActivity,
+        deletingActivityId,
         isEntriesLoading,
         hasEntriesError,
         entriesErrorMessage,
@@ -33,6 +40,16 @@ const ActivityList = () => {
         reloadEntries,
     } = useActivityDiary();
     const { t } = useI18n();
+    const [activityPendingDeletion, setActivityPendingDeletion] = useState<
+        ActivityDiaryData | undefined
+    >(undefined);
+
+    const cancelDeletion = () => setActivityPendingDeletion(undefined);
+
+    const confirmDeletion = () => {
+        if (activityPendingDeletion) deleteActivity?.(activityPendingDeletion);
+        setActivityPendingDeletion(undefined);
+    };
 
     const renderBody = () => {
         if (isEntriesLoading) {
@@ -64,40 +81,60 @@ const ActivityList = () => {
                             </TableRow>
                         </TableHead>
                         <TableBody>
-                            {data?.entries?.items.map((activity) => (
-                                <TableRow
-                                    key={activity.id}
-                                    sx={
-                                        activity.end_time === null
-                                            ? { bgcolor: 'action.hover' }
-                                            : undefined
-                                    }
-                                >
-                                    <TableCell>{activity.name}</TableCell>
-                                    <TableCell>{activity.description || '-'}</TableCell>
-                                    <TableCell>{formatDate(activity.start_time)}</TableCell>
-                                    <TableCell>
-                                        {activity.end_time.HasValue
-                                            ? formatDate(activity.end_time.Value)
-                                            : t('IN_PROGRESS')}
-                                    </TableCell>
-                                    <TableCell>
-                                        {activity.end_time.HasValue
-                                            ? formatDuration(activity.duration)
-                                            : formatDuration(
-                                                  getCurrentDuration(activity.start_time)
-                                              )}
-                                    </TableCell>
-                                    <TableCell>
-                                        <IconButton
-                                            size="small"
-                                            onClick={() => copyActivity(activity)}
-                                        >
-                                            <Copy size={16} />
-                                        </IconButton>
-                                    </TableCell>
-                                </TableRow>
-                            ))}
+                            {data?.entries?.items.map((activity) => {
+                                const isInProgress = isActivityInProgress(activity);
+                                return (
+                                    <TableRow
+                                        key={activity.id}
+                                        sx={isInProgress ? { bgcolor: 'action.hover' } : undefined}
+                                    >
+                                        <TableCell>{activity.name}</TableCell>
+                                        <TableCell>{activity.description || '-'}</TableCell>
+                                        <TableCell>{formatDate(activity.start_time)}</TableCell>
+                                        <TableCell>
+                                            {isInProgress
+                                                ? t('IN_PROGRESS')
+                                                : formatDate(
+                                                      activity.ended_at ??
+                                                          activity.end_time?.Value ??
+                                                          ''
+                                                  )}
+                                        </TableCell>
+                                        <TableCell>
+                                            {isInProgress
+                                                ? formatDuration(
+                                                      getCurrentDuration(activity.start_time)
+                                                  )
+                                                : formatDuration(activity.duration)}
+                                        </TableCell>
+                                        <TableCell>
+                                            <Tooltip title={t('ACTIVITY_REPEAT')}>
+                                                <IconButton
+                                                    size="small"
+                                                    aria-label={t('ACTIVITY_REPEAT')}
+                                                    onClick={() => copyActivity(activity)}
+                                                >
+                                                    <Copy size={16} />
+                                                </IconButton>
+                                            </Tooltip>
+                                            <Tooltip title={t('ACTIVITY_DELETE')}>
+                                                <span>
+                                                    <IconButton
+                                                        size="small"
+                                                        aria-label={t('ACTIVITY_DELETE')}
+                                                        disabled={deletingActivityId === activity.id}
+                                                        onClick={() =>
+                                                            setActivityPendingDeletion(activity)
+                                                        }
+                                                    >
+                                                        <Trash2 size={16} />
+                                                    </IconButton>
+                                                </span>
+                                            </Tooltip>
+                                        </TableCell>
+                                    </TableRow>
+                                );
+                            })}
                         </TableBody>
                     </Table>
                 </TableContainer>
@@ -105,7 +142,22 @@ const ActivityList = () => {
         );
     };
 
-    return <Card title={t('REGISTERED_ACTIVITIES_TITLE')}>{renderBody()}</Card>;
+    return (
+        <Card title={t('REGISTERED_ACTIVITIES_TITLE')}>
+            {renderBody()}
+            <ConfirmDialog
+                isOpen={Boolean(activityPendingDeletion)}
+                title={t('ACTIVITY_DELETE_CONFIRM_TITLE')}
+                message={t('ACTIVITY_DELETE_CONFIRM_MESSAGE', {
+                    name: activityPendingDeletion?.name ?? '',
+                })}
+                confirmLabel={t('ACTIVITY_DELETE')}
+                isDestructive
+                onCancel={cancelDeletion}
+                onConfirm={confirmDeletion}
+            />
+        </Card>
+    );
 };
 
 export default ActivityList;

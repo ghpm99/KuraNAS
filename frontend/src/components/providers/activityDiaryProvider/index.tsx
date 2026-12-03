@@ -1,4 +1,10 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+    InfiniteData,
+    useInfiniteQuery,
+    useMutation,
+    useQuery,
+    useQueryClient,
+} from '@tanstack/react-query';
 import {
     ChangeEvent,
     FormEvent,
@@ -13,6 +19,7 @@ import useRetryFailedPage from '@/shared/hooks/useRetryFailedPage';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import {
     createActivityDiaryEntry,
+    deleteActivityDiaryEntry,
     duplicateActivityDiaryEntry,
     getActivityDiaryEntries,
     getActivityDiarySummary,
@@ -34,9 +41,13 @@ const RUNNING_ACTIVITY_QUERY_KEY = ['activity-diary-running'];
 const LIST_QUERY_KEY = ['activity-diary-list'];
 const SUMMARY_QUERY_KEY = ['activity-diary-summary'];
 
-type RunningActivityPage = Awaited<ReturnType<typeof getActivityDiaryEntries>> | undefined;
+type DiaryEntriesPage = Awaited<ReturnType<typeof getActivityDiaryEntries>> | undefined;
+type DiaryListPages = InfiniteData<DiaryEntriesPage>;
 
-const findRunningActivity = (page: RunningActivityPage): ActivityDiaryData | undefined => {
+const removeEntryFromPage = (page: DiaryEntriesPage, entryId: number): DiaryEntriesPage =>
+    page?.items ? { ...page, items: page.items.filter((entry) => entry.id !== entryId) } : page;
+
+const findRunningActivity = (page: DiaryEntriesPage): ActivityDiaryData | undefined => {
     const latestEntry = page?.items?.[0];
     return latestEntry && latestEntry.ended_at === null ? latestEntry : undefined;
 };
@@ -184,14 +195,14 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
         mutationFn: (): Promise<ActivityDiaryData> => stopActivityDiaryEntry(),
         onMutate: async () => {
             await queryClient.cancelQueries({ queryKey: RUNNING_ACTIVITY_QUERY_KEY });
-            const previousRunningPage = queryClient.getQueryData<RunningActivityPage>(
+            const previousRunningPage = queryClient.getQueryData<DiaryEntriesPage>(
                 RUNNING_ACTIVITY_QUERY_KEY
             );
-            queryClient.setQueryData<RunningActivityPage>(RUNNING_ACTIVITY_QUERY_KEY, undefined);
+            queryClient.setQueryData<DiaryEntriesPage>(RUNNING_ACTIVITY_QUERY_KEY, undefined);
             return { previousRunningPage };
         },
         onError: (stopError, _variables, mutationContext) => {
-            queryClient.setQueryData<RunningActivityPage>(
+            queryClient.setQueryData<DiaryEntriesPage>(
                 RUNNING_ACTIVITY_QUERY_KEY,
                 mutationContext?.previousRunningPage
             );
@@ -208,6 +219,69 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
             void queryClient.invalidateQueries({ queryKey: SUMMARY_QUERY_KEY });
         },
     });
+
+    const deleteDiaryMutation = useMutation({
+        mutationFn: (activity: ActivityDiaryData): Promise<void> =>
+            deleteActivityDiaryEntry(activity.id),
+        onMutate: async (activity) => {
+            const listQueryKey = [...LIST_QUERY_KEY, selectedDay];
+            await queryClient.cancelQueries({ queryKey: listQueryKey });
+            await queryClient.cancelQueries({ queryKey: RUNNING_ACTIVITY_QUERY_KEY });
+            const previousListPages = queryClient.getQueryData<DiaryListPages>(listQueryKey);
+            const previousRunningPage = queryClient.getQueryData<DiaryEntriesPage>(
+                RUNNING_ACTIVITY_QUERY_KEY
+            );
+            queryClient.setQueryData<DiaryListPages>(listQueryKey, (currentPages) =>
+                currentPages
+                    ? {
+                          ...currentPages,
+                          pages: currentPages.pages.map((page) =>
+                              removeEntryFromPage(page, activity.id)
+                          ),
+                      }
+                    : currentPages
+            );
+            queryClient.setQueryData<DiaryEntriesPage>(
+                RUNNING_ACTIVITY_QUERY_KEY,
+                (currentRunningPage) => removeEntryFromPage(currentRunningPage, activity.id)
+            );
+            return { listQueryKey, previousListPages, previousRunningPage };
+        },
+        onError: (deleteError, _activity, mutationContext) => {
+            if (mutationContext) {
+                queryClient.setQueryData<DiaryListPages>(
+                    mutationContext.listQueryKey,
+                    mutationContext.previousListPages
+                );
+                queryClient.setQueryData<DiaryEntriesPage>(
+                    RUNNING_ACTIVITY_QUERY_KEY,
+                    mutationContext.previousRunningPage
+                );
+            }
+            enqueueSnackbar(extractBackendErrorMessage(deleteError) ?? t('ACTIVITY_DELETE_ERROR'), {
+                variant: 'error',
+            });
+        },
+        onSuccess: () => {
+            enqueueSnackbar(t('ACTIVITY_DELETE_SUCCESS'), { variant: 'success' });
+        },
+        onSettled: () => {
+            void queryClient.invalidateQueries({ queryKey: LIST_QUERY_KEY });
+            void queryClient.invalidateQueries({ queryKey: SUMMARY_QUERY_KEY });
+            void queryClient.invalidateQueries({ queryKey: RUNNING_ACTIVITY_QUERY_KEY });
+        },
+    });
+
+    const { mutate: deleteMutation, isPending: isDeletingActivity } = deleteDiaryMutation;
+    const deletingActivityId = isDeletingActivity ? deleteDiaryMutation.variables?.id : undefined;
+
+    const deleteActivity = useCallback(
+        (activity: ActivityDiaryData) => {
+            if (isDeletingActivity && deletingActivityId === activity.id) return;
+            deleteMutation(activity);
+        },
+        [isDeletingActivity, deletingActivityId, deleteMutation]
+    );
 
     const { mutate: stopMutation, isPending: isStoppingActivity } = stopDiaryMutation;
 
@@ -300,6 +374,8 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
             reloadEntries,
             currentTime,
             copyActivity,
+            deleteActivity,
+            deletingActivityId,
             runningActivity,
             stopRunningActivity,
             isStoppingActivity,
@@ -319,6 +395,8 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
             summaryData,
             currentTime,
             copyActivity,
+            deleteActivity,
+            deletingActivityId,
             error,
             isEntriesLoading,
             hasMoreEntries,

@@ -112,7 +112,7 @@ describe('activity diary components', () => {
         expect(screen.getByText('D1')).toBeInTheDocument();
 
         act(() => {
-            screen.getAllByRole('button')[0]!.click();
+            screen.getByRole('button', { name: 'ACTIVITY_REPEAT' }).click();
         });
         expect(defaultCtx.copyActivity).toHaveBeenCalled();
     });
