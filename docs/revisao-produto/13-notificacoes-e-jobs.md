@@ -70,7 +70,11 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [ ] 26.1. Job ganha destino estruturado do resultado (`result_target_type`/`result_target_id`, mesmos valores do destino de notificação: `file`, `capture`, `takeout_import`, `ingest_download`, `screen`…) preenchido pelos tipos que produzem algo — `RF-09`. Contrato só cresce.
 - [ ] 26.2. Detalhe da tarefa mostra "Abrir resultado" pelo destino estruturado, com a mesma resolução de rota das notificações — `RF-09`. Depende da 26.1 e da 30.
 - [x] 27. Painel do sino mostra as tarefas em andamento com barra e link — `RF-02`. Depende da 22.
-- [ ] 28. Download por URL, Takeout, Armazenamento, IA e Analytics linkam o detalhe da tarefa (uma tela por sub-item) — `RF-10`, melhorias/30. Depende da 26.
+- [ ] 28. Analytics: "Reindexar" mostra o link "Ver tarefa" para o detalhe do job iniciado — `RF-10`, melhorias/30. Depende da 26.
+- [ ] 28.1. Baixar de URL: cada download em andamento ou terminado linka o detalhe da tarefa — `RF-10`. Depende da 26.
+- [ ] 28.2. Takeout: a importação (fila e histórico) linka o detalhe da tarefa — `RF-10`. Depende da 26.
+- [ ] 28.3. Armazenamento (backup e tier): o último job linka o detalhe da tarefa — `RF-10`. Depende da 26.
+- [ ] 28.4. Configurações de IA: o download de modelo em andamento linka o detalhe da tarefa — `RF-10`. Depende da 26.
 - [ ] 29. `service/notifications.ts`: excluir, limpar lidas, marcar como não lida; `target_*` no tipo — `RF-05`. Seam. Depende da 10 e 12.
 - [ ] 30. Clique navega por `target_type`/`target_id`; tipo desconhecido não navega — `RN-04`. Depende da 11 e 29.
 - [ ] 30.1. Clique em download por URL concluído abre o arquivo: rota de redirecionamento que lê o registro do download (caminho final) e resolve o arquivo indexado, caindo em "Baixar de URL" se ainda não indexado — `CA-01`, 09/lacuna 35, 11/`CA-07`. Depende da 30.
