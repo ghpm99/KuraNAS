@@ -2655,5 +2655,8 @@
 	"TAKEOUT_LEAVE_CONFIRM_LEAVE": "Leave this screen",
 	"INGEST_FORM_YTDLP_MISSING": "yt-dlp is not installed, so downloading by URL is not possible.",
 	"INGEST_FORM_YTDLP_MISSING_LINK": "Open yt-dlp settings",
-	"ANALYTICS_KPI_FOLDERS_TOTAL": "Total folders"
+	"ANALYTICS_KPI_FOLDERS_TOTAL": "Total folders",
+	"ANALYTICS_HOT_FOLDERS_TITLE": "Folders that grew the most",
+	"ANALYTICS_HOT_FOLDERS_NEW_FILES": "New files",
+	"ANALYTICS_HOT_FOLDERS_ADDED_SPACE": "Added space"
 }

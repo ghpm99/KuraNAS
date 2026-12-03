@@ -38,6 +38,16 @@ jest.mock('@/components/analytics/AnalyticsTypeDistribution', () => ({
     default: () => <div>type-distribution</div>,
 }));
 
+jest.mock('@/components/analytics/AnalyticsTopFolders', () => ({
+    __esModule: true,
+    default: () => <div>top-folders</div>,
+}));
+
+jest.mock('@/components/analytics/AnalyticsHotFolders', () => ({
+    __esModule: true,
+    default: () => <div>hot-folders</div>,
+}));
+
 jest.mock('@/components/analytics/AnalyticsExtensionDistribution', () => ({
     __esModule: true,
     default: () => <div>extension-distribution</div>,

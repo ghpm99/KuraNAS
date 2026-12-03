@@ -34,6 +34,16 @@ jest.mock('@/components/analytics/AnalyticsTypeDistribution', () => ({
     default: () => <div>type-distribution</div>,
 }));
 
+jest.mock('@/components/analytics/AnalyticsTopFolders', () => ({
+    __esModule: true,
+    default: () => <div>top-folders</div>,
+}));
+
+jest.mock('@/components/analytics/AnalyticsHotFolders', () => ({
+    __esModule: true,
+    default: () => <div>hot-folders</div>,
+}));
+
 jest.mock('@/components/analytics/AnalyticsExtensionDistribution', () => ({
     __esModule: true,
     default: () => <div>extension-distribution</div>,
@@ -229,21 +239,11 @@ describe('AnalyticsOverviewScreen', () => {
 
         expect(screen.getByText('usage-over-time-chart')).toBeInTheDocument();
         expect(screen.getByText('type-distribution')).toBeInTheDocument();
-        expect(screen.getByText('ANALYTICS_TOP_FOLDERS')).toBeInTheDocument();
+        expect(screen.getByText('top-folders')).toBeInTheDocument();
+        expect(screen.getByText('hot-folders')).toBeInTheDocument();
         expect(screen.getByText('extension-distribution')).toBeInTheDocument();
         expect(screen.getByText('ANALYTICS_DUPLICATE_FILES')).toBeInTheDocument();
         expect(screen.getByText('ANALYTICS_INDEX_HEALTH')).toBeInTheDocument();
-    });
-
-    it('renders top folders with click navigation', () => {
-        const state = createState();
-        render(<AnalyticsOverviewScreen state={state} />);
-
-        const row = screen.getByText('/media').closest('tr');
-        expect(row).toBeInTheDocument();
-        fireEvent.click(row!);
-
-        expect(mockNavigate).toHaveBeenCalledWith('/files/media');
     });
 
     it('renders duplicate groups table', () => {

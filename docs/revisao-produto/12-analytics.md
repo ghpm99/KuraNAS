@@ -60,7 +60,7 @@ Spec: `docs/especificacao/16-analytics.md`. A seção "Situação em 2026-11-10"
 - [x] 20. Indicadores de tier e de lixeira — `RF-02`, `RN-01`, `RN-03`. Depende da 16 e 17.
 - [x] 21. Uso ao longo do tempo como gráfico — `RF-03`, `RN-03`. Depende da 17 e 18.
 - [x] 22. Blocos de tipo e extensão com rótulos i18n — `RF-04`, `RF-05`, `CA-02`. Depende da 05 e 17.
-- [ ] 23. Pastas que mais ocupam e que mais cresceram, cada linha abre a pasta — `RF-06`, `RN-06`, `CA-05`. Depende da 17 e 18.
+- [x] 23. Pastas que mais ocupam e que mais cresceram, cada linha abre a pasta — `RF-06`, `RN-06`, `CA-05`. Depende da 17 e 18.
 - [ ] 24. Bloco "maiores arquivos" com os 10 primeiros e "ver todos" — `RF-07`, `CA-06`. Depende da 17.
 - [ ] 25. Bloco de duplicados com cópias, caminhos e link — `RF-08`, `RN-05`, `RN-06`. Depende da 17.
 - [ ] 26. Remove `AnalyticsProvider` e os fallbacks; as telas de maiores e duplicados deixam de disparar consultas sem uso — `RN-03`, `00/RN-52`. Depende de 19 a 25 e 29 a 31.

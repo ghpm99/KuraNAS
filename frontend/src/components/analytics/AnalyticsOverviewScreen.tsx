@@ -1,11 +1,13 @@
-import { buildFilesUrl, getAnalyticsRoute, getFilesRecentRoute } from '@/app/routes';
+import { getAnalyticsRoute, getFilesRecentRoute } from '@/app/routes';
 import Button from '@/components/ui/Button/Button';
 import AnalyticsExtensionDistribution from '@/components/analytics/AnalyticsExtensionDistribution';
 import AnalyticsReindexAction from '@/components/analytics/AnalyticsReindexAction';
+import AnalyticsHotFolders from '@/components/analytics/AnalyticsHotFolders';
 import AnalyticsKpiCard from '@/components/analytics/AnalyticsKpiCard';
 import AnalyticsSection from '@/components/analytics/AnalyticsSection';
 import AnalyticsStorageIndicators from '@/components/analytics/AnalyticsStorageIndicators';
 import AnalyticsTierIndicators from '@/components/analytics/AnalyticsTierIndicators';
+import AnalyticsTopFolders from '@/components/analytics/AnalyticsTopFolders';
 import AnalyticsTypeDistribution from '@/components/analytics/AnalyticsTypeDistribution';
 import AnalyticsTrashIndicator from '@/components/analytics/AnalyticsTrashIndicator';
 import AnalyticsUsageOverTimeChart from '@/components/analytics/AnalyticsUsageOverTimeChart';
@@ -116,42 +118,10 @@ const AnalyticsOverviewScreen = ({ state }: AnalyticsOverviewScreenProps) => {
                     <AnalyticsTypeDistribution />
                 </div>
                 <div className={styles.span6}>
-                    <AnalyticsSection
-                        title={t('ANALYTICS_TOP_FOLDERS')}
-                        loading={loading}
-                        errorKey={error}
-                        empty={!data?.top_folders.length}
-                    >
-                        <Table size="small">
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell>{t('PATH')}</TableCell>
-                                    <TableCell align="right">
-                                        {t('ANALYTICS_TOTAL_SPACE')}
-                                    </TableCell>
-                                    <TableCell align="right">{t('MODIFIED')}</TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {data?.top_folders.map((folder) => (
-                                    <TableRow
-                                        key={folder.path}
-                                        hover
-                                        onClick={() => navigate(buildFilesUrl(folder.path))}
-                                        className={styles.tableCellAction}
-                                    >
-                                        <TableCell>{folder.path}</TableCell>
-                                        <TableCell align="right">
-                                            {formatBytes(folder.bytes)}
-                                        </TableCell>
-                                        <TableCell align="right">
-                                            {formatDate(folder.last_modified)}
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </AnalyticsSection>
+                    <AnalyticsTopFolders />
+                </div>
+                <div className={styles.span6}>
+                    <AnalyticsHotFolders />
                 </div>
                 <div className={styles.span6}>
                     <AnalyticsExtensionDistribution />
