@@ -59,7 +59,7 @@ fun DiaryScreen(onNavigateBack: () -> Unit, viewModel: DiaryViewModel = hiltView
             FloatingActionButton(
                 onClick = { viewModel.toggleCreateDialog(true) },
                 containerColor = MaterialTheme.colorScheme.primary,
-            ) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.diary_new_entry)) }
+            ) { Icon(Icons.Default.Add, contentDescription = stringResource(R.string.diary_new_activity)) }
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
@@ -79,11 +79,11 @@ fun DiaryScreen(onNavigateBack: () -> Unit, viewModel: DiaryViewModel = hiltView
     if (state.showCreateDialog) {
         AlertDialog(
             onDismissRequest = { viewModel.toggleCreateDialog(false) },
-            title = { Text(stringResource(R.string.diary_new_entry)) },
+            title = { Text(stringResource(R.string.diary_new_activity)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text(stringResource(R.string.diary_title_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = content, onValueChange = { content = it }, label = { Text(stringResource(R.string.diary_content_label)) }, minLines = 4, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text(stringResource(R.string.diary_name_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = content, onValueChange = { content = it }, label = { Text(stringResource(R.string.diary_description_label)) }, minLines = 4, modifier = Modifier.fillMaxWidth())
                 }
             },
             confirmButton = {
@@ -94,19 +94,19 @@ fun DiaryScreen(onNavigateBack: () -> Unit, viewModel: DiaryViewModel = hiltView
     }
 
     state.editingEntry?.let { entry ->
-        var editTitle by remember(entry.id) { mutableStateOf(entry.title) }
-        var editContent by remember(entry.id) { mutableStateOf(entry.content) }
+        var editTitle by remember(entry.id) { mutableStateOf(entry.name) }
+        var editContent by remember(entry.id) { mutableStateOf(entry.description) }
         AlertDialog(
             onDismissRequest = { viewModel.setEditingEntry(null) },
-            title = { Text(stringResource(R.string.diary_edit_entry)) },
+            title = { Text(stringResource(R.string.diary_edit_activity)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = editTitle, onValueChange = { editTitle = it }, label = { Text(stringResource(R.string.diary_title_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = editContent, onValueChange = { editContent = it }, label = { Text(stringResource(R.string.diary_content_label)) }, minLines = 4, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = editTitle, onValueChange = { editTitle = it }, label = { Text(stringResource(R.string.diary_name_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = editContent, onValueChange = { editContent = it }, label = { Text(stringResource(R.string.diary_description_label)) }, minLines = 4, modifier = Modifier.fillMaxWidth())
                 }
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.updateEntry(entry.id, editTitle, editContent) }) { Text(stringResource(R.string.action_save)) }
+                TextButton(onClick = { viewModel.updateEntry(entry, editTitle, editContent) }) { Text(stringResource(R.string.action_save)) }
             },
             dismissButton = { TextButton(onClick = { viewModel.setEditingEntry(null) }) { Text(stringResource(R.string.action_cancel)) } },
         )
@@ -122,10 +122,10 @@ private fun DiaryEntryCard(entry: DiaryEntryDto, onEdit: () -> Unit) {
             .clickable(onClick = onEdit)
             .padding(16.dp),
     ) {
-        Text(entry.title, style = MaterialTheme.typography.titleMedium)
+        Text(entry.name, style = MaterialTheme.typography.titleMedium)
         Spacer(Modifier.height(4.dp))
-        Text(entry.content, style = MaterialTheme.typography.bodyMedium, maxLines = 3)
+        Text(entry.description, style = MaterialTheme.typography.bodyMedium, maxLines = 3)
         Spacer(Modifier.height(8.dp))
-        Text(entry.createdAt, style = MaterialTheme.typography.bodySmall)
+        Text(entry.startTime, style = MaterialTheme.typography.bodySmall)
     }
 }

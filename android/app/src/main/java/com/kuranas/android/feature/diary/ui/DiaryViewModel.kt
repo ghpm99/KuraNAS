@@ -3,22 +3,16 @@ package com.kuranas.android.feature.diary.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kuranas.android.core.network.AppResult
-import com.kuranas.android.core.network.safeApiCall
-import com.kuranas.android.feature.diary.data.CreateDiaryRequest
-import com.kuranas.android.feature.diary.data.DiaryApi
+import com.kuranas.android.core.paging.FIRST_PAGE
+import com.kuranas.android.feature.diary.data.DiaryRepository
 import com.kuranas.android.feature.diary.data.DiaryEntryDto
-import dagger.Module
-import dagger.Provides
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import retrofit2.Retrofit
 import javax.inject.Inject
-import javax.inject.Singleton
 
 data class DiaryUiState(
     val isLoading: Boolean = true,
@@ -29,7 +23,7 @@ data class DiaryUiState(
 )
 
 @HiltViewModel
-class DiaryViewModel @Inject constructor(private val api: DiaryApi) : ViewModel() {
+class DiaryViewModel @Inject constructor(private val repository: DiaryRepository) : ViewModel() {
 
     private val _state = MutableStateFlow(DiaryUiState())
     val state: StateFlow<DiaryUiState> = _state.asStateFlow()
@@ -39,25 +33,30 @@ class DiaryViewModel @Inject constructor(private val api: DiaryApi) : ViewModel(
     fun load() {
         viewModelScope.launch {
             _state.update { it.copy(isLoading = true, error = null) }
-            when (val r = safeApiCall { api.getDiary() }) {
-                is AppResult.Success -> _state.update { it.copy(isLoading = false, entries = r.data.items) }
-                is AppResult.Error -> _state.update { it.copy(isLoading = false, error = r.message) }
+            when (val result = repository.getActivities(page = FIRST_PAGE)) {
+                is AppResult.Success -> _state.update { it.copy(isLoading = false, entries = result.data.items) }
+                is AppResult.Error -> _state.update { it.copy(isLoading = false, error = result.message) }
             }
         }
     }
 
     fun createEntry(title: String, content: String) {
         viewModelScope.launch {
-            safeApiCall { api.createEntry(CreateDiaryRequest(name = title, description = content)) }
+            repository.createActivity(name = title, description = content)
             _state.update { it.copy(showCreateDialog = false) }
             load()
         }
     }
 
-    // O backend só persiste o nome da atividade neste endpoint (campo de formulário `data`).
-    fun updateEntry(id: Int, title: String, content: String) {
+    fun updateEntry(entry: DiaryEntryDto, name: String, description: String) {
         viewModelScope.launch {
-            safeApiCall { api.updateEntry(id, title) }
+            repository.editActivity(
+                id = entry.id,
+                name = name,
+                description = description,
+                startTime = entry.startTime,
+                endedAt = entry.endedAt,
+            )
             _state.update { it.copy(editingEntry = null) }
             load()
         }
@@ -65,12 +64,4 @@ class DiaryViewModel @Inject constructor(private val api: DiaryApi) : ViewModel(
 
     fun toggleCreateDialog(show: Boolean) { _state.update { it.copy(showCreateDialog = show) } }
     fun setEditingEntry(entry: DiaryEntryDto?) { _state.update { it.copy(editingEntry = entry) } }
-}
-
-@Module
-@dagger.hilt.InstallIn(SingletonComponent::class)
-object DiaryModule {
-    @Provides
-    @Singleton
-    fun provideDiaryApi(retrofit: Retrofit): DiaryApi = retrofit.create(DiaryApi::class.java)
 }

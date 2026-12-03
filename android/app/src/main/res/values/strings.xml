@@ -45,10 +45,10 @@
     <string name="cd_search_again">Search again</string>
 
     <!-- Diary -->
-    <string name="diary_new_entry">New entry</string>
-    <string name="diary_edit_entry">Edit entry</string>
-    <string name="diary_title_label">Title</string>
-    <string name="diary_content_label">Content</string>
+    <string name="diary_new_activity">New activity</string>
+    <string name="diary_edit_activity">Edit activity</string>
+    <string name="diary_name_label">Name</string>
+    <string name="diary_description_label">Description</string>
 
     <!-- Files -->
     <string name="files_root">Root</string>

@@ -4,58 +4,62 @@ import com.kuranas.android.core.network.PageDto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import retrofit2.http.Body
-import retrofit2.http.Field
-import retrofit2.http.FormUrlEncoded
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface DiaryApi {
-    // O backend devolve o envelope de paginação (utils.PaginationResponse), não um array.
     @GET("api/v1/diary/")
-    suspend fun getDiary(): PageDto<DiaryEntryDto>
+    suspend fun getDiary(
+        @Query("page") page: Int,
+        @Query("page_size") pageSize: Int,
+        @Query("date_from") dateFrom: String? = null,
+        @Query("date_to") dateTo: String? = null,
+    ): PageDto<DiaryEntryDto>
 
     @GET("api/v1/diary/summary")
-    suspend fun getSummary(): DiarySummaryDto
+    suspend fun getSummary(@Query("date") date: String? = null): DiarySummaryDto
 
     @POST("api/v1/diary/")
     suspend fun createEntry(@Body body: CreateDiaryRequest): DiaryEntryDto
 
-    // O UpdateDiaryHandler lê o campo de formulário `data` (PostForm), não JSON,
-    // e só atualiza o nome da atividade.
-    @FormUrlEncoded
-    @PUT("api/v1/diary/{id}")
-    suspend fun updateEntry(@Path("id") id: Int, @Field("data") name: String): DiaryEntryDto
-
     @POST("api/v1/diary/copy")
     suspend fun duplicateEntry(@Body body: DuplicateDiaryRequest): DiaryEntryDto
+
+    @POST("api/v1/diary/stop")
+    suspend fun stopRunningActivity(): DiaryEntryDto
+
+    @PUT("api/v1/diary/{id}")
+    suspend fun updateEntry(@Path("id") id: Int, @Body body: EditDiaryRequest): DiaryEntryDto
+
+    @DELETE("api/v1/diary/{id}")
+    suspend fun deleteEntry(@Path("id") id: Int)
 }
 
-/**
- * Espelha diary.DiaryDto (registro de atividade: name/description/start_time/...).
- * As propriedades computadas mantêm a API de "nota" esperada pela tela.
- */
+/** Mirrors diary.DiaryDto. An activity with no `ended_at` is still running. */
 @Serializable
 data class DiaryEntryDto(
     val id: Int = 0,
     val name: String = "",
     val description: String = "",
     @SerialName("start_time") val startTime: String = "",
+    @SerialName("ended_at") val endedAt: String? = null,
     val duration: Int = 0,
 ) {
-    val title: String get() = name
-    val content: String get() = description
-    val createdAt: String get() = startTime
+    val isRunning: Boolean get() = endedAt == null
 }
 
-/** Espelha diary.DiarySummary. */
+/** Mirrors diary.DiarySummary. */
 @Serializable
 data class DiarySummaryDto(
     val date: String = "",
     @SerialName("total_activities") val totalActivities: Int = 0,
     @SerialName("total_time_spent_seconds") val totalTimeSpentSeconds: Int = 0,
     @SerialName("longest_activity") val longestActivity: LongestActivityDto? = null,
+    val activities: List<ActivityTimeSpentDto> = emptyList(),
 )
 
 @Serializable
@@ -66,7 +70,22 @@ data class LongestActivityDto(
 )
 
 @Serializable
+data class ActivityTimeSpentDto(
+    val name: String = "",
+    @SerialName("duration_seconds") val durationSeconds: Int = 0,
+    val occurrences: Int = 0,
+)
+
+@Serializable
 data class CreateDiaryRequest(val name: String, val description: String = "")
 
 @Serializable
 data class DuplicateDiaryRequest(val id: Int)
+
+@Serializable
+data class EditDiaryRequest(
+    val name: String,
+    val description: String,
+    @SerialName("start_time") val startTime: String,
+    @SerialName("ended_at") val endedAt: String?,
+)
