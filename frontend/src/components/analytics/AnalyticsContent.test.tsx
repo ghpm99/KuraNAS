@@ -28,6 +28,11 @@ jest.mock('@/components/analytics/AnalyticsUsageOverTimeChart', () => ({
     default: () => <div>usage-over-time-chart</div>,
 }));
 
+jest.mock('@/components/analytics/AnalyticsIndexingHealth', () => ({
+    __esModule: true,
+    default: () => <div>indexing-health</div>,
+}));
+
 jest.mock('@/components/analytics/AnalyticsTrashIndicator', () => ({
     __esModule: true,
     default: () => <div>trash-indicator</div>,

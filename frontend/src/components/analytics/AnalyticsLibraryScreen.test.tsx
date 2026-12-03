@@ -19,6 +19,11 @@ jest.mock('@/components/analytics/AnalyticsLibraryMediaTable', () => ({
     default: () => <div>library-media-table</div>,
 }));
 
+jest.mock('@/components/analytics/AnalyticsIndexingHealth', () => ({
+    __esModule: true,
+    default: () => <div>indexing-health</div>,
+}));
+
 jest.mock('@/components/i18n/provider/i18nContext', () => ({
     __esModule: true,
     default: () => ({ t: (key: string) => key }),
@@ -165,41 +170,11 @@ describe('AnalyticsLibraryScreen', () => {
         expect(screen.getByText('ANALYTICS_THUMBNAIL_LABEL')).toBeInTheDocument();
     });
 
-    it('renders index health section with chip', () => {
+    it('renders the indexing health block', () => {
         const state = createState();
         render(<AnalyticsLibraryScreen state={state} />);
 
-        expect(screen.getByText('ANALYTICS_INDEX_HEALTH')).toBeInTheDocument();
-        expect(screen.getByText('Healthy')).toBeInTheDocument();
-    });
-
-    it('renders no errors message when recent_errors is empty', () => {
-        const state = createState();
-        render(<AnalyticsLibraryScreen state={state} />);
-
-        expect(screen.getByText('ANALYTICS_NO_ERRORS')).toBeInTheDocument();
-    });
-
-    it('renders recent errors when present', () => {
-        const overview = createOverview({
-            health: {
-                status: 'error',
-                last_scan_at: '2026-03-16T11:40:00Z',
-                last_scan_seconds: 12,
-                indexed_files: 200,
-                errors_last_24h: 2,
-                recent_errors: ['read error', 'parse error'],
-            },
-        });
-        const state = createState({
-            data: overview,
-            healthStatusLabel: 'Error',
-            healthStatusColor: 'error',
-        });
-        render(<AnalyticsLibraryScreen state={state} />);
-
-        expect(screen.getByText('read error')).toBeInTheDocument();
-        expect(screen.getByText('parse error')).toBeInTheDocument();
+        expect(screen.getByText('indexing-health')).toBeInTheDocument();
     });
 
     it('renders recent files section with clickable rows', () => {

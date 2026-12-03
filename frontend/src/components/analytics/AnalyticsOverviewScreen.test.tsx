@@ -9,6 +9,11 @@ jest.mock('react-router-dom', () => ({
     useNavigate: () => mockNavigate,
 }));
 
+jest.mock('@/components/analytics/AnalyticsIndexingHealth', () => ({
+    __esModule: true,
+    default: () => <div>indexing-health</div>,
+}));
+
 jest.mock('@/components/analytics/AnalyticsStorageIndicators', () => ({
     __esModule: true,
     default: () => <div>storage-indicators</div>,
@@ -243,37 +248,7 @@ describe('AnalyticsOverviewScreen', () => {
         expect(screen.getByText('extension-distribution')).toBeInTheDocument();
         expect(screen.getByText('duplicates-summary')).toBeInTheDocument();
         expect(screen.getByText('duplicates-preview')).toBeInTheDocument();
-        expect(screen.getByText('ANALYTICS_INDEX_HEALTH')).toBeInTheDocument();
-    });
-
-    it('renders health section with status chip and no errors', () => {
-        const state = createState();
-        render(<AnalyticsOverviewScreen state={state} />);
-
-        expect(screen.getAllByText('Healthy').length).toBeGreaterThan(0);
-        expect(screen.getByText('ANALYTICS_NO_ERRORS')).toBeInTheDocument();
-    });
-
-    it('renders health section with recent errors', () => {
-        const overview = createOverview({
-            health: {
-                status: 'error',
-                last_scan_at: '2026-03-16T11:40:00Z',
-                last_scan_seconds: 12,
-                indexed_files: 200,
-                errors_last_24h: 2,
-                recent_errors: ['disk failure', 'timeout'],
-            },
-        });
-        const state = createState({
-            data: overview,
-            healthStatusLabel: 'Error',
-            healthStatusColor: 'error',
-        });
-        render(<AnalyticsOverviewScreen state={state} />);
-
-        expect(screen.getByText('disk failure')).toBeInTheDocument();
-        expect(screen.getByText('timeout')).toBeInTheDocument();
+        expect(screen.getByText('indexing-health')).toBeInTheDocument();
     });
 
     it('renders action buttons that navigate', () => {
@@ -295,20 +270,18 @@ describe('AnalyticsOverviewScreen', () => {
         expect(mockStartReindex).not.toHaveBeenCalled();
     });
 
-    it('reindex button starts a reindex of all scopes without refreshing', () => {
+    it('does not render a reindex button of its own', () => {
         const state = createState();
         render(<AnalyticsOverviewScreen state={state} />);
 
-        fireEvent.click(screen.getByText('ANALYTICS_ACTION_REINDEX'));
-        expect(mockStartReindex).toHaveBeenCalledWith({ scope: 'all' });
-        expect(state.refresh).not.toHaveBeenCalled();
+        expect(screen.queryByText('ANALYTICS_ACTION_REINDEX')).not.toBeInTheDocument();
     });
 
     it('handles null data gracefully', () => {
         const state = createState({ data: null });
         render(<AnalyticsOverviewScreen state={state} />);
 
-        expect(screen.getByText('ANALYTICS_INDEX_HEALTH')).toBeInTheDocument();
+        expect(screen.getByText('indexing-health')).toBeInTheDocument();
     });
 
     it('handles empty hot_folders', () => {

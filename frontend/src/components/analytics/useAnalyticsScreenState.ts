@@ -2,7 +2,11 @@ import useI18n from '@/components/i18n/provider/i18nContext';
 import { useAnalyticsDerived } from '@/components/hooks/useAnalyticsDerived/useAnalyticsDerived';
 import { useAnalyticsFormatters } from '@/components/hooks/useAnalyticsFormatters/useAnalyticsFormatters';
 import { useAnalyticsOverview } from '@/components/providers/analyticsProvider/analyticsContext';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
+import {
+    indexingHealthChipColor,
+    indexingHealthLabelKey,
+} from '@/components/analytics/indexingHealthStatus';
 
 export const useAnalyticsScreenState = () => {
     const { t } = useI18n();
@@ -30,28 +34,8 @@ export const useAnalyticsScreenState = () => {
         return String(minutes);
     })();
 
-    const healthStatusLabel = useMemo(() => {
-        switch (data?.health.status) {
-            case 'scanning':
-                return t('ANALYTICS_STATUS_SCANNING');
-            case 'error':
-                return t('ANALYTICS_STATUS_ERROR');
-            default:
-                return t('ANALYTICS_STATUS_OK');
-        }
-    }, [data?.health.status, t]);
-
-    const healthStatusColor = useMemo<'error' | 'warning' | 'success'>(() => {
-        if (data?.health.status === 'error') {
-            return 'error';
-        }
-
-        if (data?.health.status === 'scanning') {
-            return 'warning';
-        }
-
-        return 'success';
-    }, [data?.health.status]);
+    const healthStatusLabel = t(indexingHealthLabelKey(data?.health.status));
+    const healthStatusColor = indexingHealthChipColor(data?.health.status);
 
     return {
         t,

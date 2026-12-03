@@ -3,11 +3,10 @@ import Button from '@/components/ui/Button/Button';
 import AnalyticsDuplicatesPreview from '@/components/analytics/AnalyticsDuplicatesPreview';
 import AnalyticsDuplicatesSummary from '@/components/analytics/AnalyticsDuplicatesSummary';
 import AnalyticsExtensionDistribution from '@/components/analytics/AnalyticsExtensionDistribution';
-import AnalyticsReindexAction from '@/components/analytics/AnalyticsReindexAction';
+import AnalyticsIndexingHealth from '@/components/analytics/AnalyticsIndexingHealth';
 import AnalyticsHotFolders from '@/components/analytics/AnalyticsHotFolders';
 import AnalyticsLargestFiles from '@/components/analytics/AnalyticsLargestFiles';
 import AnalyticsKpiCard from '@/components/analytics/AnalyticsKpiCard';
-import AnalyticsSection from '@/components/analytics/AnalyticsSection';
 import AnalyticsStorageIndicators from '@/components/analytics/AnalyticsStorageIndicators';
 import AnalyticsTierIndicators from '@/components/analytics/AnalyticsTierIndicators';
 import AnalyticsTopFolders from '@/components/analytics/AnalyticsTopFolders';
@@ -15,16 +14,6 @@ import AnalyticsTypeDistribution from '@/components/analytics/AnalyticsTypeDistr
 import AnalyticsTrashIndicator from '@/components/analytics/AnalyticsTrashIndicator';
 import AnalyticsUsageOverTimeChart from '@/components/analytics/AnalyticsUsageOverTimeChart';
 import { type AnalyticsScreenState } from '@/components/analytics/useAnalyticsScreenState';
-import {
-    Box,
-    Chip,
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableRow,
-    Typography,
-} from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import styles from './AnalyticsScreen.module.css';
 
@@ -34,8 +23,7 @@ interface AnalyticsOverviewScreenProps {
 
 const AnalyticsOverviewScreen = ({ state }: AnalyticsOverviewScreenProps) => {
     const navigate = useNavigate();
-    const { t, data, loading, error, formatDate, healthStatusLabel, healthStatusColor, refresh } =
-        state;
+    const { t, data, healthStatusLabel, refresh } = state;
 
     return (
         <div className={styles.screen}>
@@ -51,7 +39,6 @@ const AnalyticsOverviewScreen = ({ state }: AnalyticsOverviewScreenProps) => {
                 <Button variant="secondary" onClick={() => void refresh()}>
                     {t('ANALYTICS_REFRESH')}
                 </Button>
-                <AnalyticsReindexAction onFinished={() => void refresh()} />
             </div>
 
             <AnalyticsStorageIndicators />
@@ -111,52 +98,7 @@ const AnalyticsOverviewScreen = ({ state }: AnalyticsOverviewScreenProps) => {
                     <AnalyticsDuplicatesPreview />
                 </div>
                 <div className={styles.span6}>
-                    <AnalyticsSection
-                        title={t('ANALYTICS_INDEX_HEALTH')}
-                        loading={loading}
-                        errorKey={error}
-                    >
-                        <Box className={styles.statusHeader}>
-                            <Chip label={healthStatusLabel} color={healthStatusColor} />
-                            <Typography
-                                sx={{
-                                    color: 'text.secondary',
-                                }}
-                            >
-                                {t('ANALYTICS_INDEXED_FILES')}:{' '}
-                                {(data?.health.indexed_files ?? 0).toLocaleString()} •{' '}
-                                {t('ANALYTICS_ERRORS_24H')}: {data?.health.errors_last_24h ?? 0}
-                            </Typography>
-                            <Typography
-                                sx={{
-                                    color: 'text.secondary',
-                                }}
-                            >
-                                {t('ANALYTICS_LAST_SCAN')}:{' '}
-                                {formatDate(data?.health.last_scan_at ?? '')}
-                            </Typography>
-                        </Box>
-                        <Table size="small">
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell>{t('ANALYTICS_RECENT_ERRORS')}</TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {(data?.health.recent_errors.length ?? 0) === 0 ? (
-                                    <TableRow>
-                                        <TableCell>{t('ANALYTICS_NO_ERRORS')}</TableCell>
-                                    </TableRow>
-                                ) : (
-                                    data?.health.recent_errors.map((item) => (
-                                        <TableRow key={item}>
-                                            <TableCell>{item}</TableCell>
-                                        </TableRow>
-                                    ))
-                                )}
-                            </TableBody>
-                        </Table>
-                    </AnalyticsSection>
+                    <AnalyticsIndexingHealth />
                 </div>
             </div>
         </div>

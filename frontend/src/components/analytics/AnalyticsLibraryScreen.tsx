@@ -1,19 +1,11 @@
 import { buildFilesUrl } from '@/app/routes';
+import AnalyticsIndexingHealth from '@/components/analytics/AnalyticsIndexingHealth';
 import AnalyticsKpiCard from '@/components/analytics/AnalyticsKpiCard';
 import AnalyticsLibraryMediaTable from '@/components/analytics/AnalyticsLibraryMediaTable';
 import AnalyticsProcessingFailures from '@/components/analytics/AnalyticsProcessingFailures';
 import AnalyticsSection from '@/components/analytics/AnalyticsSection';
 import { type AnalyticsScreenState } from '@/components/analytics/useAnalyticsScreenState';
-import {
-    Box,
-    Chip,
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableRow,
-    Typography,
-} from '@mui/material';
+import { Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import styles from './AnalyticsScreen.module.css';
 
@@ -23,16 +15,7 @@ interface AnalyticsLibraryScreenProps {
 
 const AnalyticsLibraryScreen = ({ state }: AnalyticsLibraryScreenProps) => {
     const navigate = useNavigate();
-    const {
-        t,
-        data,
-        loading,
-        error,
-        formatDate,
-        healthStatusLabel,
-        healthStatusColor,
-        processingFailureTotal,
-    } = state;
+    const { t, data, loading, error, formatDate, processingFailureTotal } = state;
 
     return (
         <div className={styles.screen}>
@@ -136,52 +119,7 @@ const AnalyticsLibraryScreen = ({ state }: AnalyticsLibraryScreenProps) => {
                     </AnalyticsSection>
                 </div>
                 <div className={styles.span6}>
-                    <AnalyticsSection
-                        title={t('ANALYTICS_INDEX_HEALTH')}
-                        loading={loading}
-                        errorKey={error}
-                    >
-                        <Box className={styles.statusHeader}>
-                            <Chip label={healthStatusLabel} color={healthStatusColor} />
-                            <Typography
-                                sx={{
-                                    color: 'text.secondary',
-                                }}
-                            >
-                                {t('ANALYTICS_INDEXED_FILES')}:{' '}
-                                {(data?.health.indexed_files ?? 0).toLocaleString()} •{' '}
-                                {t('ANALYTICS_ERRORS_24H')}: {data?.health.errors_last_24h ?? 0}
-                            </Typography>
-                            <Typography
-                                sx={{
-                                    color: 'text.secondary',
-                                }}
-                            >
-                                {t('ANALYTICS_LAST_SCAN')}:{' '}
-                                {formatDate(data?.health.last_scan_at ?? '')}
-                            </Typography>
-                        </Box>
-                        <Table size="small">
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell>{t('ANALYTICS_RECENT_ERRORS')}</TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {(data?.health.recent_errors.length ?? 0) === 0 ? (
-                                    <TableRow>
-                                        <TableCell>{t('ANALYTICS_NO_ERRORS')}</TableCell>
-                                    </TableRow>
-                                ) : (
-                                    data?.health.recent_errors.map((item) => (
-                                        <TableRow key={item}>
-                                            <TableCell>{item}</TableCell>
-                                        </TableRow>
-                                    ))
-                                )}
-                            </TableBody>
-                        </Table>
-                    </AnalyticsSection>
+                    <AnalyticsIndexingHealth />
                 </div>
                 <div className={styles.span6}>
                     <AnalyticsSection
