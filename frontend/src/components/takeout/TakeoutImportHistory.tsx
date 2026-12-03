@@ -22,7 +22,15 @@ const stateLabelKeys: Record<string, string> = {
 const isCompletedImport = (takeoutImport: TakeoutImport): boolean =>
 	takeoutImport.state === 'completed';
 
-const TakeoutImportHistoryRow = ({ takeoutImport }: { takeoutImport: TakeoutImport }) => {
+interface TakeoutImportHistoryRowProps {
+	takeoutImport: TakeoutImport;
+	isProgressShownInQueue: boolean;
+}
+
+const TakeoutImportHistoryRow = ({
+	takeoutImport,
+	isProgressShownInQueue,
+}: TakeoutImportHistoryRowProps) => {
 	const { t } = useI18n();
 
 	return (
@@ -36,7 +44,7 @@ const TakeoutImportHistoryRow = ({ takeoutImport }: { takeoutImport: TakeoutImpo
 			<Typography variant="caption" color="text.secondary">
 				{formatDateTime(takeoutImport.created_at)} · {formatSize(takeoutImport.size)}
 			</Typography>
-			{isTakeoutImportActive(takeoutImport) ? (
+			{isTakeoutImportActive(takeoutImport) && !isProgressShownInQueue ? (
 				<TakeoutImportProgress importId={takeoutImport.id} />
 			) : null}
 			{isCompletedImport(takeoutImport) ? (
@@ -68,7 +76,13 @@ const TakeoutImportHistoryRow = ({ takeoutImport }: { takeoutImport: TakeoutImpo
 	);
 };
 
-const TakeoutImportHistory = () => {
+interface TakeoutImportHistoryProps {
+	queuedImportIds?: ReadonlySet<number>;
+}
+
+const noQueuedImportIds: ReadonlySet<number> = new Set();
+
+const TakeoutImportHistory = ({ queuedImportIds = noQueuedImportIds }: TakeoutImportHistoryProps) => {
 	const { t } = useI18n();
 	const history = useTakeoutImportHistory();
 	const isListFullyLoaded =
@@ -105,6 +119,7 @@ const TakeoutImportHistory = () => {
 							<TakeoutImportHistoryRow
 								key={takeoutImport.id}
 								takeoutImport={takeoutImport}
+								isProgressShownInQueue={queuedImportIds.has(takeoutImport.id)}
 							/>
 						))}
 					</ul>

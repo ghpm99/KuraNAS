@@ -46,13 +46,13 @@ const historyPage = (items: unknown[]) => ({
 
 const callsTo = (url: string) => mockedApi.get.mock.calls.filter(([calledUrl]) => calledUrl === url);
 
-const renderHistory = () =>
+const renderHistory = (queuedImportIds?: ReadonlySet<number>) =>
 	render(
 		<QueryClientProvider
 			client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
 		>
 			<MemoryRouter>
-				<TakeoutImportHistory />
+				<TakeoutImportHistory queuedImportIds={queuedImportIds} />
 			</MemoryRouter>
 		</QueryClientProvider>
 	);
@@ -111,5 +111,24 @@ describe('TakeoutImportHistory in-progress rows', () => {
 
 		expect(callsTo('/takeout/imports/1')).toHaveLength(0);
 		expect(callsTo('/takeout/imports/2')).toHaveLength(0);
+	});
+
+	it('does not render progress nor poll for a running row already shown in the upload queue', async () => {
+		mockedApi.get.mockImplementation(async (url: string) => {
+			if (url === '/takeout/imports') {
+				return {
+					data: historyPage([buildImport(7, 'running', 3), buildImport(8, 'running', 5)]),
+				};
+			}
+			return { data: buildImport(8, 'running', 5) };
+		});
+
+		renderHistory(new Set([7]));
+
+		expect(await screen.findByText('TAKEOUT_IMPORT_PROGRESS 5/10')).toBeInTheDocument();
+		expect(screen.queryByText('TAKEOUT_IMPORT_PROGRESS 3/10')).not.toBeInTheDocument();
+		expect(screen.getAllByText('TAKEOUT_HISTORY_STATE_RUNNING')).toHaveLength(2);
+		expect(callsTo('/takeout/imports/7')).toHaveLength(0);
+		expect(callsTo('/takeout/imports/8').length).toBeGreaterThan(0);
 	});
 });

@@ -25,6 +25,10 @@ const TakeoutImportScreen = () => {
         hasQueuedEntries,
     } = useTakeoutUploadQueueContext();
 
+    const queuedImportIds = new Set(
+        entries.flatMap((entry) => (entry.importId === null ? [] : [entry.importId]))
+    );
+
     const navigationBlocker = useConfirmTakeoutNavigationWhileUploading(isBusy);
 
     return (
@@ -88,7 +92,7 @@ const TakeoutImportScreen = () => {
                 </Button>
             </div>
 
-            <TakeoutImportHistory />
+            <TakeoutImportHistory queuedImportIds={queuedImportIds} />
 
             <TakeoutLeaveConfirmDialog
                 isOpen={navigationBlocker.state === 'blocked'}
