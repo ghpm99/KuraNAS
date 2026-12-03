@@ -12,8 +12,11 @@ const BASE_NOTIFICATION = {
 	is_grouped: false,
 };
 
+const formatMediumDate = (isoTimestamp: string) =>
+	new Intl.DateTimeFormat('en-US', { dateStyle: 'medium' }).format(new Date(isoTimestamp));
+
 const relative = (amount: number, unit: Intl.RelativeTimeFormatUnit) =>
-	new Intl.RelativeTimeFormat('en-US', { numeric: 'auto', style: 'narrow' }).format(amount, unit);
+	new Intl.RelativeTimeFormat('en-US', { numeric: 'auto' }).format(amount, unit);
 
 describe('components/notifications/NotificationItem', () => {
 	beforeEach(() => {
@@ -123,7 +126,7 @@ describe('components/notifications/NotificationItem', () => {
 			/>
 		);
 
-		expect(screen.getByText(new Date(oldDate).toLocaleDateString())).toBeInTheDocument();
+		expect(screen.getByText(formatMediumDate(oldDate))).toBeInTheDocument();
 	});
 
 	it('falls back to info config when notification type is unknown at runtime', () => {

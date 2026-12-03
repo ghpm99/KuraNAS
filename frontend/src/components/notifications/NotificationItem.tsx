@@ -2,7 +2,7 @@ import { Box, ButtonBase, Typography } from '@mui/material';
 import { AlertCircle, CheckCircle, Info, AlertTriangle, Monitor } from 'lucide-react';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import type { Notification, NotificationType } from '@/types/notification';
-import { formatNotificationRelativeTime } from './notificationRelativeTime';
+import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
 
 const typeConfig: Record<NotificationType, { icon: typeof Info; colorToken: string }> = {
     info: { icon: Info, colorToken: 'var(--app-color-link)' },
@@ -92,7 +92,7 @@ export default function NotificationItem({ notification, onClick }: Notification
                     variant="caption"
                     sx={{ color: 'text.disabled', fontSize: '0.65rem', display: 'block' }}
                 >
-                    {formatNotificationRelativeTime(notification.created_at)}
+                    {formatRelativeDate(notification.created_at)}
                 </Typography>
             </Box>
             {!notification.is_read && (

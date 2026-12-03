@@ -59,7 +59,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [x] 19. Testes de handler fixam os campos de `/notifications` e `/jobs` — `00/CA-16`. Só teste.
 
 ### Frontend
-- [ ] 20. Data relativa das notificações por `shared/utils/formatRelativeDate`; apaga `notificationRelativeTime` — `00/RN-44`.
+- [x] 20. Data relativa das notificações por `shared/utils/formatRelativeDate`; apaga `notificationRelativeTime` — `00/RN-44`.
 - [ ] 21. `JobStatus` e `isJobFinished` com `partial_fail` (polling para) — `RN-12`.
 - [ ] 22. `service/jobs.ts` e `types/jobs.ts`: lista, passos, retry e campos novos; formato inválido é erro — `00/RN-11`, §8. Depende da 02, 05, 06, 08. Seam do retry.
 - [ ] 23. Rotas `/jobs` e `/jobs/:id`, item no menu — `RF-07`, `RF-09`.
