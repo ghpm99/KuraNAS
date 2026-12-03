@@ -2787,6 +2787,7 @@
 	"JOBS_IN_PROGRESS_TITLE": "Tasks in progress",
 	"JOBS_IN_PROGRESS_LOAD_ERROR": "Could not load the tasks in progress.",
 	"JOBS_VIEW_ALL": "View tasks",
+	"JOBS_VIEW_TASK": "View task",
 	"JOB_STATUS_SKIPPED": "Skipped",
 	"JOB_DETAIL_BACK": "Back to tasks",
 	"JOB_DETAIL_NOT_FOUND": "Task not found.",

@@ -80,6 +80,7 @@ const useReindexJob = ({ onFinished }: UseReindexJobOptions = {}) => {
         start,
         isRunning: isRequesting || isTracking,
         progress: job?.progress?.progress ?? 0,
+        jobId: trackedJobId,
         job: job ?? null,
         errorMessage,
     };
