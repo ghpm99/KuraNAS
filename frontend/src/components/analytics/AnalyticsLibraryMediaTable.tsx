@@ -1,5 +1,6 @@
 import { Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
 import useI18n from '@/components/i18n/provider/i18nContext';
+import AnalyticsFailureCount from '@/components/analytics/AnalyticsFailureCount';
 import AnalyticsSection from '@/components/analytics/AnalyticsSection';
 import { useAnalyticsBlockQuery } from '@/components/analytics/useAnalyticsBlockQuery';
 import { getAnalyticsCategoryLabelKey } from '@/components/analytics/analyticsCategoryLabelKey';
@@ -46,7 +47,9 @@ const AnalyticsLibraryMediaTable = () => {
                             <TableCell align="right">
                                 {mediaType.pending.toLocaleString()}
                             </TableCell>
-                            <TableCell align="right">{mediaType.failed.toLocaleString()}</TableCell>
+                            <TableCell align="right">
+                                <AnalyticsFailureCount count={mediaType.failed} />
+                            </TableCell>
                         </TableRow>
                     ))}
                 </TableBody>

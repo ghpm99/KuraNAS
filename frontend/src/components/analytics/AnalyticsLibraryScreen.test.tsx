@@ -1,11 +1,15 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render as renderBare, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import AnalyticsLibraryScreen from './AnalyticsLibraryScreen';
 import type { AnalyticsScreenState } from './useAnalyticsScreenState';
 import type { AnalyticsOverview } from '@/types/analytics';
 
 const mockNavigate = jest.fn();
 
+const render = (ui: React.ReactElement) => renderBare(<MemoryRouter>{ui}</MemoryRouter>);
+
 jest.mock('react-router-dom', () => ({
+    ...jest.requireActual('react-router-dom'),
     useNavigate: () => mockNavigate,
 }));
 
@@ -152,6 +156,40 @@ describe('AnalyticsLibraryScreen', () => {
         render(<AnalyticsLibraryScreen state={state} />);
 
         expect(screen.getByText('99')).toBeInTheDocument();
+    });
+
+    it('links the failure total to the failures block and leaves zero as text', () => {
+        const state = createState({ processingFailureTotal: 99 });
+        render(<AnalyticsLibraryScreen state={state} />);
+
+        expect(screen.getByRole('link', { name: '99' })).toHaveAttribute(
+            'href',
+            '/analytics/library#processing-failures'
+        );
+    });
+
+    it('links stage-specific failed counts with the stage filter', () => {
+        const state = createState({ processingFailureTotal: 0 });
+        state.data!.processing.metadata_failed = 4;
+        state.data!.processing.thumbnail_failed = 6;
+        state.data!.processing.metadata_pending = 0;
+        render(<AnalyticsLibraryScreen state={state} />);
+
+        expect(screen.getByRole('link', { name: '4' })).toHaveAttribute(
+            'href',
+            '/analytics/library?stage=metadata#processing-failures'
+        );
+        expect(screen.getByRole('link', { name: '6' })).toHaveAttribute(
+            'href',
+            '/analytics/library?stage=thumbnail#processing-failures'
+        );
+    });
+
+    it('does not link a zero failure total', () => {
+        const state = createState({ processingFailureTotal: 0 });
+        render(<AnalyticsLibraryScreen state={state} />);
+
+        expect(screen.queryByRole('link', { name: '0' })).not.toBeInTheDocument();
     });
 
     it('renders the library media type block', () => {

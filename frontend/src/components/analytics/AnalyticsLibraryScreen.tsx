@@ -1,4 +1,6 @@
 import { buildFilesUrl } from '@/app/routes';
+import AnalyticsFailureCount from '@/components/analytics/AnalyticsFailureCount';
+import { buildProcessingFailuresHref } from '@/components/analytics/processingFailuresHref';
 import AnalyticsIndexingHealth from '@/components/analytics/AnalyticsIndexingHealth';
 import AnalyticsKpiCard from '@/components/analytics/AnalyticsKpiCard';
 import AnalyticsLibraryMediaTable from '@/components/analytics/AnalyticsLibraryMediaTable';
@@ -64,6 +66,9 @@ const AnalyticsLibraryScreen = ({ state }: AnalyticsLibraryScreenProps) => {
                     <AnalyticsKpiCard
                         title={t('ANALYTICS_PROCESSING_FAILURES')}
                         value={processingFailureTotal.toLocaleString()}
+                        valueHref={
+                            processingFailureTotal > 0 ? buildProcessingFailuresHref() : undefined
+                        }
                         helpText={`${t('ANALYTICS_ERRORS_24H')}: ${(data?.health.errors_last_24h ?? 0).toLocaleString()}`}
                     />
                 </div>
@@ -102,7 +107,10 @@ const AnalyticsLibraryScreen = ({ state }: AnalyticsLibraryScreenProps) => {
                                         {(data?.processing.metadata_pending ?? 0).toLocaleString()}
                                     </TableCell>
                                     <TableCell align="right">
-                                        {(data?.processing.metadata_failed ?? 0).toLocaleString()}
+                                        <AnalyticsFailureCount
+                                            count={data?.processing.metadata_failed ?? 0}
+                                            stage="metadata"
+                                        />
                                     </TableCell>
                                 </TableRow>
                                 <TableRow>
@@ -111,7 +119,10 @@ const AnalyticsLibraryScreen = ({ state }: AnalyticsLibraryScreenProps) => {
                                         {(data?.processing.thumbnail_pending ?? 0).toLocaleString()}
                                     </TableCell>
                                     <TableCell align="right">
-                                        {(data?.processing.thumbnail_failed ?? 0).toLocaleString()}
+                                        <AnalyticsFailureCount
+                                            count={data?.processing.thumbnail_failed ?? 0}
+                                            stage="thumbnail"
+                                        />
                                     </TableCell>
                                 </TableRow>
                             </TableBody>

@@ -219,4 +219,32 @@ describe('AnalyticsProcessingFailures', () => {
         expect(await screen.findByText('arquivo-1.bin')).toBeInTheDocument();
         await waitFor(() => expect(screen.getByTestId('search')).toHaveTextContent(/^$/));
     });
+
+    it('scrolls the block into view when the URL hash targets it', async () => {
+        const scrollIntoView = jest.fn();
+        const originalScrollIntoView = Element.prototype.scrollIntoView;
+        Element.prototype.scrollIntoView = scrollIntoView;
+        respondWith(buildServerPage([], { page: 1, pageSize: 50, hasNext: false }));
+
+        renderBlock('/analytics/library#processing-failures');
+
+        await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+        expect(scrollIntoView.mock.instances[0]).toBe(
+            document.getElementById('processing-failures')
+        );
+        Element.prototype.scrollIntoView = originalScrollIntoView;
+    });
+
+    it('does not scroll when the URL has no hash', async () => {
+        const scrollIntoView = jest.fn();
+        const originalScrollIntoView = Element.prototype.scrollIntoView;
+        Element.prototype.scrollIntoView = scrollIntoView;
+        respondWith(buildServerPage([], { page: 1, pageSize: 50, hasNext: false }));
+
+        renderBlock('/analytics/library');
+
+        await waitFor(() => expect(mockedGet).toHaveBeenCalled());
+        expect(scrollIntoView).not.toHaveBeenCalled();
+        Element.prototype.scrollIntoView = originalScrollIntoView;
+    });
 });

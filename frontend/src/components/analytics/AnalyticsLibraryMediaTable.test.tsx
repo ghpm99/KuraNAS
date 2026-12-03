@@ -74,4 +74,21 @@ describe('AnalyticsLibraryMediaTable', () => {
         );
         expect(screen.queryByText('Falha na biblioteca')).not.toBeInTheDocument();
     });
+
+    it('links non-zero failed counts to the failures block without a stage and keeps zero as text', async () => {
+        mockedGet.mockResolvedValue({
+            data: {
+                by_media_type: [
+                    { media_type: 'audio', total: 10, with_metadata: 5, pending: 1, failed: 50 },
+                    { media_type: 'video', total: 10, with_metadata: 5, pending: 1, failed: 0 },
+                ],
+            },
+        });
+        renderWithoutBackend(<AnalyticsLibraryMediaTable />);
+
+        const failedLink = await screen.findByRole('link', { name: '50' });
+        expect(failedLink).toHaveAttribute('href', '/analytics/library#processing-failures');
+        expect(screen.getAllByRole('link')).toHaveLength(1);
+        expect(screen.getByText('0')).toBeInTheDocument();
+    });
 });

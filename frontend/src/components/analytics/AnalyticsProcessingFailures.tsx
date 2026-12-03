@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link as RouterLink, useSearchParams } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link as RouterLink, useLocation, useSearchParams } from 'react-router-dom';
 import {
     Button,
     FormControl,
@@ -25,6 +25,7 @@ import {
     processingStageLabelKeys,
     processingStageQueryParam,
 } from '@/components/analytics/processingStageFilter';
+import { processingFailuresSectionId } from '@/components/analytics/processingFailuresSectionId';
 import { useRetryFailedProcessing } from '@/components/analytics/useRetryFailedProcessing';
 import { useProcessingFailuresPage } from '@/components/analytics/useProcessingFailuresPage';
 import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
@@ -36,6 +37,14 @@ const allStagesValue = 'all';
 const AnalyticsProcessingFailures = () => {
     const { t } = useI18n();
     const [searchParams, setSearchParams] = useSearchParams();
+    const { hash } = useLocation();
+    const sectionRef = useRef<HTMLElement>(null);
+
+    useEffect(() => {
+        if (hash === `#${processingFailuresSectionId}`) {
+            sectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+        }
+    }, [hash]);
     const stage = parseProcessingStage(searchParams.toString());
     const {
         failures,
@@ -148,7 +157,7 @@ const AnalyticsProcessingFailures = () => {
     };
 
     return (
-        <section id="processing-failures">
+        <section id={processingFailuresSectionId} ref={sectionRef}>
             <AnalyticsSection title={t('ANALYTICS_FAILURES_TITLE')} loading={false}>
                 <div className={styles.toolbar}>
                     <FormControl size="small" sx={{ minWidth: 200 }}>
