@@ -57,7 +57,7 @@ Spec: [`docs/especificacao/17-diario-de-atividades.md`](../especificacao/17-diar
 
 ### Android
 - [x] 23. `DiaryApi`/DTOs: `ended_at`, paginação, `date`, `stop`, `delete`, `PUT` JSON; textos "atividade/nome/descrição" sem os apelidos `title/content/createdAt` — `RN-10`. Depende da 02–09.
-- [ ] 24. Lista paginada com scroll infinito — `RF-06`, `CA-09`. Depende da 23.
+- [x] 24. Lista paginada com scroll infinito — `RF-06`, `CA-09`. Depende da 23.
 - [ ] 25. Atividade em andamento com Encerrar; Repetir por item; falhas de criar visíveis — `RF-06`, `RN-03`, `RN-04`, `CA-02`. Depende da 23.
 - [ ] 26. Edição de todos os campos com falha visível — `RF-06`, `CA-10`. Depende da 23.
 - [ ] 27. Excluir com confirmação — `RN-06`, `CA-07`. Depende da 23.
