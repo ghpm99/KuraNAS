@@ -31,7 +31,7 @@ Spec: [`docs/especificacao/17-diario-de-atividades.md`](../especificacao/17-diar
 ### Backend
 - [x] 01. Nome obrigatório até 200 e descrição até 256, com `400` i18n em criar e editar; nome sem espaços nas pontas — `RN-01`.
 - [x] 02. Item ganha `ended_at` (ISO ou `null`), mantendo `end_time` — §7, `RN-10`. Contrato só cresce.
-- [ ] 03. Criar e repetir na mesma transação, encerrando só a atividade em andamento (`end_time IS NULL`), sem sobrescrever um fim existente — `RN-02`, `RN-04`, `CA-01`, `CA-03`.
+- [x] 03. Criar e repetir na mesma transação, encerrando só a atividade em andamento (`end_time IS NULL`), sem sobrescrever um fim existente — `RN-02`, `RN-04`, `CA-01`, `CA-03`.
 - [ ] 04. `POST /diary/stop` → `200` com a atividade encerrada; `409` sem atividade em andamento — `RN-03`, `CA-02`. Depende da 02 e 03.
 - [ ] 05. `PUT /diary/:id` lê o id do caminho e aceita JSON (`name`, `description`, `start_time`, `ended_at`) além do form `data`; `400` para fim antes do início, `404` para id inexistente — `RN-05`, `RN-10`, `CA-06`. Depende da 01 e 02.
 - [ ] 06. Edição recusa sobreposição e segunda atividade em andamento com `409` citando a atividade em conflito (E2) — `RN-05`. Depende da 05.
