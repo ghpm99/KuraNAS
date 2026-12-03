@@ -95,6 +95,7 @@ func (s *Service) Status() (StatusDto, error) {
 	if found {
 		status.HasRun = true
 		status.Status = lastRun.Status
+		status.JobID = &lastRun.JobID
 		status.StartedAt = lastRun.StartedAt
 		status.EndedAt = lastRun.EndedAt
 		status.LastError = jobs.JobFailureReason(lastRun.LastError, nil)

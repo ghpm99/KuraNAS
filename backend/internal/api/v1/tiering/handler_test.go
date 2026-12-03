@@ -141,6 +141,29 @@ func TestGetStatusHandler(t *testing.T) {
 	}
 }
 
+func TestGetStatusHandlerExposesJobID(t *testing.T) {
+	jobID := 7
+	router := newTestRouter(&mockService{
+		statusFn: func() (StatusDto, error) { return StatusDto{HasRun: true, JobID: &jobID}, nil },
+	})
+
+	response := performRequest(router, http.MethodGet, "/tiering/status", "")
+	if !strings.Contains(response.Body.String(), `"job_id":7`) {
+		t.Fatalf("job_id missing: %s", response.Body.String())
+	}
+}
+
+func TestGetStatusHandlerJobIDNullWithoutRun(t *testing.T) {
+	router := newTestRouter(&mockService{
+		statusFn: func() (StatusDto, error) { return StatusDto{}, nil },
+	})
+
+	response := performRequest(router, http.MethodGet, "/tiering/status", "")
+	if !strings.Contains(response.Body.String(), `"job_id":null`) {
+		t.Fatalf("job_id should be null: %s", response.Body.String())
+	}
+}
+
 func TestGetUsageHandler(t *testing.T) {
 	router := newTestRouter(&mockService{
 		usageFn: func() (TierUsageDto, error) {

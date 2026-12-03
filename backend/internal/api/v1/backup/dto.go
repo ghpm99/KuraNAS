@@ -16,6 +16,7 @@ type StatusDto struct {
 	Enabled   bool       `json:"enabled"`
 	HasRun    bool       `json:"has_run"`
 	Status    string     `json:"status"`
+	JobID     *int       `json:"job_id"`
 	StartedAt *time.Time `json:"started_at"`
 	EndedAt   *time.Time `json:"ended_at"`
 	LastError string     `json:"last_error"`

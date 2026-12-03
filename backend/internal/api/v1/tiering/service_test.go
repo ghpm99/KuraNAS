@@ -130,7 +130,7 @@ func TestStatusAndUsage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Status: %v", err)
 	}
-	if !status.Enabled || !status.HasRun || status.Status != "completed" || status.StartedAt == nil {
+	if !status.Enabled || !status.HasRun || status.Status != "completed" || status.StartedAt == nil || status.JobID == nil || *status.JobID != 3 {
 		t.Fatalf("unexpected status: %+v", status)
 	}
 
