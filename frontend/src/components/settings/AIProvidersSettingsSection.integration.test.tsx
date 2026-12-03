@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SnackbarProvider } from 'notistack';
+import { MemoryRouter } from 'react-router-dom';
 import AIProvidersSettingsSection from './AIProvidersSettingsSection';
 import { apiBase } from '@/service';
 
@@ -46,7 +47,9 @@ const renderSection = () => {
 	return render(
 		<QueryClientProvider client={client}>
 			<SnackbarProvider>
-				<AIProvidersSettingsSection />
+				<MemoryRouter>
+					<AIProvidersSettingsSection />
+				</MemoryRouter>
 			</SnackbarProvider>
 		</QueryClientProvider>
 	);
@@ -91,6 +94,18 @@ describe('components/settings/AIProvidersSettingsSection (seam)', () => {
 		await waitFor(() =>
 			expect(mockedApi.post).toHaveBeenCalledWith('/ai/ollama/models/pull', { model: 'mistral' })
 		);
+	});
+
+	it('shows the job detail link only after a pull starts', async () => {
+		renderSection();
+		const pullInput = await screen.findByLabelText('AI_OLLAMA_PULL_PLACEHOLDER');
+		expect(screen.queryByText('JOBS_VIEW_TASK')).toBeNull();
+
+		fireEvent.change(pullInput, { target: { value: 'mistral' } });
+		fireEvent.click(screen.getByText('AI_OLLAMA_PULL'));
+
+		const link = await screen.findByText('JOBS_VIEW_TASK');
+		expect(link.closest('a')?.getAttribute('href')).toBe('/jobs/5');
 	});
 
 	it('deleting a model issues DELETE /ai/ollama/models/:name', async () => {

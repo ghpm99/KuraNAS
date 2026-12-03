@@ -6,6 +6,7 @@ import LinearProgress from '@mui/material/LinearProgress';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import type { AIProviderDto } from '@/types/aiProviders';
+import JobDetailLink from '@/components/jobs/JobDetailLink';
 import useAIProvidersSettings from './useAIProvidersSettings';
 import styles from './AIProvidersSettingsSection.module.css';
 
@@ -43,6 +44,7 @@ const AIProvidersSettingsSection = ({ className = '' }: AIProvidersSettingsSecti
 		handlePull,
 		isPulling,
 		pullProgress,
+		lastPullJobId,
 		handleDeleteModel,
 		isDeleting,
 	} = useAIProvidersSettings();
@@ -207,6 +209,8 @@ const AIProvidersSettingsSection = ({ className = '' }: AIProvidersSettingsSecti
 					{isPulling ? (
 						<LinearProgress variant="determinate" value={pullProgress} />
 					) : null}
+
+					<JobDetailLink jobId={lastPullJobId} />
 
 					{(ollamaStatus?.models ?? []).map((model) => (
 						<div key={model.name} className={styles.modelRow}>

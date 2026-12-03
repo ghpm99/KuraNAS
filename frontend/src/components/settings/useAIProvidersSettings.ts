@@ -33,6 +33,7 @@ const useAIProvidersSettings = () => {
 	});
 
 	const [pullJobId, setPullJobId] = useState<number | null>(null);
+	const [lastPullJobId, setLastPullJobId] = useState<number | null>(null);
 
 	const ollamaQuery = useQuery({
 		queryKey: ['ollama-status'],
@@ -143,6 +144,7 @@ const useAIProvidersSettings = () => {
 		try {
 			const response = await pullMutation.mutateAsync(model);
 			setPullJobId(response.job_id);
+			setLastPullJobId(response.job_id);
 			enqueueSnackbar(t('AI_OLLAMA_PULL_STARTED'), { variant: 'info' });
 		} catch {
 			enqueueSnackbar(t('AI_OLLAMA_PULL_ERROR'), { variant: 'error' });
@@ -197,6 +199,7 @@ const useAIProvidersSettings = () => {
 		setPullModelName,
 		handlePull,
 		isPulling: pullMutation.isPending || pullJobId !== null,
+		lastPullJobId,
 		pullProgress: jobQuery.data?.progress.progress ?? 0,
 		handleDeleteModel,
 		isDeleting: deleteMutation.isPending,
