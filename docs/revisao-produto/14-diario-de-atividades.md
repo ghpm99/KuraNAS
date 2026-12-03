@@ -36,7 +36,7 @@ Spec: [`docs/especificacao/17-diario-de-atividades.md`](../especificacao/17-diar
 - [x] 05. `PUT /diary/:id` lê o id do caminho e aceita JSON (`name`, `description`, `start_time`, `ended_at`) além do form `data`; `400` para fim antes do início, `404` para id inexistente — `RN-05`, `RN-10`, `CA-06`. Depende da 01 e 02.
 - [x] 05.1. Horários do diário no fuso do servidor também na leitura: as colunas são `TIMESTAMP` sem fuso e guardam a hora local do servidor, mas saem rotuladas `Z` (ex. `08:00Z` para 08:00 em −03:00); a leitura passa a devolver o offset do servidor, sem mudar a duração — E5, `RN-07`, `CA-06`.
 - [x] 06. Edição recusa sobreposição e segunda atividade em andamento com `409` citando a atividade em conflito (E2) — `RN-05`. Depende da 05.
-- [ ] 07. `DELETE /diary/:id` → `204`; `404` se não existe — `RN-06`, `CA-07`.
+- [x] 07. `DELETE /diary/:id` → `204`; `404` se não existe — `RN-06`, `CA-07`.
 - [ ] 08. `GET /diary/` aceita `date_from`/`date_to` (`AAAA-MM-DD`, inclusivos, pelo `start_time`), `400` para data inválida — `RN-08`, `CA-08`.
 - [ ] 09. `GET /diary/summary?date=AAAA-MM-DD` numa consulta agregada única: dia inteiro, sem limite, `activities` por nome (`name`, `duration_seconds`, `occurrences`), recorte pelo dia, em andamento até agora; remove `getLongestActivity`/`calculateDailyDuration` e `get_daily_diary.sql` — `RN-07`, `CA-04`, `CA-05`, `CA-08`.
 - [ ] 10. `GET /diary/names?q=` com os nomes distintos mais recentes (E7) — `RF-02`.
