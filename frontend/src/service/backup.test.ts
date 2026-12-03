@@ -49,6 +49,7 @@ describe('service/backup', () => {
         const status = {
             enabled: true,
             has_run: true,
+            job_id: 7,
             status: 'completed',
             started_at: '2026-06-12T10:00:00Z',
             ended_at: '2026-06-12T10:05:00Z',

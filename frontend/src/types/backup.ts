@@ -9,6 +9,7 @@ export type BackupStatus = {
 	enabled: boolean;
 	has_run: boolean;
 	status: string;
+	job_id: number | null;
 	started_at: string | null;
 	ended_at: string | null;
 	last_error: string;

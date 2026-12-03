@@ -1,5 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render as renderBare, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import TieringSettingsSection from './TieringSettingsSection';
+
+const render = (ui: React.ReactElement) => renderBare(<MemoryRouter>{ui}</MemoryRouter>);
 
 const mockSetField = jest.fn();
 const mockHandleSave = jest.fn();
@@ -28,6 +31,7 @@ const createState = (overrides: Record<string, unknown> = {}) => ({
 		enabled: true,
 		has_run: true,
 		status: 'completed',
+		job_id: 7,
 		started_at: '2026-06-12T10:00:00Z',
 		ended_at: '2026-06-12T10:05:00Z',
 		last_error: '',
@@ -55,6 +59,34 @@ describe('components/settings/TieringSettingsSection', () => {
 		expect(screen.getByText(/STATUS_COMPLETED/)).toBeInTheDocument();
 		expect(screen.getByText('SETTINGS_TIERING_HOT_USAGE')).toBeInTheDocument();
 		expect(screen.getByText('SETTINGS_TIERING_COLD_USAGE')).toBeInTheDocument();
+	});
+
+	it('links the last run job detail when the status has a job id', () => {
+		render(<TieringSettingsSection />);
+
+		expect(screen.getByRole('link', { name: 'JOBS_VIEW_TASK' })).toHaveAttribute(
+			'href',
+			'/jobs/7'
+		);
+	});
+
+	it('shows no job link when the status has no job id', () => {
+		mockUseTieringSettings.mockReturnValue(
+			createState({
+				status: {
+					enabled: true,
+					has_run: false,
+					status: '',
+					job_id: null,
+					started_at: null,
+					ended_at: null,
+					last_error: '',
+				},
+			})
+		);
+		render(<TieringSettingsSection />);
+
+		expect(screen.queryByRole('link', { name: 'JOBS_VIEW_TASK' })).toBeNull();
 	});
 
 	it('saves the edited settings', () => {
@@ -97,6 +129,7 @@ describe('components/settings/TieringSettingsSection', () => {
 					enabled: true,
 					has_run: false,
 					status: '',
+					job_id: null,
 					started_at: null,
 					ended_at: null,
 					last_error: 'volume frio offline',

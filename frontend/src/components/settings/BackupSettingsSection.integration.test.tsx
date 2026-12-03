@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SnackbarProvider } from 'notistack';
 import BackupSettingsSection from './BackupSettingsSection';
@@ -34,7 +35,9 @@ const renderSection = () => {
 	return render(
 		<QueryClientProvider client={client}>
 			<SnackbarProvider>
-				<BackupSettingsSection />
+				<MemoryRouter>
+					<BackupSettingsSection />
+				</MemoryRouter>
 			</SnackbarProvider>
 		</QueryClientProvider>
 	);
@@ -49,7 +52,13 @@ describe('components/settings/BackupSettingsSection (seam)', () => {
 					return Promise.resolve({ data: serverSettings });
 				case '/backup/status':
 					return Promise.resolve({
-						data: { enabled: true, has_run: true, status: 'completed', last_error: '' },
+						data: {
+							enabled: true,
+							has_run: true,
+							status: 'completed',
+							job_id: 7,
+							last_error: '',
+						},
 					});
 				case '/backup/pending':
 					return Promise.resolve({ data: { pending_files: 3 } });

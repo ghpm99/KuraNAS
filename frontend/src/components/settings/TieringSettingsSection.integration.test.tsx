@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SnackbarProvider } from 'notistack';
 import TieringSettingsSection from './TieringSettingsSection';
@@ -31,7 +32,9 @@ const renderSection = () => {
 	return render(
 		<QueryClientProvider client={client}>
 			<SnackbarProvider>
-				<TieringSettingsSection />
+				<MemoryRouter>
+					<TieringSettingsSection />
+				</MemoryRouter>
 			</SnackbarProvider>
 		</QueryClientProvider>
 	);
@@ -45,9 +48,19 @@ describe('components/settings/TieringSettingsSection (seam)', () => {
 				case '/tiering/settings':
 					return Promise.resolve({ data: serverSettings });
 				case '/tiering/status':
-					return Promise.resolve({ data: { enabled: true, has_run: true, status: 'completed', last_error: '' } });
+					return Promise.resolve({
+						data: {
+							enabled: true,
+							has_run: true,
+							status: 'completed',
+							job_id: 7,
+							last_error: '',
+						},
+					});
 				case '/tiering/usage':
-					return Promise.resolve({ data: { hot_files: 1, hot_bytes: 1, cold_files: 1, cold_bytes: 1 } });
+					return Promise.resolve({
+						data: { hot_files: 1, hot_bytes: 1, cold_files: 1, cold_bytes: 1 },
+					});
 				default:
 					return Promise.reject(new Error(`unexpected GET ${url}`));
 			}

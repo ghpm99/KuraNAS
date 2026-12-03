@@ -1,5 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render as renderBare, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import BackupSettingsSection from './BackupSettingsSection';
+
+const render = (ui: React.ReactElement) => renderBare(<MemoryRouter>{ui}</MemoryRouter>);
 
 const mockSetField = jest.fn();
 const mockHandleSave = jest.fn();
@@ -23,6 +26,7 @@ const createState = (overrides: Record<string, unknown> = {}) => ({
 		enabled: true,
 		has_run: true,
 		status: 'completed',
+		job_id: 7,
 		started_at: '2026-06-12T10:00:00Z',
 		ended_at: '2026-06-12T10:05:00Z',
 		last_error: '',
@@ -49,6 +53,34 @@ describe('components/settings/BackupSettingsSection', () => {
 		expect(screen.getByText('SETTINGS_BACKUP_TITLE')).toBeInTheDocument();
 		expect(screen.getByText(/STATUS_COMPLETED/)).toBeInTheDocument();
 		expect(screen.getByText('SETTINGS_BACKUP_PENDING_FILES')).toBeInTheDocument();
+	});
+
+	it('links the last run job detail when the status has a job id', () => {
+		render(<BackupSettingsSection />);
+
+		expect(screen.getByRole('link', { name: 'JOBS_VIEW_TASK' })).toHaveAttribute(
+			'href',
+			'/jobs/7'
+		);
+	});
+
+	it('shows no job link when the status has no job id', () => {
+		mockUseBackupSettings.mockReturnValue(
+			createState({
+				status: {
+					enabled: true,
+					has_run: false,
+					status: '',
+					job_id: null,
+					started_at: null,
+					ended_at: null,
+					last_error: '',
+				},
+			})
+		);
+		render(<BackupSettingsSection />);
+
+		expect(screen.queryByRole('link', { name: 'JOBS_VIEW_TASK' })).toBeNull();
 	});
 
 	it('saves the edited settings', () => {
@@ -89,6 +121,7 @@ describe('components/settings/BackupSettingsSection', () => {
 					enabled: true,
 					has_run: false,
 					status: '',
+					job_id: null,
 					started_at: null,
 					ended_at: null,
 					last_error: 'disco cheio',

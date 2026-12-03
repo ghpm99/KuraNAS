@@ -5,6 +5,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
+import JobDetailLink from '@/components/jobs/JobDetailLink';
 import useBackupSettings, { backupStatusKey } from './useBackupSettings';
 import styles from './BackupSettingsSection.module.css';
 
@@ -67,6 +68,7 @@ const BackupSettingsSection = ({ className = '' }: BackupSettingsSectionProps) =
 					/>
 				) : null}
 			</div>
+			<JobDetailLink jobId={status?.job_id} />
 			{status?.last_error ? <Alert severity="error">{status.last_error}</Alert> : null}
 			<FormControlLabel
 				control={
