@@ -42,9 +42,8 @@ describe('components/activityDiary/ActivityDiaryForm (seam)', () => {
 	it('submitting the form issues POST /diary/ with the typed name and description', async () => {
 		renderForm();
 
-		// The form lowercases the name field as the user types.
 		fireEvent.change(screen.getByPlaceholderText('ACTIVITY_NAME_PLACEHOLDER'), {
-			target: { value: 'treino' },
+			target: { value: '  Treino de força  ' },
 		});
 		fireEvent.change(screen.getByPlaceholderText('ACTIVITY_DESCRIPTION_PLACEHOLDER'), {
 			target: { value: 'Corrida' },
@@ -52,7 +51,7 @@ describe('components/activityDiary/ActivityDiaryForm (seam)', () => {
 		fireEvent.click(screen.getByText('ADD_ACTIVITY'));
 
 		await waitFor(() =>
-			expect(mockedApi.post).toHaveBeenCalledWith('/diary/', { name: 'treino', description: 'Corrida' })
+			expect(mockedApi.post).toHaveBeenCalledWith('/diary/', { name: 'Treino de força', description: 'Corrida' })
 		);
 	});
 });

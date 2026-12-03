@@ -38,12 +38,9 @@ jest.mock('@/components/i18n/provider/i18nContext', () => ({
                     ACTIVITY_CREATE_ERROR: 'Erro ao adicionar atividade.',
                     ACTIVITY_DUPLICATE_SUCCESS: 'Atividade duplicada com sucesso!',
                     ACTIVITY_DUPLICATE_ERROR: 'Erro ao duplicar atividade.',
-                    ACTIVITY_NAME_MAX_ERROR:
-                        'O nome da atividade deve ter no máximo 50 caracteres.',
-                    ACTIVITY_NAME_MIN_ERROR: 'O nome da atividade deve ter no mínimo 3 caracteres.',
-                    ACTIVITY_NAME_INVALID_ERROR:
-                        'O nome da atividade só pode conter letras e números.',
-                    ACTIVITY_NAME_EMPTY_ERROR: 'O nome da atividade não pode ser vazio.',
+                    ACTIVITY_NAME_MAX_ERROR: 'O nome pode ter no máximo 200 caracteres',
+                    ACTIVITY_NAME_EMPTY_ERROR: 'O nome não pode ficar vazio',
+                    ACTIVITY_DESCRIPTION_MAX_ERROR: 'A descrição pode ter no máximo 256 caracteres',
                 }) as Record<string, string>
             )[key] ?? key,
     }),
@@ -191,31 +188,29 @@ describe('providers/activityDiaryProvider/index', () => {
         );
 
         fireEvent.change(screen.getByLabelText('name'), {
-            target: { value: 'ab' },
-        });
-        fireEvent.submit(screen.getByLabelText('diary-form'));
-        expect(screen.getByTestId('message').textContent).toContain('mínimo 3');
-
-        fireEvent.change(screen.getByLabelText('name'), {
-            target: { value: '#invalid' },
-        });
-        fireEvent.submit(screen.getByLabelText('diary-form'));
-        expect(screen.getByTestId('message').textContent).toContain('só pode conter');
-
-        fireEvent.change(screen.getByLabelText('name'), {
             target: { value: ' '.repeat(3) },
         });
         fireEvent.submit(screen.getByLabelText('diary-form'));
-        expect(screen.getByTestId('message').textContent).toContain('não pode ser vazio');
+        expect(screen.getByTestId('message').textContent).toContain('não pode ficar vazio');
 
         fireEvent.change(screen.getByLabelText('name'), {
-            target: { value: 'A'.repeat(51) },
+            target: { value: 'A'.repeat(201) },
         });
         fireEvent.submit(screen.getByLabelText('diary-form'));
-        expect(screen.getByTestId('message').textContent).toContain('máximo 50');
+        expect(screen.getByTestId('message').textContent).toContain('máximo 200');
 
         fireEvent.change(screen.getByLabelText('name'), {
-            target: { value: '  Valid Name  ' },
+            target: { value: 'ok' },
+        });
+        fireEvent.change(screen.getByLabelText('description'), {
+            target: { value: 'd'.repeat(257) },
+        });
+        fireEvent.submit(screen.getByLabelText('diary-form'));
+        expect(screen.getByTestId('message').textContent).toContain('máximo 256');
+        expect(mockCreateActivityDiaryEntry).not.toHaveBeenCalled();
+
+        fireEvent.change(screen.getByLabelText('name'), {
+            target: { value: '  Revisão: código (v2)  ' },
         });
         fireEvent.change(screen.getByLabelText('description'), {
             target: { value: 'desc' },
@@ -230,7 +225,7 @@ describe('providers/activityDiaryProvider/index', () => {
         expect(Number(screen.getByTestId('duration').textContent)).toBeGreaterThanOrEqual(0);
         expect(screen.getByTestId('entries')).toHaveTextContent('1');
         expect(mockCreateActivityDiaryEntry).toHaveBeenCalledWith({
-            name: 'valid name',
+            name: 'Revisão: código (v2)',
             description: 'desc',
         });
     });

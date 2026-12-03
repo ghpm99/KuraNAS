@@ -24,6 +24,7 @@ import {
     ActivityDiaryType,
     messageType,
 } from './ActivityDiaryContext';
+import { findActivityFormErrorKey } from './activityFormValidation';
 import { useSnackbar } from 'notistack';
 
 const DIARY_PAGE_SIZE = 20;
@@ -147,29 +148,16 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
     const handleSubmit = useCallback(
         (e: FormEvent) => {
             e.preventDefault();
-            if (formData.name.length > 50) {
-                setMessage({ text: t('ACTIVITY_NAME_MAX_ERROR'), type: 'error' });
-                return;
-            }
-            if (formData.name.length < 3) {
-                setMessage({ text: t('ACTIVITY_NAME_MIN_ERROR'), type: 'error' });
-                return;
-            }
-            if (!/^[a-zA-Z0-9 ]+$/.test(formData.name)) {
-                setMessage({ text: t('ACTIVITY_NAME_INVALID_ERROR'), type: 'error' });
-                return;
-            }
-            if (formData.name.trim() === '') {
-                setMessage({ text: t('ACTIVITY_NAME_EMPTY_ERROR'), type: 'error' });
+            const formErrorKey = findActivityFormErrorKey(formData);
+            if (formErrorKey) {
+                setMessage({ text: t(formErrorKey), type: 'error' });
                 return;
             }
             if (message) {
                 setMessage(undefined);
             }
-            const name = formData.name.trim().toLowerCase();
-
             createDiaryMutation.mutate({
-                name: name,
+                name: formData.name.trim(),
                 description: formData.description,
             });
 
