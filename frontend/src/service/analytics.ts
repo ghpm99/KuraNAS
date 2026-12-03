@@ -13,10 +13,14 @@ import {
     HealthStatus,
     HotFolder,
     LibraryStats,
+    ProcessingFailure,
+    ProcessingRetryResult,
+    ProcessingStage,
     ProcessingStats,
     RecentFile,
     StorageStatsResponse,
     TimeSeriesPoint,
+    TrashStats,
     TypeBreakdown,
 } from '@/types/analytics';
 
@@ -127,7 +131,53 @@ export const fetchAnalyticsHealth = async (): Promise<HealthStatus> => {
     return response.data;
 };
 
-export const fetchAnalyticsAIUsage = async (): Promise<AIUsage> => {
-    const response = await apiBase.get<AIUsage>('/analytics/ai-usage');
+export const fetchAnalyticsAIUsage = async (period?: AnalyticsPeriod): Promise<AIUsage> => {
+    const response = await apiBase.get<AIUsage>('/analytics/ai-usage', {
+        params: period ? { period } : undefined,
+    });
+    return response.data;
+};
+
+export const getAnalyticsTrash = async (): Promise<TrashStats> => {
+    const response = await apiBase.get<TrashStats>('/analytics/trash');
+    const trash = response.data;
+    if (typeof trash?.item_count !== 'number' || typeof trash?.size_bytes !== 'number') {
+        throw new Error('invalid analytics trash response');
+    }
+    return trash;
+};
+
+type ProcessingFailuresParams = {
+    page: number;
+    pageSize: number;
+    stage?: ProcessingStage;
+};
+
+export const listProcessingFailures = async ({
+    page,
+    pageSize,
+    stage,
+}: ProcessingFailuresParams): Promise<Pagination<ProcessingFailure>> => {
+    const response = await apiBase.get<Pagination<ProcessingFailure>>(
+        '/analytics/processing/failures',
+        { params: { page, page_size: pageSize, ...(stage ? { stage } : {}) } }
+    );
+    if (!Array.isArray(response.data?.items)) {
+        throw new Error('invalid processing failures response');
+    }
+    return response.data;
+};
+
+export const retryFailedProcessing = async (
+    stage?: ProcessingStage
+): Promise<ProcessingRetryResult> => {
+    const response = await apiBase.post<ProcessingRetryResult>(
+        '/analytics/processing/retry-failed',
+        stage ? { stage } : {}
+    );
+    const jobId = response.data?.job_id;
+    if (jobId !== null && typeof jobId !== 'number') {
+        throw new Error('invalid processing retry response');
+    }
     return response.data;
 };

@@ -155,6 +155,7 @@ export const AnalyticsProvider = ({ children, duplicatesType }: AnalyticsProvide
                   video_with_metadata: 0,
                   image_with_metadata: 0,
                   image_classified: 0,
+                  by_media_type: [],
               },
               processing: processingQuery.data ?? {
                   metadata_pending: 0,
@@ -177,6 +178,8 @@ export const AnalyticsProvider = ({ children, duplicatesType }: AnalyticsProvide
                   failure: 0,
                   total_tokens: 0,
                   avg_latency_ms: 0,
+                  by_provider: [],
+                  by_function: [],
               },
           }
         : null;

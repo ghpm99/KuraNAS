@@ -13,9 +13,42 @@ export interface CountStats {
     folders: number;
 }
 
+export interface StorageTiers {
+    hot_bytes: number;
+    cold_bytes: number;
+}
+
 export interface StorageStatsResponse {
     storage: StorageStats;
     counts: CountStats;
+    tiers: StorageTiers;
+}
+
+export interface TrashStats {
+    item_count: number;
+    size_bytes: number;
+}
+
+export const processingStages = [
+    'checksum',
+    'metadata',
+    'thumbnail',
+    'document_text',
+    'ai',
+] as const;
+
+export type ProcessingStage = (typeof processingStages)[number];
+
+export interface ProcessingFailure {
+    file_id: number;
+    name: string;
+    stage: ProcessingStage;
+    error: string;
+    failed_at: string;
+}
+
+export interface ProcessingRetryResult {
+    job_id: number | null;
 }
 
 export interface TimeSeriesPoint {
@@ -91,12 +124,21 @@ export interface DuplicateGroupDetail extends DuplicateGroup {
     files: DuplicateCopy[];
 }
 
+export interface LibraryMediaTypeStats {
+    media_type: string;
+    total: number;
+    with_metadata: number;
+    pending: number;
+    failed: number;
+}
+
 export interface LibraryStats {
     categorized_media: number;
     audio_with_metadata: number;
     video_with_metadata: number;
     image_with_metadata: number;
     image_classified: number;
+    by_media_type: LibraryMediaTypeStats[];
 }
 
 export interface ProcessingStats {
@@ -116,12 +158,23 @@ export interface HealthStatus {
     recent_errors: string[];
 }
 
+export interface AIUsageGroup {
+    name: string;
+    total: number;
+    success: number;
+    failure: number;
+    total_tokens: number;
+    avg_latency_ms: number;
+}
+
 export interface AIUsage {
     total: number;
     success: number;
     failure: number;
     total_tokens: number;
     avg_latency_ms: number;
+    by_provider: AIUsageGroup[];
+    by_function: AIUsageGroup[];
 }
 
 export interface AnalyticsDuplicates extends DuplicatesSummary {

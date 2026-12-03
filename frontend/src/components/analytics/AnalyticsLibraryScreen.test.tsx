@@ -57,6 +57,7 @@ const createOverview = (overrides?: Partial<AnalyticsOverview>): AnalyticsOvervi
         video_with_metadata: 15,
         image_with_metadata: 10,
         image_classified: 5,
+        by_media_type: [],
     },
     processing: {
         metadata_pending: 3,
@@ -79,6 +80,8 @@ const createOverview = (overrides?: Partial<AnalyticsOverview>): AnalyticsOvervi
         failure: 0,
         total_tokens: 0,
         avg_latency_ms: 0,
+        by_provider: [],
+        by_function: [],
     },
     ...overrides,
 });
