@@ -70,7 +70,7 @@ func TestJobsServiceGetJobByID(t *testing.T) {
 				{ID: 3, JobID: jobID, Status: "skipped"},
 			}, nil
 		},
-	})
+	}, nil)
 
 	job, err := service.GetJobByID(12)
 	if err != nil {
@@ -88,14 +88,14 @@ func TestJobsServiceGetJobByID(t *testing.T) {
 }
 
 func TestJobsServiceErrors(t *testing.T) {
-	service := NewService(&jobsServiceRepoMock{})
+	service := NewService(&jobsServiceRepoMock{}, nil)
 	if _, err := service.GetJobByID(0); !errors.Is(err, ErrInvalidJobID) {
 		t.Fatalf("expected ErrInvalidJobID, got %v", err)
 	}
 
 	service = NewService(&jobsServiceRepoMock{
 		getJobByIDFn: func(id int) (JobModel, error) { return JobModel{}, sql.ErrNoRows },
-	})
+	}, nil)
 	if _, err := service.GetJobByID(1); !errors.Is(err, ErrJobNotFound) {
 		t.Fatalf("expected ErrJobNotFound, got %v", err)
 	}
@@ -117,7 +117,7 @@ func TestJobsServiceListAndSteps(t *testing.T) {
 		getStepsByJobFn: func(jobID int) ([]StepModel, error) {
 			return []StepModel{{ID: 1, JobID: jobID, Type: "checksum", Status: "queued", DependsOn: []byte(`[2]`), Payload: []byte(`{"file_id":5}`), CreatedAt: now}}, nil
 		},
-	})
+	}, nil)
 
 	jobs, err := service.ListJobs(JobFilter{}, 1, 20)
 	if err != nil {
@@ -149,7 +149,7 @@ func TestJobsServiceCancelJob(t *testing.T) {
 			called = true
 			return true, nil
 		},
-	})
+	}, nil)
 
 	if err := service.CancelJob(10); err != nil {
 		t.Fatalf("unexpected cancel error: %v", err)
@@ -164,7 +164,7 @@ func TestJobsServiceAdditionalBranches(t *testing.T) {
 		expectedErr := errors.New("repo failed")
 		service := NewService(&jobsServiceRepoMock{
 			getJobByIDFn: func(id int) (JobModel, error) { return JobModel{}, expectedErr },
-		})
+		}, nil)
 
 		_, err := service.GetJobByID(1)
 		if !errors.Is(err, expectedErr) {
@@ -177,7 +177,7 @@ func TestJobsServiceAdditionalBranches(t *testing.T) {
 		service := NewService(&jobsServiceRepoMock{
 			getJobByIDFn:    func(id int) (JobModel, error) { return JobModel{ID: id, Scope: []byte(`{}`)}, nil },
 			getStepsByJobFn: func(jobID int) ([]StepModel, error) { return nil, expectedErr },
-		})
+		}, nil)
 
 		_, err := service.GetJobByID(1)
 		if !errors.Is(err, expectedErr) {
@@ -189,7 +189,7 @@ func TestJobsServiceAdditionalBranches(t *testing.T) {
 		service := NewService(&jobsServiceRepoMock{
 			getJobByIDFn:    func(id int) (JobModel, error) { return JobModel{ID: id, Scope: []byte(`{`)}, nil },
 			getStepsByJobFn: func(jobID int) ([]StepModel, error) { return nil, nil },
-		})
+		}, nil)
 
 		if _, err := service.GetJobByID(1); err == nil {
 			t.Fatalf("expected invalid scope mapping error")
@@ -208,7 +208,7 @@ func TestJobsServiceAdditionalBranches(t *testing.T) {
 				}, nil
 			},
 			getStepsByJobFn: func(jobID int) ([]StepModel, error) { return nil, nil },
-		})
+		}, nil)
 
 		if _, err := service.ListJobs(JobFilter{}, 0, 0); err == nil {
 			t.Fatalf("expected job mapping error")
@@ -219,14 +219,14 @@ func TestJobsServiceAdditionalBranches(t *testing.T) {
 	})
 
 	t.Run("GetStepsByJobID handles invalid and missing jobs", func(t *testing.T) {
-		service := NewService(&jobsServiceRepoMock{})
+		service := NewService(&jobsServiceRepoMock{}, nil)
 		if _, err := service.GetStepsByJobID(0); !errors.Is(err, ErrInvalidJobID) {
 			t.Fatalf("expected invalid id error, got %v", err)
 		}
 
 		service = NewService(&jobsServiceRepoMock{
 			getJobByIDFn: func(id int) (JobModel, error) { return JobModel{}, sql.ErrNoRows },
-		})
+		}, nil)
 		if _, err := service.GetStepsByJobID(2); !errors.Is(err, ErrJobNotFound) {
 			t.Fatalf("expected job not found error, got %v", err)
 		}
@@ -237,7 +237,7 @@ func TestJobsServiceAdditionalBranches(t *testing.T) {
 		service := NewService(&jobsServiceRepoMock{
 			getJobByIDFn:    func(id int) (JobModel, error) { return JobModel{ID: id}, nil },
 			getStepsByJobFn: func(jobID int) ([]StepModel, error) { return nil, stepErr },
-		})
+		}, nil)
 		if _, err := service.GetStepsByJobID(1); !errors.Is(err, stepErr) {
 			t.Fatalf("expected step repository error, got %v", err)
 		}
@@ -247,21 +247,21 @@ func TestJobsServiceAdditionalBranches(t *testing.T) {
 			getStepsByJobFn: func(jobID int) ([]StepModel, error) {
 				return []StepModel{{ID: 1, JobID: jobID, DependsOn: []byte(`[`)}}, nil
 			},
-		})
+		}, nil)
 		if _, err := service.GetStepsByJobID(1); err == nil {
 			t.Fatalf("expected step mapping error")
 		}
 	})
 
 	t.Run("CancelJob handles terminal states, missing jobs and transaction path", func(t *testing.T) {
-		service := NewService(&jobsServiceRepoMock{})
+		service := NewService(&jobsServiceRepoMock{}, nil)
 		if err := service.CancelJob(0); !errors.Is(err, ErrInvalidJobID) {
 			t.Fatalf("expected invalid id error, got %v", err)
 		}
 
 		service = NewService(&jobsServiceRepoMock{
 			getJobByIDFn: func(id int) (JobModel, error) { return JobModel{}, sql.ErrNoRows },
-		})
+		}, nil)
 		if err := service.CancelJob(1); !errors.Is(err, ErrJobNotFound) {
 			t.Fatalf("expected not found error, got %v", err)
 		}
@@ -273,7 +273,7 @@ func TestJobsServiceAdditionalBranches(t *testing.T) {
 				called = true
 				return true, nil
 			},
-		})
+		}, nil)
 		if err := service.CancelJob(1); err != nil {
 			t.Fatalf("expected terminal job cancel to succeed, got %v", err)
 		}
@@ -284,7 +284,7 @@ func TestJobsServiceAdditionalBranches(t *testing.T) {
 		service = NewService(&jobsServiceRepoMock{
 			getJobByIDFn:      func(id int) (JobModel, error) { return JobModel{ID: id, Status: "running"}, nil },
 			cancelActiveJobFn: func(jobID int) (bool, error) { return false, nil },
-		})
+		}, nil)
 		if err := service.CancelJob(9); err != nil {
 			t.Fatalf("expected success when the job became terminal before the cancel, got %v", err)
 		}
@@ -293,7 +293,7 @@ func TestJobsServiceAdditionalBranches(t *testing.T) {
 		service = NewService(&jobsServiceRepoMock{
 			getJobByIDFn:      func(id int) (JobModel, error) { return JobModel{ID: id, Status: "queued"}, nil },
 			cancelActiveJobFn: func(jobID int) (bool, error) { return false, cancelFailure },
-		})
+		}, nil)
 		if err := service.CancelJob(9); !errors.Is(err, cancelFailure) {
 			t.Fatalf("expected repository error, got %v", err)
 		}
@@ -371,7 +371,7 @@ func TestJobsServiceCancelJobLeavesTerminalStatusesUntouched(t *testing.T) {
 					wasUpdated = true
 					return true, nil
 				},
-			})
+			}, nil)
 			if err := service.CancelJob(1); err != nil {
 				t.Fatalf("expected success cancelling %s job, got %v", terminalStatus, err)
 			}

@@ -25,6 +25,12 @@ type RepositoryInterface interface {
 	FindPendingReindexJobID(reindexKey string) (int, bool, error)
 }
 
+// FolderPathResolver resolves the absolute paths of folders by id in one
+// query. Ids that do not exist or are deleted are absent from the result.
+type FolderPathResolver interface {
+	GetPathsByFileIDs(fileIDs []int) (map[int]string, error)
+}
+
 type ServiceInterface interface {
 	GetJobByID(id int) (JobDto, error)
 	ListJobs(filter JobFilter, page int, pageSize int) (utils.PaginationResponse[JobDto], error)

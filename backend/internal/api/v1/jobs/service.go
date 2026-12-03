@@ -16,11 +16,12 @@ var (
 )
 
 type Service struct {
-	Repository RepositoryInterface
+	Repository  RepositoryInterface
+	FolderPaths FolderPathResolver
 }
 
-func NewService(repository RepositoryInterface) ServiceInterface {
-	return &Service{Repository: repository}
+func NewService(repository RepositoryInterface, folderPaths FolderPathResolver) ServiceInterface {
+	return &Service{Repository: repository, FolderPaths: folderPaths}
 }
 
 func (s *Service) GetJobByID(id int) (JobDto, error) {
@@ -41,7 +42,9 @@ func (s *Service) GetJobByID(id int) (JobDto, error) {
 		return JobDto{}, err
 	}
 
-	return toJobDto(jobModel, stepModels)
+	folderPaths := s.resolveReindexFolderPaths([]JobModel{jobModel})
+
+	return toJobDto(jobModel, stepModels, folderPaths)
 }
 
 func (s *Service) ListJobs(filter JobFilter, page int, pageSize int) (utils.PaginationResponse[JobDto], error) {
@@ -67,13 +70,15 @@ func (s *Service) ListJobs(filter JobFilter, page int, pageSize int) (utils.Pagi
 		},
 	}
 
+	folderPaths := s.resolveReindexFolderPaths(jobsPagination.Items)
+
 	for _, model := range jobsPagination.Items {
 		stepModels, stepErr := s.Repository.GetStepsByJobID(model.ID)
 		if stepErr != nil {
 			return utils.PaginationResponse[JobDto]{}, stepErr
 		}
 
-		dto, mapErr := toJobDto(model, stepModels)
+		dto, mapErr := toJobDto(model, stepModels, folderPaths)
 		if mapErr != nil {
 			return utils.PaginationResponse[JobDto]{}, mapErr
 		}
@@ -135,7 +140,7 @@ func (s *Service) CancelJob(jobID int) error {
 	return err
 }
 
-func toJobDto(jobModel JobModel, stepModels []StepModel) (JobDto, error) {
+func toJobDto(jobModel JobModel, stepModels []StepModel, folderPaths map[int]string) (JobDto, error) {
 	scope, err := decodeJSONMap(jobModel.Scope)
 	if err != nil {
 		return JobDto{}, fmt.Errorf("decode job scope: %w", err)
@@ -147,7 +152,7 @@ func toJobDto(jobModel JobModel, stepModels []StepModel) (JobDto, error) {
 		TypeLabel:       jobTypeLabel(jobModel.Type),
 		Priority:        jobModel.Priority,
 		Scope:           scope,
-		TargetLabel:     jobTargetLabel(scope),
+		TargetLabel:     jobTargetLabel(scope, folderPaths),
 		Retryable:       isJobRetryable(jobModel.Type, jobModel.Status),
 		Status:          jobModel.Status,
 		Progress:        calculateProgress(stepModels),

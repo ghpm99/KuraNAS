@@ -201,3 +201,6 @@ var SearchPageQuery string
 
 //go:embed get_folder_stats.sql
 var GetFolderStatsQuery string
+
+//go:embed get_paths_by_file_ids.sql
+var GetPathsByFileIDsQuery string

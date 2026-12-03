@@ -23,13 +23,19 @@ func isJobRetryable(jobType string, status string) bool {
 	return job.JobStatus(status) == job.JobStatusFailed && job.JobType(jobType).IsRetryable()
 }
 
-func jobTargetLabel(scope JobScopeDto) string {
+func jobTargetLabel(scope JobScopeDto, folderPaths map[int]string) string {
+	if reindexKey := scopeText(scope, "reindex_key"); reindexKey != "" {
+		return reindexTargetLabel(reindexKey, folderPaths)
+	}
+	if rootPath := scopeText(scope, "root"); filepath.IsAbs(rootPath) {
+		return rootLabelOrLastSegment(rootPath)
+	}
 	for _, textKey := range []string{"url", "file_name", "model"} {
 		if text := scopeText(scope, textKey); text != "" {
 			return text
 		}
 	}
-	for _, pathKey := range []string{"path", "root"} {
+	for _, pathKey := range []string{"path"} {
 		if label := relativePathLabel(scopeText(scope, pathKey)); label != "" {
 			return label
 		}

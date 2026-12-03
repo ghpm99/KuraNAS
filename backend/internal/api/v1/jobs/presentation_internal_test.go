@@ -97,17 +97,16 @@ func TestJobTargetLabel(t *testing.T) {
 		{"takeout file name", JobScopeDto{"file_name": "takeout-1.zip", "upload_id": "abc"}, "takeout-1.zip"},
 		{"ollama model", JobScopeDto{"model": "llama3"}, "llama3"},
 		{"absolute path made relative", JobScopeDto{"path": "/data/fotos/a.jpg"}, "/fotos/a.jpg"},
-		{"root made relative", JobScopeDto{"root": "/data/fotos"}, "/fotos"},
+		{"unregistered root uses last segment", JobScopeDto{"root": "/data/fotos"}, "fotos"},
 		{"upload paths first", JobScopeDto{"paths": []any{"/data/up/a.png", "/data/up/b.png"}}, "/up/a.png"},
 		{"sentinel path", JobScopeDto{"path": "image_metadata_reconcile"}, ""},
-		{"reindex key only", JobScopeDto{"reindex_key": "folder:3"}, ""},
 		{"capture id only", JobScopeDto{"capture_id": 4}, ""},
 		{"empty scope", JobScopeDto{}, ""},
 		{"nil scope", nil, ""},
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
-			if got := jobTargetLabel(testCase.scope); got != testCase.expected {
+			if got := jobTargetLabel(testCase.scope, nil); got != testCase.expected {
 				t.Fatalf("expected %q, got %q", testCase.expected, got)
 			}
 		})
@@ -121,7 +120,7 @@ func TestToJobDtoFillsPresentationFields(t *testing.T) {
 		t.Fatalf("load translations: %v", err)
 	}
 
-	dto, err := toJobDto(JobModel{ID: 1, Type: "fs_event", Status: "failed", Scope: []byte(`{"path":"/data/a/b.txt"}`)}, nil)
+	dto, err := toJobDto(JobModel{ID: 1, Type: "fs_event", Status: "failed", Scope: []byte(`{"path":"/data/a/b.txt"}`)}, nil, nil)
 	if err != nil {
 		t.Fatalf("toJobDto: %v", err)
 	}

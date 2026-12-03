@@ -35,7 +35,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [x] 04. `CancelJob` trata `partial_fail` como terminal — `RN-12`.
 - [x] 04.1. Cancelamento por query própria (`cancel_job.sql`) que só altera job `queued`/`running`, para o cancelamento que chega junto do fim do job não sobrescrever o estado terminal — `RN-12`. A query compartilhada com o scheduler (`update_job_execution.sql`) não muda. Depende da 04.
 - [x] 05. Item de job ganha `type_label` (chaves `JOB_TYPE_*`), `target_label` e `retryable` — `RN-11`, `RF-08`, §8. Depende da 02.
-- [ ] 05.1. `target_label` com o nome legível do alvo onde o escopo só traz id ou a própria raiz: `startup_scan` mostra o rótulo da raiz (hoje `/`), `reindex_folder` resolve `root:<id>`/`folder:<id>` para o rótulo da raiz ou o caminho relativo da pasta e `all` para "todas as raízes" — `RN-11`, `RF-08`. Depende da 05.
+- [x] 05.1. `target_label` com o nome legível do alvo onde o escopo só traz id ou a própria raiz: `startup_scan` mostra o rótulo da raiz (hoje `/`), `reindex_folder` resolve `root:<id>`/`folder:<id>` para o rótulo da raiz ou o caminho relativo da pasta e `all` para "todas as raízes" — `RN-11`, `RF-08`. Depende da 05.
 - [ ] 06. `last_error` de job e step traduzido; step sem `payload` cru — `RN-11`, `CA-12`, `00/RN-40`. Depende da 05.
 - [ ] 07. `ListJobs` busca os steps em lote (fim do N+1) — só refatoração.
 - [ ] 08. `POST /jobs/:id/retry` → `201` com o job novo, `404`, `409` — `RN-13`, §8. Depende da 05.

@@ -1316,6 +1316,7 @@
 	"JOB_TYPE_VIDEO_PLAYLIST_REBUILD": "Reconstrução de playlists de vídeo",
 	"JOB_TYPE_PROCESSING_RETRY": "Reprocessamento de falhas",
 	"JOB_TYPE_UNKNOWN": "Tarefa",
+	"JOB_TARGET_ALL_ROOTS": "Todas as raízes",
 	"AI_SEARCH_SUGGESTION": "Dica de busca por IA",
 	"AI_INSIGHTS_TITLE": "Insights gerados por IA",
 	"AI_CLASSIFICATION_DOCUMENT": "Documento",
