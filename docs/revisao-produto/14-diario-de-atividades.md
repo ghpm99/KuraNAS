@@ -53,7 +53,7 @@ Spec: [`docs/especificacao/17-diario-de-atividades.md`](../especificacao/17-diar
 - [x] 19. Diálogo de edição (nome, descrição, início, fim) mostrando o `400`/`409` do servidor — `RF-04`, `RN-05`, `CA-06`. Depende da 18.
 - [x] 20. "Recarregar" da tela; loading e erro do resumo visíveis; falhas das mutações com a mensagem do servidor — `RF-05`, `00/RN-40`. Depende da 17.
 - [x] 21. Datas pelo formatador comum e duração sem literal — `00/RN-44`.
-- [ ] 22. Render sem mock de `ActivityDiaryForm`, `ActivitySummary`, `ActivityList`, `ActivityDiaryMessage` e `ActivityDiaryProvider` — `00/RN-30`.
+- [x] 22. Render sem mock de `ActivityDiaryForm`, `ActivitySummary`, `ActivityList`, `ActivityDiaryMessage` e `ActivityDiaryProvider` — `00/RN-30`.
 
 ### Android
 - [ ] 23. `DiaryApi`/DTOs: `ended_at`, paginação, `date`, `stop`, `delete`, `PUT` JSON; textos "atividade/nome/descrição" sem os apelidos `title/content/createdAt` — `RN-10`. Depende da 02–09.
