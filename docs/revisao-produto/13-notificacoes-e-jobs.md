@@ -64,6 +64,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [x] 22. `service/jobs.ts` e `types/jobs.ts`: lista, passos, retry e campos novos; formato inválido é erro — `00/RN-11`, §8. Depende da 02, 05, 06, 08. Seam do retry.
 - [x] 23. Rotas `/jobs` e `/jobs/:id`, item no menu — `RF-07`, `RF-09`.
 - [x] 24. Lista de tarefas: scroll infinito, filtros de estado e tipo na URL, em andamento no topo atualizando sozinhas — `RF-07`, `CA-10`. Depende da 22 e 23.
+- [ ] 24.1. Lista de tarefas com "Recarregar" (volta ao topo e busca da primeira página sem esvaziar a lista) e total ao fim quando a lista termina (`has_next` falso) — `00/RN-06`, `RN-12`. Depende da 24.
 - [ ] 25. Item da lista: tipo, alvo, estado, barra, tempo, Cancelar e Tentar de novo — `RF-08`, `CA-08`, `CA-09`. Seam. Depende da 24.
 - [ ] 26. Detalhe da tarefa com passos, horários, motivo e destino — `RF-09`, `CA-12`. Depende da 22 e 23.
 - [ ] 27. Painel do sino mostra as tarefas em andamento com barra e link — `RF-02`. Depende da 22.
