@@ -7,6 +7,7 @@ import com.kuranas.android.feature.diary.data.DiaryRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -131,5 +132,62 @@ class DiaryViewModelTest {
         assertEquals("Leitura noturna", viewModel.state.value.entries.single().name)
         assertNull(viewModel.state.value.editingEntry)
         coVerify(exactly = 2) { repository.getActivities(1) }
+    }
+
+    @Test
+    fun `a successful creation closes the dialog and reloads the first page`() {
+        firstPage(reading)
+        coEvery { repository.createActivity("Nova", "texto") } returns AppResult.Success(running)
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities(); it.toggleCreateDialog(true) }
+
+        viewModel.createEntry("Nova", "texto")
+
+        assertFalse(viewModel.state.value.showCreateDialog)
+        assertFalse(viewModel.state.value.isCreating)
+        assertNull(viewModel.state.value.createError)
+        coVerify(exactly = 2) { repository.getActivities(1) }
+    }
+
+    @Test
+    fun `a failed creation keeps the dialog open with the server message and does not reload`() {
+        firstPage(reading)
+        coEvery { repository.createActivity("Nova", "texto") } returns AppResult.Error("nome já existe")
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities(); it.toggleCreateDialog(true) }
+
+        viewModel.createEntry("Nova", "texto")
+
+        assertTrue(viewModel.state.value.showCreateDialog)
+        assertFalse(viewModel.state.value.isCreating)
+        assertEquals("nome já existe", viewModel.state.value.createError)
+        coVerify(exactly = 1) { repository.getActivities(1) }
+    }
+
+    @Test
+    fun `creating is true while the request is in flight`() {
+        firstPage(reading)
+        val pendingCreation = CompletableDeferred<AppResult<DiaryEntryDto>>()
+        coEvery { repository.createActivity("Nova", "texto") } coAnswers { pendingCreation.await() }
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities(); it.toggleCreateDialog(true) }
+
+        viewModel.createEntry("Nova", "texto")
+
+        assertTrue(viewModel.state.value.isCreating)
+
+        pendingCreation.complete(AppResult.Success(running))
+
+        assertFalse(viewModel.state.value.isCreating)
+    }
+
+    @Test
+    fun `reopening the dialog clears the creation error`() {
+        firstPage(reading)
+        coEvery { repository.createActivity(any(), any()) } returns AppResult.Error("nome já existe")
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities(); it.toggleCreateDialog(true) }
+        viewModel.createEntry("Nova", "texto")
+
+        viewModel.toggleCreateDialog(false)
+        viewModel.toggleCreateDialog(true)
+
+        assertNull(viewModel.state.value.createError)
     }
 }

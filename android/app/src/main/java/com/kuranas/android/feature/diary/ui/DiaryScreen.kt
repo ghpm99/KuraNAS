@@ -58,8 +58,6 @@ import com.kuranas.android.feature.diary.data.DiaryEntryDto
 @Composable
 fun DiaryScreen(onNavigateBack: () -> Unit, viewModel: DiaryViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var title by remember { mutableStateOf("") }
-    var content by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
     LoadMoreOnNearEnd(listState, state.entries.size, state.hasMore, viewModel::loadMore)
 
@@ -110,17 +108,22 @@ fun DiaryScreen(onNavigateBack: () -> Unit, viewModel: DiaryViewModel = hiltView
     }
 
     if (state.showCreateDialog) {
+        var name by remember { mutableStateOf("") }
+        var description by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { viewModel.toggleCreateDialog(false) },
             title = { Text(stringResource(R.string.diary_new_activity)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text(stringResource(R.string.diary_name_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = content, onValueChange = { content = it }, label = { Text(stringResource(R.string.diary_description_label)) }, minLines = 4, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text(stringResource(R.string.diary_name_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = description, onValueChange = { description = it }, label = { Text(stringResource(R.string.diary_description_label)) }, minLines = 4, modifier = Modifier.fillMaxWidth())
+                    state.createError?.let { message ->
+                        Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.createEntry(title, content); title = ""; content = "" }) { Text(stringResource(R.string.action_create)) }
+                TextButton(onClick = { viewModel.createEntry(name, description) }, enabled = !state.isCreating) { Text(stringResource(R.string.action_create)) }
             },
             dismissButton = { TextButton(onClick = { viewModel.toggleCreateDialog(false) }) { Text(stringResource(R.string.action_cancel)) } },
         )

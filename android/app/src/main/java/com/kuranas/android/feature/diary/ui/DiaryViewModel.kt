@@ -2,6 +2,7 @@ package com.kuranas.android.feature.diary.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kuranas.android.core.network.AppResult
 import com.kuranas.android.core.paging.PagedListLoader
 import com.kuranas.android.feature.diary.data.DiaryRepository
 import com.kuranas.android.feature.diary.data.DiaryEntryDto
@@ -24,6 +25,8 @@ data class DiaryUiState(
     val loadMoreError: String? = null,
     val error: String? = null,
     val showCreateDialog: Boolean = false,
+    val isCreating: Boolean = false,
+    val createError: String? = null,
     val editingEntry: DiaryEntryDto? = null,
 )
 
@@ -43,6 +46,8 @@ class DiaryViewModel @Inject constructor(private val repository: DiaryRepository
             loadMoreError = activities.loadMoreError,
             error = activities.error,
             showCreateDialog = currentDialogs.showCreateDialog,
+            isCreating = currentDialogs.isCreating,
+            createError = currentDialogs.createError,
             editingEntry = currentDialogs.editingEntry,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, DiaryUiState())
@@ -55,11 +60,17 @@ class DiaryViewModel @Inject constructor(private val repository: DiaryRepository
 
     fun retryLoadMore() = activitiesLoader.retryLoadMore()
 
-    fun createEntry(title: String, content: String) {
+    fun createEntry(name: String, description: String) {
+        if (dialogs.value.isCreating) return
+        dialogs.update { it.copy(isCreating = true, createError = null) }
         viewModelScope.launch {
-            repository.createActivity(name = title, description = content)
-            dialogs.update { it.copy(showCreateDialog = false) }
-            refresh()
+            when (val creation = repository.createActivity(name = name, description = description)) {
+                is AppResult.Success -> {
+                    dialogs.update { it.copy(showCreateDialog = false, isCreating = false) }
+                    refresh()
+                }
+                is AppResult.Error -> dialogs.update { it.copy(isCreating = false, createError = creation.message) }
+            }
         }
     }
 
@@ -77,11 +88,13 @@ class DiaryViewModel @Inject constructor(private val repository: DiaryRepository
         }
     }
 
-    fun toggleCreateDialog(show: Boolean) { dialogs.update { it.copy(showCreateDialog = show) } }
+    fun toggleCreateDialog(show: Boolean) { dialogs.update { it.copy(showCreateDialog = show, createError = null) } }
     fun setEditingEntry(entry: DiaryEntryDto?) { dialogs.update { it.copy(editingEntry = entry) } }
 }
 
 private data class DiaryDialogs(
     val showCreateDialog: Boolean = false,
+    val isCreating: Boolean = false,
+    val createError: String? = null,
     val editingEntry: DiaryEntryDto? = null,
 )
