@@ -44,7 +44,7 @@ Spec: [`docs/especificacao/17-diario-de-atividades.md`](../especificacao/17-diar
 
 ### Frontend
 - [x] 12. Tipos e service: `ended_at`, `date`/`date_from`/`date_to`, `update`, `stop`, `delete`, `names`, resumo com `activities`; seam test de cada mutação — `RN-10`. Depende da 02–10.
-- [ ] 13. Diário no menu, em "Ferramentas" (D-02 provisório) — `RF-01`.
+- [x] 13. Diário no menu, em "Ferramentas" (D-02 provisório) — `RF-01`.
 - [ ] 14. Formulário: até 200 caracteres, acentos e pontuação, sem forçar minúsculas; mensagens i18n corrigidas — `RN-01`. Depende da 01.
 - [ ] 15. Atividade em andamento no topo com cronômetro e "Encerrar" (reverte e avisa em falha) — `RF-02`, `RN-03`, `CA-01`, `CA-02`. Depende da 12.
 - [ ] 16. Sugestão de nomes já usados no campo nome — `RF-02`. Depende da 12.
