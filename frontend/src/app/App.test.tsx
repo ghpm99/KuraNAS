@@ -55,7 +55,9 @@ jest.mock('@/features/music/providers/GlobalMusicProvider', () => ({
     useGlobalMusic: () => ({ hasQueue: true }),
     GlobalMusicProvider: ({ children }: any) => <div data-testid="music-providers">{children}</div>,
 }));
-jest.mock('@/features/music/components/player/GlobalPlayerControl', () => () => <div>GlobalPlayerControl</div>);
+jest.mock('@/features/music/components/player/GlobalPlayerControl', () => () => (
+    <div>GlobalPlayerControl</div>
+));
 jest.mock('@/components/ErrorBoundary', () => ({ children }: any) => (
     <div data-testid="error-boundary">{children}</div>
 ));
@@ -82,6 +84,9 @@ jest.mock('@/pages/settings', () => () => <div>SettingsPage</div>);
 jest.mock('@/pages/videos/videos', () => () => <div>VideosPage</div>);
 jest.mock('@/pages/videoPlayer/videoPlayer', () => () => <div>VideoPlayerPage</div>);
 jest.mock('@/pages/takeout', () => () => <div>TakeoutPage</div>);
+jest.mock('@/pages/takeout/importedPhotos', () => () => (
+    <div>TakeoutImportedPhotosRedirectPage</div>
+));
 jest.mock('@/pages/captures', () => () => <div>CapturesPage</div>);
 jest.mock('@/pages/vacuum', () => () => <div>VacuumPage</div>);
 jest.mock('@/pages/ingest', () => () => <div>IngestPage</div>);

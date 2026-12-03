@@ -31,13 +31,18 @@ const resolveTakeoutDestinationFolders = async (): Promise<TakeoutDestinationFol
 	return { imagesFolder, videosFolder };
 };
 
-const useTakeoutDestinationFolders = (): TakeoutDestinationFolders => {
-	const { data } = useQuery({
+const emptyDestinationFolders: TakeoutDestinationFolders = { imagesFolder: '', videosFolder: '' };
+
+export const useTakeoutDestinationFoldersQuery = () => {
+	const { data, isPending } = useQuery({
 		queryKey: ['takeout', 'destination-folders'],
 		queryFn: resolveTakeoutDestinationFolders,
 		retry: false,
 	});
-	return data ?? { imagesFolder: '', videosFolder: '' };
+	return { folders: data ?? emptyDestinationFolders, isResolving: isPending };
 };
+
+const useTakeoutDestinationFolders = (): TakeoutDestinationFolders =>
+	useTakeoutDestinationFoldersQuery().folders;
 
 export default useTakeoutDestinationFolders;

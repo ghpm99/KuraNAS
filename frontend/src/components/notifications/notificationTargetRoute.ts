@@ -1,6 +1,10 @@
 import { appRoutes } from '@/app/routes';
 import type { Notification } from '@/types/notification';
 
+const exactEventRoutes: Readonly<Record<string, string>> = {
+    takeout_import_completed: appRoutes.takeoutImportedPhotos,
+};
+
 const eventPrefixRoutes: ReadonlyArray<readonly [string, string]> = [
     ['capture_', appRoutes.captures],
     ['takeout_', appRoutes.takeout],
@@ -22,7 +26,8 @@ const findRouteByPrefix = (
 export const resolveNotificationTargetRoute = (notification: Notification): string | undefined => {
     const event = notification.metadata?.event;
     if (typeof event === 'string') {
-        const routeFromEvent = findRouteByPrefix(event, eventPrefixRoutes);
+        const routeFromEvent =
+            exactEventRoutes[event] ?? findRouteByPrefix(event, eventPrefixRoutes);
         if (routeFromEvent) return routeFromEvent;
     }
     if (notification.group_key) {

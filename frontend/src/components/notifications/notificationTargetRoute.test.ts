@@ -17,6 +17,8 @@ describe('components/notifications/notificationTargetRoute', () => {
 	it.each([
 		[{ metadata: { event: 'capture_promoted' } }, '/captures'],
 		[{ metadata: { event: 'takeout_import_started' } }, '/takeout'],
+		[{ metadata: { event: 'takeout_import_failed' } }, '/takeout'],
+		[{ metadata: { event: 'takeout_import_completed' } }, '/takeout/imported-photos'],
 		[{ metadata: { event: 'watch_folder_import' } }, '/files'],
 		[{ group_key: 'capture_upload_result' }, '/captures'],
 		[{ group_key: 'takeout_import' }, '/takeout'],

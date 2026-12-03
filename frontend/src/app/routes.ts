@@ -17,6 +17,7 @@ export const appRoutes = {
     documentViewer: '/documents/view',
     assistant: '/assistant',
     takeout: '/takeout',
+    takeoutImportedPhotos: '/takeout/imported-photos',
     captures: '/captures',
     ingest: '/ingest',
     vacuum: '/vacuum',

@@ -36,6 +36,7 @@ const PlaylistsView = lazy(() => import('@/features/music/views/PlaylistsView'))
 const VideosPage = lazy(() => import('@/pages/videos/videos'));
 const AssistantPage = lazy(() => import('@/pages/assistant'));
 const TakeoutPage = lazy(() => import('@/pages/takeout'));
+const TakeoutImportedPhotosRedirectPage = lazy(() => import('@/pages/takeout/importedPhotos'));
 const CapturesPage = lazy(() => import('@/pages/captures'));
 const IngestPage = lazy(() => import('@/pages/ingest'));
 const VacuumPage = lazy(() => import('@/pages/vacuum'));
@@ -111,6 +112,10 @@ function AppContent() {
                     <Route path={`${appRoutes.videos}/*`} element={<VideosPage />} />
                     <Route path={appRoutes.assistant} element={<AssistantPage />} />
                     <Route path={appRoutes.takeout} element={<TakeoutPage />} />
+                    <Route
+                        path={appRoutes.takeoutImportedPhotos}
+                        element={<TakeoutImportedPhotosRedirectPage />}
+                    />
                     <Route path={appRoutes.captures} element={<CapturesPage />} />
                     <Route path={appRoutes.ingest} element={<IngestPage />} />
                     <Route path={appRoutes.vacuum} element={<VacuumPage />} />
