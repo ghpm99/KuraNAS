@@ -113,7 +113,7 @@ func (fw *FolderWatcher) scanOnce() {
 			continue
 		}
 
-		importedCount, processErr := fw.ProcessScannedFiles(watchFolder, scannedFiles)
+		_, processErr := fw.ProcessScannedFiles(watchFolder, scannedFiles)
 		if processErr != nil {
 			log.Printf("[watcher] process scanned files for %s: %v", watchFolder.Path, processErr)
 		}
@@ -123,9 +123,5 @@ func (fw *FolderWatcher) scanOnce() {
 		}
 
 		log.Println(i18n.Translate("WATCH_FOLDER_SCAN_COMPLETED", len(scannedFiles), watchFolder.Path))
-
-		if importedCount > 0 {
-			fw.emitFolderImportedNotification(watchFolder, importedCount)
-		}
 	}
 }

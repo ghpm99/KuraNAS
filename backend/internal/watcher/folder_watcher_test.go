@@ -1,6 +1,7 @@
 package watcher
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -125,31 +126,40 @@ func TestFolderWatcherScanOnceImportsAndEnqueues(t *testing.T) {
 	if wfSvc.lastScanID != 7 {
 		t.Fatalf("expected last scan update for folder 7, got %d", wfSvc.lastScanID)
 	}
-	// Uma notificação "arquivo novo detectado" (info) por arquivo, com o nome do arquivo.
-	if got := nSvc.countByType(notifications.NotificationTypeInfo); got != 2 {
-		t.Fatalf("expected 2 file-detected notifications, got %d", got)
+	if got := nSvc.countByType(notifications.NotificationTypeInfo); got != 0 {
+		t.Fatalf("expected no per-file info notification, got %d", got)
 	}
-	detectedFiles := map[string]bool{}
+	if got := nSvc.countByType(notifications.NotificationTypeSuccess); got != 2 {
+		t.Fatalf("expected one grouped import call per imported file, got %d", got)
+	}
 	for _, dto := range nSvc.dtos {
-		if dto.Type != string(notifications.NotificationTypeInfo) {
-			continue
-		}
-		// Ungrouped: cada uma deve preservar o nome individual do arquivo.
-		if dto.GroupKey != "" {
-			t.Fatalf("file-detected notification should be ungrouped, got group key %q", dto.GroupKey)
-		}
-		if meta, ok := dto.Metadata.(map[string]any); ok {
-			if name, ok := meta["file_name"].(string); ok {
-				detectedFiles[name] = true
-			}
+		if dto.GroupKey != "watch_import_7" {
+			t.Fatalf("expected group key watch_import_7, got %q", dto.GroupKey)
 		}
 	}
-	if !detectedFiles["a.jpg"] || !detectedFiles["b.mp4"] {
-		t.Fatalf("expected detected notifications for a.jpg and b.mp4, got %v", detectedFiles)
+}
+
+func TestFolderWatcherTenFilesShareOneGroupKey(t *testing.T) {
+	watchDir := t.TempDir()
+	for index := 0; index < 10; index++ {
+		filePath := filepath.Join(watchDir, fmt.Sprintf("photo-%d.jpg", index))
+		if err := os.WriteFile(filePath, []byte("payload"), 0644); err != nil {
+			t.Fatalf("write %s: %v", filePath, err)
+		}
 	}
-	// E uma notificação de resumo de importação (success).
-	if got := nSvc.countByType(notifications.NotificationTypeSuccess); got != 1 {
-		t.Fatalf("expected 1 import summary notification, got %d", got)
+
+	watchFoldersService := &fakeWatchFolderSvc{folders: []watchfolders.WatchFolderModel{{ID: 3, Path: watchDir, Enabled: true}}}
+	notificationService := &fakeNotifSvc{}
+	fw := NewFolderWatcher(watchFoldersService, &fakeLibrariesSvc{base: t.TempDir()}, &fakeFilesSvc{}, notificationService, time.Minute)
+	fw.scanOnce()
+
+	if len(notificationService.dtos) != 10 {
+		t.Fatalf("expected 10 grouped calls, got %d", len(notificationService.dtos))
+	}
+	for _, dto := range notificationService.dtos {
+		if dto.GroupKey != "watch_import_3" || dto.Type != string(notifications.NotificationTypeSuccess) {
+			t.Fatalf("unexpected notification %+v", dto)
+		}
 	}
 }
 
