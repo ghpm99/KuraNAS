@@ -46,7 +46,7 @@ Spec: [`docs/especificacao/17-diario-de-atividades.md`](../especificacao/17-diar
 - [x] 12. Tipos e service: `ended_at`, `date`/`date_from`/`date_to`, `update`, `stop`, `delete`, `names`, resumo com `activities`; seam test de cada mutação — `RN-10`. Depende da 02–10.
 - [x] 13. Diário no menu, em "Ferramentas" (D-02 provisório) — `RF-01`.
 - [x] 14. Formulário: até 200 caracteres, acentos e pontuação, sem forçar minúsculas; mensagens i18n corrigidas — `RN-01`. Depende da 01.
-- [ ] 15. Atividade em andamento no topo com cronômetro e "Encerrar" (reverte e avisa em falha) — `RF-02`, `RN-03`, `CA-01`, `CA-02`. Depende da 12.
+- [x] 15. Atividade em andamento no topo com cronômetro e "Encerrar" (reverte e avisa em falha) — `RF-02`, `RN-03`, `CA-01`, `CA-02`. Depende da 12.
 - [ ] 16. Sugestão de nomes já usados no campo nome — `RF-02`. Depende da 12.
 - [ ] 17. Seletor de dia (hoje, anterior, seguinte) dirigindo resumo e lista; resumo com tempo por atividade — `RF-03`, `CA-04`, `CA-05`, `CA-08`. Depende da 12.
 - [ ] 18. Lista agrupada por dia com Repetir (com `aria-label`), Editar e Excluir (com confirmação); destaque de "em andamento" por `ended_at` — `RF-04`, `RN-06`, `RN-08`, `CA-07`. Depende da 17.
