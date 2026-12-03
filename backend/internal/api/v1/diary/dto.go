@@ -12,6 +12,7 @@ type DiaryDto struct {
 	Description string                    `json:"description"`
 	StartTime   time.Time                 `json:"start_time"`
 	EndTime     utils.Optional[time.Time] `json:"end_time"`
+	EndedAt     *time.Time                `json:"ended_at"`
 	Duration    int                       `json:"duration"`
 }
 
@@ -48,6 +49,7 @@ func (diaryModel *DiaryModel) ToDto() (DiaryDto, error) {
 		StartTime:   diaryModel.StartTime,
 	}
 	diaryDto.EndTime = toOptionalTime(diaryModel.EndTime)
+	diaryDto.EndedAt = toEndedAt(diaryDto.EndTime)
 	return diaryDto, nil
 }
 
@@ -56,6 +58,14 @@ func toOptionalTime(value sql.NullTime) utils.Optional[time.Time] {
 		return utils.Optional[time.Time]{HasValue: false}
 	}
 	return utils.Optional[time.Time]{HasValue: true, Value: value.Time}
+}
+
+func toEndedAt(endTime utils.Optional[time.Time]) *time.Time {
+	if !endTime.HasValue {
+		return nil
+	}
+	endedAt := endTime.Value
+	return &endedAt
 }
 
 type DateRange struct {
