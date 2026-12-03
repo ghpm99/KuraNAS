@@ -5,9 +5,11 @@ import com.kuranas.android.core.paging.ListPage
 import com.kuranas.android.feature.notifications.data.NotificationDto
 import com.kuranas.android.feature.notifications.data.NotificationFilter
 import com.kuranas.android.feature.notifications.data.NotificationsRepository
+import com.kuranas.android.feature.notifications.data.UnreadCountChangeSignal
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -24,6 +26,7 @@ import org.junit.Test
 class NotificationsViewModelTest {
 
     private val repository = mockk<NotificationsRepository>()
+    private val unreadCountChangeSignal = mockk<UnreadCountChangeSignal>(relaxed = true)
     private val first = NotificationDto(id = 1, title = "a")
     private val second = NotificationDto(id = 2, title = "b")
     private val third = NotificationDto(id = 3, title = "c")
@@ -49,7 +52,7 @@ class NotificationsViewModelTest {
     fun `first page is requested for the all filter`() {
         coEvery { repository.getNotifications(NotificationFilter.ALL, 1) } returns page(first, second)
 
-        val viewModel = NotificationsViewModel(repository)
+        val viewModel = NotificationsViewModel(repository, unreadCountChangeSignal)
 
         assertFalse(viewModel.state.value.isLoading)
         assertEquals(listOf(1, 2), viewModel.listedIds())
@@ -59,7 +62,7 @@ class NotificationsViewModelTest {
     fun `loading more asks the next page and appends it`() {
         coEvery { repository.getNotifications(NotificationFilter.ALL, 1) } returns page(first, hasNext = true)
         coEvery { repository.getNotifications(NotificationFilter.ALL, 2) } returns page(second)
-        val viewModel = NotificationsViewModel(repository)
+        val viewModel = NotificationsViewModel(repository, unreadCountChangeSignal)
 
         viewModel.loadMore()
 
@@ -70,7 +73,7 @@ class NotificationsViewModelTest {
     @Test
     fun `no further page is requested once has_next is false`() {
         coEvery { repository.getNotifications(NotificationFilter.ALL, 1) } returns page(first)
-        val viewModel = NotificationsViewModel(repository)
+        val viewModel = NotificationsViewModel(repository, unreadCountChangeSignal)
 
         viewModel.loadMore()
 
@@ -81,7 +84,7 @@ class NotificationsViewModelTest {
     fun `selecting unread restarts from the first page with that filter`() {
         coEvery { repository.getNotifications(NotificationFilter.ALL, 1) } returns page(first, hasNext = true)
         coEvery { repository.getNotifications(NotificationFilter.UNREAD, 1) } returns page(second)
-        val viewModel = NotificationsViewModel(repository)
+        val viewModel = NotificationsViewModel(repository, unreadCountChangeSignal)
 
         viewModel.selectFilter(NotificationFilter.UNREAD)
 
@@ -92,7 +95,7 @@ class NotificationsViewModelTest {
     @Test
     fun `selecting a type filter requests that type`() {
         coEvery { repository.getNotifications(any(), 1) } returns page(first)
-        val viewModel = NotificationsViewModel(repository)
+        val viewModel = NotificationsViewModel(repository, unreadCountChangeSignal)
 
         viewModel.selectFilter(NotificationFilter.ERROR)
 
@@ -102,7 +105,7 @@ class NotificationsViewModelTest {
     @Test
     fun `marking as read on the unread tab removes the item`() {
         coEvery { repository.getNotifications(any(), 1) } returns page(first, second)
-        val viewModel = NotificationsViewModel(repository)
+        val viewModel = NotificationsViewModel(repository, unreadCountChangeSignal)
         viewModel.selectFilter(NotificationFilter.UNREAD)
 
         viewModel.markAsRead(1)
@@ -113,7 +116,7 @@ class NotificationsViewModelTest {
     @Test
     fun `marking as read on another tab keeps the item flagged as read`() {
         coEvery { repository.getNotifications(any(), 1) } returns page(first, second)
-        val viewModel = NotificationsViewModel(repository)
+        val viewModel = NotificationsViewModel(repository, unreadCountChangeSignal)
 
         viewModel.markAsRead(1)
 
@@ -125,7 +128,7 @@ class NotificationsViewModelTest {
     fun `marking all as read on the unread tab reloads the list`() {
         coEvery { repository.getNotifications(NotificationFilter.ALL, 1) } returns page(first)
         coEvery { repository.getNotifications(NotificationFilter.UNREAD, 1) } returnsMany listOf(page(second, third), page())
-        val viewModel = NotificationsViewModel(repository)
+        val viewModel = NotificationsViewModel(repository, unreadCountChangeSignal)
         viewModel.selectFilter(NotificationFilter.UNREAD)
 
         viewModel.markAllAsRead()
@@ -137,7 +140,7 @@ class NotificationsViewModelTest {
     fun `a failed first page shows the server message`() {
         coEvery { repository.getNotifications(any(), 1) } returns AppResult.Error("indisponível")
 
-        val viewModel = NotificationsViewModel(repository)
+        val viewModel = NotificationsViewModel(repository, unreadCountChangeSignal)
 
         assertEquals("indisponível", viewModel.state.value.error)
     }
@@ -146,7 +149,7 @@ class NotificationsViewModelTest {
     fun `a failed mark as read on the unread tab puts the item back and shows the server message`() {
         coEvery { repository.getNotifications(any(), 1) } returns page(first, second, third)
         coEvery { repository.markAsRead(2) } returns AppResult.Error("falhou ao marcar")
-        val viewModel = NotificationsViewModel(repository)
+        val viewModel = NotificationsViewModel(repository, unreadCountChangeSignal)
         viewModel.selectFilter(NotificationFilter.UNREAD)
 
         viewModel.markAsRead(2)
@@ -159,7 +162,7 @@ class NotificationsViewModelTest {
     fun `a failed mark as read on another tab reverts the read flag and shows the server message`() {
         coEvery { repository.getNotifications(any(), 1) } returns page(first, second)
         coEvery { repository.markAsRead(1) } returns AppResult.Error("falhou ao marcar")
-        val viewModel = NotificationsViewModel(repository)
+        val viewModel = NotificationsViewModel(repository, unreadCountChangeSignal)
 
         viewModel.markAsRead(1)
 
@@ -171,7 +174,7 @@ class NotificationsViewModelTest {
     fun `a failed mark all as read reverts every item and shows the server message`() {
         coEvery { repository.getNotifications(any(), 1) } returns page(first, second)
         coEvery { repository.markAllAsRead() } returns AppResult.Error("falhou ao marcar todas")
-        val viewModel = NotificationsViewModel(repository)
+        val viewModel = NotificationsViewModel(repository, unreadCountChangeSignal)
 
         viewModel.markAllAsRead()
 
@@ -183,7 +186,7 @@ class NotificationsViewModelTest {
     @Test
     fun `marking all as read flags every item while the request is accepted`() {
         coEvery { repository.getNotifications(any(), 1) } returns page(first, second)
-        val viewModel = NotificationsViewModel(repository)
+        val viewModel = NotificationsViewModel(repository, unreadCountChangeSignal)
 
         viewModel.markAllAsRead()
 
@@ -195,11 +198,42 @@ class NotificationsViewModelTest {
     fun `dismissing the action error clears it`() {
         coEvery { repository.getNotifications(any(), 1) } returns page(first)
         coEvery { repository.markAsRead(1) } returns AppResult.Error("falhou ao marcar")
-        val viewModel = NotificationsViewModel(repository)
+        val viewModel = NotificationsViewModel(repository, unreadCountChangeSignal)
         viewModel.markAsRead(1)
 
         viewModel.dismissActionError()
 
         assertEquals(null, viewModel.state.value.actionErrorMessage)
+    }
+
+    @Test
+    fun `an accepted mark as read asks the unread badge to refresh`() {
+        coEvery { repository.getNotifications(any(), 1) } returns page(first)
+        val viewModel = NotificationsViewModel(repository, unreadCountChangeSignal)
+
+        viewModel.markAsRead(1)
+
+        verify(exactly = 1) { unreadCountChangeSignal.notifyUnreadCountChanged() }
+    }
+
+    @Test
+    fun `an accepted mark all as read asks the unread badge to refresh`() {
+        coEvery { repository.getNotifications(any(), 1) } returns page(first)
+        val viewModel = NotificationsViewModel(repository, unreadCountChangeSignal)
+
+        viewModel.markAllAsRead()
+
+        verify(exactly = 1) { unreadCountChangeSignal.notifyUnreadCountChanged() }
+    }
+
+    @Test
+    fun `a rejected mark as read leaves the unread badge alone`() {
+        coEvery { repository.getNotifications(any(), 1) } returns page(first)
+        coEvery { repository.markAsRead(1) } returns AppResult.Error("falhou ao marcar")
+        val viewModel = NotificationsViewModel(repository, unreadCountChangeSignal)
+
+        viewModel.markAsRead(1)
+
+        verify(exactly = 0) { unreadCountChangeSignal.notifyUnreadCountChanged() }
     }
 }

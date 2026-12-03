@@ -24,7 +24,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -100,7 +101,10 @@ private fun AuthenticatedApp(
     LaunchedEffect(currentRoute) {
         if (currentRoute == AppRoute.MORE) notificationsIndicatorViewModel.refresh()
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { notificationsIndicatorViewModel.refresh() }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(lifecycleOwner, notificationsIndicatorViewModel) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) { notificationsIndicatorViewModel.pollUnreadCount() }
+    }
 
     BackHandler(enabled = shouldBackReturnToHome(selectedTab, isAtTabRoot)) {
         navController.openTab(BottomTab.HOME)

@@ -8,6 +8,7 @@ import com.kuranas.android.feature.notifications.data.NotificationDto
 import com.kuranas.android.feature.notifications.data.NotificationFilter
 import com.kuranas.android.feature.notifications.data.NotificationsApi
 import com.kuranas.android.feature.notifications.data.NotificationsRepository
+import com.kuranas.android.feature.notifications.data.UnreadCountChangeSignal
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -36,7 +37,10 @@ data class NotificationsUiState(
 )
 
 @HiltViewModel
-class NotificationsViewModel @Inject constructor(private val repository: NotificationsRepository) : ViewModel() {
+class NotificationsViewModel @Inject constructor(
+    private val repository: NotificationsRepository,
+    private val unreadCountChangeSignal: UnreadCountChangeSignal,
+) : ViewModel() {
 
     private val notificationsLoader = PagedListLoader<NotificationDto>(viewModelScope) { it.id }
     private val interaction = MutableStateFlow(NotificationsInteraction())
@@ -93,6 +97,7 @@ class NotificationsViewModel @Inject constructor(private val repository: Notific
                 return@launch
             }
             interaction.update { it.copy(isMarkingAllAsRead = false) }
+            unreadCountChangeSignal.notifyUnreadCountChanged()
             if (interaction.value.filter == NotificationFilter.UNREAD) load()
         }
     }
@@ -106,7 +111,10 @@ class NotificationsViewModel @Inject constructor(private val repository: Notific
         val removedIndex = notificationsLoader.removeItem(id)
         viewModelScope.launch {
             val serverAnswer = repository.markAsRead(id)
-            if (serverAnswer !is AppResult.Error) return@launch
+            if (serverAnswer !is AppResult.Error) {
+                unreadCountChangeSignal.notifyUnreadCountChanged()
+                return@launch
+            }
             notificationsLoader.reinsertItem(removedIndex, removedNotification)
             interaction.update { it.copy(actionErrorMessage = serverAnswer.message) }
         }
@@ -117,7 +125,10 @@ class NotificationsViewModel @Inject constructor(private val repository: Notific
         interaction.update { it.copy(readIds = it.readIds + id) }
         viewModelScope.launch {
             val serverAnswer = repository.markAsRead(id)
-            if (serverAnswer !is AppResult.Error) return@launch
+            if (serverAnswer !is AppResult.Error) {
+                unreadCountChangeSignal.notifyUnreadCountChanged()
+                return@launch
+            }
             interaction.update { it.copy(readIds = it.readIds - id, actionErrorMessage = serverAnswer.message) }
         }
     }
