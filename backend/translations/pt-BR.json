@@ -2772,5 +2772,8 @@
 	"JOBS_FILTER_CLEAR": "Limpar filtros",
 	"JOBS_FILTER_EMPTY": "Nenhuma tarefa encontrada para os filtros selecionados.",
 	"JOBS_EMPTY": "Nenhuma tarefa por aqui ainda.",
-	"JOBS_LOAD_ERROR": "Não foi possível carregar as tarefas."
+	"JOBS_LOAD_ERROR": "Não foi possível carregar as tarefas.",
+	"JOBS_RELOAD": "Recarregar",
+	"JOBS_RELOAD_ERROR": "Não foi possível recarregar as tarefas.",
+	"JOBS_TOTAL": "{{count}} tarefas"
 }

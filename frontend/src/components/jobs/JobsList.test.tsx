@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { SnackbarProvider } from 'notistack';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import JobsList from './JobsList';
 import { apiBase } from '@/service';
@@ -35,10 +36,12 @@ const renderList = (initialEntry = '/jobs') => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     return render(
         <QueryClientProvider client={queryClient}>
-            <MemoryRouter initialEntries={[initialEntry]}>
-                <JobsList />
-                <LocationProbe />
-            </MemoryRouter>
+            <SnackbarProvider>
+                <MemoryRouter initialEntries={[initialEntry]}>
+                    <JobsList />
+                    <LocationProbe />
+                </MemoryRouter>
+            </SnackbarProvider>
         </QueryClientProvider>
     );
 };
@@ -190,5 +193,47 @@ describe('components/jobs/JobsList', () => {
 
         expect(await screen.findByText('JOBS_EMPTY')).toBeInTheDocument();
         expect(screen.getByTestId('search').textContent).toBe('');
+    });
+
+    it('reload returns to page 1 keeping the list and shows the new job', async () => {
+        mockedApi.get
+            .mockResolvedValueOnce({ data: buildPage([buildJob(1)], 1, true) })
+            .mockResolvedValueOnce({ data: buildPage([buildJob(2), buildJob(1)], 1, false) });
+
+        renderList();
+        await screen.findByText('Tipo 1');
+
+        fireEvent.click(screen.getByRole('button', { name: /JOBS_RELOAD/ }));
+
+        await screen.findByText('Tipo 2');
+        expect(screen.getByText('Tipo 1')).toBeInTheDocument();
+        expect(lastRequestParams()).toMatchObject({ page: 1, page_size: 50 });
+    });
+
+    it('keeps the list and shows the server message when the reload fails', async () => {
+        mockedApi.get.mockResolvedValueOnce({ data: buildPage([buildJob(1)]) });
+
+        renderList();
+        await screen.findByText('Tipo 1');
+
+        mockedApi.get.mockRejectedValueOnce({
+            response: { data: { error: 'banco indisponível' } },
+        });
+        fireEvent.click(screen.getByRole('button', { name: /JOBS_RELOAD/ }));
+
+        expect(await screen.findByText('banco indisponível')).toBeInTheDocument();
+        expect(screen.getByText('Tipo 1')).toBeInTheDocument();
+    });
+
+    it('shows the total only when there is no next page', async () => {
+        mockedApi.get.mockResolvedValueOnce({ data: buildPage([buildJob(1)], 1, true) });
+        renderList();
+        await screen.findByText('Tipo 1');
+        expect(screen.queryByText(/JOBS_TOTAL/)).not.toBeInTheDocument();
+
+        mockedApi.get.mockResolvedValueOnce({ data: buildPage([buildJob(2), buildJob(1)]) });
+        fireEvent.click(screen.getByRole('button', { name: 'LOAD_MORE' }));
+
+        expect(await screen.findByText(/JOBS_TOTAL/)).toBeInTheDocument();
     });
 });

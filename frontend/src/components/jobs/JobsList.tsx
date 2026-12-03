@@ -1,6 +1,7 @@
-import { Box, CircularProgress, TextField, Typography } from '@mui/material';
+import { Box, Button as MuiButton, CircularProgress, TextField, Typography } from '@mui/material';
 import { useInfiniteQuery } from '@tanstack/react-query';
-import { ListChecks } from 'lucide-react';
+import { ListChecks, RefreshCw } from 'lucide-react';
+import { useSnackbar } from 'notistack';
 import { useMemo } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { buildJobDetailUrl } from '@/app/routes';
@@ -10,6 +11,7 @@ import ListFeedback from '@/components/listFeedback/ListFeedback';
 import Button from '@/components/ui/Button/Button';
 import { listJobs } from '@/service/jobs';
 import { getNextPageNumber } from '@/shared/pagination/getNextPageNumber';
+import useReloadInfiniteListFromStart from '@/shared/hooks/useReloadInfiniteListFromStart';
 import useRetryFailedPage from '@/shared/hooks/useRetryFailedPage';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
@@ -45,21 +47,16 @@ const buildJobStatusKey = (status: string): string => `JOB_STATUS_${status.toUpp
 
 export default function JobsList() {
     const { t } = useI18n();
+    const { enqueueSnackbar } = useSnackbar();
     const [searchParams, setSearchParams] = useSearchParams();
     const filters = useMemo(() => parseJobsFilters(searchParams), [searchParams]);
 
-    const {
-        data,
-        isLoading,
-        isError,
-        isFetchNextPageError,
-        error,
-        refetch,
-        fetchNextPage,
-        hasNextPage,
-        isFetchingNextPage,
-    } = useInfiniteQuery({
-        queryKey: ['jobs-list', filters.status, filters.type],
+    const jobsQueryKey = useMemo(
+        () => ['jobs-list', filters.status, filters.type],
+        [filters.status, filters.type]
+    );
+    const jobsQuery = useInfiniteQuery({
+        queryKey: jobsQueryKey,
         queryFn: ({ pageParam }) =>
             listJobs({
                 status: filters.status || undefined,
@@ -75,12 +72,38 @@ export default function JobsList() {
         },
     });
 
+    const {
+        data,
+        isLoading,
+        isError,
+        isFetchNextPageError,
+        isRefetching,
+        error,
+        refetch,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+    } = jobsQuery;
+    const isReloading = isRefetching && !isFetchingNextPage;
+
+    const reloadFromStart = useReloadInfiniteListFromStart(jobsQueryKey, jobsQuery);
+
+    const reload = async () => {
+        const { isReloadFailed, reloadError } = await reloadFromStart();
+        if (!isReloadFailed) return;
+        enqueueSnackbar(extractBackendErrorMessage(reloadError) ?? t('JOBS_RELOAD_ERROR'), {
+            variant: 'error',
+        });
+    };
+
     const retryFailedPage = useRetryFailedPage({ isFetchNextPageError, fetchNextPage, refetch });
 
     const jobs = useMemo(
         () => dedupeJobsById(data?.pages.flatMap((page) => page.items) ?? []),
         [data]
     );
+
+    const isListFullyLoaded = jobs.length > 0 && !hasNextPage && !isFetchNextPageError;
 
     const applyFilters = (changes: Partial<JobsFilters>) => {
         setSearchParams(
@@ -93,7 +116,7 @@ export default function JobsList() {
     const clearFilters = () => applyFilters(emptyJobsFilters);
 
     const renderFilters = () => (
-        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mb: 2 }}>
+        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center', mb: 2 }}>
             <TextField
                 select
                 size="small"
@@ -126,6 +149,14 @@ export default function JobsList() {
                     </option>
                 ))}
             </TextField>
+            <MuiButton
+                size="small"
+                startIcon={<RefreshCw size={14} />}
+                disabled={isLoading || isReloading}
+                onClick={() => void reload()}
+            >
+                {t('JOBS_RELOAD')}
+            </MuiButton>
         </Box>
     );
 
@@ -205,6 +236,15 @@ export default function JobsList() {
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                     {jobs.map(renderRow)}
                 </Box>
+                {isListFullyLoaded ? (
+                    <Typography
+                        variant="body2"
+                        color="text.secondary"
+                        sx={{ textAlign: 'center', mt: 1.5 }}
+                    >
+                        {t('JOBS_TOTAL', { count: String(jobs.length) })}
+                    </Typography>
+                ) : null}
             </ListFeedback>
         );
     };

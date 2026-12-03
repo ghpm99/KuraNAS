@@ -2772,5 +2772,8 @@
 	"JOBS_FILTER_CLEAR": "Clear filters",
 	"JOBS_FILTER_EMPTY": "No tasks match the selected filters.",
 	"JOBS_EMPTY": "No tasks here yet.",
-	"JOBS_LOAD_ERROR": "Could not load the tasks."
+	"JOBS_LOAD_ERROR": "Could not load the tasks.",
+	"JOBS_RELOAD": "Reload",
+	"JOBS_RELOAD_ERROR": "Could not reload the tasks.",
+	"JOBS_TOTAL": "{{count}} tasks"
 }
