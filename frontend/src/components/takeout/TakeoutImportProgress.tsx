@@ -8,9 +8,10 @@ import useTakeoutImportProgress, { isTakeoutImportActive } from './useTakeoutImp
 
 type TakeoutImportProgressProps = {
 	importId: number;
+	onRetry?: () => void;
 };
 
-const TakeoutImportProgress = ({ importId }: TakeoutImportProgressProps) => {
+const TakeoutImportProgress = ({ importId, onRetry }: TakeoutImportProgressProps) => {
 	const { t } = useI18n();
 	const { data: takeoutImport, error, refetch } = useTakeoutImportProgress(importId);
 
@@ -48,7 +49,13 @@ const TakeoutImportProgress = ({ importId }: TakeoutImportProgressProps) => {
 		return <TakeoutImportSummary takeoutImport={takeoutImport} />;
 	}
 
-	return <Typography variant="body2">{t('TAKEOUT_IMPORT_FAILED')}</Typography>;
+	return (
+		<ErrorState
+			title={t('TAKEOUT_IMPORT_FAILED')}
+			backendMessage={takeoutImport.error || undefined}
+			onRetry={onRetry}
+		/>
+	);
 };
 
 export default TakeoutImportProgress;

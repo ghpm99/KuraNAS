@@ -11,7 +11,7 @@ const entryWith = (changes: Partial<TakeoutQueueEntry>): TakeoutQueueEntry => ({
 describe('TakeoutQueueItem without mocks', () => {
     it('shows the name and the waiting text for a queued entry', () => {
         const { container } = renderWithoutBackend(
-            <TakeoutQueueItem entry={entryWith({})} onCancel={jest.fn()} />
+            <TakeoutQueueItem entry={entryWith({})} onCancel={jest.fn()} onRetry={jest.fn()} />
         );
 
         expect(screen.getByText(/takeout\.zip/)).toBeInTheDocument();
@@ -24,6 +24,7 @@ describe('TakeoutQueueItem without mocks', () => {
             <TakeoutQueueItem
                 entry={entryWith({ state: 'uploading', uploadedBytes: 2 })}
                 onCancel={jest.fn()}
+                onRetry={jest.fn()}
             />
         );
 
@@ -40,6 +41,7 @@ describe('TakeoutQueueItem without mocks', () => {
                     remainingSeconds: 30,
                 })}
                 onCancel={jest.fn()}
+                onRetry={jest.fn()}
             />
         );
 
@@ -52,6 +54,7 @@ describe('TakeoutQueueItem without mocks', () => {
             <TakeoutQueueItem
                 entry={entryWith({ state: 'uploading', uploadedBytes: 2 })}
                 onCancel={jest.fn()}
+                onRetry={jest.fn()}
             />
         );
 
@@ -64,6 +67,7 @@ describe('TakeoutQueueItem without mocks', () => {
             <TakeoutQueueItem
                 entry={entryWith({ state: 'waitingConnection', uploadedBytes: 2 })}
                 onCancel={jest.fn()}
+                onRetry={jest.fn()}
             />
         );
 
@@ -73,7 +77,11 @@ describe('TakeoutQueueItem without mocks', () => {
 
     it('shows the processing text while completing', () => {
         renderWithoutBackend(
-            <TakeoutQueueItem entry={entryWith({ state: 'completing' })} onCancel={jest.fn()} />
+            <TakeoutQueueItem
+                entry={entryWith({ state: 'completing' })}
+                onCancel={jest.fn()}
+                onRetry={jest.fn()}
+            />
         );
 
         expect(screen.getByText('TAKEOUT_PROCESSING')).toBeInTheDocument();
@@ -84,6 +92,7 @@ describe('TakeoutQueueItem without mocks', () => {
             <TakeoutQueueItem
                 entry={entryWith({ state: 'done', importId: 7 })}
                 onCancel={jest.fn()}
+                onRetry={jest.fn()}
             />
         );
 
@@ -96,6 +105,7 @@ describe('TakeoutQueueItem without mocks', () => {
             <TakeoutQueueItem
                 entry={entryWith({ state: 'error', errorMessage: 'server said no' })}
                 onCancel={jest.fn()}
+                onRetry={jest.fn()}
             />
         );
         expect(screen.getByText('server said no')).toBeInTheDocument();
@@ -104,6 +114,7 @@ describe('TakeoutQueueItem without mocks', () => {
             <TakeoutQueueItem
                 entry={entryWith({ state: 'rejected', errorMessage: 'only zip' })}
                 onCancel={jest.fn()}
+                onRetry={jest.fn()}
             />
         );
         expect(screen.getByText('only zip')).toBeInTheDocument();
@@ -112,7 +123,11 @@ describe('TakeoutQueueItem without mocks', () => {
     it('offers cancel for queued, uploading and waiting entries and calls onCancel', () => {
         const onCancel = jest.fn();
         renderWithoutBackend(
-            <TakeoutQueueItem entry={entryWith({ state: 'uploading' })} onCancel={onCancel} />
+            <TakeoutQueueItem
+                entry={entryWith({ state: 'uploading' })}
+                onCancel={onCancel}
+                onRetry={jest.fn()}
+            />
         );
 
         fireEvent.click(screen.getByRole('button', { name: 'TAKEOUT_CANCEL' }));
@@ -122,7 +137,11 @@ describe('TakeoutQueueItem without mocks', () => {
 
     it('has no cancel button while completing', () => {
         renderWithoutBackend(
-            <TakeoutQueueItem entry={entryWith({ state: 'completing' })} onCancel={jest.fn()} />
+            <TakeoutQueueItem
+                entry={entryWith({ state: 'completing' })}
+                onCancel={jest.fn()}
+                onRetry={jest.fn()}
+            />
         );
 
         expect(screen.queryByRole('button', { name: 'TAKEOUT_CANCEL' })).not.toBeInTheDocument();
@@ -133,10 +152,38 @@ describe('TakeoutQueueItem without mocks', () => {
             <TakeoutQueueItem
                 entry={entryWith({ state: 'canceled', errorMessage: 'TAKEOUT_CANCEL_ERROR' })}
                 onCancel={jest.fn()}
+                onRetry={jest.fn()}
             />
         );
 
         expect(screen.getByText('TAKEOUT_CANCELED')).toBeInTheDocument();
         expect(screen.getByText('TAKEOUT_CANCEL_ERROR')).toBeInTheDocument();
+    });
+
+    it('offers retry on an error entry and calls onRetry with the entry id', () => {
+        const onRetry = jest.fn();
+        renderWithoutBackend(
+            <TakeoutQueueItem
+                entry={entryWith({ state: 'error', errorMessage: 'server said no' })}
+                onCancel={jest.fn()}
+                onRetry={onRetry}
+            />
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: 'Tentar novamente' }));
+
+        expect(onRetry).toHaveBeenCalledWith('entry-1');
+    });
+
+    it('offers no retry on a rejected entry', () => {
+        renderWithoutBackend(
+            <TakeoutQueueItem
+                entry={entryWith({ state: 'rejected', errorMessage: 'only zip' })}
+                onCancel={jest.fn()}
+                onRetry={jest.fn()}
+            />
+        );
+
+        expect(screen.queryByRole('button', { name: 'Tentar novamente' })).not.toBeInTheDocument();
     });
 });

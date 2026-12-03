@@ -173,6 +173,23 @@ const useTakeoutUploadQueue = () => {
         [changeEntry, deleteReceivedPartsOf]
     );
 
+    const retryEntry = useCallback(
+        (id: string) => {
+            const entry = latestEntriesRef.current.find((candidate) => candidate.id === id);
+            if (!entry || (entry.state !== 'error' && entry.state !== 'done')) return;
+            changeEntry(id, {
+                state: 'queued',
+                uploadedBytes: 0,
+                importId: null,
+                errorMessage: '',
+                bytesPerSecond: undefined,
+                remainingSeconds: undefined,
+            });
+            void startQueue();
+        },
+        [changeEntry, startQueue]
+    );
+
     const clearSettled = useCallback(() => {
         commitEntries(removeSettledEntries(latestEntriesRef.current));
     }, [commitEntries]);
@@ -183,6 +200,7 @@ const useTakeoutUploadQueue = () => {
         startQueue,
         clearSettled,
         cancelEntry,
+        retryEntry,
         isBusy: isQueueBusy(entries),
         hasQueuedEntries: findNextQueuedEntry(entries) !== undefined,
     };

@@ -1,6 +1,7 @@
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { formatRemainingTime } from '@/shared/transfer/formatRemainingTime';
 import { formatSize } from '@/shared/utils/formatSize';
+import ErrorState from '@/components/errorState/errorState';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import LinearProgress from '@mui/material/LinearProgress';
@@ -11,6 +12,7 @@ import type { TakeoutQueueEntry } from './takeoutUploadQueue';
 type TakeoutQueueItemProps = {
     entry: TakeoutQueueEntry;
     onCancel: (entryId: string) => void;
+    onRetry: (entryId: string) => void;
 };
 
 const isCancelable = (entry: TakeoutQueueEntry): boolean =>
@@ -33,8 +35,11 @@ const describeTransferRate = (
     return `${speedText} · ${remainingText}`;
 };
 
-const TakeoutQueueItem = ({ entry, onCancel }: TakeoutQueueItemProps) => {
+const TakeoutQueueItem = ({ entry, onCancel, onRetry }: TakeoutQueueItemProps) => {
     const { t } = useI18n();
+    const uploadErrorTitle = t('TAKEOUT_UPLOAD_ERROR');
+    const uploadErrorDetail =
+        entry.errorMessage === uploadErrorTitle ? undefined : entry.errorMessage;
 
     return (
         <div>
@@ -96,10 +101,21 @@ const TakeoutQueueItem = ({ entry, onCancel }: TakeoutQueueItemProps) => {
             ) : null}
 
             {entry.state === 'done' && entry.importId !== null ? (
-                <TakeoutImportProgress importId={entry.importId} />
+                <TakeoutImportProgress
+                    importId={entry.importId}
+                    onRetry={() => onRetry(entry.id)}
+                />
             ) : null}
 
-            {entry.state === 'error' || entry.state === 'rejected' ? (
+            {entry.state === 'error' ? (
+                <ErrorState
+                    title={uploadErrorTitle}
+                    backendMessage={uploadErrorDetail}
+                    onRetry={() => onRetry(entry.id)}
+                />
+            ) : null}
+
+            {entry.state === 'rejected' ? (
                 <Alert severity="error">{entry.errorMessage}</Alert>
             ) : null}
         </div>

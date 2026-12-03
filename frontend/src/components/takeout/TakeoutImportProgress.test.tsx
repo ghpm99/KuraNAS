@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { apiBase } from '@/service';
@@ -16,13 +16,13 @@ jest.mock('@/components/i18n/provider/i18nContext', () => ({
 	}),
 }));
 
-const renderProgress = () =>
+const renderProgress = (onRetry?: () => void) =>
 	render(
 		<QueryClientProvider
 			client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
 		>
 			<MemoryRouter>
-				<TakeoutImportProgress importId={7} />
+				<TakeoutImportProgress importId={7} onRetry={onRetry} />
 			</MemoryRouter>
 		</QueryClientProvider>
 	);
@@ -122,5 +122,28 @@ describe('TakeoutImportProgress', () => {
 		renderProgress();
 
 		expect(await screen.findByText('importação não encontrada')).toBeInTheDocument();
+	});
+
+	it('shows the server error of a failed import and retries on click', async () => {
+		mockedApi.get.mockResolvedValue({
+			data: { ...buildImport('failed', 4), error: 'zip corrompido' },
+		});
+		const onRetry = jest.fn();
+
+		renderProgress(onRetry);
+
+		expect(await screen.findByText('TAKEOUT_IMPORT_FAILED')).toBeInTheDocument();
+		expect(screen.getByText('zip corrompido')).toBeInTheDocument();
+		fireEvent.click(screen.getByRole('button', { name: 'TRY_AGAIN' }));
+		expect(onRetry).toHaveBeenCalledTimes(1);
+	});
+
+	it('shows only the title when the failed import has no error text', async () => {
+		mockedApi.get.mockResolvedValue({ data: buildImport('failed', 4) });
+
+		renderProgress();
+
+		const alert = await screen.findByRole('alert');
+		expect(alert.textContent).toBe('TAKEOUT_IMPORT_FAILED');
 	});
 });
