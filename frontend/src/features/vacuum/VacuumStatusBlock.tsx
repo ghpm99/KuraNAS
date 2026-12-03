@@ -1,7 +1,7 @@
 import { Alert } from '@mui/material';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatElapsedDuration } from './formatElapsedDuration';
+import { formatElapsedDuration } from '@/shared/utils/formatElapsedDuration';
 import VacuumBlock from './VacuumBlock';
 import VacuumFaultCodes from './VacuumFaultCodes';
 import styles from './VacuumStatusBlock.module.css';

@@ -1,5 +1,7 @@
+import { formatElapsedDuration } from '@/shared/utils/formatElapsedDuration';
+import { formatDateTime } from '@/shared/utils/formatDateTime';
+import { useAppLanguageTag } from '@/components/layout/documentMetadata/documentLanguage';
 import { useActivityDiary } from '@/components/providers/activityDiaryProvider/ActivityDiaryContext';
-import { formatDate, formatDuration } from '@/utils';
 import Card from '@/components/ui/Card/Card';
 import {
     CircularProgress,
@@ -41,6 +43,7 @@ const ActivityList = () => {
         reloadEntries,
     } = useActivityDiary();
     const { t } = useI18n();
+    const languageTag = useAppLanguageTag();
     const [activityPendingDeletion, setActivityPendingDeletion] = useState<
         ActivityDiaryData | undefined
     >(undefined);
@@ -97,22 +100,25 @@ const ActivityList = () => {
                                     >
                                         <TableCell>{activity.name}</TableCell>
                                         <TableCell>{activity.description || '-'}</TableCell>
-                                        <TableCell>{formatDate(activity.start_time)}</TableCell>
+                                        <TableCell>
+                                            {formatDateTime(activity.start_time, languageTag)}
+                                        </TableCell>
                                         <TableCell>
                                             {isInProgress
                                                 ? t('IN_PROGRESS')
-                                                : formatDate(
+                                                : formatDateTime(
                                                       activity.ended_at ??
                                                           activity.end_time?.Value ??
-                                                          ''
+                                                          '',
+                                                      languageTag
                                                   )}
                                         </TableCell>
                                         <TableCell>
                                             {isInProgress
-                                                ? formatDuration(
+                                                ? formatElapsedDuration(
                                                       getCurrentDuration(activity.start_time)
                                                   )
-                                                : formatDuration(activity.duration)}
+                                                : formatElapsedDuration(activity.duration)}
                                         </TableCell>
                                         <TableCell>
                                             <Tooltip title={t('ACTIVITY_REPEAT')}>

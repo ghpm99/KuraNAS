@@ -77,12 +77,12 @@ describe('providers/aboutProvider/index', () => {
         );
 
         expect(screen.getByTestId('version')).toHaveTextContent('2.0.0');
-        expect(screen.getByTestId('uptime').textContent).toMatch(/\d+s|\d+m/);
+        expect(screen.getByTestId('uptime').textContent).toMatch(/^\d+(:\d{2}){1,2}$/);
 
         act(() => {
             jest.advanceTimersByTime(1200);
         });
-        expect(screen.getByTestId('uptime').textContent).toMatch(/\d+s|\d+m/);
+        expect(screen.getByTestId('uptime').textContent).toMatch(/^\d+(:\d{2}){1,2}$/);
     });
 
     it('falls back to initial context values when query data is absent', () => {

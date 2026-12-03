@@ -1,5 +1,5 @@
+import { formatElapsedDuration } from '@/shared/utils/formatElapsedDuration';
 import { useActivityDiary } from '@/components/providers/activityDiaryProvider/ActivityDiaryContext';
-import { formatDuration } from '@/utils';
 import Card from '@/components/ui/Card/Card';
 import { Box, CircularProgress, Grid, Typography } from '@mui/material';
 import ErrorState from '@/components/errorState/errorState';
@@ -79,14 +79,16 @@ const ActivitySummary = () => {
                 <Grid size={{ xs: 12, sm: 4 }}>
                     <SummaryItem
                         title={t('TOTAL_WORKED_TIME')}
-                        value={formatDuration(data?.summary?.total_time_spent_seconds)}
+                        value={formatElapsedDuration(data?.summary?.total_time_spent_seconds)}
                     />
                 </Grid>
                 <Grid size={{ xs: 12, sm: 4 }}>
                     <SummaryItem
                         title={t('LONGEST_ACTIVITY')}
                         value={data?.summary?.longest_activity?.name}
-                        subtitle={formatDuration(data?.summary?.longest_activity?.duration_seconds)}
+                        subtitle={formatElapsedDuration(
+                            data?.summary?.longest_activity?.duration_seconds
+                        )}
                     />
                 </Grid>
             </Grid>
@@ -113,7 +115,7 @@ const ActivitySummary = () => {
                                 >
                                     <Typography variant="body2">{activity.name}</Typography>
                                     <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                                        {formatDuration(activity.duration_seconds)}
+                                        {formatElapsedDuration(activity.duration_seconds)}
                                         {activity.occurrences > 1 &&
                                             ` · ${t('ACTIVITY_OCCURRENCES', { count: String(activity.occurrences) })}`}
                                     </Typography>

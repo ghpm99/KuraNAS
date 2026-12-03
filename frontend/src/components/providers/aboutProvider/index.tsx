@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { AboutContext, AboutContextType } from './AboutContext';
 import { useEffect, useState } from 'react';
-import { formatDuration } from '@/utils';
+import { formatElapsedDuration } from '@/shared/utils/formatElapsedDuration';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { getAboutConfiguration } from '@/service/configuration';
 import { settingsStaleTimeMs } from '../queryFreshness';
@@ -46,7 +46,7 @@ export const AboutProvider = ({ children }: { children: React.ReactNode }) => {
         }
         const date = new Date(data.statup_time);
         const uptimeInSeconds = Math.floor((currentTime.getTime() - date.getTime()) / 1000);
-        return formatDuration(uptimeInSeconds);
+        return formatElapsedDuration(uptimeInSeconds);
     };
 
     const value = {

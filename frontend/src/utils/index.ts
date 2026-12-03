@@ -15,22 +15,6 @@ export const formatDate = (dateString: string): string => {
     }
 };
 
-export const formatDuration = (seconds: number | undefined): string => {
-    if (!seconds || seconds <= 0) return 'Em andamento';
-
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const secs = seconds % 60;
-
-    if (hours > 0) {
-        return `${hours}h ${minutes}m ${secs}s`;
-    } else if (minutes > 0) {
-        return `${minutes}m ${secs}s`;
-    } else {
-        return `${secs}s`;
-    }
-};
-
 export const formatDateTime = (date: Date): string => {
     return date.toLocaleString('pt-BR', {
         day: '2-digit',

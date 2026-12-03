@@ -1,7 +1,6 @@
 import {
     formatDate,
     formatDateTime,
-    formatDuration,
     formatSize,
     getFileTypeInfo,
     hasDedicatedMediaScreen,
@@ -13,14 +12,6 @@ describe('utils/index', () => {
         expect(formatSize(512)).toBe('512 B');
         expect(formatSize(1024)).toBe('1.00 KB');
         expect(formatSize(1024 * 1024)).toBe('1.00 MB');
-    });
-
-    it('formats duration across all branches', () => {
-        expect(formatDuration(undefined)).toBe('Em andamento');
-        expect(formatDuration(0)).toBe('Em andamento');
-        expect(formatDuration(59)).toBe('59s');
-        expect(formatDuration(120)).toBe('2m 0s');
-        expect(formatDuration(3661)).toBe('1h 1m 1s');
     });
 
     it('formats date and handles Date constructor failure', () => {
