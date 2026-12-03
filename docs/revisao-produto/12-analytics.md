@@ -36,7 +36,7 @@ Spec: `docs/especificacao/16-analytics.md`. A seção "Situação em 2026-11-10"
 - [x] 01. Spec 16: §8 atualizada (tasks 30 e 31 resolvidas) e §7 documenta `tiers: {hot_bytes, cold_bytes}` em `/analytics/storage` — `RF-02`. Commit próprio, antes do código.
 
 ### Backend
-- [ ] 02. Espaço total e livre somam os volumes das raízes habilitadas sem contar o mesmo volume duas vezes; falha de `statfs` não vira total = usado em silêncio — `RN-02`, `CA-01`.
+- [x] 02. Espaço total e livre somam os volumes das raízes habilitadas sem contar o mesmo volume duas vezes; falha de `statfs` não vira total = usado em silêncio — `RN-02`, `CA-01`.
 - [ ] 03. `storage` devolve `tiers.hot_bytes` e `tiers.cold_bytes` — `RF-02`, `RN-01`. Depende da 01.
 - [x] 04. `GET /analytics/trash` → `{item_count, size_bytes}` pela mesma fonte de `/trash/summary` — `RF-02`, §7. Seam no handler.
 - [x] 05. `type_distribution.sql` devolve só as cinco categorias (`archive` em `other`) — `RF-04`, `CA-02`. Teste `_Postgres` da soma.

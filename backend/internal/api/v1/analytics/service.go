@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"nas-go/api/internal/config"
 	"nas-go/api/internal/roots"
 	"nas-go/api/pkg/ai"
 	"nas-go/api/pkg/ai/prompts"
@@ -23,10 +22,11 @@ type Service struct {
 	Repository RepositoryInterface
 	AIService  ai.ServiceInterface
 	Trash      TrashSummaryReader
+	Capacity   StorageCapacityReader
 }
 
 func NewService(repository RepositoryInterface, aiService ai.ServiceInterface, trashSummaryReader TrashSummaryReader) ServiceInterface {
-	return &Service{Repository: repository, AIService: aiService, Trash: trashSummaryReader}
+	return &Service{Repository: repository, AIService: aiService, Trash: trashSummaryReader, Capacity: newEnabledRootsCapacityReader()}
 }
 
 func (s *Service) GetTrash() (TrashDto, error) {
@@ -48,7 +48,10 @@ func (s *Service) GetStorage(period string) (StorageStatsDto, error) {
 		return StorageStatsDto{}, err
 	}
 
-	totalBytes, freeBytes := getFileSystemStorage(kpis.UsedBytes)
+	totalBytes, freeBytes, err := s.Capacity.ReadCapacity()
+	if err != nil {
+		return StorageStatsDto{}, err
+	}
 
 	return StorageStatsDto{
 		Storage: StorageDto{
@@ -267,7 +270,10 @@ func (s *Service) GetInsights(period string) ([]string, error) {
 		return nil, err
 	}
 
-	totalBytes, _ := getFileSystemStorage(kpis.UsedBytes)
+	totalBytes, _, capacityErr := s.Capacity.ReadCapacity()
+	if capacityErr != nil {
+		totalBytes = 0
+	}
 	summary := buildMetricsSummary(periodConfig.Label, totalBytes, kpis, duplicates, processing, health, hotFolders)
 
 	return s.generateInsights(summary), nil
@@ -362,18 +368,6 @@ func resolvePeriod(period string) (PeriodConfig, error) {
 	default:
 		return PeriodConfig{}, fmt.Errorf("%w: %s", ErrInvalidPeriod, period)
 	}
-}
-
-func getFileSystemStorage(usedBytes int64) (int64, int64) {
-	totalBytes, freeBytes, err := getFileSystemStats(config.AppConfig.EntryPoint)
-	if err != nil {
-		return usedBytes, 0
-	}
-
-	if totalBytes <= 0 {
-		return usedBytes, freeBytes
-	}
-	return totalBytes, freeBytes
 }
 
 func resolveHealthStatus(status sql.NullString) string {

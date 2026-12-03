@@ -113,7 +113,7 @@ func (m *analyticsAIMock) Execute(ctx context.Context, req ai.Request) (ai.Respo
 
 func TestServiceGetStorage(t *testing.T) {
 	stub := &repositoryStub{storageKpis: StorageKpisModel{UsedBytes: 100, GrowthBytes: 10, FilesAdded: 2, FilesTotal: 5, FoldersTotal: 3}}
-	service := NewService(stub, nil, nil)
+	service := &Service{Repository: stub, Capacity: capacityReaderFake{totalBytes: 1000, freeBytes: 400}}
 
 	result, err := service.GetStorage("30d")
 	if err != nil {
@@ -121,6 +121,9 @@ func TestServiceGetStorage(t *testing.T) {
 	}
 	if stub.capturedPeriod.Interval != "30 days" {
 		t.Fatalf("expected interval 30 days, got %s", stub.capturedPeriod.Interval)
+	}
+	if result.Storage.TotalBytes != 1000 || result.Storage.FreeBytes != 400 {
+		t.Fatalf("unexpected capacity: %+v", result.Storage)
 	}
 	if result.Storage.UsedBytes != 100 || result.Counts.FilesTotal != 5 || result.Counts.Folders != 3 {
 		t.Fatalf("unexpected storage stats: %+v", result)

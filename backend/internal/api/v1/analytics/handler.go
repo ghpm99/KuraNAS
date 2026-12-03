@@ -29,6 +29,11 @@ func (handler *Handler) respond(c *gin.Context, payload any, err error) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_ANALYTICS_INVALID_PERIOD")})
 			return
 		}
+		if errors.Is(err, ErrStorageCapacityUnavailable) {
+			applog.ErrorWithStack("analytics: storage capacity unavailable", err, "path", c.FullPath(), "ip", c.ClientIP())
+			c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_ANALYTICS_STORAGE_CAPACITY")})
+			return
+		}
 		applog.ErrorWithStack("analytics: query failed", err, "path", c.FullPath(), "ip", c.ClientIP())
 		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_ANALYTICS_LOAD")})
 		return
