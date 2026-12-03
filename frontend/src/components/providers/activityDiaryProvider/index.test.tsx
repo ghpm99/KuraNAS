@@ -56,7 +56,7 @@ const Harness = () => {
                 <input
                     aria-label="name"
                     value={context.form.name}
-                    onChange={(e) => context.handleNameChange(e as any)}
+                    onChange={(e) => context.handleNameChange(e.target.value)}
                 />
                 <textarea
                     aria-label="description"

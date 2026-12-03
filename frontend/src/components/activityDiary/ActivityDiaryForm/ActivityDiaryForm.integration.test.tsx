@@ -1,12 +1,9 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import ActivityDiaryProvider from '@/components/providers/activityDiaryProvider';
 import ActivityDiaryForm from './ActivityDiaryForm';
 import { apiBase } from '@/service';
 
-// Seam test: only apiBase is mocked; the real ActivityDiaryProvider +
-// ActivityDiaryForm + service/activityDiary.ts run, so submitting asserts POST
-// /diary/ with the typed name/description the backend diary handler decodes.
 jest.mock('@/service', () => ({
 	apiBase: { get: jest.fn(), post: jest.fn() },
 }));
@@ -52,6 +49,52 @@ describe('components/activityDiary/ActivityDiaryForm (seam)', () => {
 
 		await waitFor(() =>
 			expect(mockedApi.post).toHaveBeenCalledWith('/diary/', { name: 'Treino de força', description: 'Corrida' })
+		);
+	});
+
+	it('suggests the recent names matching what is typed and submits the chosen one', async () => {
+		mockedApi.get.mockImplementation((url: string, requestConfig?: { params?: { q?: string } }) => {
+			if (url === '/diary/names') {
+				const searchedName = requestConfig?.params?.q ?? '';
+				return Promise.resolve({ data: { names: searchedName === 'est' ? ['Estudo', 'Estatística'] : [] } });
+			}
+			if (url === '/diary/summary') return Promise.resolve({ data: { activities: [] } });
+			return Promise.resolve({ data: { items: [], pagination: { has_next: false } } });
+		});
+		renderForm();
+		const nameInput = screen.getByPlaceholderText('ACTIVITY_NAME_PLACEHOLDER');
+
+		fireEvent.focus(nameInput);
+		fireEvent.change(nameInput, { target: { value: 'est' } });
+
+		await waitFor(() =>
+			expect(mockedApi.get).toHaveBeenCalledWith('/diary/names', { params: { q: 'est' } })
+		);
+		fireEvent.click(await screen.findByRole('option', { name: 'Estudo' }));
+		expect(nameInput).toHaveValue('Estudo');
+
+		await act(async () => {
+			fireEvent.click(screen.getByText('ADD_ACTIVITY'));
+		});
+		await waitFor(() =>
+			expect(mockedApi.post).toHaveBeenCalledWith('/diary/', { name: 'Estudo', description: '' })
+		);
+	});
+
+	it('keeps the form usable when the names request fails', async () => {
+		mockedApi.get.mockImplementation((url: string) => {
+			if (url === '/diary/names') return Promise.reject(new Error('offline'));
+			if (url === '/diary/summary') return Promise.resolve({ data: { activities: [] } });
+			return Promise.resolve({ data: { items: [], pagination: { has_next: false } } });
+		});
+		renderForm();
+		const nameInput = screen.getByPlaceholderText('ACTIVITY_NAME_PLACEHOLDER');
+
+		fireEvent.change(nameInput, { target: { value: 'Treino' } });
+		fireEvent.click(screen.getByText('ADD_ACTIVITY'));
+
+		await waitFor(() =>
+			expect(mockedApi.post).toHaveBeenCalledWith('/diary/', { name: 'Treino', description: '' })
 		);
 	});
 });

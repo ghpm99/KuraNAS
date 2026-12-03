@@ -223,10 +223,8 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
         [formData, createDiaryMutation, message, t]
     );
 
-    const handleNameChange = ({ target }: ChangeEvent<HTMLInputElement>) => {
-        const { value } = target;
-
-        setFormData({ type: 'SET_NAME', payload: value });
+    const handleNameChange = (activityName: string) => {
+        setFormData({ type: 'SET_NAME', payload: activityName });
     };
 
     const handleDescriptionChange = ({ target }: ChangeEvent<HTMLTextAreaElement>) => {

@@ -1,13 +1,15 @@
 import { useActivityDiary } from '@/components/providers/activityDiaryProvider/ActivityDiaryContext';
 import Card from '@/components/ui/Card/Card';
-import { Box, Button, TextField } from '@mui/material';
+import { Autocomplete, Box, Button, TextField } from '@mui/material';
 import { Plus } from 'lucide-react';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import type { ChangeEvent } from 'react';
+import useActivityNameSuggestions from './useActivityNameSuggestions';
 
 const ActivityDiaryForm = () => {
     const { form, handleSubmit, handleNameChange, handleDescriptionChange } = useActivityDiary();
     const { t } = useI18n();
+    const suggestedNames = useActivityNameSuggestions(form.name);
 
     return (
         <Card title={t('NEW_ACTIVITY_TITLE')}>
@@ -16,19 +18,24 @@ const ActivityDiaryForm = () => {
                 onSubmit={handleSubmit}
                 sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
             >
-                <TextField
-                    id="activity-name"
-                    label={t('ACTIVITY_NAME_LABEL')}
+                <Autocomplete
+                    freeSolo
+                    options={suggestedNames}
+                    filterOptions={(namesFromServer) => namesFromServer}
                     value={form.name}
-                    onChange={
-                        handleNameChange as (
-                            e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-                        ) => void
-                    }
-                    placeholder={t('ACTIVITY_NAME_PLACEHOLDER')}
-                    required
-                    size="small"
-                    fullWidth
+                    inputValue={form.name}
+                    onInputChange={(_event, typedName) => handleNameChange(typedName)}
+                    renderInput={(inputProps) => (
+                        <TextField
+                            {...inputProps}
+                            id="activity-name"
+                            label={t('ACTIVITY_NAME_LABEL')}
+                            placeholder={t('ACTIVITY_NAME_PLACEHOLDER')}
+                            required
+                            size="small"
+                            fullWidth
+                        />
+                    )}
                 />
                 <TextField
                     id="activity-description"

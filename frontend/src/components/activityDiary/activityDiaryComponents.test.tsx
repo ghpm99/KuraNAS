@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import ActivityDiaryMessage from './ActivityDiaryMessage/ActivityDiaryMessage';
 import ActivityDiaryForm from './ActivityDiaryForm/ActivityDiaryForm';
 import ActivityList from './ActivityList/ActivityList';
@@ -86,16 +87,21 @@ describe('activity diary components', () => {
     });
 
     it('submits form and triggers field handlers', () => {
-        render(<ActivityDiaryForm />);
-        fireEvent.change(screen.getByRole('textbox', { name: /ACTIVITY_NAME_LABEL/i }), {
+        const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+        render(
+            <QueryClientProvider client={queryClient}>
+                <ActivityDiaryForm />
+            </QueryClientProvider>
+        );
+        fireEvent.change(screen.getByRole('combobox', { name: /ACTIVITY_NAME_LABEL/i }), {
             target: { value: 'New Name' },
         });
-        fireEvent.change(screen.getAllByRole('textbox')[1]!, {
+        fireEvent.change(screen.getByRole('textbox', { name: /ACTIVITY_DESCRIPTION_LABEL/i }), {
             target: { value: 'New Description' },
         });
         fireEvent.click(screen.getByText('ADD_ACTIVITY'));
 
-        expect(defaultCtx.handleNameChange).toHaveBeenCalled();
+        expect(defaultCtx.handleNameChange).toHaveBeenCalledWith('New Name');
         expect(defaultCtx.handleDescriptionChange).toHaveBeenCalled();
         expect(defaultCtx.handleSubmit).toHaveBeenCalled();
     });

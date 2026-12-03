@@ -52,7 +52,7 @@ export type messageType = 'success' | 'error' | 'info';
 export type ActivityDiaryType = {
     form: ActivityDiaryFormData;
     handleSubmit: (e: FormEvent) => void;
-    handleNameChange: (e: ChangeEvent<HTMLInputElement>) => void;
+    handleNameChange: (activityName: string) => void;
     handleDescriptionChange: (e: ChangeEvent<HTMLTextAreaElement>) => void;
     loading: boolean;
     message?: { text: string; type: messageType };
