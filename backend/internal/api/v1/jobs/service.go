@@ -144,8 +144,11 @@ func toJobDto(jobModel JobModel, stepModels []StepModel) (JobDto, error) {
 	return JobDto{
 		ID:              jobModel.ID,
 		Type:            jobModel.Type,
+		TypeLabel:       jobTypeLabel(jobModel.Type),
 		Priority:        jobModel.Priority,
 		Scope:           scope,
+		TargetLabel:     jobTargetLabel(scope),
+		Retryable:       isJobRetryable(jobModel.Type, jobModel.Status),
 		Status:          jobModel.Status,
 		Progress:        calculateProgress(stepModels),
 		CreatedAt:       jobModel.CreatedAt,

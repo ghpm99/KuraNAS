@@ -289,3 +289,30 @@ func TestListJobsHandlerPassesSortToFilter(t *testing.T) {
 		t.Fatalf("expected chronological ascending filter, got %+v", receivedFilter)
 	}
 }
+
+func TestJobsHandlerExposesPresentationKeysInListAndDetail(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	presentedJob := JobDto{ID: 3, Type: "backup_run", TypeLabel: "Backup", TargetLabel: "/fotos", Retryable: true}
+	handler := NewHandler(&jobsHandlerServiceStub{
+		getJobByIDFn: func(int) (JobDto, error) { return presentedJob, nil },
+		listJobsFn: func(JobFilter, int, int) (utils.PaginationResponse[JobDto], error) {
+			return utils.PaginationResponse[JobDto]{Items: []JobDto{presentedJob}}, nil
+		},
+	})
+	router := gin.New()
+	router.GET("/jobs", handler.ListJobsHandler)
+	router.GET("/jobs/:id", handler.GetJobByIDHandler)
+
+	detail := httptest.NewRecorder()
+	router.ServeHTTP(detail, httptest.NewRequest(http.MethodGet, "/jobs/3", nil))
+	list := httptest.NewRecorder()
+	router.ServeHTTP(list, httptest.NewRequest(http.MethodGet, "/jobs", nil))
+
+	for name, body := range map[string]string{"detail": detail.Body.String(), "list": list.Body.String()} {
+		for _, expected := range []string{`"type_label":"Backup"`, `"target_label":"/fotos"`, `"retryable":true`} {
+			if !strings.Contains(body, expected) {
+				t.Fatalf("%s response missing %s: %s", name, expected, body)
+			}
+		}
+	}
+}

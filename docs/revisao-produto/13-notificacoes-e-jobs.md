@@ -34,7 +34,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [x] 03. Progresso do job considera o `progress` do step em execução — `RN-11`, `RF-08`, `CA-08`.
 - [x] 04. `CancelJob` trata `partial_fail` como terminal — `RN-12`.
 - [x] 04.1. Cancelamento por query própria (`cancel_job.sql`) que só altera job `queued`/`running`, para o cancelamento que chega junto do fim do job não sobrescrever o estado terminal — `RN-12`. A query compartilhada com o scheduler (`update_job_execution.sql`) não muda. Depende da 04.
-- [ ] 05. Item de job ganha `type_label` (chaves `JOB_TYPE_*`), `target_label` e `retryable` — `RN-11`, `RF-08`, §8. Depende da 02.
+- [x] 05. Item de job ganha `type_label` (chaves `JOB_TYPE_*`), `target_label` e `retryable` — `RN-11`, `RF-08`, §8. Depende da 02.
 - [ ] 06. `last_error` de job e step traduzido; step sem `payload` cru — `RN-11`, `CA-12`, `00/RN-40`. Depende da 05.
 - [ ] 07. `ListJobs` busca os steps em lote (fim do N+1) — só refatoração.
 - [ ] 08. `POST /jobs/:id/retry` → `201` com o job novo, `404`, `409` — `RN-13`, §8. Depende da 05.

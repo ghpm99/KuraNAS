@@ -202,3 +202,31 @@ func (s Step) IsTerminal() bool {
 		return false
 	}
 }
+
+var retryableJobTypes = map[JobType]bool{
+	JobTypeStartupScan:            true,
+	JobTypeUploadProcess:          true,
+	JobTypeFSEvent:                true,
+	JobTypeReindexFolder:          true,
+	JobTypeProcessingRetry:        true,
+	JobTypeImageMetadataReconcile: true,
+	JobTypeAudioMetadataReconcile: true,
+	JobTypeVideoMetadataReconcile: true,
+	JobTypeDocumentTextIndex:      true,
+	JobTypeImageClassifyBackfill:  true,
+	JobTypeBackupRun:              true,
+	JobTypeTierMigration:          true,
+	JobTypeCaptureProcess:         true,
+}
+
+func (t JobType) IsRetryable() bool {
+	return retryableJobTypes[t]
+}
+
+var allJobTypes = []JobType{
+	JobTypeStartupScan, JobTypeUploadProcess, JobTypeFSEvent, JobTypeReindexFolder, JobTypeTakeoutImport, JobTypeOllamaPull, JobTypeAIPlaylistCluster, JobTypeBackupRun, JobTypeTierMigration, JobTypeEmailSync, JobTypeRemoteFetch, JobTypeCaptureProcess, JobTypeImageClassifyBackfill, JobTypeImageMetadataReconcile, JobTypeAudioMetadataReconcile, JobTypeDocumentTextIndex, JobTypeVideoMetadataReconcile, JobTypeVideoPlaylistRebuild, JobTypeProcessingRetry,
+}
+
+func AllJobTypes() []JobType {
+	return append([]JobType(nil), allJobTypes...)
+}

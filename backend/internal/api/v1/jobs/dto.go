@@ -17,8 +17,11 @@ type JobProgressDto struct {
 type JobDto struct {
 	ID              int            `json:"id"`
 	Type            string         `json:"type"`
+	TypeLabel       string         `json:"type_label"`
 	Priority        string         `json:"priority"`
 	Scope           JobScopeDto    `json:"scope,omitempty"`
+	TargetLabel     string         `json:"target_label"`
+	Retryable       bool           `json:"retryable"`
 	Status          string         `json:"status"`
 	Progress        JobProgressDto `json:"progress"`
 	CreatedAt       time.Time      `json:"created_at"`

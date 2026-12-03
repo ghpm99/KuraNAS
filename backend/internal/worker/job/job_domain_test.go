@@ -99,3 +99,15 @@ func TestJobStatusIsTerminal(t *testing.T) {
 		}
 	}
 }
+
+func TestJobTypeIsRetryable(t *testing.T) {
+	notRetryable := map[JobType]bool{
+		JobTypeTakeoutImport: true, JobTypeRemoteFetch: true, JobTypeOllamaPull: true,
+		JobTypeAIPlaylistCluster: true, JobTypeEmailSync: true, JobTypeVideoPlaylistRebuild: true,
+	}
+	for _, jobType := range AllJobTypes() {
+		if got := jobType.IsRetryable(); got == notRetryable[jobType] {
+			t.Fatalf("job type %s retryable=%v", jobType, got)
+		}
+	}
+}
