@@ -105,6 +105,22 @@ func (r *Repository) FindPendingReindexJobID(reindexKey string) (int, bool, erro
 	return pendingJobID, true, nil
 }
 
+// FindPendingJobIDByTypeAndScope returns the id of the queued/running job of
+// jobType whose scope equals scope, and whether one exists.
+func (r *Repository) FindPendingJobIDByTypeAndScope(jobType string, scope []byte) (int, bool, error) {
+	var pendingJobID int
+	err := r.DbContext.QueryTx(func(tx *sql.Tx) error {
+		return tx.QueryRow(queries.FindPendingJobByTypeAndScopeQuery, jobType, nullableJSON(scope)).Scan(&pendingJobID)
+	})
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, false, nil
+	}
+	if err != nil {
+		return 0, false, fmt.Errorf("FindPendingJobIDByTypeAndScope: %w", err)
+	}
+	return pendingJobID, true, nil
+}
+
 func (r *Repository) CreateStep(tx *sql.Tx, step StepModel) (StepModel, error) {
 	var startedAt sql.NullTime
 	var endedAt sql.NullTime

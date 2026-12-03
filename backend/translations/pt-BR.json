@@ -1295,6 +1295,8 @@
 	"ERROR_GET_JOB_STEPS": "Falha ao consultar steps do job",
 	"ERROR_UPLOAD_JOB_CREATE": "Falha ao enfileirar job de processamento do upload",
 	"ERROR_JOB_CANCEL": "Falha ao cancelar job",
+	"ERROR_JOB_NOT_RETRYABLE": "Job não pode ser repetido: só jobs que falharam e de tipo repetível",
+	"ERROR_JOB_RETRY": "Falha ao repetir job",
 	"ACTION_JOB_CANCEL_SUCCESS": "Job cancelado com sucesso",
 	"JOB_TYPE_STARTUP_SCAN": "Varredura inicial",
 	"JOB_TYPE_UPLOAD_PROCESS": "Processamento de upload",

@@ -39,6 +39,10 @@ type PlannedJob struct {
 	Priority job.JobPriority
 	Scope    job.JobScope
 	Steps    []PlannedStep
+
+	// ScopeJSON, when set, is stored verbatim as the job scope instead of the
+	// marshaled Scope. It keeps scope keys JobScope does not model (capture_id).
+	ScopeJSON []byte
 }
 
 type JobOrchestrator struct {
@@ -75,7 +79,7 @@ func (o *JobOrchestrator) CreateJob(plan PlannedJob) (int, error) {
 	var createdJob jobs.JobModel
 
 	err := o.withTx(func(tx *sql.Tx) error {
-		scopeJSON, scopeErr := json.Marshal(plan.Scope)
+		scopeJSON, scopeErr := plan.scopeForStorage()
 		if scopeErr != nil {
 			return fmt.Errorf("marshal scope: %w", scopeErr)
 		}
@@ -159,6 +163,13 @@ func (o *JobOrchestrator) withTx(fn func(*sql.Tx) error) error {
 		return fn(nil)
 	}
 	return dbContext.ExecTx(fn)
+}
+
+func (p PlannedJob) scopeForStorage() ([]byte, error) {
+	if len(p.ScopeJSON) > 0 {
+		return p.ScopeJSON, nil
+	}
+	return json.Marshal(p.Scope)
 }
 
 func (p PlannedJob) Validate() error {

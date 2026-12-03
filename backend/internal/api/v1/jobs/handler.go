@@ -118,3 +118,33 @@ func (handler *Handler) CancelJobHandler(c *gin.Context) {
 
 	c.JSON(http.StatusOK, gin.H{"message": i18n.GetMessage("ACTION_JOB_CANCEL_SUCCESS")})
 }
+
+func (handler *Handler) RetryJobHandler(c *gin.Context) {
+	jobID := utils.ParseInt(c.Param("id"), c)
+	if c.IsAborted() {
+		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_JOB_INVALID_ID")})
+		return
+	}
+
+	newJob, err := handler.service.RetryJob(jobID)
+	if err != nil {
+		if errors.Is(err, ErrInvalidJobID) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_JOB_INVALID_ID")})
+			return
+		}
+		if errors.Is(err, ErrJobNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("ERROR_JOB_NOT_FOUND")})
+			return
+		}
+		if errors.Is(err, ErrJobNotRetryable) {
+			c.JSON(http.StatusConflict, gin.H{"error": i18n.GetMessage("ERROR_JOB_NOT_RETRYABLE")})
+			return
+		}
+
+		applog.ErrorWithStack("jobs: retry failed", err, "job_id", jobID, "ip", c.ClientIP())
+		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_JOB_RETRY")})
+		return
+	}
+
+	c.JSON(http.StatusCreated, newJob)
+}

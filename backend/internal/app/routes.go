@@ -571,6 +571,7 @@ func RegisterJobsRoutes(router *gin.RouterGroup, context *AppContext) {
 	jobs.GET("", context.Jobs.Handler.ListJobsHandler)
 	jobs.GET("/:id/steps", context.Jobs.Handler.GetStepsByJobIDHandler)
 	jobs.POST("/:id/cancel", context.Jobs.Handler.CancelJobHandler)
+	jobs.POST("/:id/retry", context.Jobs.Handler.RetryJobHandler)
 }
 
 func RegisterNotificationRoutes(router *gin.RouterGroup, context *AppContext) {

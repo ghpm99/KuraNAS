@@ -48,3 +48,6 @@ var HasPendingJobForPathQuery string
 
 //go:embed find_pending_reindex_job.sql
 var FindPendingReindexJobQuery string
+
+//go:embed find_pending_job_by_type_and_scope.sql
+var FindPendingJobByTypeAndScopeQuery string

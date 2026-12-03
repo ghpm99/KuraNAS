@@ -13,15 +13,23 @@ import (
 var (
 	ErrInvalidJobID = errors.New("invalid job id")
 	ErrJobNotFound  = errors.New("job not found")
+
+	ErrJobNotRetryable = errors.New("job is not retryable")
 )
 
 type Service struct {
 	Repository  RepositoryInterface
 	FolderPaths FolderPathResolver
+
+	RetryLauncher JobRetryLauncher
 }
 
 func NewService(repository RepositoryInterface, folderPaths FolderPathResolver) ServiceInterface {
 	return &Service{Repository: repository, FolderPaths: folderPaths}
+}
+
+func NewServiceWithRetryLauncher(repository RepositoryInterface, folderPaths FolderPathResolver, retryLauncher JobRetryLauncher) ServiceInterface {
+	return &Service{Repository: repository, FolderPaths: folderPaths, RetryLauncher: retryLauncher}
 }
 
 func (s *Service) GetJobByID(id int) (JobDto, error) {
@@ -151,6 +159,36 @@ func (s *Service) CancelJob(jobID int) error {
 
 	_, err = s.Repository.CancelActiveJob(jobID)
 	return err
+}
+
+func (s *Service) RetryJob(jobID int) (JobDto, error) {
+	if jobID <= 0 {
+		return JobDto{}, ErrInvalidJobID
+	}
+
+	failedJob, err := s.Repository.GetJobByID(jobID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return JobDto{}, ErrJobNotFound
+		}
+		return JobDto{}, err
+	}
+
+	if !isJobRetryable(failedJob.Type, failedJob.Status) {
+		return JobDto{}, ErrJobNotRetryable
+	}
+
+	failedSteps, err := s.Repository.GetStepsByJobID(jobID)
+	if err != nil {
+		return JobDto{}, err
+	}
+
+	newJobID, err := s.RetryLauncher.LaunchRetry(failedJob, failedSteps)
+	if err != nil {
+		return JobDto{}, err
+	}
+
+	return s.GetJobByID(newJobID)
 }
 
 func toJobDto(jobModel JobModel, stepModels []StepModel, folderPaths map[int]string) (JobDto, error) {

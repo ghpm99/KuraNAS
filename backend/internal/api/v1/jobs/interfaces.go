@@ -32,11 +32,24 @@ type FolderPathResolver interface {
 	GetPathsByFileIDs(fileIDs []int) (map[int]string, error)
 }
 
+// PendingJobFinder locates a queued or running job of the given type and scope.
+type PendingJobFinder interface {
+	FindPendingJobIDByTypeAndScope(jobType string, scope []byte) (int, bool, error)
+}
+
+// JobRetryLauncher queues a new job repeating the work of a failed one and
+// returns its id. When an identical job is already queued or running, it
+// returns that job's id instead of creating another.
+type JobRetryLauncher interface {
+	LaunchRetry(failedJob JobModel, failedSteps []StepModel) (newJobID int, err error)
+}
+
 type ServiceInterface interface {
 	GetJobByID(id int) (JobDto, error)
 	ListJobs(filter JobFilter, page int, pageSize int) (utils.PaginationResponse[JobDto], error)
 	GetStepsByJobID(jobID int) ([]StepDto, error)
 	CancelJob(jobID int) error
+	RetryJob(jobID int) (JobDto, error)
 }
 
 type JobFilter struct {
