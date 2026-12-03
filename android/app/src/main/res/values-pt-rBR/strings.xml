@@ -148,6 +148,11 @@
     <string name="job_status_skipped">Ignorada</string>
     <string name="job_created_at">Criada em %1$s</string>
     <string name="job_ended_at">Encerrada em %1$s</string>
+    <string name="job_detail_title">Detalhes da tarefa</string>
+    <string name="job_step_attempts">Tentativa %1$d de %2$d</string>
+    <string name="job_step_started_at">Iniciada em %1$s</string>
+    <string name="job_step_ended_at">Encerrada em %1$s</string>
+    <string name="job_detail_no_steps">Nenhum passo registrado para esta tarefa</string>
 
     <!-- Music -->
     <string name="playlist_title">Playlist</string>

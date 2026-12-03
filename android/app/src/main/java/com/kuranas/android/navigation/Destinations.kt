@@ -71,7 +71,7 @@ object AppRoute {
     fun musicAlbum(key: String) = "music/album/$key"
     fun musicFolder(key: String) = "music/folder/${android.net.Uri.encode(key)}"
     fun musicPlaylist(id: Int) = "music/playlist/$id"
+    fun jobDetail(id: Int) = "jobs/$id"
     fun videoPlaylist(id: Int) = "video/playlist/$id"
     fun ingest(url: String) = "ingest?url=${android.net.Uri.encode(url)}"
-    fun jobDetail(id: String) = "jobs/$id"
 }

@@ -150,6 +150,11 @@
     <string name="job_status_skipped">Skipped</string>
     <string name="job_created_at">Created %1$s</string>
     <string name="job_ended_at">Ended %1$s</string>
+    <string name="job_detail_title">Task details</string>
+    <string name="job_step_attempts">Attempt %1$d of %2$d</string>
+    <string name="job_step_started_at">Started %1$s</string>
+    <string name="job_step_ended_at">Ended %1$s</string>
+    <string name="job_detail_no_steps">No steps recorded for this task</string>
 
     <!-- Music -->
     <string name="playlist_title">Playlist</string>

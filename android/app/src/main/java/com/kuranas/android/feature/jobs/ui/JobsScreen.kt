@@ -1,5 +1,6 @@
 package com.kuranas.android.feature.jobs.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,14 +20,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Pending
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,7 +39,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -63,13 +57,11 @@ import com.kuranas.android.core.ui.components.LoadingView
 import com.kuranas.android.core.ui.components.PagedListFooter
 import com.kuranas.android.core.ui.components.glass
 import com.kuranas.android.feature.jobs.data.JobDto
-import com.kuranas.android.ui.theme.StatusAlert
 import com.kuranas.android.ui.theme.StatusNegative
-import com.kuranas.android.ui.theme.StatusPositive
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun JobsScreen(onNavigateBack: () -> Unit, viewModel: JobsViewModel = hiltViewModel()) {
+fun JobsScreen(onNavigateBack: () -> Unit, onOpenJob: (Int) -> Unit, viewModel: JobsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     LoadMoreOnNearEnd(listState, state.jobs.size, state.hasMore, viewModel::loadMore)
@@ -120,6 +112,7 @@ fun JobsScreen(onNavigateBack: () -> Unit, viewModel: JobsViewModel = hiltViewMo
                                 job = job,
                                 isCanceling = job.id in state.cancelingJobIds,
                                 onCancel = { viewModel.cancelJob(job.id) },
+                                onClick = { onOpenJob(job.id) },
                             )
                         }
                         item {
@@ -137,12 +130,13 @@ fun JobsScreen(onNavigateBack: () -> Unit, viewModel: JobsViewModel = hiltViewMo
 }
 
 @Composable
-private fun JobCard(job: JobDto, isCanceling: Boolean, onCancel: () -> Unit) {
+private fun JobCard(job: JobDto, isCanceling: Boolean, onCancel: () -> Unit, onClick: () -> Unit) {
     val canCancel = isJobInProgress(job.status) && !job.cancelRequested
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .glass(GlassLevel.Light, radius = 16.dp)
+            .clickable(onClick = onClick)
             .padding(16.dp),
     ) {
         Row(
@@ -201,27 +195,4 @@ private fun JobCard(job: JobDto, isCanceling: Boolean, onCancel: () -> Unit) {
             Text(stringResource(R.string.job_ended_at, formatJobDate(endedAt)), style = MaterialTheme.typography.bodySmall)
         }
     }
-}
-
-@Composable
-private fun jobStatusText(status: String): String {
-    val labelRes = jobStatusLabelRes(status) ?: return status
-    return stringResource(labelRes)
-}
-
-private fun jobStatusIcon(status: String): ImageVector = when (status) {
-    JOB_STATUS_COMPLETED -> Icons.Default.CheckCircle
-    JOB_STATUS_FAILED -> Icons.Default.Error
-    JOB_STATUS_PARTIAL_FAIL -> Icons.Default.Warning
-    JOB_STATUS_CANCELED, JOB_STATUS_SKIPPED -> Icons.Default.Block
-    JOB_STATUS_QUEUED -> Icons.Default.Schedule
-    else -> Icons.Default.Pending
-}
-
-@Composable
-private fun jobStatusColor(status: String): Color = when (status) {
-    JOB_STATUS_COMPLETED -> StatusPositive
-    JOB_STATUS_FAILED -> StatusNegative
-    JOB_STATUS_CANCELED, JOB_STATUS_SKIPPED -> MaterialTheme.colorScheme.onSurfaceVariant
-    else -> StatusAlert
 }

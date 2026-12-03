@@ -20,6 +20,8 @@ class JobsRepository @Inject constructor(private val api: JobsApi) {
 
     suspend fun getJob(jobId: Int): AppResult<JobDto> = safeApiCall { api.getJobById(jobId) }
 
+    suspend fun getJobSteps(jobId: Int): AppResult<List<JobStepDto>> = safeApiCall { api.getJobSteps(jobId) }
+
     suspend fun cancelJob(jobId: Int): AppResult<Unit> = safeApiCall { api.cancelJob(jobId) }
 
     private companion object {

@@ -85,4 +85,37 @@ class JobDtoTest {
     fun `title falls back to the raw type when the label is empty`() {
         assertEquals("scan", json.decodeFromString<JobDto>("""{"type":"scan"}""").title)
     }
+
+    @Test
+    fun `steps deserialize with type_label and last_error and request the steps path`() = runTest {
+        server.enqueue(
+            MockResponse().setBody(
+                """[{"id":3,"job_id":7,"type":"scan_files","type_label":"Ler arquivos","status":"failed",""" +
+                    """"attempts":2,"max_attempts":3,"last_error":"disco indisponível","started_at":"2026-12-03T10:00:00Z"}]""",
+            ),
+        )
+
+        val outcome = repository.getJobSteps(7) as AppResult.Success
+
+        val step = outcome.data.single()
+        assertEquals("Ler arquivos", step.typeLabel)
+        assertEquals("Ler arquivos", step.title)
+        assertEquals("failed", step.status)
+        assertEquals(2, step.attempts)
+        assertEquals(3, step.maxAttempts)
+        assertEquals("disco indisponível", step.error)
+        assertEquals("/api/v1/jobs/7/steps", server.takeRequest().path)
+    }
+
+    @Test
+    fun `empty step payload deserializes with defaults`() {
+        val step = json.decodeFromString<JobStepDto>("{}")
+
+        assertEquals("", step.typeLabel)
+        assertEquals("", step.title)
+        assertEquals(0, step.maxAttempts)
+        assertNull(step.error)
+        assertNull(step.startedAt)
+        assertNull(step.endedAt)
+    }
 }

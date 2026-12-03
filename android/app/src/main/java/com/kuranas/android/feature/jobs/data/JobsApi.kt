@@ -70,6 +70,7 @@ data class JobStepDto(
     val id: Int = 0,
     @SerialName("job_id") val jobId: Int = 0,
     val type: String = "",
+    @SerialName("type_label") val typeLabel: String = "",
     val status: String = "",
     @SerialName("depends_on") val dependsOn: List<Int> = emptyList(),
     val attempts: Int = 0,
@@ -79,4 +80,7 @@ data class JobStepDto(
     @SerialName("created_at") val createdAt: String = "",
     @SerialName("started_at") val startedAt: String? = null,
     @SerialName("ended_at") val endedAt: String? = null,
-)
+) {
+    val title: String get() = typeLabel.ifBlank { type }
+    val error: String? get() = lastError.takeIf { it.isNotBlank() }
+}

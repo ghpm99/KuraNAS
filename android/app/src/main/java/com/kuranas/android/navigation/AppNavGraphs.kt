@@ -24,6 +24,7 @@ import com.kuranas.android.feature.files.ui.FilesScreen
 import com.kuranas.android.feature.home.ui.HomeScreen
 import com.kuranas.android.feature.images.ui.ImageViewerScreen
 import com.kuranas.android.feature.images.ui.ImagesScreen
+import com.kuranas.android.feature.jobs.ui.JobDetailScreen
 import com.kuranas.android.feature.jobs.ui.JobsScreen
 import com.kuranas.android.feature.music.ui.MusicAlbumScreen
 import com.kuranas.android.feature.music.ui.MusicArtistScreen
@@ -218,7 +219,16 @@ private fun NavGraphBuilder.moreGraph(navController: NavHostController) {
         }
         composable(AppRoute.TRASH) { TrashScreen(onNavigateBack = { navController.popBackStack() }) }
         composable(AppRoute.NOTIFICATIONS) { NotificationsScreen(onNavigateBack = { navController.popBackStack() }) }
-        composable(AppRoute.JOBS) { JobsScreen(onNavigateBack = { navController.popBackStack() }) }
+        composable(AppRoute.JOBS) {
+            JobsScreen(
+                onNavigateBack = { navController.popBackStack() },
+                onOpenJob = { jobId -> navController.navigate(AppRoute.jobDetail(jobId)) },
+            )
+        }
+        composable(
+            route = AppRoute.JOB_DETAIL,
+            arguments = listOf(navArgument("id") { type = NavType.IntType }),
+        ) { JobDetailScreen(onNavigateBack = { navController.popBackStack() }) }
         composable(
             route = AppRoute.INGEST_ROUTE,
             arguments = listOf(navArgument(AppRoute.INGEST_URL_ARGUMENT) { type = NavType.StringType; defaultValue = "" }),
