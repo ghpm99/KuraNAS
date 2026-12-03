@@ -208,12 +208,14 @@ func calculateProgress(stepModels []StepModel) JobProgressDto {
 		return progress
 	}
 
+	runningStepsPercent := 0
 	for _, step := range stepModels {
 		switch step.Status {
 		case "completed":
 			progress.CompletedSteps++
 		case "running":
 			progress.RunningSteps++
+			runningStepsPercent += clampPercent(step.Progress)
 		case "failed":
 			progress.FailedSteps++
 		case "skipped":
@@ -224,9 +226,13 @@ func calculateProgress(stepModels []StepModel) JobProgressDto {
 	}
 
 	completedLike := progress.CompletedSteps + progress.SkippedSteps + progress.CanceledSteps
-	progress.Progress = int(float64(completedLike) / float64(progress.TotalSteps) * 100)
+	progress.Progress = clampPercent((completedLike*100 + runningStepsPercent) / progress.TotalSteps)
 
 	return progress
+}
+
+func clampPercent(percent int) int {
+	return min(max(percent, 0), 100)
 }
 
 func decodeJSONMap(payload []byte) (JobScopeDto, error) {

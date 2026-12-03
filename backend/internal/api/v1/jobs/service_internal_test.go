@@ -353,3 +353,26 @@ type jobsServiceRepoMockWithContext struct {
 func (m *jobsServiceRepoMockWithContext) GetDbContext() *database.DbContext {
 	return m.dbContext
 }
+
+func TestCalculateProgressIncludesRunningStepProgress(t *testing.T) {
+	cases := []struct {
+		name     string
+		steps    []StepModel
+		expected int
+	}{
+		{"no steps", nil, 0},
+		{"single running step at 40", []StepModel{{Status: "running", Progress: 40}}, 40},
+		{"one completed and one running at 50", []StepModel{{Status: "completed", Progress: 100}, {Status: "running", Progress: 50}}, 75},
+		{"all completed", []StepModel{{Status: "completed"}, {Status: "completed"}}, 100},
+		{"failed step contributes nothing", []StepModel{{Status: "failed", Progress: 80}, {Status: "completed"}}, 50},
+		{"running progress above 100 is clamped", []StepModel{{Status: "running", Progress: 250}}, 100},
+		{"rounds down", []StepModel{{Status: "running", Progress: 50}, {Status: "pending"}, {Status: "pending"}}, 16},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			if got := calculateProgress(testCase.steps).Progress; got != testCase.expected {
+				t.Fatalf("expected %d, got %d", testCase.expected, got)
+			}
+		})
+	}
+}
