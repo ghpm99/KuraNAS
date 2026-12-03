@@ -123,6 +123,7 @@ func StartWorkers(context *WorkerContext, numWorkers int) {
 
 	applog.Go("workers-scheduler", func() { startWorkersScheduler(context) })
 	applog.Go("notification-cleanup", func() { startNotificationCleanup(context) })
+	applog.Go("finished-jobs-cleanup", func() { startFinishedJobsCleanup(context) })
 	applog.Go("backup-scheduler", func() { startBackupScheduler(context) })
 	applog.Go("tiering-scheduler", func() { startTieringScheduler(context) })
 	applog.Go("email-sync-scheduler", func() { startEmailSyncScheduler(context) })
@@ -224,6 +225,33 @@ func startNotificationCleanup(context *WorkerContext) {
 		if err := context.NotificationService.CleanupOldNotifications(); err != nil {
 			log.Printf("notification cleanup error: %v\n", err)
 		}
+	}
+}
+
+const (
+	finishedJobsCleanupStartupDelay = 1 * time.Minute
+	finishedJobsCleanupInterval     = 6 * time.Hour
+)
+
+func startFinishedJobsCleanup(context *WorkerContext) {
+	if context == nil || context.JobsRepository == nil {
+		return
+	}
+	time.Sleep(finishedJobsCleanupStartupDelay)
+	for {
+		deleteExpiredFinishedJobs(context.JobsRepository)
+		time.Sleep(finishedJobsCleanupInterval)
+	}
+}
+
+func deleteExpiredFinishedJobs(repository jobs.RepositoryInterface) {
+	deletedJobs, err := repository.DeleteExpiredFinishedJobs()
+	if err != nil {
+		applog.ErrorWithStack("finished jobs cleanup failed", err)
+		return
+	}
+	if deletedJobs > 0 {
+		applog.Info("finished jobs cleanup", "deleted_jobs", deletedJobs)
 	}
 }
 

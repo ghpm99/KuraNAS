@@ -40,7 +40,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [x] 06.1. `last_error` de backup e tier (`get_last_backup_job.sql`, `get_last_tiering_job.sql` → `backup/dto.go`, `tiering/dto.go`) passa pelo mesmo motivo traduzido dos jobs, sem o erro cru — `00/RN-40`, `RN-41`. Depende da 06.
 - [x] 07. `ListJobs` busca os steps em lote (fim do N+1) — só refatoração.
 - [x] 08. `POST /jobs/:id/retry` → `201` com o job novo, `404`, `409` — `RN-13`, §8. Depende da 05.
-- [ ] 09. Retenção de 30 dias de jobs terminados e seus steps — `RN-15`. Teste `_Postgres`.
+- [x] 09. Retenção de 30 dias de jobs terminados e seus steps — `RN-15`. Teste `_Postgres`.
 
 ### Backend — notificações
 - [ ] 10. `target_type` e `target_id` (migração com colunas nulas, DTO, `INSERT`, valores de §8) — `RN-04`, §8.

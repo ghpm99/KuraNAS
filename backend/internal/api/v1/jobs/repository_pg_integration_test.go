@@ -243,3 +243,113 @@ func TestGetStepsByJobIDs_Postgres(t *testing.T) {
 		t.Fatalf("expected empty map without error for no ids, got %v, %v", emptyResult, err)
 	}
 }
+
+func TestDeleteExpiredFinishedJobs_Postgres(t *testing.T) {
+	dbCtx := testutil.NewPostgresDB(t, "kuranas_jobs_it")
+	truncateWorkerTables(t, dbCtx)
+	repo := jobs.NewRepository(dbCtx)
+
+	insertJob := func(status string, endedAgo string, createdAgo string) int {
+		var jobID int
+		err := dbCtx.ExecTx(func(tx *sql.Tx) error {
+			endedAt := "NULL"
+			if endedAgo != "" {
+				endedAt = "NOW() - INTERVAL '" + endedAgo + "'"
+			}
+			if scanErr := tx.QueryRow(
+				"INSERT INTO worker_job (type, priority, scope, status, created_at, ended_at) VALUES ('backup_run', 'low', '{}', $1, NOW() - INTERVAL '"+createdAgo+"', "+endedAt+") RETURNING id",
+				status,
+			).Scan(&jobID); scanErr != nil {
+				return scanErr
+			}
+			_, stepErr := tx.Exec("INSERT INTO worker_step (job_id, type, status) VALUES ($1, 'backup_run', 'queued')", jobID)
+			return stepErr
+		})
+		if err != nil {
+			t.Fatalf("seed job: %v", err)
+		}
+		return jobID
+	}
+
+	oldCompleted := insertJob("completed", "31 days", "32 days")
+	oldFailed := insertJob("failed", "40 days", "40 days")
+	oldCanceled := insertJob("canceled", "35 days", "36 days")
+	oldPartialFail := insertJob("partial_fail", "50 days", "50 days")
+	oldWithoutEndedAt := insertJob("failed", "", "45 days")
+	recentCompleted := insertJob("completed", "29 days", "30 days")
+	recentWithoutEndedAt := insertJob("failed", "", "5 days")
+	oldRunning := insertJob("running", "", "60 days")
+	oldQueued := insertJob("queued", "", "60 days")
+
+	deletedJobs, err := repo.DeleteExpiredFinishedJobs()
+	if err != nil {
+		t.Fatalf("DeleteExpiredFinishedJobs: %v", err)
+	}
+	if deletedJobs != 5 {
+		t.Fatalf("expected 5 deleted jobs, got %d", deletedJobs)
+	}
+
+	jobExists := func(jobID int) bool {
+		var count int
+		if queryErr := dbCtx.QueryTx(func(tx *sql.Tx) error {
+			return tx.QueryRow("SELECT COUNT(*) FROM worker_job WHERE id = $1", jobID).Scan(&count)
+		}); queryErr != nil {
+			t.Fatalf("count job: %v", queryErr)
+		}
+		return count == 1
+	}
+	stepCount := func(jobID int) int {
+		var count int
+		if queryErr := dbCtx.QueryTx(func(tx *sql.Tx) error {
+			return tx.QueryRow("SELECT COUNT(*) FROM worker_step WHERE job_id = $1", jobID).Scan(&count)
+		}); queryErr != nil {
+			t.Fatalf("count steps: %v", queryErr)
+		}
+		return count
+	}
+
+	for _, expiredID := range []int{oldCompleted, oldFailed, oldCanceled, oldPartialFail, oldWithoutEndedAt} {
+		if jobExists(expiredID) || stepCount(expiredID) != 0 {
+			t.Fatalf("expired job %d and its steps must be deleted", expiredID)
+		}
+	}
+	for _, keptID := range []int{recentCompleted, recentWithoutEndedAt, oldRunning, oldQueued} {
+		if !jobExists(keptID) || stepCount(keptID) != 1 {
+			t.Fatalf("job %d and its steps must be kept", keptID)
+		}
+	}
+}
+
+func TestDeleteExpiredFinishedJobsDetachesReferencingTables_Postgres(t *testing.T) {
+	dbCtx := testutil.NewPostgresDB(t, "kuranas_jobs_it")
+	truncateWorkerTables(t, dbCtx)
+	repo := jobs.NewRepository(dbCtx)
+
+	var jobID int
+	err := dbCtx.ExecTx(func(tx *sql.Tx) error {
+		if scanErr := tx.QueryRow(
+			"INSERT INTO worker_job (type, priority, scope, status, created_at, ended_at) VALUES ('takeout_import', 'low', '{}', 'completed', NOW() - INTERVAL '90 days', NOW() - INTERVAL '90 days') RETURNING id",
+		).Scan(&jobID); scanErr != nil {
+			return scanErr
+		}
+		_, insertErr := tx.Exec("INSERT INTO ingest_download (job_id, url, preset, target_root_id, target_root_name) VALUES ($1, 'u', 'p', 1, 'r')", jobID)
+		return insertErr
+	})
+	if err != nil {
+		t.Fatalf("seed referenced job: %v", err)
+	}
+
+	if _, err := repo.DeleteExpiredFinishedJobs(); err != nil {
+		t.Fatalf("referenced job deletion must succeed: %v", err)
+	}
+
+	var referencedJobID sql.NullInt64
+	if queryErr := dbCtx.QueryTx(func(tx *sql.Tx) error {
+		return tx.QueryRow("SELECT job_id FROM ingest_download").Scan(&referencedJobID)
+	}); queryErr != nil {
+		t.Fatalf("read ingest_download: %v", queryErr)
+	}
+	if referencedJobID.Valid {
+		t.Fatalf("ingest_download.job_id must be NULL after job deletion")
+	}
+}

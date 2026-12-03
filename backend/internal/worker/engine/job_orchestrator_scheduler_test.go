@@ -664,3 +664,5 @@ func TestJobSchedulerKeepsCanceledStatusWhenCancellationIsRequestedDuringExecuti
 		t.Fatalf("expected queued dependent step canceled, got %s", steps[1].Status)
 	}
 }
+
+func (r *fakeJobsRepository) DeleteExpiredFinishedJobs() (int64, error) { return 0, nil }

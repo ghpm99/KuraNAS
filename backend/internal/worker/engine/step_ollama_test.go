@@ -113,3 +113,5 @@ func TestExecuteOllamaPullStepInvalidPayload(t *testing.T) {
 		t.Fatalf("expected error on empty model")
 	}
 }
+
+func (r *progressJobsRepo) DeleteExpiredFinishedJobs() (int64, error) { return 0, nil }

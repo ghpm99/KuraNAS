@@ -509,3 +509,26 @@ func (r *Repository) RequeueJob(tx *sql.Tx, jobID int) (bool, error) {
 
 	return affectedRows == 1, nil
 }
+
+// DeleteExpiredFinishedJobs removes jobs in a terminal status whose end (or
+// creation, when never ended) is older than the retention window. Their steps
+// go with them through ON DELETE CASCADE. Returns the number of jobs deleted.
+func (r *Repository) DeleteExpiredFinishedJobs() (int64, error) {
+	var deletedJobs int64
+	err := r.GetDbContext().ExecTx(func(tx *sql.Tx) error {
+		result, execErr := tx.Exec(queries.DeleteExpiredFinishedJobsQuery)
+		if execErr != nil {
+			return execErr
+		}
+		rows, rowsErr := result.RowsAffected()
+		if rowsErr != nil {
+			return rowsErr
+		}
+		deletedJobs = rows
+		return nil
+	})
+	if err != nil {
+		return 0, fmt.Errorf("DeleteExpiredFinishedJobs: %w", err)
+	}
+	return deletedJobs, nil
+}

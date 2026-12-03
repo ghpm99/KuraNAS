@@ -51,3 +51,6 @@ var FindPendingReindexJobQuery string
 
 //go:embed find_pending_job_by_type_and_scope.sql
 var FindPendingJobByTypeAndScopeQuery string
+
+//go:embed delete_expired_finished_jobs.sql
+var DeleteExpiredFinishedJobsQuery string

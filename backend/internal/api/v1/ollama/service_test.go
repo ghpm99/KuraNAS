@@ -139,3 +139,5 @@ func TestPullModelValidations(t *testing.T) {
 		t.Fatalf("expected ErrJobsUnavailable, got %v", err)
 	}
 }
+
+func (r *fakeJobsRepo) DeleteExpiredFinishedJobs() (int64, error) { return 0, nil }
