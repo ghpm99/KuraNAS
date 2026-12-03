@@ -72,6 +72,7 @@ Spec: `docs/especificacao/16-analytics.md`. A seção "Situação em 2026-11-10"
 - [x] 30. Biblioteca: lista de falhas com scroll infinito e filtro por etapa — `RF-10`, `CA-11`. Depende da 07 e 16.
 - [x] 30.1. Nome do arquivo na lista de falhas vira link para o arquivo em Arquivos — `RF-10`, `RN-06`. Depende da 07.1.
 - [x] 31. Biblioteca: "Reprocessar falhas" com confirmação — `RF-10`, `RN-07`. Seam. Depende da 08, 16 e 30.
+- [ ] 31.1. Diálogo de confirmação compartilhado (`components/confirmDialog`) com ação destrutiva ou não; "Reprocessar falhas" deixa de usar o diálogo da Lixeira (botão vermelho em ação não destrutiva) e `TrashConfirmDialog` passa a usá-lo sem mudar o comportamento — `00/RN-30`.
 - [ ] 32. Biblioteca: bloco de saúde com "Reindexar" — `RF-11`, `CA-09`. Depende da 17.
 - [ ] 33. Número de falhas vira link para o bloco de falhas — `RN-06`. Depende da 30.
 - [ ] 34. Uso de IA por provedor e função — `RF-12`. Depende da 12, 16 e 17.
