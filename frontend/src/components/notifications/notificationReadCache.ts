@@ -1,5 +1,9 @@
 import type { InfiniteData, QueryClient, QueryKey } from '@tanstack/react-query';
-import type { Notification, NotificationsPage as ServerNotificationsPage, UnreadCount } from '@/types/notification';
+import type {
+    Notification,
+    NotificationsPage as ServerNotificationsPage,
+    UnreadCount,
+} from '@/types/notification';
 
 export const NOTIFICATIONS_PAGE_KEY = ['notifications-page'] as const;
 export const NOTIFICATIONS_DROPDOWN_KEY = ['notifications'] as const;
@@ -24,7 +28,8 @@ const mapPageItems = (
 const mapPages = (
     pages: NotificationPages | undefined,
     transform: (page: NotificationsPage) => NotificationsPage
-): NotificationPages | undefined => (pages ? { ...pages, pages: pages.pages.map(transform) } : pages);
+): NotificationPages | undefined =>
+    pages ? { ...pages, pages: pages.pages.map(transform) } : pages;
 
 const markItemsAsRead = (items: Notification[]) =>
     items.map((notification) =>
@@ -36,8 +41,12 @@ const closePagination = (page: NotificationsPage): NotificationsPage =>
         ? { ...page, pagination: { ...page.pagination, has_next: false }, next_cursor: null }
         : page;
 
-export const snapshotNotificationCaches = (queryClient: QueryClient): NotificationCachesSnapshot => ({
-    pageEntries: queryClient.getQueriesData<NotificationPages>({ queryKey: NOTIFICATIONS_PAGE_KEY }),
+export const snapshotNotificationCaches = (
+    queryClient: QueryClient
+): NotificationCachesSnapshot => ({
+    pageEntries: queryClient.getQueriesData<NotificationPages>({
+        queryKey: NOTIFICATIONS_PAGE_KEY,
+    }),
     dropdownEntries: queryClient.getQueriesData<NotificationsPage>({
         queryKey: NOTIFICATIONS_DROPDOWN_KEY,
     }),
@@ -70,6 +79,30 @@ const isNotificationUnreadInSnapshot = (
         (notification) => notification.id === notificationId && !notification.is_read
     );
 };
+
+const isNotificationReadInSnapshot = (
+    snapshot: NotificationCachesSnapshot,
+    notificationId: number
+) => {
+    const cachedItems = [
+        ...snapshot.pageEntries.flatMap(([, pages]) =>
+            (pages?.pages ?? []).flatMap((page) => page?.items ?? [])
+        ),
+        ...snapshot.dropdownEntries.flatMap(([, page]) => page?.items ?? []),
+    ];
+    return cachedItems.some(
+        (notification) => notification.id === notificationId && notification.is_read
+    );
+};
+
+const incrementUnreadCount = (queryClient: QueryClient) =>
+    queryClient.setQueriesData<UnreadCount>(
+        { queryKey: NOTIFICATIONS_UNREAD_COUNT_KEY },
+        (cachedCount) =>
+            cachedCount
+                ? { ...cachedCount, unread_count: cachedCount.unread_count + 1 }
+                : cachedCount
+    );
 
 const decrementUnreadCount = (queryClient: QueryClient) =>
     queryClient.setQueriesData<UnreadCount>(
@@ -110,6 +143,50 @@ export const applyMarkOneAsReadToCaches = (
                         : notification
                 )
             )
+    );
+    if (isNotificationUnreadInSnapshot(snapshot, notificationId)) {
+        decrementUnreadCount(queryClient);
+    }
+};
+
+export const applyMarkOneAsUnreadToCaches = (
+    queryClient: QueryClient,
+    snapshot: NotificationCachesSnapshot,
+    notificationId: number
+) => {
+    const markAsUnread = (items: Notification[]) =>
+        items.map((notification) =>
+            notification.id === notificationId ? { ...notification, is_read: false } : notification
+        );
+    snapshot.pageEntries.forEach(([queryKey]) => {
+        queryClient.setQueryData<NotificationPages | undefined>(queryKey, (pages) =>
+            mapPages(pages, (page) => mapPageItems(page, markAsUnread))
+        );
+    });
+    queryClient.setQueriesData<NotificationsPage>(
+        { queryKey: NOTIFICATIONS_DROPDOWN_KEY },
+        (page) => mapPageItems(page, markAsUnread)
+    );
+    if (isNotificationReadInSnapshot(snapshot, notificationId)) {
+        incrementUnreadCount(queryClient);
+    }
+};
+
+export const applyDeleteOneToCaches = (
+    queryClient: QueryClient,
+    snapshot: NotificationCachesSnapshot,
+    notificationId: number
+) => {
+    const withoutDeleted = (items: Notification[]) =>
+        items.filter((notification) => notification.id !== notificationId);
+    snapshot.pageEntries.forEach(([queryKey]) => {
+        queryClient.setQueryData<NotificationPages | undefined>(queryKey, (pages) =>
+            mapPages(pages, (page) => mapPageItems(page, withoutDeleted))
+        );
+    });
+    queryClient.setQueriesData<NotificationsPage>(
+        { queryKey: NOTIFICATIONS_DROPDOWN_KEY },
+        (page) => mapPageItems(page, withoutDeleted)
     );
     if (isNotificationUnreadInSnapshot(snapshot, notificationId)) {
         decrementUnreadCount(queryClient);

@@ -2,8 +2,9 @@ import { Box, Button, CircularProgress, Tab, Tabs, Typography } from '@mui/mater
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Bell, RefreshCw } from 'lucide-react';
 import { useSnackbar } from 'notistack';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import ConfirmDialog from '@/components/confirmDialog/ConfirmDialog';
 import EmptyState from '@/components/emptyState/emptyState';
 import PageContainer from '@/components/layout/PageContainer';
 import PageHeader from '@/components/layout/PageHeader';
@@ -24,6 +25,7 @@ import {
 } from './notificationsFilter';
 import { flattenUniqueNotifications } from './notificationReadCache';
 import { resolveNotificationTargetRoute } from './notificationTargetRoute';
+import { useManageNotifications } from './useManageNotifications';
 import { useMarkNotificationsAsRead } from './useMarkNotificationsAsRead';
 
 const PAGE_SIZE = 50;
@@ -94,6 +96,34 @@ export default function NotificationsScreen() {
 
     const { markOneMutation, markAllMutation } = useMarkNotificationsAsRead();
 
+    const [notificationPendingDeletion, setNotificationPendingDeletion] =
+        useState<Notification | null>(null);
+    const [isClearReadConfirmOpen, setIsClearReadConfirmOpen] = useState(false);
+
+    const { markOneAsUnreadMutation, deleteOneMutation, deleteReadMutation } =
+        useManageNotifications({ onReadNotificationsDeleted: () => void reload() });
+
+    const isItemMutationPending = (notificationId: number) =>
+        [markOneMutation, markOneAsUnreadMutation, deleteOneMutation].some(
+            (mutation) => mutation.isPending && mutation.variables === notificationId
+        );
+
+    const toggleReadState = (notification: Notification) =>
+        notification.is_read
+            ? markOneAsUnreadMutation.mutate(notification.id)
+            : markOneMutation.mutate(notification.id);
+
+    const confirmItemDeletion = () => {
+        if (!notificationPendingDeletion) return;
+        deleteOneMutation.mutate(notificationPendingDeletion.id);
+        setNotificationPendingDeletion(null);
+    };
+
+    const confirmClearRead = () => {
+        setIsClearReadConfirmOpen(false);
+        deleteReadMutation.mutate();
+    };
+
     const allNotifications = useMemo(() => flattenUniqueNotifications(data?.pages), [data?.pages]);
 
     const isListFullyLoaded = allNotifications.length > 0 && !hasNextPage && !isFetchNextPageError;
@@ -157,6 +187,9 @@ export default function NotificationsScreen() {
                             key={notification.id}
                             notification={notification}
                             onClick={() => handleItemClick(notification)}
+                            onToggleRead={() => toggleReadState(notification)}
+                            onDelete={() => setNotificationPendingDeletion(notification)}
+                            isMenuDisabled={isItemMutationPending(notification.id)}
                         />
                     ))}
                 </Box>
@@ -199,6 +232,13 @@ export default function NotificationsScreen() {
                         >
                             {t('MARK_ALL_AS_READ')}
                         </Button>
+                        <Button
+                            size="small"
+                            onClick={() => setIsClearReadConfirmOpen(true)}
+                            disabled={deleteReadMutation.isPending}
+                        >
+                            {t('NOTIFICATIONS_CLEAR_READ')}
+                        </Button>
                     </>
                 }
             />
@@ -220,6 +260,25 @@ export default function NotificationsScreen() {
             </Tabs>
 
             {renderBody()}
+
+            <ConfirmDialog
+                isOpen={notificationPendingDeletion !== null}
+                title={t('NOTIFICATION_DELETE_CONFIRM_TITLE')}
+                message={t('NOTIFICATION_DELETE_CONFIRM_MESSAGE')}
+                confirmLabel={t('DELETE')}
+                isDestructive
+                onCancel={() => setNotificationPendingDeletion(null)}
+                onConfirm={confirmItemDeletion}
+            />
+            <ConfirmDialog
+                isOpen={isClearReadConfirmOpen}
+                title={t('NOTIFICATIONS_CLEAR_READ_CONFIRM_TITLE')}
+                message={t('NOTIFICATIONS_CLEAR_READ_CONFIRM_MESSAGE')}
+                confirmLabel={t('NOTIFICATIONS_CLEAR_READ')}
+                isDestructive
+                onCancel={() => setIsClearReadConfirmOpen(false)}
+                onConfirm={confirmClearRead}
+            />
         </PageContainer>
     );
 }

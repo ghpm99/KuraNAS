@@ -1,5 +1,6 @@
-import { Box, ButtonBase, Typography } from '@mui/material';
-import { AlertCircle, CheckCircle, Info, AlertTriangle, Monitor } from 'lucide-react';
+import { Box, ButtonBase, IconButton, Menu, MenuItem, Typography } from '@mui/material';
+import { AlertCircle, CheckCircle, Info, AlertTriangle, MoreVertical, Monitor } from 'lucide-react';
+import { useState } from 'react';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import type { Notification, NotificationType } from '@/types/notification';
 import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
@@ -27,10 +28,21 @@ const visuallyHiddenSx = {
 interface NotificationItemProps {
     notification: Notification;
     onClick?: () => void;
+    onToggleRead?: () => void;
+    onDelete?: () => void;
+    isMenuDisabled?: boolean;
 }
 
-export default function NotificationItem({ notification, onClick }: NotificationItemProps) {
+export default function NotificationItem({
+    notification,
+    onClick,
+    onToggleRead,
+    onDelete,
+    isMenuDisabled = false,
+}: NotificationItemProps) {
     const { t } = useI18n();
+    const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+    const hasMenu = Boolean(onToggleRead && onDelete);
     const config = typeConfig[notification.type] ?? typeConfig.info;
     const Icon = config.icon;
 
@@ -125,15 +137,19 @@ export default function NotificationItem({ notification, onClick }: Notification
         borderRadius: 1,
     } as const;
 
-    if (!onClick) {
-        return <Box sx={sharedSx}>{content}</Box>;
-    }
+    const closeMenu = () => setMenuAnchor(null);
 
-    return (
+    const chooseMenuAction = (action: (() => void) | undefined) => {
+        closeMenu();
+        action?.();
+    };
+
+    const interactiveItem = onClick ? (
         <ButtonBase
             onClick={onClick}
             sx={{
                 ...sharedSx,
+                pr: hasMenu ? 6 : sharedSx.p,
                 justifyContent: 'flex-start',
                 alignItems: 'flex-start',
                 '&:hover': { bgcolor: 'rgba(var(--app-color-ink-rgb), 0.04)' },
@@ -145,5 +161,43 @@ export default function NotificationItem({ notification, onClick }: Notification
         >
             {content}
         </ButtonBase>
+    ) : (
+        <Box sx={{ ...sharedSx, pr: hasMenu ? 6 : sharedSx.p }}>{content}</Box>
+    );
+
+    if (!hasMenu) {
+        return interactiveItem;
+    }
+
+    return (
+        <Box sx={{ position: 'relative' }}>
+            {interactiveItem}
+            <IconButton
+                size="small"
+                aria-label={t('NOTIFICATION_ITEM_MENU')}
+                aria-haspopup="menu"
+                disabled={isMenuDisabled}
+                onClick={(event) => {
+                    event.stopPropagation();
+                    setMenuAnchor(event.currentTarget);
+                }}
+                sx={{ position: 'absolute', top: 8, right: 8 }}
+            >
+                <MoreVertical size={16} aria-hidden="true" />
+            </IconButton>
+            <Menu
+                anchorEl={menuAnchor}
+                open={Boolean(menuAnchor)}
+                onClose={closeMenu}
+                onClick={(event) => event.stopPropagation()}
+            >
+                <MenuItem onClick={() => chooseMenuAction(onToggleRead)}>
+                    {notification.is_read
+                        ? t('NOTIFICATION_MARK_AS_UNREAD')
+                        : t('NOTIFICATION_MARK_AS_READ')}
+                </MenuItem>
+                <MenuItem onClick={() => chooseMenuAction(onDelete)}>{t('DELETE')}</MenuItem>
+            </Menu>
+        </Box>
     );
 }
