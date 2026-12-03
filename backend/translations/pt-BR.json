@@ -2759,5 +2759,18 @@
 	"NAV_JOBS": "Tarefas",
 	"JOBS_PAGE_TITLE": "Tarefas",
 	"JOBS_PAGE_DESCRIPTION": "Acompanhe as tarefas em segundo plano do servidor.",
-	"JOB_DETAIL_PAGE_TITLE": "Detalhe da tarefa"
+	"JOB_DETAIL_PAGE_TITLE": "Detalhe da tarefa",
+	"JOB_STATUS_QUEUED": "Na fila",
+	"JOB_STATUS_RUNNING": "Em andamento",
+	"JOB_STATUS_COMPLETED": "Concluída",
+	"JOB_STATUS_PARTIAL_FAIL": "Concluída com falhas",
+	"JOB_STATUS_FAILED": "Falhou",
+	"JOB_STATUS_CANCELED": "Cancelada",
+	"JOBS_FILTER_STATUS": "Estado",
+	"JOBS_FILTER_TYPE": "Tipo",
+	"JOBS_FILTER_ALL": "Todos",
+	"JOBS_FILTER_CLEAR": "Limpar filtros",
+	"JOBS_FILTER_EMPTY": "Nenhuma tarefa encontrada para os filtros selecionados.",
+	"JOBS_EMPTY": "Nenhuma tarefa por aqui ainda.",
+	"JOBS_LOAD_ERROR": "Não foi possível carregar as tarefas."
 }

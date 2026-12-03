@@ -2759,5 +2759,18 @@
 	"NAV_JOBS": "Jobs",
 	"JOBS_PAGE_TITLE": "Jobs",
 	"JOBS_PAGE_DESCRIPTION": "Follow the server's background jobs.",
-	"JOB_DETAIL_PAGE_TITLE": "Job detail"
+	"JOB_DETAIL_PAGE_TITLE": "Job detail",
+	"JOB_STATUS_QUEUED": "Queued",
+	"JOB_STATUS_RUNNING": "Running",
+	"JOB_STATUS_COMPLETED": "Completed",
+	"JOB_STATUS_PARTIAL_FAIL": "Completed with failures",
+	"JOB_STATUS_FAILED": "Failed",
+	"JOB_STATUS_CANCELED": "Canceled",
+	"JOBS_FILTER_STATUS": "Status",
+	"JOBS_FILTER_TYPE": "Type",
+	"JOBS_FILTER_ALL": "All",
+	"JOBS_FILTER_CLEAR": "Clear filters",
+	"JOBS_FILTER_EMPTY": "No tasks match the selected filters.",
+	"JOBS_EMPTY": "No tasks here yet.",
+	"JOBS_LOAD_ERROR": "Could not load the tasks."
 }
