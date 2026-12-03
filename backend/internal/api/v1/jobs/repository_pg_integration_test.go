@@ -179,3 +179,67 @@ func TestCancelActiveJob_Postgres(t *testing.T) {
 		}
 	}
 }
+
+func TestGetStepsByJobIDs_Postgres(t *testing.T) {
+	dbCtx := testutil.NewPostgresDB(t, "kuranas_jobs_it")
+	truncateWorkerTables(t, dbCtx)
+	repo := jobs.NewRepository(dbCtx)
+
+	jobIDs := make([]int, 0, 3)
+	err := dbCtx.ExecTx(func(tx *sql.Tx) error {
+		for range 3 {
+			job, jobErr := repo.CreateJob(tx, jobs.JobModel{Type: "startup_scan", Priority: "low", Scope: []byte("{}"), Status: "queued"})
+			if jobErr != nil {
+				return jobErr
+			}
+			jobIDs = append(jobIDs, job.ID)
+		}
+		for _, stepSeed := range []struct {
+			jobID    int
+			stepType string
+		}{
+			{jobIDs[0], "checksum"},
+			{jobIDs[1], "metadata"},
+			{jobIDs[0], "thumbnail"},
+			{jobIDs[1], "checksum"},
+			{jobIDs[0], "metadata"},
+		} {
+			if _, stepErr := repo.CreateStep(tx, jobs.StepModel{JobID: stepSeed.jobID, Type: stepSeed.stepType, Status: "queued", MaxAttempts: 3}); stepErr != nil {
+				return stepErr
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("seed jobs and steps: %v", err)
+	}
+
+	stepsByJobID, err := repo.GetStepsByJobIDs(jobIDs)
+	if err != nil {
+		t.Fatalf("GetStepsByJobIDs: %v", err)
+	}
+
+	if len(stepsByJobID[jobIDs[2]]) != 0 {
+		t.Fatalf("job without steps must have no entries, got %v", stepsByJobID[jobIDs[2]])
+	}
+	for _, jobID := range jobIDs[:2] {
+		perJobSteps, perJobErr := repo.GetStepsByJobID(jobID)
+		if perJobErr != nil {
+			t.Fatalf("GetStepsByJobID(%d): %v", jobID, perJobErr)
+		}
+		batchSteps := stepsByJobID[jobID]
+		if len(batchSteps) != len(perJobSteps) || len(batchSteps) == 0 {
+			t.Fatalf("job %d: expected %d steps, got %d", jobID, len(perJobSteps), len(batchSteps))
+		}
+		for index := range perJobSteps {
+			if batchSteps[index].ID != perJobSteps[index].ID || batchSteps[index].JobID != jobID {
+				t.Fatalf("job %d: step order differs at %d: batch %+v, per-job %+v", jobID, index, batchSteps[index], perJobSteps[index])
+			}
+		}
+	}
+
+	emptyResult, err := repo.GetStepsByJobIDs(nil)
+	if err != nil || len(emptyResult) != 0 {
+		t.Fatalf("expected empty map without error for no ids, got %v, %v", emptyResult, err)
+	}
+}

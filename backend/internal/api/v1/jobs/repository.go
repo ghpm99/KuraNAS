@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/lib/pq"
+
 	"nas-go/api/pkg/database"
 	queries "nas-go/api/pkg/database/queries/jobs"
 	"nas-go/api/pkg/utils"
@@ -266,37 +268,10 @@ func (r *Repository) GetStepsByJobID(jobID int) ([]StepModel, error) {
 		defer rows.Close()
 
 		for rows.Next() {
-			var step StepModel
-			var startedAt sql.NullTime
-			var endedAt sql.NullTime
-
-			if scanErr := rows.Scan(
-				&step.ID,
-				&step.JobID,
-				&step.Type,
-				&step.Status,
-				&step.DependsOn,
-				&step.Attempts,
-				&step.MaxAttempts,
-				&step.LastError,
-				&step.Progress,
-				&step.Payload,
-				&step.CreatedAt,
-				&startedAt,
-				&endedAt,
-			); scanErr != nil {
+			step, scanErr := scanStep(rows)
+			if scanErr != nil {
 				return scanErr
 			}
-
-			if startedAt.Valid {
-				value := startedAt.Time
-				step.StartedAt = &value
-			}
-			if endedAt.Valid {
-				value := endedAt.Time
-				step.EndedAt = &value
-			}
-
 			response = append(response, step)
 		}
 
@@ -307,6 +282,71 @@ func (r *Repository) GetStepsByJobID(jobID int) ([]StepModel, error) {
 	}
 
 	return response, nil
+}
+
+func (r *Repository) GetStepsByJobIDs(jobIDs []int) (map[int][]StepModel, error) {
+	stepsByJobID := map[int][]StepModel{}
+	if len(jobIDs) == 0 {
+		return stepsByJobID, nil
+	}
+
+	err := r.DbContext.QueryTx(func(tx *sql.Tx) error {
+		rows, queryErr := tx.Query(queries.ListStepsByJobIDsQuery, pq.Array(jobIDs))
+		if queryErr != nil {
+			return queryErr
+		}
+		defer rows.Close()
+
+		for rows.Next() {
+			step, scanErr := scanStep(rows)
+			if scanErr != nil {
+				return scanErr
+			}
+			stepsByJobID[step.JobID] = append(stepsByJobID[step.JobID], step)
+		}
+
+		return nil
+	})
+	if err != nil {
+		return map[int][]StepModel{}, fmt.Errorf("GetStepsByJobIDs: %w", err)
+	}
+
+	return stepsByJobID, nil
+}
+
+func scanStep(rows *sql.Rows) (StepModel, error) {
+	var step StepModel
+	var startedAt sql.NullTime
+	var endedAt sql.NullTime
+
+	if scanErr := rows.Scan(
+		&step.ID,
+		&step.JobID,
+		&step.Type,
+		&step.Status,
+		&step.DependsOn,
+		&step.Attempts,
+		&step.MaxAttempts,
+		&step.LastError,
+		&step.Progress,
+		&step.Payload,
+		&step.CreatedAt,
+		&startedAt,
+		&endedAt,
+	); scanErr != nil {
+		return StepModel{}, scanErr
+	}
+
+	if startedAt.Valid {
+		value := startedAt.Time
+		step.StartedAt = &value
+	}
+	if endedAt.Valid {
+		value := endedAt.Time
+		step.EndedAt = &value
+	}
+
+	return step, nil
 }
 
 func (r *Repository) UpdateJobExecution(

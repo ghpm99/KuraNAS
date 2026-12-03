@@ -15,6 +15,7 @@ type RepositoryInterface interface {
 	GetJobByID(id int) (JobModel, error)
 	ListJobs(filter JobFilter, page int, pageSize int) (utils.PaginationResponse[JobModel], error)
 	GetStepsByJobID(jobID int) ([]StepModel, error)
+	GetStepsByJobIDs(jobIDs []int) (map[int][]StepModel, error)
 	UpdateJobExecution(tx *sql.Tx, jobID int, status string, startedAt *time.Time, endedAt *time.Time, cancelRequested *bool, lastError *string) (bool, error)
 	CancelActiveJob(jobID int) (bool, error)
 	UpdateStepExecution(tx *sql.Tx, stepID int, status string, progress int, attempts int, startedAt *time.Time, endedAt *time.Time, lastError *string) (bool, error)

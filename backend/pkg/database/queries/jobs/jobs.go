@@ -19,6 +19,9 @@ var ListJobsQuery string
 //go:embed get_steps_by_job_id.sql
 var GetStepsByJobIDQuery string
 
+//go:embed list_steps_by_job_ids.sql
+var ListStepsByJobIDsQuery string
+
 //go:embed update_job_execution.sql
 var UpdateJobExecutionQuery string
 

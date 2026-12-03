@@ -72,13 +72,13 @@ func (s *Service) ListJobs(filter JobFilter, page int, pageSize int) (utils.Pagi
 
 	folderPaths := s.resolveReindexFolderPaths(jobsPagination.Items)
 
-	for _, model := range jobsPagination.Items {
-		stepModels, stepErr := s.Repository.GetStepsByJobID(model.ID)
-		if stepErr != nil {
-			return utils.PaginationResponse[JobDto]{}, stepErr
-		}
+	stepsByJobID, stepErr := s.loadStepsForJobs(jobsPagination.Items)
+	if stepErr != nil {
+		return utils.PaginationResponse[JobDto]{}, stepErr
+	}
 
-		dto, mapErr := toJobDto(model, stepModels, folderPaths)
+	for _, model := range jobsPagination.Items {
+		dto, mapErr := toJobDto(model, stepsByJobID[model.ID], folderPaths)
 		if mapErr != nil {
 			return utils.PaginationResponse[JobDto]{}, mapErr
 		}
@@ -87,6 +87,19 @@ func (s *Service) ListJobs(filter JobFilter, page int, pageSize int) (utils.Pagi
 	}
 
 	return response, nil
+}
+
+func (s *Service) loadStepsForJobs(jobModels []JobModel) (map[int][]StepModel, error) {
+	if len(jobModels) == 0 {
+		return map[int][]StepModel{}, nil
+	}
+
+	jobIDs := make([]int, 0, len(jobModels))
+	for _, model := range jobModels {
+		jobIDs = append(jobIDs, model.ID)
+	}
+
+	return s.Repository.GetStepsByJobIDs(jobIDs)
 }
 
 func (s *Service) GetStepsByJobID(jobID int) ([]StepDto, error) {

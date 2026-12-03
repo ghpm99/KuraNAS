@@ -3,6 +3,7 @@ package jobs
 import (
 	"database/sql"
 	"errors"
+	"reflect"
 	"testing"
 	"time"
 
@@ -15,6 +16,7 @@ type jobsServiceRepoMock struct {
 	getJobByIDFn      func(id int) (JobModel, error)
 	listJobsFn        func(filter JobFilter, page int, pageSize int) (utils.PaginationResponse[JobModel], error)
 	getStepsByJobFn   func(jobID int) ([]StepModel, error)
+	getStepsBatchFn   func(jobIDs []int) (map[int][]StepModel, error)
 	cancelActiveJobFn func(jobID int) (bool, error)
 	updateJobExecFn   func(tx *sql.Tx, jobID int, status string, startedAt *time.Time, endedAt *time.Time, cancelRequested *bool, lastError *string) (bool, error)
 }
@@ -38,6 +40,24 @@ func (m *jobsServiceRepoMock) GetStepsByJobID(jobID int) ([]StepModel, error) {
 		return m.getStepsByJobFn(jobID)
 	}
 	return nil, nil
+}
+
+func (m *jobsServiceRepoMock) GetStepsByJobIDs(jobIDs []int) (map[int][]StepModel, error) {
+	if m.getStepsBatchFn != nil {
+		return m.getStepsBatchFn(jobIDs)
+	}
+	stepsByJobID := map[int][]StepModel{}
+	if m.getStepsByJobFn == nil {
+		return stepsByJobID, nil
+	}
+	for _, jobID := range jobIDs {
+		stepModels, err := m.getStepsByJobFn(jobID)
+		if err != nil {
+			return nil, err
+		}
+		stepsByJobID[jobID] = stepModels
+	}
+	return stepsByJobID, nil
 }
 
 func (m *jobsServiceRepoMock) CancelActiveJob(jobID int) (bool, error) {
@@ -373,5 +393,99 @@ func TestJobsServiceCancelJobLeavesTerminalStatusesUntouched(t *testing.T) {
 				t.Fatalf("expected %s job to be left untouched", terminalStatus)
 			}
 		})
+	}
+}
+
+func TestJobsServiceListJobsLoadsStepsInSingleBatch(t *testing.T) {
+	now := time.Now()
+	jobModels := []JobModel{
+		{ID: 1, Type: "upload_process", Priority: "high", Scope: []byte(`{"path":"/x"}`), Status: "running", CreatedAt: now},
+		{ID: 2, Type: "startup_scan", Priority: "low", Scope: []byte(`{"root":"/data"}`), Status: "failed", CreatedAt: now},
+		{ID: 3, Type: "upload_process", Priority: "low", Scope: []byte(`{"path":"/y"}`), Status: "queued", CreatedAt: now},
+	}
+	failureText := "boom"
+	stepsByJobID := map[int][]StepModel{
+		1: {
+			{ID: 10, JobID: 1, Type: "checksum", Status: "completed", Progress: 100, CreatedAt: now},
+			{ID: 11, JobID: 1, Type: "metadata", Status: "running", Progress: 40, CreatedAt: now},
+		},
+		2: {
+			{ID: 20, JobID: 2, Type: "checksum", Status: "failed", LastError: failureText, CreatedAt: now},
+		},
+	}
+
+	batchCalls := 0
+	perJobCalls := 0
+	var batchJobIDs []int
+	repository := &jobsServiceRepoMock{
+		listJobsFn: func(filter JobFilter, page int, pageSize int) (utils.PaginationResponse[JobModel], error) {
+			return utils.PaginationResponse[JobModel]{Items: jobModels}, nil
+		},
+		getJobByIDFn: func(id int) (JobModel, error) {
+			for _, model := range jobModels {
+				if model.ID == id {
+					return model, nil
+				}
+			}
+			return JobModel{}, sql.ErrNoRows
+		},
+		getStepsByJobFn: func(jobID int) ([]StepModel, error) {
+			perJobCalls++
+			return stepsByJobID[jobID], nil
+		},
+		getStepsBatchFn: func(jobIDs []int) (map[int][]StepModel, error) {
+			batchCalls++
+			batchJobIDs = jobIDs
+			selected := map[int][]StepModel{}
+			for _, jobID := range jobIDs {
+				if stepModels, ok := stepsByJobID[jobID]; ok {
+					selected[jobID] = stepModels
+				}
+			}
+			return selected, nil
+		},
+	}
+	service := NewService(repository, nil)
+
+	page, err := service.ListJobs(JobFilter{}, 1, 20)
+	if err != nil {
+		t.Fatalf("ListJobs returned error: %v", err)
+	}
+	if batchCalls != 1 || perJobCalls != 0 {
+		t.Fatalf("expected one batch call and no per-job calls, got %d and %d", batchCalls, perJobCalls)
+	}
+	if len(batchJobIDs) != 3 || batchJobIDs[0] != 1 || batchJobIDs[1] != 2 || batchJobIDs[2] != 3 {
+		t.Fatalf("unexpected batch job ids %v", batchJobIDs)
+	}
+
+	for index, model := range jobModels {
+		singleJob, singleErr := service.GetJobByID(model.ID)
+		if singleErr != nil {
+			t.Fatalf("GetJobByID(%d) returned error: %v", model.ID, singleErr)
+		}
+		if !reflect.DeepEqual(page.Items[index], singleJob) {
+			t.Fatalf("job %d differs between list and single path:\nlist:   %+v\nsingle: %+v", model.ID, page.Items[index], singleJob)
+		}
+	}
+}
+
+func TestJobsServiceListJobsSkipsStepsQueryOnEmptyPage(t *testing.T) {
+	batchCalls := 0
+	service := NewService(&jobsServiceRepoMock{
+		listJobsFn: func(filter JobFilter, page int, pageSize int) (utils.PaginationResponse[JobModel], error) {
+			return utils.PaginationResponse[JobModel]{}, nil
+		},
+		getStepsBatchFn: func(jobIDs []int) (map[int][]StepModel, error) {
+			batchCalls++
+			return nil, nil
+		},
+	}, nil)
+
+	page, err := service.ListJobs(JobFilter{}, 1, 20)
+	if err != nil {
+		t.Fatalf("ListJobs returned error: %v", err)
+	}
+	if len(page.Items) != 0 || batchCalls != 0 {
+		t.Fatalf("expected empty page without steps query, got %d items and %d calls", len(page.Items), batchCalls)
 	}
 }
