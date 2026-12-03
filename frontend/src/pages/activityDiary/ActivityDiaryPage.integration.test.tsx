@@ -1,3 +1,4 @@
+import { toDiaryDayKey } from '@/components/providers/activityDiaryProvider/diaryDay';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SnackbarProvider } from 'notistack';
@@ -30,6 +31,8 @@ const renderPage = () => {
     );
 };
 
+const today = toDiaryDayKey(new Date());
+
 describe('pages/activityDiary (page layout and pagination)', () => {
     beforeEach(() => {
         jest.clearAllMocks();
@@ -60,14 +63,14 @@ describe('pages/activityDiary (page layout and pagination)', () => {
         renderPage();
         await screen.findByText('Atividade 1');
         expect(mockedApi.get).toHaveBeenCalledWith('/diary/', {
-            params: { page: 1, page_size: 20 },
+            params: { page: 1, page_size: 20, date_from: today, date_to: today },
         });
 
         fireEvent.click(screen.getByRole('button', { name: 'LOAD_MORE' }));
 
         await screen.findByText('Atividade 2');
         expect(mockedApi.get).toHaveBeenCalledWith('/diary/', {
-            params: { page: 2, page_size: 20 },
+            params: { page: 2, page_size: 20, date_from: today, date_to: today },
         });
         await waitFor(() => expect(screen.queryByRole('button', { name: 'LOAD_MORE' })).toBeNull());
     });

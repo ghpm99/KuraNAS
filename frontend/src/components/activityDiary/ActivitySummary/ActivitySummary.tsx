@@ -43,6 +43,7 @@ function SummaryItem({
 const ActivitySummary = () => {
     const { data } = useActivityDiary();
     const { t } = useI18n();
+    const activities = data?.summary?.activities ?? [];
 
     return (
         <Card title={t('DAY_SUMMARY_TITLE')}>
@@ -67,6 +68,39 @@ const ActivitySummary = () => {
                     />
                 </Grid>
             </Grid>
+            <Box sx={{ mt: 3 }}>
+                {activities.length === 0 ? (
+                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                        {t('ACTIVITY_SUMMARY_EMPTY_DAY')}
+                    </Typography>
+                ) : (
+                    <>
+                        <Typography variant="subtitle2" gutterBottom>
+                            {t('ACTIVITY_SUMMARY_BY_ACTIVITY')}
+                        </Typography>
+                        <Box component="ul" sx={{ listStyle: 'none', p: 0, m: 0 }}>
+                            {activities.map((activity) => (
+                                <Box
+                                    component="li"
+                                    key={activity.name}
+                                    sx={{
+                                        display: 'flex',
+                                        gap: 2,
+                                        justifyContent: 'space-between',
+                                    }}
+                                >
+                                    <Typography variant="body2">{activity.name}</Typography>
+                                    <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                                        {formatDuration(activity.duration_seconds)}
+                                        {activity.occurrences > 1 &&
+                                            ` · ${t('ACTIVITY_OCCURRENCES', { count: String(activity.occurrences) })}`}
+                                    </Typography>
+                                </Box>
+                            ))}
+                        </Box>
+                    </>
+                )}
+            </Box>
         </Card>
     );
 };

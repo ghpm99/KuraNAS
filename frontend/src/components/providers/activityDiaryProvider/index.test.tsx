@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import ActivityDiaryProvider from '.';
 import { useActivityDiary } from './ActivityDiaryContext';
+import { toDiaryDayKey } from './diaryDay';
 
 const mockUseQuery = jest.fn();
 const mockUseInfiniteQuery = jest.fn();
@@ -311,7 +312,9 @@ describe('providers/activityDiaryProvider/index', () => {
             expect(
                 options.getNextPageParam({ items: [], pagination: { page: 2, has_next: false } })
             ).toBeUndefined();
-            expect(mockGetActivityDiaryEntries).not.toHaveBeenCalledWith({ page: 2, pageSize: 20 });
+            expect(mockGetActivityDiaryEntries).not.toHaveBeenCalledWith(
+                expect.objectContaining({ page: 2 })
+            );
             options.queryFn({ pageParam: 2 });
             return {
                 data: {
@@ -347,7 +350,12 @@ describe('providers/activityDiaryProvider/index', () => {
         );
 
         expect(screen.getByTestId('flattened')).toHaveTextContent('2');
-        expect(mockGetActivityDiaryEntries).toHaveBeenCalledWith({ page: 2, pageSize: 20 });
+        expect(mockGetActivityDiaryEntries).toHaveBeenCalledWith({
+            page: 2,
+            pageSize: 20,
+            dateFrom: toDiaryDayKey(new Date()),
+            dateTo: toDiaryDayKey(new Date()),
+        });
         fireEvent.click(screen.getByRole('button', { name: 'more' }));
         fireEvent.click(screen.getByRole('button', { name: 'reload' }));
         expect(fetchNextPage).toHaveBeenCalled();

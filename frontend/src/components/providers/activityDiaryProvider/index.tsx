@@ -27,6 +27,7 @@ import {
 } from './ActivityDiaryContext';
 import { findActivityFormErrorKey } from './activityFormValidation';
 import { useSnackbar } from 'notistack';
+import { shiftDiaryDay, toDiaryDayKey } from './diaryDay';
 
 const DIARY_PAGE_SIZE = 20;
 const RUNNING_ACTIVITY_QUERY_KEY = ['activity-diary-running'];
@@ -68,6 +69,7 @@ const reducerFormData = (
 
 const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
     const [currentTime, setCurrentTime] = useState(new Date());
+    const [selectedDay, setSelectedDay] = useState(() => toDiaryDayKey(new Date()));
     const [formData, setFormData] = useReducer(reducerFormData, initialFormState);
     const [message, setMessage] = useState<{ text: string; type: messageType } | undefined>(
         undefined
@@ -81,8 +83,8 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
         error: summaryError,
         refetch: refetchSummary,
     } = useQuery({
-        queryKey: SUMMARY_QUERY_KEY,
-        queryFn: () => getActivityDiarySummary(),
+        queryKey: [...SUMMARY_QUERY_KEY, selectedDay],
+        queryFn: () => getActivityDiarySummary({ date: selectedDay }),
     });
 
     const {
@@ -95,9 +97,14 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
         fetchNextPage,
         refetch: refetchList,
     } = useInfiniteQuery({
-        queryKey: LIST_QUERY_KEY,
+        queryKey: [...LIST_QUERY_KEY, selectedDay],
         queryFn: ({ pageParam }) =>
-            getActivityDiaryEntries({ page: pageParam, pageSize: DIARY_PAGE_SIZE }),
+            getActivityDiaryEntries({
+                page: pageParam,
+                pageSize: DIARY_PAGE_SIZE,
+                dateFrom: selectedDay,
+                dateTo: selectedDay,
+            }),
         initialPageParam: 1,
         getNextPageParam: (lastPage) =>
             lastPage?.pagination?.has_next ? lastPage.pagination.page + 1 : undefined,
@@ -107,6 +114,21 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
         queryKey: RUNNING_ACTIVITY_QUERY_KEY,
         queryFn: () => getActivityDiaryEntries({ page: 1, pageSize: 1 }),
     });
+
+    const todayKey = toDiaryDayKey(currentTime);
+    const isShowingToday = selectedDay === todayKey;
+
+    const showPreviousDay = useCallback(() => {
+        setSelectedDay((day) => shiftDiaryDay(day, -1));
+    }, []);
+
+    const showNextDay = useCallback(() => {
+        setSelectedDay((day) => (day >= todayKey ? day : shiftDiaryDay(day, 1)));
+    }, [todayKey]);
+
+    const showToday = useCallback(() => {
+        setSelectedDay(todayKey);
+    }, [todayKey]);
 
     const runningActivity = useMemo(() => findRunningActivity(runningPage), [runningPage]);
 
@@ -281,6 +303,11 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
             runningActivity,
             stopRunningActivity,
             isStoppingActivity,
+            selectedDay,
+            isShowingToday,
+            showPreviousDay,
+            showNextDay,
+            showToday,
         }),
         [
             summaryError?.message,
@@ -304,6 +331,11 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
             runningActivity,
             stopRunningActivity,
             isStoppingActivity,
+            selectedDay,
+            isShowingToday,
+            showPreviousDay,
+            showNextDay,
+            showToday,
         ]
     );
 

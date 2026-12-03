@@ -2,6 +2,7 @@ import ActivityDiaryLayout from '@/components/activityDiary/activityDiaryLayout'
 import ActivityDiaryMessage from '@/components/activityDiary/ActivityDiaryMessage';
 import ActivityDiaryForm from '@/components/activityDiary/ActivityDiaryForm';
 import List from '@/components/activityDiary/ActivityList';
+import DaySelector from '@/components/activityDiary/DaySelector';
 import RunningActivity from '@/components/activityDiary/RunningActivity';
 import Summary from '@/components/activityDiary/ActivitySummary';
 import PageContainer from '@/components/layout/PageContainer';
@@ -24,6 +25,7 @@ const ActivityDiaryPage = () => {
                     <RunningActivity />
                     <ActivityDiaryForm />
                 </div>
+                <DaySelector />
                 <Summary />
                 <List />
             </PageContainer>

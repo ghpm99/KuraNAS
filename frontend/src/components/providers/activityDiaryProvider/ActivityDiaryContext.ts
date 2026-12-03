@@ -64,6 +64,11 @@ export type ActivityDiaryType = {
     runningActivity?: ActivityDiaryData;
     stopRunningActivity?: () => void;
     isStoppingActivity?: boolean;
+    selectedDay?: string;
+    isShowingToday?: boolean;
+    showPreviousDay?: () => void;
+    showNextDay?: () => void;
+    showToday?: () => void;
     isEntriesLoading?: boolean;
     hasEntriesError?: boolean;
     entriesErrorMessage?: string;
