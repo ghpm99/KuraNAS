@@ -190,4 +190,75 @@ class DiaryViewModelTest {
 
         assertNull(viewModel.state.value.createError)
     }
+
+    private val finishedReading = reading.copy(endedAt = "2026-12-01T10:30:00Z")
+
+    @Test
+    fun `running activity is the first entry without ended_at`() {
+        firstPage(finishedReading, running)
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
+
+        assertEquals(running, viewModel.state.value.runningActivity)
+    }
+
+    @Test
+    fun `running activity is null when every entry has ended`() {
+        firstPage(finishedReading)
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
+
+        assertNull(viewModel.state.value.runningActivity)
+    }
+
+    @Test
+    fun `stopping swaps the item for the returned one and clears the running activity`() {
+        firstPage(finishedReading, running)
+        val stopped = running.copy(endedAt = "2026-12-01T12:00:00Z", duration = 3600)
+        coEvery { repository.stopRunningActivity() } returns AppResult.Success(stopped)
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
+
+        viewModel.stopRunningActivity()
+
+        assertNull(viewModel.state.value.runningActivity)
+        assertEquals(stopped, viewModel.state.value.entries.first { it.id == running.id })
+        assertFalse(viewModel.state.value.isStopping)
+    }
+
+    @Test
+    fun `stopping failure exposes the server message and keeps the running activity`() {
+        firstPage(running)
+        coEvery { repository.stopRunningActivity() } returns AppResult.Error("Nada em andamento")
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
+
+        viewModel.stopRunningActivity()
+
+        assertEquals("Nada em andamento", viewModel.state.value.actionErrorMessage)
+        assertEquals(running, viewModel.state.value.runningActivity)
+        assertFalse(viewModel.state.value.isStopping)
+    }
+
+    @Test
+    fun `is stopping while the request is in flight`() {
+        firstPage(running)
+        val pendingStop = CompletableDeferred<AppResult<DiaryEntryDto>>()
+        coEvery { repository.stopRunningActivity() } coAnswers { pendingStop.await() }
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
+
+        viewModel.stopRunningActivity()
+        assertTrue(viewModel.state.value.isStopping)
+
+        pendingStop.complete(AppResult.Success(running.copy(endedAt = "2026-12-01T12:00:00Z")))
+        assertFalse(viewModel.state.value.isStopping)
+    }
+
+    @Test
+    fun `dismiss action error clears the message`() {
+        firstPage(running)
+        coEvery { repository.stopRunningActivity() } returns AppResult.Error("Nada em andamento")
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
+        viewModel.stopRunningActivity()
+
+        viewModel.dismissActionError()
+
+        assertNull(viewModel.state.value.actionErrorMessage)
+    }
 }

@@ -50,6 +50,8 @@
     <string name="diary_name_label">Name</string>
     <string name="diary_description_label">Description</string>
     <string name="diary_empty_state">No activities yet</string>
+    <string name="diary_running_label">Running</string>
+    <string name="diary_stop_activity">Stop</string>
 
     <!-- Files -->
     <string name="files_root">Root</string>

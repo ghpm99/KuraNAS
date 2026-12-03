@@ -48,6 +48,8 @@
     <string name="diary_name_label">Nome</string>
     <string name="diary_description_label">Descrição</string>
     <string name="diary_empty_state">Nenhuma atividade registrada</string>
+    <string name="diary_running_label">Em andamento</string>
+    <string name="diary_stop_activity">Encerrar</string>
 
     <!-- Files -->
     <string name="files_root">Raiz</string>

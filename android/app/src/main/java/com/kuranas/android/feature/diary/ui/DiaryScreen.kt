@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -26,16 +27,21 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
@@ -53,6 +59,8 @@ import com.kuranas.android.core.ui.components.KNHeader
 import com.kuranas.android.core.ui.components.LoadingView
 import com.kuranas.android.core.ui.components.glass
 import com.kuranas.android.feature.diary.data.DiaryEntryDto
+import kotlinx.coroutines.delay
+import java.time.Instant
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,7 +72,15 @@ fun DiaryScreen(onNavigateBack: () -> Unit, viewModel: DiaryViewModel = hiltView
     LaunchedEffect(Unit) { viewModel.loadActivities() }
     ReconnectionRefresh(viewModel::refresh)
 
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(state.actionErrorMessage) {
+        val message = state.actionErrorMessage ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(message)
+        viewModel.dismissActionError()
+    }
+
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
         floatingActionButton = {
@@ -76,6 +92,14 @@ fun DiaryScreen(onNavigateBack: () -> Unit, viewModel: DiaryViewModel = hiltView
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
             KNHeader(title = stringResource(R.string.nav_diary), leadingIcon = Icons.AutoMirrored.Filled.ArrowBack, onLeadingClick = onNavigateBack)
+            state.runningActivity?.let { runningActivity ->
+                RunningActivityCard(
+                    activity = runningActivity,
+                    isStopping = state.isStopping,
+                    onStop = viewModel::stopRunningActivity,
+                )
+                Spacer(Modifier.height(8.dp))
+            }
             PullToRefreshBox(
                 isRefreshing = state.isRefreshing,
                 onRefresh = viewModel::refresh,
@@ -163,5 +187,33 @@ private fun DiaryEntryCard(entry: DiaryEntryDto, onEdit: () -> Unit) {
         Text(entry.description, style = MaterialTheme.typography.bodyMedium, maxLines = 3)
         Spacer(Modifier.height(8.dp))
         Text(entry.startTime, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun RunningActivityCard(activity: DiaryEntryDto, isStopping: Boolean, onStop: () -> Unit) {
+    val currentInstant by produceState(Instant.now(), activity.id) {
+        while (true) {
+            value = Instant.now()
+            delay(1000)
+        }
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .glass(GlassLevel.Light, radius = 16.dp)
+            .padding(16.dp),
+    ) {
+        Text(stringResource(R.string.diary_running_label), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.height(4.dp))
+        Text(activity.name, style = MaterialTheme.typography.titleMedium)
+        if (activity.description.isNotBlank()) {
+            Text(activity.description, style = MaterialTheme.typography.bodyMedium, maxLines = 3)
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(formatElapsedSince(activity.startTime, currentInstant), style = MaterialTheme.typography.headlineSmall)
+            Button(onClick = onStop, enabled = !isStopping) { Text(stringResource(R.string.diary_stop_activity)) }
+        }
     }
 }

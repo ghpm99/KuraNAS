@@ -28,15 +28,18 @@ data class DiaryUiState(
     val isCreating: Boolean = false,
     val createError: String? = null,
     val editingEntry: DiaryEntryDto? = null,
+    val runningActivity: DiaryEntryDto? = null,
+    val isStopping: Boolean = false,
+    val actionErrorMessage: String? = null,
 )
 
 @HiltViewModel
 class DiaryViewModel @Inject constructor(private val repository: DiaryRepository) : ViewModel() {
 
     private val activitiesLoader = PagedListLoader<DiaryEntryDto>(viewModelScope) { it.id }
-    private val dialogs = MutableStateFlow(DiaryDialogs())
+    private val interaction = MutableStateFlow(DiaryInteraction())
 
-    val state: StateFlow<DiaryUiState> = combine(activitiesLoader.state, dialogs) { activities, currentDialogs ->
+    val state: StateFlow<DiaryUiState> = combine(activitiesLoader.state, interaction) { activities, currentInteraction ->
         DiaryUiState(
             isLoading = activities.isLoading,
             isRefreshing = activities.isRefreshing,
@@ -45,10 +48,13 @@ class DiaryViewModel @Inject constructor(private val repository: DiaryRepository
             hasMore = activities.hasMore,
             loadMoreError = activities.loadMoreError,
             error = activities.error,
-            showCreateDialog = currentDialogs.showCreateDialog,
-            isCreating = currentDialogs.isCreating,
-            createError = currentDialogs.createError,
-            editingEntry = currentDialogs.editingEntry,
+            showCreateDialog = currentInteraction.showCreateDialog,
+            isCreating = currentInteraction.isCreating,
+            createError = currentInteraction.createError,
+            editingEntry = currentInteraction.editingEntry,
+            runningActivity = activities.items.firstOrNull { it.isRunning },
+            isStopping = currentInteraction.isStopping,
+            actionErrorMessage = currentInteraction.actionErrorMessage,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, DiaryUiState())
 
@@ -61,15 +67,15 @@ class DiaryViewModel @Inject constructor(private val repository: DiaryRepository
     fun retryLoadMore() = activitiesLoader.retryLoadMore()
 
     fun createEntry(name: String, description: String) {
-        if (dialogs.value.isCreating) return
-        dialogs.update { it.copy(isCreating = true, createError = null) }
+        if (interaction.value.isCreating) return
+        interaction.update { it.copy(isCreating = true, createError = null) }
         viewModelScope.launch {
             when (val creation = repository.createActivity(name = name, description = description)) {
                 is AppResult.Success -> {
-                    dialogs.update { it.copy(showCreateDialog = false, isCreating = false) }
+                    interaction.update { it.copy(showCreateDialog = false, isCreating = false) }
                     refresh()
                 }
-                is AppResult.Error -> dialogs.update { it.copy(isCreating = false, createError = creation.message) }
+                is AppResult.Error -> interaction.update { it.copy(isCreating = false, createError = creation.message) }
             }
         }
     }
@@ -83,18 +89,36 @@ class DiaryViewModel @Inject constructor(private val repository: DiaryRepository
                 startTime = entry.startTime,
                 endedAt = entry.endedAt,
             )
-            dialogs.update { it.copy(editingEntry = null) }
+            interaction.update { it.copy(editingEntry = null) }
             refresh()
         }
     }
 
-    fun toggleCreateDialog(show: Boolean) { dialogs.update { it.copy(showCreateDialog = show, createError = null) } }
-    fun setEditingEntry(entry: DiaryEntryDto?) { dialogs.update { it.copy(editingEntry = entry) } }
+    fun stopRunningActivity() {
+        if (interaction.value.isStopping) return
+        interaction.update { it.copy(isStopping = true, actionErrorMessage = null) }
+        viewModelScope.launch {
+            when (val stopping = repository.stopRunningActivity()) {
+                is AppResult.Success -> {
+                    activitiesLoader.replaceItem(stopping.data)
+                    interaction.update { it.copy(isStopping = false) }
+                }
+                is AppResult.Error -> interaction.update { it.copy(isStopping = false, actionErrorMessage = stopping.message) }
+            }
+        }
+    }
+
+    fun dismissActionError() { interaction.update { it.copy(actionErrorMessage = null) } }
+
+    fun toggleCreateDialog(show: Boolean) { interaction.update { it.copy(showCreateDialog = show, createError = null) } }
+    fun setEditingEntry(entry: DiaryEntryDto?) { interaction.update { it.copy(editingEntry = entry) } }
 }
 
-private data class DiaryDialogs(
+private data class DiaryInteraction(
     val showCreateDialog: Boolean = false,
     val isCreating: Boolean = false,
     val createError: String? = null,
     val editingEntry: DiaryEntryDto? = null,
+    val isStopping: Boolean = false,
+    val actionErrorMessage: String? = null,
 )
