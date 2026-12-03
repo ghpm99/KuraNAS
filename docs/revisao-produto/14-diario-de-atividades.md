@@ -49,7 +49,7 @@ Spec: [`docs/especificacao/17-diario-de-atividades.md`](../especificacao/17-diar
 - [x] 15. Atividade em andamento no topo com cronômetro e "Encerrar" (reverte e avisa em falha) — `RF-02`, `RN-03`, `CA-01`, `CA-02`. Depende da 12.
 - [x] 16. Sugestão de nomes já usados no campo nome — `RF-02`. Depende da 12.
 - [x] 17. Seletor de dia (hoje, anterior, seguinte) dirigindo resumo e lista; resumo com tempo por atividade — `RF-03`, `CA-04`, `CA-05`, `CA-08`. Depende da 12.
-- [ ] 18. Lista agrupada por dia com Repetir (com `aria-label`), Editar e Excluir (com confirmação); destaque de "em andamento" por `ended_at` — `RF-04`, `RN-06`, `RN-08`, `CA-07`. Depende da 17.
+- [x] 18. Lista agrupada por dia com Repetir (com `aria-label`), Editar e Excluir (com confirmação); destaque de "em andamento" por `ended_at` — `RF-04`, `RN-06`, `RN-08`, `CA-07`. Depende da 17.
 - [ ] 19. Diálogo de edição (nome, descrição, início, fim) mostrando o `400`/`409` do servidor — `RF-04`, `RN-05`, `CA-06`. Depende da 18.
 - [ ] 20. "Recarregar" da tela; loading e erro do resumo visíveis; falhas das mutações com a mensagem do servidor — `RF-05`, `00/RN-40`. Depende da 17.
 - [ ] 21. Datas pelo formatador comum e duração sem literal — `00/RN-44`.
