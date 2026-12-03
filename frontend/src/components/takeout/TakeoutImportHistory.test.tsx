@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { apiBase } from '@/service';
 import TakeoutImportHistory from './TakeoutImportHistory';
@@ -45,7 +46,9 @@ const renderHistory = () =>
 		<QueryClientProvider
 			client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
 		>
-			<TakeoutImportHistory />
+			<MemoryRouter>
+				<TakeoutImportHistory />
+			</MemoryRouter>
 		</QueryClientProvider>
 	);
 
@@ -90,6 +93,19 @@ describe('TakeoutImportHistory', () => {
 		expect(mockedApi.get).toHaveBeenCalledWith('/takeout/imports', {
 			params: { page: 1, page_size: 50 },
 		});
+	});
+
+	it('links the job detail of each import and omits it when there is no job', async () => {
+		mockedApi.get.mockResolvedValue({
+			data: page([buildImport(1), buildImport(2, { job_id: null })], false),
+		});
+
+		renderHistory();
+
+		await screen.findByText('takeout-1.zip');
+		const links = screen.getAllByRole('link', { name: 'JOBS_VIEW_TASK' });
+		expect(links).toHaveLength(1);
+		expect(links[0]).toHaveAttribute('href', '/jobs/1');
 	});
 
 	it('shows the server error of a failed import', async () => {

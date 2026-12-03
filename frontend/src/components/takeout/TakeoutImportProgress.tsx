@@ -1,3 +1,4 @@
+import JobDetailLink from '@/components/jobs/JobDetailLink';
 import ErrorState from '@/components/errorState/errorState';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
@@ -41,20 +42,29 @@ const TakeoutImportProgress = ({ importId, onRetry }: TakeoutImportProgressProps
 						total: String(totalEntries),
 					})}
 				</Typography>
+				<JobDetailLink jobId={takeoutImport?.job_id ?? null} />
 			</>
 		);
 	}
 
 	if (takeoutImport.state === 'completed') {
-		return <TakeoutImportSummary takeoutImport={takeoutImport} />;
+		return (
+			<>
+				<TakeoutImportSummary takeoutImport={takeoutImport} />
+				<JobDetailLink jobId={takeoutImport.job_id} />
+			</>
+		);
 	}
 
 	return (
-		<ErrorState
-			title={t('TAKEOUT_IMPORT_FAILED')}
-			backendMessage={takeoutImport.error || undefined}
-			onRetry={onRetry}
-		/>
+		<>
+			<ErrorState
+				title={t('TAKEOUT_IMPORT_FAILED')}
+				backendMessage={takeoutImport.error || undefined}
+				onRetry={onRetry}
+			/>
+			<JobDetailLink jobId={takeoutImport.job_id} />
+		</>
 	);
 };
 

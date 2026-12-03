@@ -146,4 +146,28 @@ describe('TakeoutImportProgress', () => {
 		const alert = await screen.findByRole('alert');
 		expect(alert.textContent).toBe('TAKEOUT_IMPORT_FAILED');
 	});
+
+	it('links the job detail while running and omits it when the import has no job', async () => {
+		mockedApi.get.mockResolvedValue({ data: buildImport('running', 3) });
+		const { unmount } = renderProgress();
+
+		const link = await screen.findByRole('link', { name: 'JOBS_VIEW_TASK' });
+		expect(link).toHaveAttribute('href', '/jobs/3');
+		unmount();
+
+		mockedApi.get.mockResolvedValue({ data: { ...buildImport('running', 3), job_id: null } });
+		renderProgress();
+
+		await screen.findByText('TAKEOUT_IMPORT_PROGRESS 3/10');
+		expect(screen.queryByRole('link', { name: 'JOBS_VIEW_TASK' })).not.toBeInTheDocument();
+	});
+
+	it('links the job detail next to the completed summary', async () => {
+		mockedApi.get.mockResolvedValue({ data: buildImport('completed', 10) });
+
+		renderProgress();
+
+		const link = await screen.findByRole('link', { name: 'JOBS_VIEW_TASK' });
+		expect(link).toHaveAttribute('href', '/jobs/3');
+	});
 });

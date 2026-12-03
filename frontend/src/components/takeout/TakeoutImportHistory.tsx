@@ -1,4 +1,5 @@
 import useI18n from '@/components/i18n/provider/i18nContext';
+import JobDetailLink from '@/components/jobs/JobDetailLink';
 import EmptyState from '@/components/emptyState/emptyState';
 import ListFeedback from '@/components/listFeedback/ListFeedback';
 import type { TakeoutImport } from '@/types/takeout';
@@ -32,6 +33,7 @@ const TakeoutImportHistoryRow = ({
 	isProgressShownInQueue,
 }: TakeoutImportHistoryRowProps) => {
 	const { t } = useI18n();
+	const isProgressRenderedInRow = isTakeoutImportActive(takeoutImport) && !isProgressShownInQueue;
 
 	return (
 		<li className={styles.row}>
@@ -44,9 +46,11 @@ const TakeoutImportHistoryRow = ({
 			<Typography variant="caption" color="text.secondary">
 				{formatDateTime(takeoutImport.created_at)} · {formatSize(takeoutImport.size)}
 			</Typography>
-			{isTakeoutImportActive(takeoutImport) && !isProgressShownInQueue ? (
+			{isProgressRenderedInRow ? (
 				<TakeoutImportProgress importId={takeoutImport.id} />
-			) : null}
+			) : (
+				<JobDetailLink jobId={takeoutImport.job_id} />
+			)}
 			{isCompletedImport(takeoutImport) ? (
 				<div className={styles.summary}>
 					<Typography variant="caption">

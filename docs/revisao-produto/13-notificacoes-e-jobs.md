@@ -72,7 +72,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [x] 27. Painel do sino mostra as tarefas em andamento com barra e link — `RF-02`. Depende da 22.
 - [x] 28. Analytics: "Reindexar" mostra o link "Ver tarefa" para o detalhe do job iniciado — `RF-10`, melhorias/30. Depende da 26.
 - [x] 28.1. Baixar de URL: cada download em andamento ou terminado linka o detalhe da tarefa — `RF-10`. Depende da 26.
-- [ ] 28.2. Takeout: a importação (fila e histórico) linka o detalhe da tarefa — `RF-10`. Depende da 26.
+- [x] 28.2. Takeout: a importação (fila e histórico) linka o detalhe da tarefa — `RF-10`. Depende da 26.
 - [ ] 28.3. Armazenamento (backup e tier): o último job linka o detalhe da tarefa — `RF-10`. Depende da 26.
 - [ ] 28.4. Configurações de IA: o download de modelo em andamento linka o detalhe da tarefa — `RF-10`. Depende da 26.
 - [ ] 29. `service/notifications.ts`: excluir, limpar lidas, marcar como não lida; `target_*` no tipo — `RF-05`. Seam. Depende da 10 e 12.
