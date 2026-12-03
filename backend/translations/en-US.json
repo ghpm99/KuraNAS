@@ -2671,5 +2671,11 @@
 	"ANALYTICS_FAILURES_EMPTY": "No processing failures recorded.",
 	"ANALYTICS_FAILURES_EMPTY_FILTERED": "No failures in this stage.",
 	"ANALYTICS_FAILURES_CLEAR_FILTER": "Clear filter",
-	"ANALYTICS_FAILURES_TOTAL": "{{count}} failures"
+	"ANALYTICS_FAILURES_TOTAL": "{{count}} failures",
+	"ANALYTICS_FAILURES_RETRY_ACTION": "Retry failures",
+	"ANALYTICS_FAILURES_RETRY_CONFIRM_ALL": "Reprocess every file that failed processing, in all stages?",
+	"ANALYTICS_FAILURES_RETRY_CONFIRM_STAGE": "Reprocess only the files that failed in the stage \"{{stage}}\"?",
+	"ANALYTICS_FAILURES_RETRY_QUEUED": "Reprocessing queued.",
+	"ANALYTICS_FAILURES_RETRY_NOTHING": "There are no failures to reprocess.",
+	"ANALYTICS_FAILURES_RETRY_ERROR": "Could not queue the reprocessing."
 }

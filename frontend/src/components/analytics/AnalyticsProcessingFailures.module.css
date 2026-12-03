@@ -1,6 +1,7 @@
 .toolbar {
 	display: flex;
 	justify-content: flex-end;
+	gap: var(--app-spacing-2);
 	margin-bottom: var(--app-spacing-2);
 }
 

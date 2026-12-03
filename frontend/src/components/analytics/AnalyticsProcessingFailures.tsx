@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import {
     Button,
@@ -16,6 +17,7 @@ import {
 import { buildFilesUrl } from '@/app/routes';
 import EmptyState from '@/components/emptyState/emptyState';
 import useI18n from '@/components/i18n/provider/i18nContext';
+import TrashConfirmDialog from '@/components/trash/TrashConfirmDialog';
 import ListFeedback from '@/components/listFeedback/ListFeedback';
 import AnalyticsSection from '@/components/analytics/AnalyticsSection';
 import {
@@ -23,6 +25,7 @@ import {
     processingStageLabelKeys,
     processingStageQueryParam,
 } from '@/components/analytics/processingStageFilter';
+import { useRetryFailedProcessing } from '@/components/analytics/useRetryFailedProcessing';
 import { useProcessingFailuresPage } from '@/components/analytics/useProcessingFailuresPage';
 import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
 import { processingStages, type ProcessingStage } from '@/types/analytics';
@@ -45,6 +48,18 @@ const AnalyticsProcessingFailures = () => {
         errorMessage,
         retry,
     } = useProcessingFailuresPage(stage);
+
+    const { retryFailures, isRetrying } = useRetryFailedProcessing();
+    const [isConfirmingRetry, setIsConfirmingRetry] = useState(false);
+
+    const confirmRetry = () => {
+        setIsConfirmingRetry(false);
+        retryFailures(stage);
+    };
+
+    const retryConfirmationMessage = stage
+        ? t('ANALYTICS_FAILURES_RETRY_CONFIRM_STAGE', { stage: t(processingStageLabelKeys[stage]) })
+        : t('ANALYTICS_FAILURES_RETRY_CONFIRM_ALL');
 
     const changeStage = (nextStage: ProcessingStage | undefined) => {
         const nextSearchParams = new URLSearchParams(searchParams);
@@ -160,7 +175,21 @@ const AnalyticsProcessingFailures = () => {
                             ))}
                         </Select>
                     </FormControl>
+                    <Button
+                        variant="outlined"
+                        disabled={failures.length === 0 || isRetrying}
+                        onClick={() => setIsConfirmingRetry(true)}
+                    >
+                        {t('ANALYTICS_FAILURES_RETRY_ACTION')}
+                    </Button>
                 </div>
+                <TrashConfirmDialog
+                    isOpen={isConfirmingRetry}
+                    title={t('ANALYTICS_FAILURES_RETRY_ACTION')}
+                    message={retryConfirmationMessage}
+                    onCancel={() => setIsConfirmingRetry(false)}
+                    onConfirm={confirmRetry}
+                />
                 {renderList()}
             </AnalyticsSection>
         </section>

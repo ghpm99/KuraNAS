@@ -2671,5 +2671,11 @@
 	"ANALYTICS_FAILURES_EMPTY": "Nenhuma falha de processamento registrada.",
 	"ANALYTICS_FAILURES_EMPTY_FILTERED": "Nenhuma falha nesta etapa.",
 	"ANALYTICS_FAILURES_CLEAR_FILTER": "Limpar filtro",
-	"ANALYTICS_FAILURES_TOTAL": "{{count}} falhas"
+	"ANALYTICS_FAILURES_TOTAL": "{{count}} falhas",
+	"ANALYTICS_FAILURES_RETRY_ACTION": "Reprocessar falhas",
+	"ANALYTICS_FAILURES_RETRY_CONFIRM_ALL": "Reprocessar todos os arquivos que falharam no processamento, em todas as etapas?",
+	"ANALYTICS_FAILURES_RETRY_CONFIRM_STAGE": "Reprocessar apenas os arquivos que falharam na etapa \"{{stage}}\"?",
+	"ANALYTICS_FAILURES_RETRY_QUEUED": "Reprocessamento enfileirado.",
+	"ANALYTICS_FAILURES_RETRY_NOTHING": "Não há falhas para reprocessar.",
+	"ANALYTICS_FAILURES_RETRY_ERROR": "Não foi possível enfileirar o reprocessamento."
 }
