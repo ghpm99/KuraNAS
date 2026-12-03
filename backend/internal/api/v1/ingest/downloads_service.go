@@ -27,6 +27,11 @@ func NewDownloadsService(repository downloadReader, fetcher downloadFetcher) *Do
 	return &DownloadsService{repository: repository, fetcher: fetcher}
 }
 
+// GetDownload returns one download by id, or ErrDownloadNotFound.
+func (s *DownloadsService) GetDownload(downloadID int) (DownloadDto, error) {
+	return s.repository.GetDownload(downloadID)
+}
+
 // RetryDownload enqueues a new download with the url, destination and preset
 // of a failed or canceled one and returns the new item. The original stays
 // untouched. Errors: ErrDownloadNotFound, ErrDownloadNotRetryable, and the

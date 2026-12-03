@@ -16,6 +16,7 @@ const defaultDownloadsPageSize = 20
 
 type DownloadsServiceInterface interface {
 	ListDownloads(stateFilter string, page int, pageSize int) (utils.PaginationResponse[DownloadDto], error)
+	GetDownload(downloadID int) (DownloadDto, error)
 	RetryDownload(downloadID int) (DownloadDto, error)
 }
 
@@ -49,12 +50,42 @@ func (h *DownloadsHandler) ListDownloadsHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, downloads)
 }
 
-// RetryDownloadHandler serves POST /ingest/downloads/:id/retry: repeats a
-// failed or canceled download as a new request and answers 201 with the new item.
-func (h *DownloadsHandler) RetryDownloadHandler(c *gin.Context) {
+// GetDownloadHandler serves GET /ingest/downloads/:id: one download, in the
+// same shape as an item of the list. Answers 404 when it does not exist.
+func (h *DownloadsHandler) GetDownloadHandler(c *gin.Context) {
+	downloadID, isIDValid := parseDownloadID(c)
+	if !isIDValid {
+		return
+	}
+
+	download, err := h.service.GetDownload(downloadID)
+	if errors.Is(err, ErrDownloadNotFound) {
+		c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("ERROR_DOWNLOAD_RECORD_NOT_FOUND")})
+		return
+	}
+	if err != nil {
+		applog.ErrorWithStack("ingest: get download failed", err, "ip", c.ClientIP())
+		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_DOWNLOAD_GET")})
+		return
+	}
+
+	c.JSON(http.StatusOK, download)
+}
+
+func parseDownloadID(c *gin.Context) (int, bool) {
 	downloadID, err := strconv.Atoi(c.Param("id"))
 	if err != nil || downloadID <= 0 {
 		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_DOWNLOAD_INVALID_ID")})
+		return 0, false
+	}
+	return downloadID, true
+}
+
+// RetryDownloadHandler serves POST /ingest/downloads/:id/retry: repeats a
+// failed or canceled download as a new request and answers 201 with the new item.
+func (h *DownloadsHandler) RetryDownloadHandler(c *gin.Context) {
+	downloadID, isIDValid := parseDownloadID(c)
+	if !isIDValid {
 		return
 	}
 

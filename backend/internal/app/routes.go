@@ -709,6 +709,7 @@ func RegisterIngestRoutes(router *gin.RouterGroup, context *AppContext) {
 
 	if context.Ingest.DownloadsHandler != nil {
 		group.GET("/downloads", context.Ingest.DownloadsHandler.ListDownloadsHandler)
+		group.GET("/downloads/:id", context.Ingest.DownloadsHandler.GetDownloadHandler)
 		group.POST("/downloads/:id/retry", context.Ingest.DownloadsHandler.RetryDownloadHandler)
 	}
 

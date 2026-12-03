@@ -2,6 +2,8 @@ package ingest
 
 import (
 	"database/sql"
+	"errors"
+	"reflect"
 	"testing"
 	"time"
 
@@ -152,5 +154,32 @@ func TestDownloadRepositoryListDownloadsResolvesFileID_Postgres(t *testing.T) {
 		if fileIDsByDownloadID[downloadID] != nil {
 			t.Fatalf("%s file_id = %d, want nil", name, *fileIDsByDownloadID[downloadID])
 		}
+	}
+}
+
+func TestDownloadRepositoryGetDownload_Postgres(t *testing.T) {
+	dbContext := testutil.NewPostgresDB(t, "kuranas_ingest_download_get_it")
+	repository := NewDownloadRepository(dbContext)
+	clearDownloadsAndFiles(t, dbContext)
+	createdAt := time.Now().UTC().Truncate(time.Second)
+	downloadID := seedDownloadRow(t, dbContext, seededDownload{state: "running", createdAt: createdAt})
+
+	download, err := repository.GetDownload(downloadID)
+	if err != nil {
+		t.Fatalf("GetDownload: %v", err)
+	}
+	listed, err := repository.ListDownloads("", 1, 10)
+	if err != nil || len(listed) != 1 {
+		t.Fatalf("ListDownloads: %v, %d rows", err, len(listed))
+	}
+	if download.ID != downloadID || download.State != "running" || download.TargetRootName != "Videos" {
+		t.Fatalf("unexpected download: %+v", download)
+	}
+	if !reflect.DeepEqual(download, listed[0]) {
+		t.Fatalf("get = %+v, list item = %+v", download, listed[0])
+	}
+
+	if _, err := repository.GetDownload(downloadID + 1000); !errors.Is(err, ErrDownloadNotFound) {
+		t.Fatalf("err = %v, want ErrDownloadNotFound", err)
 	}
 }

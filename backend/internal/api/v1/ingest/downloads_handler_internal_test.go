@@ -14,6 +14,9 @@ import (
 
 type fakeDownloadsService struct {
 	retried     DownloadDto
+	found       DownloadDto
+	getErr      error
+	gotID       int
 	retryErr    error
 	retriedID   int
 	response    utils.PaginationResponse[DownloadDto]
@@ -30,6 +33,11 @@ func (f *fakeDownloadsService) ListDownloads(stateFilter string, page int, pageS
 	return f.response, f.err
 }
 
+func (f *fakeDownloadsService) GetDownload(downloadID int) (DownloadDto, error) {
+	f.gotID = downloadID
+	return f.found, f.getErr
+}
+
 func (f *fakeDownloadsService) RetryDownload(downloadID int) (DownloadDto, error) {
 	f.retriedID = downloadID
 	return f.retried, f.retryErr
@@ -39,6 +47,7 @@ func newDownloadsRouter(service DownloadsServiceInterface) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
 	router.GET("/ingest/downloads", NewDownloadsHandler(service).ListDownloadsHandler)
+	router.GET("/ingest/downloads/:id", NewDownloadsHandler(service).GetDownloadHandler)
 	router.POST("/ingest/downloads/:id/retry", NewDownloadsHandler(service).RetryDownloadHandler)
 	return router
 }
@@ -226,4 +235,73 @@ func TestRetryDownloadHandlerYtDlpNotInstalledReturnsTranslatedMessage(t *testin
 		t.Fatalf("expected 503, got %d", rec.Code)
 	}
 	assertTranslatedYtDlpMessage(t, rec.Body.String())
+}
+
+func TestGetDownloadHandlerHasSameFieldsAsListItem(t *testing.T) {
+	jobID, fileID, eta := 345, 9, 95
+	title, speed := "Video", int64(1048576)
+	service := &fakeDownloadsService{found: DownloadDto{
+		ID: 12, JobID: &jobID, URL: "https://x.test/v", Title: &title, Preset: "video_1080",
+		TargetRootID: 2, TargetRootName: "Videos", Subfolder: "Shows", State: "running", Progress: 42,
+		SpeedBytesPerSecond: &speed, ETASeconds: &eta, FileID: &fileID,
+		CreatedAt: time.Date(2026, 11, 16, 20, 15, 0, 0, time.UTC),
+	}}
+	rec := doRequest(newDownloadsRouter(service), http.MethodGet, "/ingest/downloads/12", "")
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
+	}
+	if service.gotID != 12 {
+		t.Fatalf("service id = %d, want 12", service.gotID)
+	}
+	var body map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	assertExactFieldNames(t, body, []string{
+		"id", "job_id", "url", "title", "preset", "target_root_id", "target_root_name", "subfolder",
+		"state", "progress", "speed_bytes_per_second", "eta_seconds", "file_id", "error", "created_at", "ended_at",
+	})
+	if body["id"] != float64(12) || body["file_id"] != float64(9) {
+		t.Fatalf("unexpected body: %s", rec.Body.String())
+	}
+}
+
+func TestGetDownloadHandlerErrorStatuses(t *testing.T) {
+	testCases := []struct {
+		name       string
+		path       string
+		err        error
+		wantStatus int
+	}{
+		{"missing", "/ingest/downloads/12", ErrDownloadNotFound, http.StatusNotFound},
+		{"unexpected", "/ingest/downloads/12", errors.New("db down"), http.StatusInternalServerError},
+		{"invalid id", "/ingest/downloads/abc", nil, http.StatusBadRequest},
+		{"zero id", "/ingest/downloads/0", nil, http.StatusBadRequest},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			service := &fakeDownloadsService{getErr: testCase.err}
+			rec := doRequest(newDownloadsRouter(service), http.MethodGet, testCase.path, "")
+			if rec.Code != testCase.wantStatus {
+				t.Fatalf("status = %d, want %d: %s", rec.Code, testCase.wantStatus, rec.Body.String())
+			}
+			var body map[string]string
+			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || body["error"] == "" {
+				t.Fatalf("expected a single json error body, got %s", rec.Body.String())
+			}
+		})
+	}
+}
+
+func TestRetryRouteDoesNotCollideWithGetDownloadRoute(t *testing.T) {
+	service := &fakeDownloadsService{retried: DownloadDto{ID: 13}, found: DownloadDto{ID: 12}}
+	router := newDownloadsRouter(service)
+
+	retryRec := doRequest(router, http.MethodPost, "/ingest/downloads/12/retry", "")
+	getRec := doRequest(router, http.MethodGet, "/ingest/downloads/12", "")
+
+	if retryRec.Code != http.StatusCreated || getRec.Code != http.StatusOK {
+		t.Fatalf("retry = %d, get = %d", retryRec.Code, getRec.Code)
+	}
 }

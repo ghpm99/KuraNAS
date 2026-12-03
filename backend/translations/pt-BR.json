@@ -1881,6 +1881,7 @@
 	"ERROR_DOWNLOAD_JOBS_UNAVAILABLE": "O subsistema de tarefas está indisponível",
 	"ERROR_DOWNLOAD_ENQUEUE": "Não foi possível enfileirar o download",
 	"ERROR_DOWNLOAD_INVALID_STATE_FILTER": "Filtro de estado inválido: use active ou finished",
+	"ERROR_DOWNLOAD_GET": "Não foi possível obter o download",
 	"ERROR_DOWNLOAD_LIST": "Não foi possível listar os downloads",
 	"ERROR_DOWNLOAD_INVALID_ID": "ID de download inválido",
 	"ERROR_DOWNLOAD_RECORD_NOT_FOUND": "Download não encontrado",
