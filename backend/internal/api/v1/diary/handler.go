@@ -40,6 +40,13 @@ func (handler *Handler) CreateDiaryHandler(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_INVALID_REQUEST")})
 		return
 	}
+	diaryDto.Name = normalizeActivityName(diaryDto.Name)
+	if validationMessage := activityTextValidationMessage(diaryDto.Name, diaryDto.Description); validationMessage != "" {
+		handler.logService.CompleteWithErrorLog(loggerModel, fmt.Errorf("invalid diary activity text"))
+		c.JSON(http.StatusBadRequest, gin.H{"error": validationMessage})
+		return
+	}
+
 	startTime := time.Now()
 
 	diaryDto.StartTime = startTime
@@ -136,15 +143,15 @@ func (handler *Handler) UpdateDiaryHandler(c *gin.Context) {
 		IPAddress:   c.ClientIP(),
 	}, nil)
 
-	data := c.PostForm("data")
-	if data == "" {
-		handler.logService.CompleteWithErrorLog(loggerModel, fmt.Errorf("data is required"))
-		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_DATA_REQUIRED")})
+	activityName := normalizeActivityName(c.PostForm("data"))
+	if validationMessage := activityNameValidationMessage(activityName); validationMessage != "" {
+		handler.logService.CompleteWithErrorLog(loggerModel, fmt.Errorf("invalid diary activity name"))
+		c.JSON(http.StatusBadRequest, gin.H{"error": validationMessage})
 		return
 	}
 
 	diaryDto := DiaryDto{
-		Name: data,
+		Name: activityName,
 	}
 
 	loggerModel.SetExtraData(logger.LogExtraData{

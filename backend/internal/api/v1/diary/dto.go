@@ -8,7 +8,7 @@ import (
 
 type DiaryDto struct {
 	ID          int                       `json:"id"`
-	Name        string                    `json:"name" binding:"required"`
+	Name        string                    `json:"name"`
 	Description string                    `json:"description"`
 	StartTime   time.Time                 `json:"start_time"`
 	EndTime     utils.Optional[time.Time] `json:"end_time"`
