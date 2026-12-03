@@ -571,7 +571,7 @@ func TestExecuteRemoteFetchStepFailureNotificationLeadsToTheDownload(t *testing.
 }
 
 func TestIngestDownloadTargetIsAbsentWithoutADownloadRecord(t *testing.T) {
-	if ingestDownloadTarget(0) != nil {
+	if notifications.EntityTargetForID(notifications.NotificationTargetIngestDownload, 0) != nil {
 		t.Fatal("a download without a record must not produce a target")
 	}
 }

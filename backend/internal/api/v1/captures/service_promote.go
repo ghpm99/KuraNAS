@@ -292,6 +292,7 @@ func (s *Service) emitPromotionCompletedNotification(capture CaptureModel) {
 			"file_id":    capture.FileID,
 			"file_path":  capture.FilePath,
 		},
+		Target: notifications.EntityTargetForID(notifications.NotificationTargetCapture, capture.ID),
 	})
 }
 
@@ -309,5 +310,6 @@ func (s *Service) emitPromotionFailedNotification(capture CaptureModel, failureR
 			"capture_id": capture.ID,
 			"error":      failureReason,
 		},
+		Target: notifications.EntityTargetForID(notifications.NotificationTargetCapture, capture.ID),
 	})
 }

@@ -410,6 +410,7 @@ func (s *Service) emitImportStartedNotification(fileName string, importID int, j
 			"job_id":    jobID,
 			"file_name": fileName,
 		},
+		Target: notifications.EntityTargetForID(notifications.NotificationTargetTakeoutImport, importID),
 	})
 }
 

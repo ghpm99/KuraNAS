@@ -45,7 +45,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 ### Backend — notificações
 - [x] 10. `target_type` e `target_id` (migração com colunas nulas, DTO, `INSERT`, valores de §8) — `RN-04`, §8.
 - [x] 11. Download por URL concluído leva `target_type: ingest_download` e o id do download, com `event` (o arquivo ainda não está indexado na hora da notificação; abrir o arquivo fica na 30.1) — `RN-04`, `CA-01`. Depende da 10. Destrava 09/lacuna 35.
-- [ ] 11.1. Captura e Takeout passam o destino — `RN-04`. Depende da 10.
+- [x] 11.1. Captura e Takeout passam o destino — `RN-04`. Depende da 10.
 - [ ] 11.2. Backup, tier e indexação passam `screen` — `RN-04`, `CA-02`. Depende da 10.
 - [ ] 11.3. E-mail, yt-dlp e desligamento automático passam o destino — `RN-04`. Depende da 10.
 - [ ] 12. `DELETE /notifications/:id`, `DELETE /notifications/read`, `PUT /notifications/:id/unread` — `RN-07`, `RF-05`. Seam no handler.

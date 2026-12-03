@@ -45,6 +45,7 @@ func executeTakeoutExtractStep(context *WorkerContext, step jobs.StepModel) erro
 				Message:  failureMessage,
 				GroupKey: "",
 				Metadata: takeoutImportEventMetadata("takeout_import_failed", payload.ImportID, step.JobID),
+				Target:   notifications.EntityTargetForID(notifications.NotificationTargetTakeoutImport, payload.ImportID),
 			})
 		}
 		return err
@@ -67,6 +68,7 @@ func executeTakeoutExtractStep(context *WorkerContext, step jobs.StepModel) erro
 			),
 			GroupKey: "takeout_import",
 			Metadata: takeoutImportEventMetadata("takeout_import_completed", payload.ImportID, step.JobID),
+			Target:   notifications.EntityTargetForID(notifications.NotificationTargetTakeoutImport, payload.ImportID),
 		})
 	}
 

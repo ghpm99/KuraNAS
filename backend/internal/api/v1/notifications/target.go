@@ -1,6 +1,9 @@
 package notifications
 
-import "errors"
+import (
+	"errors"
+	"strconv"
+)
 
 var ErrInvalidNotificationTarget = errors.New("invalid notification target")
 
@@ -63,6 +66,20 @@ func NewEntityTarget(targetType NotificationTargetType, entityID string) (Notifi
 		return NotificationTarget{}, ErrInvalidNotificationTarget
 	}
 	return NotificationTarget{targetType: targetType, targetID: entityID}, nil
+}
+
+// EntityTargetForID returns a target for a numeric entity id, or nil when
+// the id is not positive or the target type is not an entity type. Emitters
+// use it so a missing id never blocks the notification.
+func EntityTargetForID(targetType NotificationTargetType, entityID int) *NotificationTarget {
+	if entityID <= 0 {
+		return nil
+	}
+	target, err := NewEntityTarget(targetType, strconv.Itoa(entityID))
+	if err != nil {
+		return nil
+	}
+	return &target
 }
 
 // NewScreenTarget builds a target pointing to a settings section.

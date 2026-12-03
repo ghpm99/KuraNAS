@@ -771,22 +771,85 @@ func TestPromotionFailureNotificationCarriesTranslatedReasonWithoutRawError(t *t
 	}
 }
 
-func TestUploadFailureNotificationCarriesTranslatedReasonWithoutRawError(t *testing.T) {
-	var metadata map[string]any
+func TestUploadFailureNotificationMetadataHasNoErrorField(t *testing.T) {
+	var emitted notifications.CreateNotificationDto
 	service := &Service{NotificationService: &notificationServiceMock{
 		groupOrCreateFn: func(dto notifications.CreateNotificationDto) (notifications.NotificationDto, error) {
-			metadata, _ = dto.Metadata.(map[string]any)
+			emitted = dto
 			return notifications.NotificationDto{ID: 1}, nil
 		},
 	}}
 
 	service.emitUploadFailedNotification("up1", "show", fmt.Errorf("finalize: rename /srv/secret/path: %w", errors.New("disk")))
 
-	expectedReason := i18n.GetMessage("ERROR_CAPTURE_UPLOAD_FAILED")
-	if metadata["error"] != expectedReason {
-		t.Fatalf("expected translated reason %q, got %v", expectedReason, metadata["error"])
+	metadata, _ := emitted.Metadata.(map[string]any)
+	if _, hasError := metadata["error"]; hasError {
+		t.Fatalf("upload failure metadata must not carry an error field, got %v", metadata["error"])
 	}
 	if metadata["event"] != "capture_upload_failed" {
 		t.Fatalf("expected event to be kept, got %v", metadata["event"])
+	}
+	if emitted.Target != nil {
+		t.Fatalf("upload failure has no capture yet, expected no target, got %+v", *emitted.Target)
+	}
+}
+
+func assertCaptureTarget(t *testing.T, emitted notifications.CreateNotificationDto, captureID string) {
+	t.Helper()
+	expectedTarget, err := notifications.NewEntityTarget(notifications.NotificationTargetCapture, captureID)
+	if err != nil {
+		t.Fatalf("failed to build expected target: %v", err)
+	}
+	if emitted.Target == nil || *emitted.Target != expectedTarget {
+		t.Fatalf("expected target %+v, got %+v", expectedTarget, emitted.Target)
+	}
+}
+
+func TestPromotionNotificationsTargetTheCapture(t *testing.T) {
+	var emitted notifications.CreateNotificationDto
+	service := &Service{NotificationService: &notificationServiceMock{
+		groupOrCreateFn: func(dto notifications.CreateNotificationDto) (notifications.NotificationDto, error) {
+			emitted = dto
+			return notifications.NotificationDto{ID: 1}, nil
+		},
+	}}
+
+	service.emitPromotionCompletedNotification(CaptureModel{ID: 31, Title: "show"})
+	assertCaptureTarget(t, emitted, "31")
+
+	service.emitPromotionFailedNotification(CaptureModel{ID: 32, Name: "show"}, "reason")
+	assertCaptureTarget(t, emitted, "32")
+
+	service.emitPromotionFailedNotification(CaptureModel{Name: "show"}, "reason")
+	if emitted.Target != nil {
+		t.Fatalf("expected no target for capture id 0, got %+v", *emitted.Target)
+	}
+}
+
+func TestUploadCompletedNotificationTargetsTheCapture(t *testing.T) {
+	var emitted notifications.CreateNotificationDto
+	service := &Service{NotificationService: &notificationServiceMock{
+		groupOrCreateFn: func(dto notifications.CreateNotificationDto) (notifications.NotificationDto, error) {
+			emitted = dto
+			return notifications.NotificationDto{ID: 1}, nil
+		},
+	}}
+
+	service.emitUploadCompletedNotification("up1", captureUploadSession{Name: "show"}, CaptureDto{ID: 101})
+	assertCaptureTarget(t, emitted, "101")
+}
+
+func TestUploadStartedNotificationHasNoTarget(t *testing.T) {
+	var emitted notifications.CreateNotificationDto
+	service := &Service{NotificationService: &notificationServiceMock{
+		groupOrCreateFn: func(dto notifications.CreateNotificationDto) (notifications.NotificationDto, error) {
+			emitted = dto
+			return notifications.NotificationDto{ID: 1}, nil
+		},
+	}}
+
+	service.emitUploadStartedNotification(captureUploadSession{UploadID: "up1", Name: "show"})
+	if emitted.Target != nil {
+		t.Fatalf("expected no target before a capture exists, got %+v", *emitted.Target)
 	}
 }

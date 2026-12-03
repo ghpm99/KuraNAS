@@ -366,6 +366,7 @@ func (s *Service) emitUploadCompletedNotification(uploadID string, session captu
 			"mime_type":     capture.MimeType,
 			"received_size": session.ReceivedSize,
 		},
+		Target: notifications.EntityTargetForID(notifications.NotificationTargetCapture, capture.ID),
 	})
 }
 
@@ -390,7 +391,6 @@ func (s *Service) emitUploadFailedNotification(uploadID string, captureName stri
 			"event":        "capture_upload_failed",
 			"upload_id":    uploadID,
 			"capture_name": captureName,
-			"error":        uploadFailureReason(uploadErr),
 		},
 	})
 }

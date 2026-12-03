@@ -778,3 +778,22 @@ func TestInitUploadDoesNotResumeCompletedSession(t *testing.T) {
 		t.Fatalf("completed session must not be resumed")
 	}
 }
+
+func TestImportStartedNotificationTargetsTheTakeoutImport(t *testing.T) {
+	notifier := &notificationServiceMock{}
+	service := &Service{NotificationService: notifier}
+
+	service.emitImportStartedNotification("takeout.zip", 42, 9)
+	service.emitImportStartedNotification("legacy.zip", 0, 10)
+
+	expectedTarget, err := notifications.NewEntityTarget(notifications.NotificationTargetTakeoutImport, "42")
+	if err != nil {
+		t.Fatalf("failed to build expected target: %v", err)
+	}
+	if notifier.received[0].Target == nil || *notifier.received[0].Target != expectedTarget {
+		t.Fatalf("expected target %+v, got %+v", expectedTarget, notifier.received[0].Target)
+	}
+	if notifier.received[1].Target != nil {
+		t.Fatalf("expected no target without an import id, got %+v", *notifier.received[1].Target)
+	}
+}

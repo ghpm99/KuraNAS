@@ -59,3 +59,16 @@ func TestNotificationDtoJSONHasNullTargetKeysWhenAbsent(t *testing.T) {
 		}
 	}
 }
+
+func TestEntityTargetForIDBuildsTargetOnlyForPositiveIDs(t *testing.T) {
+	target := EntityTargetForID(NotificationTargetCapture, 42)
+	if target == nil || target.targetType != NotificationTargetCapture || target.targetID != "42" {
+		t.Fatalf("expected capture target 42, got %+v", target)
+	}
+	if EntityTargetForID(NotificationTargetCapture, 0) != nil {
+		t.Fatal("expected nil target for id 0")
+	}
+	if EntityTargetForID(NotificationTargetScreen, 7) != nil {
+		t.Fatal("expected nil target for a non-entity target type")
+	}
+}

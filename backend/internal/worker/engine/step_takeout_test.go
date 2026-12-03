@@ -9,6 +9,7 @@ import (
 	"nas-go/api/internal/api/v1/files"
 	"nas-go/api/internal/api/v1/jobs"
 	"nas-go/api/internal/api/v1/libraries"
+	"nas-go/api/internal/api/v1/notifications"
 	"nas-go/api/internal/api/v1/takeout"
 	"nas-go/api/pkg/i18n"
 	"os"
@@ -598,4 +599,48 @@ func TestExecuteTakeoutExtractStepAbortedExtractionWithoutWrittenFilesEnqueuesNo
 	if strings.Join(run.imports.events, ",") != "running,failed" {
 		t.Fatalf("unexpected events %v", run.imports.events)
 	}
+}
+
+func assertTakeoutImportTarget(t *testing.T, emitted notifications.CreateNotificationDto) {
+	t.Helper()
+	expectedTarget, err := notifications.NewEntityTarget(notifications.NotificationTargetTakeoutImport, "77")
+	if err != nil {
+		t.Fatalf("failed to build expected target: %v", err)
+	}
+	if emitted.Target == nil || *emitted.Target != expectedTarget {
+		t.Fatalf("expected target %+v, got %+v", expectedTarget, emitted.Target)
+	}
+}
+
+func TestExecuteTakeoutExtractStepNotificationsTargetTheTakeoutImport(t *testing.T) {
+	loadTranslationsForTest(t)
+
+	t.Run("completed", func(t *testing.T) {
+		tempDir := t.TempDir()
+		zipPath := filepath.Join(tempDir, "upload", "takeout.zip")
+		if err := os.MkdirAll(filepath.Dir(zipPath), 0755); err != nil {
+			t.Fatalf("failed to create upload dir: %v", err)
+		}
+		createWorkerZip(t, zipPath)
+		imageLib := filepath.Join(tempDir, "Imagens")
+		if err := os.MkdirAll(imageLib, 0755); err != nil {
+			t.Fatalf("failed to create image lib: %v", err)
+		}
+		notifier, err := runTakeoutStepWithNotifier(t, zipPath, &librariesServiceMock{
+			paths: map[libraries.LibraryCategory]string{libraries.LibraryCategoryImages: imageLib},
+		})
+		if err != nil {
+			t.Fatalf("executeTakeoutExtractStep returned error: %v", err)
+		}
+		assertTakeoutImportTarget(t, notifier.dtos[0])
+	})
+
+	t.Run("failed", func(t *testing.T) {
+		zipPath := filepath.Join(t.TempDir(), "upload", "takeout.zip")
+		notifier, err := runTakeoutStepWithNotifier(t, zipPath, &failingLibrariesServiceMock{})
+		if err == nil {
+			t.Fatalf("expected takeout failure")
+		}
+		assertTakeoutImportTarget(t, notifier.dtos[0])
+	})
 }
