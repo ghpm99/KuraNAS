@@ -6,6 +6,7 @@ import { formatDateTime } from '@/shared/utils/formatDateTime';
 import type { IngestDownload } from '@/types/ingest';
 import styles from './ActiveIngestDownloads.module.css';
 import { useFinishedIngestDownloads } from './useFinishedIngestDownloads';
+import JobDetailLink from '@/components/jobs/JobDetailLink';
 import { useOpenLibraryFileLocation } from '@/shared/hooks/useOpenLibraryFileLocation';
 
 const stateLabelKeyOf = (state: string): string => {
@@ -64,6 +65,7 @@ const FinishedIngestDownloads = () => {
                                         destination: destinationOf(download),
                                     })}
                                 </Typography>
+                                <JobDetailLink jobId={download.job_id} />
                                 {download.state !== 'completed' && download.error ? (
                                     <Typography variant="body2" color="error">
                                         {download.error}

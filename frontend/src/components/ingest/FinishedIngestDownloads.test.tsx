@@ -121,6 +121,21 @@ describe('FinishedIngestDownloads', () => {
         expect(await screen.findByText('INGEST_HISTORY_EMPTY')).toBeInTheDocument();
     });
 
+    it('links each finished download to its job detail and hides the link without a job id', async () => {
+        mockedApi.get.mockResolvedValue({
+            data: pageOf(
+                [finishedDownload({ id: 1, job_id: 3 }), finishedDownload({ id: 2, job_id: null })],
+                1,
+                false
+            ),
+        });
+        renderHistory();
+
+        const links = await screen.findAllByRole('link', { name: 'JOBS_VIEW_TASK' });
+        expect(links).toHaveLength(1);
+        expect(links[0]).toHaveAttribute('href', '/jobs/3');
+    });
+
     it('disables the open actions without a file id and shows the failure reason', async () => {
         mockedApi.get.mockResolvedValue({
             data: pageOf(

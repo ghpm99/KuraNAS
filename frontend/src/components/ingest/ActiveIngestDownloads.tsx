@@ -5,6 +5,7 @@ import { formatSize } from '@/shared/utils/formatSize';
 import styles from './ActiveIngestDownloads.module.css';
 import { formatRemainingTime } from '@/shared/transfer/formatRemainingTime';
 import { useActiveIngestDownloads } from './useActiveIngestDownloads';
+import JobDetailLink from '@/components/jobs/JobDetailLink';
 
 const ActiveIngestDownloads = () => {
     const { t } = useI18n();
@@ -75,6 +76,7 @@ const ActiveIngestDownloads = () => {
                                       })
                                     : t('INGEST_ACTIVE_ETA_UNKNOWN')}
                             </Typography>
+                            <JobDetailLink jobId={download.job_id} />
                             {download.job_id !== null && (
                                 <Button
                                     size="small"

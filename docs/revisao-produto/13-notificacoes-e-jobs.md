@@ -71,7 +71,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [ ] 26.2. Detalhe da tarefa mostra "Abrir resultado" pelo destino estruturado, com a mesma resolução de rota das notificações — `RF-09`. Depende da 26.1 e da 30.
 - [x] 27. Painel do sino mostra as tarefas em andamento com barra e link — `RF-02`. Depende da 22.
 - [x] 28. Analytics: "Reindexar" mostra o link "Ver tarefa" para o detalhe do job iniciado — `RF-10`, melhorias/30. Depende da 26.
-- [ ] 28.1. Baixar de URL: cada download em andamento ou terminado linka o detalhe da tarefa — `RF-10`. Depende da 26.
+- [x] 28.1. Baixar de URL: cada download em andamento ou terminado linka o detalhe da tarefa — `RF-10`. Depende da 26.
 - [ ] 28.2. Takeout: a importação (fila e histórico) linka o detalhe da tarefa — `RF-10`. Depende da 26.
 - [ ] 28.3. Armazenamento (backup e tier): o último job linka o detalhe da tarefa — `RF-10`. Depende da 26.
 - [ ] 28.4. Configurações de IA: o download de modelo em andamento linka o detalhe da tarefa — `RF-10`. Depende da 26.

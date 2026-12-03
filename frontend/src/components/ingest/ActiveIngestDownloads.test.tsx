@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { SnackbarProvider } from 'notistack';
+import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { renderWithoutBackend } from '@/shared/test/renderWithoutBackend';
 import { apiBase } from '@/service';
@@ -53,7 +54,9 @@ const renderBlock = () => {
     return render(
         <QueryClientProvider client={client}>
             <SnackbarProvider>
-                <ActiveIngestDownloads />
+                <MemoryRouter>
+                    <ActiveIngestDownloads />
+                </MemoryRouter>
             </SnackbarProvider>
         </QueryClientProvider>
     );
@@ -82,6 +85,20 @@ describe('ActiveIngestDownloads', () => {
         expect(mockedApi.get).toHaveBeenCalledWith('/ingest/downloads', {
             params: { page: 1, page_size: 50, state: 'active' },
         });
+    });
+
+    it('links each download to its job detail and hides the link without a job id', async () => {
+        mockApi(() =>
+            pageOf([
+                activeDownload,
+                { ...activeDownload, id: 8, job_id: null, url: 'https://example.com/orphan' },
+            ])
+        );
+        renderBlock();
+
+        const links = await screen.findAllByRole('link', { name: 'JOBS_VIEW_TASK' });
+        expect(links).toHaveLength(1);
+        expect(links[0]?.getAttribute('href')).toBe('/jobs/3');
     });
 
     it('shows the server message when loading fails', async () => {
