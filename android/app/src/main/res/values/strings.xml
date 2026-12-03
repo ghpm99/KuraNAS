@@ -52,6 +52,7 @@
     <string name="diary_empty_state">No activities yet</string>
     <string name="diary_running_label">Running</string>
     <string name="diary_stop_activity">Stop</string>
+    <string name="diary_repeat_activity">Repeat activity</string>
 
     <!-- Files -->
     <string name="files_root">Root</string>

@@ -261,4 +261,49 @@ class DiaryViewModelTest {
 
         assertNull(viewModel.state.value.actionErrorMessage)
     }
+
+    @Test
+    fun `repeating an activity calls the repeat endpoint and reloads the first page`() {
+        firstPage(reading)
+        coEvery { repository.repeatActivity(1) } returns AppResult.Success(running)
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
+
+        firstPage(running, reading)
+        viewModel.repeatActivity(reading)
+
+        coVerify(exactly = 1) { repository.repeatActivity(1) }
+        coVerify(exactly = 2) { repository.getActivities(1) }
+        assertEquals(listOf(2, 1), viewModel.listedIds())
+        assertNull(viewModel.state.value.repeatingActivityId)
+    }
+
+    @Test
+    fun `repeating failure exposes the server message and does not reload`() {
+        firstPage(reading)
+        coEvery { repository.repeatActivity(1) } returns AppResult.Error("Falha ao repetir")
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
+
+        viewModel.repeatActivity(reading)
+
+        assertEquals("Falha ao repetir", viewModel.state.value.actionErrorMessage)
+        assertEquals(listOf(1), viewModel.listedIds())
+        assertNull(viewModel.state.value.repeatingActivityId)
+        coVerify(exactly = 1) { repository.getActivities(1) }
+    }
+
+    @Test
+    fun `repeating id is set while the request is in flight and a second click is ignored`() {
+        firstPage(reading)
+        val pendingRepeat = CompletableDeferred<AppResult<DiaryEntryDto>>()
+        coEvery { repository.repeatActivity(1) } coAnswers { pendingRepeat.await() }
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
+
+        viewModel.repeatActivity(reading)
+        viewModel.repeatActivity(reading)
+        assertEquals(1, viewModel.state.value.repeatingActivityId)
+
+        pendingRepeat.complete(AppResult.Success(running))
+        assertNull(viewModel.state.value.repeatingActivityId)
+        coVerify(exactly = 1) { repository.repeatActivity(1) }
+    }
 }

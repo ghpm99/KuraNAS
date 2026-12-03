@@ -50,6 +50,7 @@
     <string name="diary_empty_state">Nenhuma atividade registrada</string>
     <string name="diary_running_label">Em andamento</string>
     <string name="diary_stop_activity">Encerrar</string>
+    <string name="diary_repeat_activity">Repetir atividade</string>
 
     <!-- Files -->
     <string name="files_root">Raiz</string>

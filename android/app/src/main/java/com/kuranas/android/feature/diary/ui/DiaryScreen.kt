@@ -21,10 +21,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Button
@@ -116,7 +118,12 @@ fun DiaryScreen(onNavigateBack: () -> Unit, viewModel: DiaryViewModel = hiltView
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(state.entries, key = { it.id }) { entry ->
-                            DiaryEntryCard(entry = entry, onEdit = { viewModel.setEditingEntry(entry) })
+                            DiaryEntryCard(
+                                entry = entry,
+                                isRepeating = state.repeatingActivityId == entry.id,
+                                onEdit = { viewModel.setEditingEntry(entry) },
+                                onRepeat = { viewModel.repeatActivity(entry) },
+                            )
                         }
                         item {
                             PagedListFooter(
@@ -174,7 +181,7 @@ fun DiaryScreen(onNavigateBack: () -> Unit, viewModel: DiaryViewModel = hiltView
 }
 
 @Composable
-private fun DiaryEntryCard(entry: DiaryEntryDto, onEdit: () -> Unit) {
+private fun DiaryEntryCard(entry: DiaryEntryDto, isRepeating: Boolean, onEdit: () -> Unit, onRepeat: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -182,7 +189,12 @@ private fun DiaryEntryCard(entry: DiaryEntryDto, onEdit: () -> Unit) {
             .clickable(onClick = onEdit)
             .padding(16.dp),
     ) {
-        Text(entry.name, style = MaterialTheme.typography.titleMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(entry.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            IconButton(onClick = onRepeat, enabled = !isRepeating) {
+                Icon(Icons.Filled.Replay, contentDescription = stringResource(R.string.diary_repeat_activity))
+            }
+        }
         Spacer(Modifier.height(4.dp))
         Text(entry.description, style = MaterialTheme.typography.bodyMedium, maxLines = 3)
         Spacer(Modifier.height(8.dp))

@@ -30,6 +30,7 @@ data class DiaryUiState(
     val editingEntry: DiaryEntryDto? = null,
     val runningActivity: DiaryEntryDto? = null,
     val isStopping: Boolean = false,
+    val repeatingActivityId: Int? = null,
     val actionErrorMessage: String? = null,
 )
 
@@ -54,6 +55,7 @@ class DiaryViewModel @Inject constructor(private val repository: DiaryRepository
             editingEntry = currentInteraction.editingEntry,
             runningActivity = activities.items.firstOrNull { it.isRunning },
             isStopping = currentInteraction.isStopping,
+            repeatingActivityId = currentInteraction.repeatingActivityId,
             actionErrorMessage = currentInteraction.actionErrorMessage,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, DiaryUiState())
@@ -108,6 +110,20 @@ class DiaryViewModel @Inject constructor(private val repository: DiaryRepository
         }
     }
 
+    fun repeatActivity(entry: DiaryEntryDto) {
+        if (interaction.value.repeatingActivityId != null) return
+        interaction.update { it.copy(repeatingActivityId = entry.id, actionErrorMessage = null) }
+        viewModelScope.launch {
+            when (val repetition = repository.repeatActivity(entry.id)) {
+                is AppResult.Success -> {
+                    interaction.update { it.copy(repeatingActivityId = null) }
+                    refresh()
+                }
+                is AppResult.Error -> interaction.update { it.copy(repeatingActivityId = null, actionErrorMessage = repetition.message) }
+            }
+        }
+    }
+
     fun dismissActionError() { interaction.update { it.copy(actionErrorMessage = null) } }
 
     fun toggleCreateDialog(show: Boolean) { interaction.update { it.copy(showCreateDialog = show, createError = null) } }
@@ -120,5 +136,6 @@ private data class DiaryInteraction(
     val createError: String? = null,
     val editingEntry: DiaryEntryDto? = null,
     val isStopping: Boolean = false,
+    val repeatingActivityId: Int? = null,
     val actionErrorMessage: String? = null,
 )
