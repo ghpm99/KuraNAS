@@ -22,6 +22,9 @@ var GetStepsByJobIDQuery string
 //go:embed update_job_execution.sql
 var UpdateJobExecutionQuery string
 
+//go:embed cancel_job.sql
+var CancelJobQuery string
+
 //go:embed update_step_execution.sql
 var UpdateStepExecutionQuery string
 

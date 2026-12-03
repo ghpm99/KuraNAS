@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"time"
 
 	"nas-go/api/internal/worker/job"
 	"nas-go/api/pkg/utils"
@@ -132,22 +131,8 @@ func (s *Service) CancelJob(jobID int) error {
 		return nil
 	}
 
-	endedAt := time.Now()
-	cancelRequested := true
-	dbContext := s.Repository.GetDbContext()
-	if dbContext == nil {
-		_, err = s.Repository.UpdateJobExecution(nil, jobID, "canceled", nil, &endedAt, &cancelRequested, nil)
-	} else {
-		err = dbContext.ExecTx(func(tx *sql.Tx) error {
-			_, updateErr := s.Repository.UpdateJobExecution(tx, jobID, "canceled", nil, &endedAt, &cancelRequested, nil)
-			return updateErr
-		})
-	}
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = s.Repository.CancelActiveJob(jobID)
+	return err
 }
 
 func toJobDto(jobModel JobModel, stepModels []StepModel) (JobDto, error) {

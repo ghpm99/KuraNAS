@@ -343,6 +343,20 @@ func (r *Repository) UpdateJobExecution(
 	return affectedRows == 1, nil
 }
 
+func (r *Repository) CancelActiveJob(jobID int) (bool, error) {
+	var canceledJobID int
+	err := r.DbContext.ExecTx(func(tx *sql.Tx) error {
+		return tx.QueryRow(queries.CancelJobQuery, jobID).Scan(&canceledJobID)
+	})
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("CancelActiveJob: %w", err)
+	}
+	return true, nil
+}
+
 func (r *Repository) UpdateStepExecution(
 	tx *sql.Tx,
 	stepID int,

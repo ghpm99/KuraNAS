@@ -8,16 +8,15 @@ import (
 
 	"nas-go/api/pkg/database"
 	"nas-go/api/pkg/utils"
-
-	"github.com/DATA-DOG/go-sqlmock"
 )
 
 type jobsServiceRepoMock struct {
 	RepositoryInterface
-	getJobByIDFn    func(id int) (JobModel, error)
-	listJobsFn      func(filter JobFilter, page int, pageSize int) (utils.PaginationResponse[JobModel], error)
-	getStepsByJobFn func(jobID int) ([]StepModel, error)
-	updateJobExecFn func(tx *sql.Tx, jobID int, status string, startedAt *time.Time, endedAt *time.Time, cancelRequested *bool, lastError *string) (bool, error)
+	getJobByIDFn      func(id int) (JobModel, error)
+	listJobsFn        func(filter JobFilter, page int, pageSize int) (utils.PaginationResponse[JobModel], error)
+	getStepsByJobFn   func(jobID int) ([]StepModel, error)
+	cancelActiveJobFn func(jobID int) (bool, error)
+	updateJobExecFn   func(tx *sql.Tx, jobID int, status string, startedAt *time.Time, endedAt *time.Time, cancelRequested *bool, lastError *string) (bool, error)
 }
 
 func (m *jobsServiceRepoMock) GetJobByID(id int) (JobModel, error) {
@@ -39,6 +38,13 @@ func (m *jobsServiceRepoMock) GetStepsByJobID(jobID int) ([]StepModel, error) {
 		return m.getStepsByJobFn(jobID)
 	}
 	return nil, nil
+}
+
+func (m *jobsServiceRepoMock) CancelActiveJob(jobID int) (bool, error) {
+	if m.cancelActiveJobFn != nil {
+		return m.cancelActiveJobFn(jobID)
+	}
+	return true, nil
 }
 
 func (m *jobsServiceRepoMock) UpdateJobExecution(tx *sql.Tx, jobID int, status string, startedAt *time.Time, endedAt *time.Time, cancelRequested *bool, lastError *string) (bool, error) {
@@ -139,11 +145,8 @@ func TestJobsServiceCancelJob(t *testing.T) {
 		getJobByIDFn: func(id int) (JobModel, error) {
 			return JobModel{ID: id, Status: "running"}, nil
 		},
-		updateJobExecFn: func(tx *sql.Tx, jobID int, status string, startedAt *time.Time, endedAt *time.Time, cancelRequested *bool, lastError *string) (bool, error) {
+		cancelActiveJobFn: func(jobID int) (bool, error) {
 			called = true
-			if status != "canceled" {
-				t.Fatalf("expected canceled status, got %s", status)
-			}
 			return true, nil
 		},
 	})
@@ -152,7 +155,7 @@ func TestJobsServiceCancelJob(t *testing.T) {
 		t.Fatalf("unexpected cancel error: %v", err)
 	}
 	if !called {
-		t.Fatalf("expected UpdateJobExecution to be called")
+		t.Fatalf("expected CancelActiveJob to be called")
 	}
 }
 
@@ -266,7 +269,7 @@ func TestJobsServiceAdditionalBranches(t *testing.T) {
 		called := false
 		service = NewService(&jobsServiceRepoMock{
 			getJobByIDFn: func(id int) (JobModel, error) { return JobModel{ID: id, Status: "completed"}, nil },
-			updateJobExecFn: func(tx *sql.Tx, jobID int, status string, startedAt *time.Time, endedAt *time.Time, cancelRequested *bool, lastError *string) (bool, error) {
+			cancelActiveJobFn: func(jobID int) (bool, error) {
 				called = true
 				return true, nil
 			},
@@ -278,40 +281,21 @@ func TestJobsServiceAdditionalBranches(t *testing.T) {
 			t.Fatalf("expected terminal jobs to skip update")
 		}
 
-		db, mock, err := sqlmock.New()
-		if err != nil {
-			t.Fatalf("failed to create sqlmock db: %v", err)
-		}
-		defer db.Close()
-		mock.ExpectBegin()
-		mock.ExpectCommit()
-
-		execTxCalled := false
-		service = &Service{Repository: &jobsServiceRepoMockWithContext{
-			jobsServiceRepoMock: jobsServiceRepoMock{
-				getJobByIDFn: func(id int) (JobModel, error) { return JobModel{ID: id, Status: "running"}, nil },
-				updateJobExecFn: func(tx *sql.Tx, jobID int, status string, startedAt *time.Time, endedAt *time.Time, cancelRequested *bool, lastError *string) (bool, error) {
-					if tx == nil {
-						t.Fatalf("expected transaction to be provided")
-					}
-					if cancelRequested == nil || !*cancelRequested {
-						t.Fatalf("expected cancelRequested=true")
-					}
-					execTxCalled = true
-					return true, nil
-				},
-			},
-			dbContext: database.NewDbContext(db),
-		}}
-
+		service = NewService(&jobsServiceRepoMock{
+			getJobByIDFn:      func(id int) (JobModel, error) { return JobModel{ID: id, Status: "running"}, nil },
+			cancelActiveJobFn: func(jobID int) (bool, error) { return false, nil },
+		})
 		if err := service.CancelJob(9); err != nil {
-			t.Fatalf("expected cancel with db context to succeed, got %v", err)
+			t.Fatalf("expected success when the job became terminal before the cancel, got %v", err)
 		}
-		if !execTxCalled {
-			t.Fatalf("expected transactional cancel path to run")
-		}
-		if err := mock.ExpectationsWereMet(); err != nil {
-			t.Fatalf("unmet sqlmock expectations: %v", err)
+
+		cancelFailure := errors.New("cancel failed")
+		service = NewService(&jobsServiceRepoMock{
+			getJobByIDFn:      func(id int) (JobModel, error) { return JobModel{ID: id, Status: "queued"}, nil },
+			cancelActiveJobFn: func(jobID int) (bool, error) { return false, cancelFailure },
+		})
+		if err := service.CancelJob(9); !errors.Is(err, cancelFailure) {
+			t.Fatalf("expected repository error, got %v", err)
 		}
 	})
 
@@ -383,7 +367,7 @@ func TestJobsServiceCancelJobLeavesTerminalStatusesUntouched(t *testing.T) {
 			wasUpdated := false
 			service := NewService(&jobsServiceRepoMock{
 				getJobByIDFn: func(id int) (JobModel, error) { return JobModel{ID: id, Status: terminalStatus}, nil },
-				updateJobExecFn: func(tx *sql.Tx, jobID int, status string, startedAt *time.Time, endedAt *time.Time, cancelRequested *bool, lastError *string) (bool, error) {
+				cancelActiveJobFn: func(jobID int) (bool, error) {
 					wasUpdated = true
 					return true, nil
 				},

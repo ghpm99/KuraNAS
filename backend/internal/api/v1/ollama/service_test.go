@@ -34,6 +34,8 @@ func (r *fakeJobsRepo) ListJobs(filter jobs.JobFilter, page int, pageSize int) (
 	return utils.PaginationResponse[jobs.JobModel]{}, nil
 }
 func (r *fakeJobsRepo) GetStepsByJobID(jobID int) ([]jobs.StepModel, error) { return nil, nil }
+func (r *fakeJobsRepo) CancelActiveJob(jobID int) (bool, error)             { return true, nil }
+
 func (r *fakeJobsRepo) UpdateJobExecution(tx *sql.Tx, jobID int, status string, startedAt *time.Time, endedAt *time.Time, cancelRequested *bool, lastError *string) (bool, error) {
 	return true, nil
 }

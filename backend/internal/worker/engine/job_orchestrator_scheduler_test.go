@@ -253,6 +253,8 @@ func (r *fakeJobsRepository) GetStepsByJobID(jobID int) ([]jobsapi.StepModel, er
 	return steps, nil
 }
 
+func (r *fakeJobsRepository) CancelActiveJob(jobID int) (bool, error) { return true, nil }
+
 func (r *fakeJobsRepository) UpdateJobExecution(tx *sql.Tx, jobID int, status string, startedAt *time.Time, endedAt *time.Time, cancelRequested *bool, lastError *string) (bool, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()

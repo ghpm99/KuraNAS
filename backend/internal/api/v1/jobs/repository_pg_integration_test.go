@@ -130,3 +130,52 @@ func TestListJobsOrdering_Postgres(t *testing.T) {
 	assertIDs("created_at desc", listIDs(jobs.JobFilter{IsChronological: true}), []int{7, 6, 5, 4, 3, 2, 1})
 	assertIDs("created_at asc", listIDs(jobs.JobFilter{IsChronological: true, IsAscending: true}), []int{1, 2, 3, 4, 5, 6, 7})
 }
+
+func TestCancelActiveJob_Postgres(t *testing.T) {
+	dbCtx := testutil.NewPostgresDB(t, "kuranas_jobs_it")
+	truncateWorkerTables(t, dbCtx)
+	repo := jobs.NewRepository(dbCtx)
+
+	jobIDsByStatus := map[string]int{}
+	err := dbCtx.ExecTx(func(tx *sql.Tx) error {
+		for _, status := range []string{"queued", "running", "completed", "partial_fail", "failed", "canceled"} {
+			createdJob, jobErr := repo.CreateJob(tx, jobs.JobModel{Type: "startup_scan", Priority: "low", Scope: []byte("{}"), Status: status})
+			if jobErr != nil {
+				return jobErr
+			}
+			jobIDsByStatus[status] = createdJob.ID
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("seed jobs: %v", err)
+	}
+
+	for _, activeStatus := range []string{"queued", "running"} {
+		wasCanceled, cancelErr := repo.CancelActiveJob(jobIDsByStatus[activeStatus])
+		if cancelErr != nil || !wasCanceled {
+			t.Fatalf("expected %s job to be canceled, got %v / %v", activeStatus, wasCanceled, cancelErr)
+		}
+		canceledJob, getErr := repo.GetJobByID(jobIDsByStatus[activeStatus])
+		if getErr != nil {
+			t.Fatalf("GetJobByID: %v", getErr)
+		}
+		if canceledJob.Status != "canceled" || !canceledJob.CancelRequested || canceledJob.EndedAt == nil {
+			t.Fatalf("unexpected canceled %s job: %+v", activeStatus, canceledJob)
+		}
+	}
+
+	for _, terminalStatus := range []string{"completed", "partial_fail", "failed"} {
+		wasCanceled, cancelErr := repo.CancelActiveJob(jobIDsByStatus[terminalStatus])
+		if cancelErr != nil || wasCanceled {
+			t.Fatalf("expected %s job to be left untouched, got %v / %v", terminalStatus, wasCanceled, cancelErr)
+		}
+		untouchedJob, getErr := repo.GetJobByID(jobIDsByStatus[terminalStatus])
+		if getErr != nil {
+			t.Fatalf("GetJobByID: %v", getErr)
+		}
+		if untouchedJob.Status != terminalStatus || untouchedJob.CancelRequested {
+			t.Fatalf("terminal %s job changed: %+v", terminalStatus, untouchedJob)
+		}
+	}
+}

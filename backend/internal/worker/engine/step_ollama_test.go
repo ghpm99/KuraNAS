@@ -30,6 +30,8 @@ func (r *progressJobsRepo) ListJobs(filter jobs.JobFilter, page int, pageSize in
 	return utils.PaginationResponse[jobs.JobModel]{}, nil
 }
 func (r *progressJobsRepo) GetStepsByJobID(jobID int) ([]jobs.StepModel, error) { return nil, nil }
+func (r *progressJobsRepo) CancelActiveJob(jobID int) (bool, error)             { return true, nil }
+
 func (r *progressJobsRepo) UpdateJobExecution(tx *sql.Tx, jobID int, status string, startedAt *time.Time, endedAt *time.Time, cancelRequested *bool, lastError *string) (bool, error) {
 	return true, nil
 }
