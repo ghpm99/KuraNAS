@@ -48,4 +48,15 @@ describe('navigationItems', () => {
 
         expect(new Set(itemRoutes).size).toBe(itemRoutes.length);
     });
+
+    it('lists the activity diary between analytics and the robot vacuum with its own translation keys', () => {
+        const itemRoutes = navigationItems.map((item) => item.href);
+        const diaryPosition = itemRoutes.indexOf(appRoutes.activityDiary);
+
+        expect(diaryPosition).toBeGreaterThan(-1);
+        expect(itemRoutes[diaryPosition - 1]).toBe(appRoutes.analytics);
+        expect(itemRoutes[diaryPosition + 1]).toBe(appRoutes.vacuum);
+        expect(navigationItems[diaryPosition]?.labelKey).toBe('NAV_ACTIVITY_DIARY');
+        expect(navigationItems[diaryPosition]?.descriptionKey).toBe('ACTIVITY_DIARY_SUBTITLE');
+    });
 });

@@ -12,6 +12,7 @@ import {
     LayoutGrid,
     MessageSquare,
     Music,
+    NotebookPen,
     Settings,
     Star,
     Trash2,
@@ -128,6 +129,12 @@ export const navigationItems: NavigationItem[] = [
         icon: analyticsIcon,
         labelKey: 'ANALYTICS',
         descriptionKey: 'ANALYTICS_SECTION_OVERVIEW_DESCRIPTION',
+    },
+    {
+        href: appRoutes.activityDiary,
+        icon: <NotebookPen size={20} />,
+        labelKey: 'NAV_ACTIVITY_DIARY',
+        descriptionKey: 'ACTIVITY_DIARY_SUBTITLE',
     },
     {
         href: appRoutes.vacuum,

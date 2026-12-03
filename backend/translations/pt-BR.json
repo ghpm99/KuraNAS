@@ -2273,6 +2273,7 @@
 	"ERROR_VACUUM_INVALID_ROOM_NAME": "Nome de cômodo inválido: use no máximo 40 caracteres.",
 	"ERROR_VACUUM_SPOT_NOT_ON_FLOOR": "Esse ponto não está sobre o piso de um cômodo. Escolha um ponto dentro de um cômodo.",
 	"ERROR_VACUUM_FAILED": "Falha ao processar a requisição do robô aspirador.",
+	"NAV_ACTIVITY_DIARY": "Diário",
 	"NAV_VACUUM": "Robô aspirador",
 	"VACUUM_PAGE_TITLE": "Robô aspirador",
 	"VACUUM_PAGE_DESCRIPTION": "Veja o que o robô está fazendo e comande a limpeza pela rede local.",

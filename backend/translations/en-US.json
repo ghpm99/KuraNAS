@@ -2273,6 +2273,7 @@
 	"ERROR_VACUUM_INVALID_ROOM_NAME": "Invalid room name: use at most 40 characters.",
 	"ERROR_VACUUM_SPOT_NOT_ON_FLOOR": "That point is not on a room floor. Choose a point inside a room.",
 	"ERROR_VACUUM_FAILED": "Failed to process the robot vacuum request.",
+	"NAV_ACTIVITY_DIARY": "Diary",
 	"NAV_VACUUM": "Robot vacuum",
 	"VACUUM_PAGE_TITLE": "Robot vacuum",
 	"VACUUM_PAGE_DESCRIPTION": "See what the robot is doing and control cleaning over the local network.",
