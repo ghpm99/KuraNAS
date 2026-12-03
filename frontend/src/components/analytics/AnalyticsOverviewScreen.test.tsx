@@ -19,6 +19,11 @@ jest.mock('@/components/analytics/AnalyticsTierIndicators', () => ({
     default: () => <div>tier-indicators</div>,
 }));
 
+jest.mock('@/components/analytics/AnalyticsUsageOverTimeChart', () => ({
+    __esModule: true,
+    default: () => <div>usage-over-time-chart</div>,
+}));
+
 jest.mock('@/components/analytics/AnalyticsTrashIndicator', () => ({
     __esModule: true,
     default: () => <div>trash-indicator</div>,
@@ -212,20 +217,12 @@ describe('AnalyticsOverviewScreen', () => {
         const state = createState();
         render(<AnalyticsOverviewScreen state={state} />);
 
-        expect(screen.getByText('ANALYTICS_STORAGE_TREND')).toBeInTheDocument();
+        expect(screen.getByText('usage-over-time-chart')).toBeInTheDocument();
         expect(screen.getByText('ANALYTICS_STORAGE_BY_CATEGORY')).toBeInTheDocument();
         expect(screen.getByText('ANALYTICS_TOP_FOLDERS')).toBeInTheDocument();
         expect(screen.getByText('ANALYTICS_EXTENSIONS')).toBeInTheDocument();
         expect(screen.getByText('ANALYTICS_DUPLICATE_FILES')).toBeInTheDocument();
         expect(screen.getByText('ANALYTICS_INDEX_HEALTH')).toBeInTheDocument();
-    });
-
-    it('renders time series table rows', () => {
-        const state = createState();
-        render(<AnalyticsOverviewScreen state={state} />);
-
-        expect(screen.getByText('2026-03-15')).toBeInTheDocument();
-        expect(screen.getByText('2026-03-16')).toBeInTheDocument();
     });
 
     it('renders types table rows', () => {
@@ -292,13 +289,6 @@ describe('AnalyticsOverviewScreen', () => {
         expect(screen.getByText('timeout')).toBeInTheDocument();
     });
 
-    it('renders used percent and progress', () => {
-        const state = createState({ usedPercent: 40 });
-        render(<AnalyticsOverviewScreen state={state} />);
-
-        expect(screen.getByRole('progressbar')).toBeInTheDocument();
-    });
-
     it('renders action buttons that navigate', () => {
         const state = createState();
         render(<AnalyticsOverviewScreen state={state} />);
@@ -347,11 +337,4 @@ describe('AnalyticsOverviewScreen', () => {
         expect(screen.getByText('0')).toBeInTheDocument();
     });
 
-    it('caps progress bar at 100', () => {
-        const state = createState({ usedPercent: 120 });
-        render(<AnalyticsOverviewScreen state={state} />);
-
-        const progressbar = screen.getByRole('progressbar');
-        expect(progressbar.getAttribute('aria-valuenow')).toBe('100');
-    });
 });

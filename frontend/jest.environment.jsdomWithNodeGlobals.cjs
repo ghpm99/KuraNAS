@@ -8,13 +8,14 @@ class RequestIgnoringForeignSignal extends Request {
     }
 }
 
-class JsdomWithFetchApiEnvironment extends JSDOMEnvironment {
+class JsdomWithNodeGlobalsEnvironment extends JSDOMEnvironment {
     constructor(...constructorArguments) {
         super(...constructorArguments);
         this.global.Request = RequestIgnoringForeignSignal;
         this.global.Response = Response;
         this.global.Headers = Headers;
+        this.global.structuredClone = structuredClone;
     }
 }
 
-module.exports = JsdomWithFetchApiEnvironment;
+module.exports = JsdomWithNodeGlobalsEnvironment;

@@ -7,11 +7,11 @@ import AnalyticsSection from '@/components/analytics/AnalyticsSection';
 import AnalyticsStorageIndicators from '@/components/analytics/AnalyticsStorageIndicators';
 import AnalyticsTierIndicators from '@/components/analytics/AnalyticsTierIndicators';
 import AnalyticsTrashIndicator from '@/components/analytics/AnalyticsTrashIndicator';
+import AnalyticsUsageOverTimeChart from '@/components/analytics/AnalyticsUsageOverTimeChart';
 import { type AnalyticsScreenState } from '@/components/analytics/useAnalyticsScreenState';
 import {
     Box,
     Chip,
-    LinearProgress,
     Table,
     TableBody,
     TableCell,
@@ -36,7 +36,6 @@ const AnalyticsOverviewScreen = ({ state }: AnalyticsOverviewScreenProps) => {
         formatBytes,
         formatPercent,
         formatDate,
-        usedPercent,
         reclaimablePercent,
         healthStatusLabel,
         healthStatusColor,
@@ -110,47 +109,7 @@ const AnalyticsOverviewScreen = ({ state }: AnalyticsOverviewScreenProps) => {
 
             <div className={styles.grid}>
                 <div className={styles.span6}>
-                    <AnalyticsChartCard
-                        title={t('ANALYTICS_STORAGE_TREND')}
-                        loading={loading}
-                        errorKey={error}
-                        empty={!data?.time_series.length}
-                        emptyKey="ANALYTICS_EMPTY"
-                    >
-                        <Box className={styles.inlineSummary}>
-                            <Typography
-                                variant="body2"
-                                sx={{
-                                    color: 'text.secondary',
-                                }}
-                            >
-                                {t('ANALYTICS_USED')}: {formatPercent(usedPercent)}
-                            </Typography>
-                            <LinearProgress
-                                variant="determinate"
-                                value={Math.min(100, usedPercent)}
-                                className={styles.progress}
-                            />
-                        </Box>
-                        <Table size="small">
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell>{t('ANALYTICS_DATE')}</TableCell>
-                                    <TableCell align="right">{t('ANALYTICS_SPACE_USED')}</TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {data?.time_series.slice(-10).map((point) => (
-                                    <TableRow key={point.date}>
-                                        <TableCell>{point.date}</TableCell>
-                                        <TableCell align="right">
-                                            {formatBytes(point.used_bytes)}
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </AnalyticsChartCard>
+                    <AnalyticsUsageOverTimeChart />
                 </div>
                 <div className={styles.span6}>
                     <AnalyticsChartCard

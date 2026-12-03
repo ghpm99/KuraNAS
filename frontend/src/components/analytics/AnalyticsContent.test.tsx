@@ -23,6 +23,11 @@ jest.mock('@/components/analytics/AnalyticsTierIndicators', () => ({
     default: () => <div>tier-indicators</div>,
 }));
 
+jest.mock('@/components/analytics/AnalyticsUsageOverTimeChart', () => ({
+    __esModule: true,
+    default: () => <div>usage-over-time-chart</div>,
+}));
+
 jest.mock('@/components/analytics/AnalyticsTrashIndicator', () => ({
     __esModule: true,
     default: () => <div>trash-indicator</div>,
@@ -159,7 +164,7 @@ describe('AnalyticsContent', () => {
         );
 
         expect(screen.getByText('ANALYTICS_OVERVIEW_TITLE')).toBeInTheDocument();
-        expect(screen.getByText('ANALYTICS_STORAGE_TREND')).toBeInTheDocument();
+        expect(screen.getByText('usage-over-time-chart')).toBeInTheDocument();
         expect(screen.getByText('ANALYTICS_SECTION_LIBRARY')).toBeInTheDocument();
     });
 
