@@ -1347,7 +1347,7 @@
 	"JOB_STEP_FAILED_VIDEO_PLAYLIST_REBUILD": "Falha ao reconstruir as playlists de vídeo",
 	"JOB_STEP_FAILED_FILL_MISSING_STAGES": "Falha ao completar etapas pendentes",
 	"JOB_STEP_FAILED_UNKNOWN": "Falha ao executar uma etapa da tarefa",
-	"JOB_FAILED_REASON": "A tarefa falhou. Consulte os registros do servidor para mais detalhes",
+	"JOB_FAILED_REASON": "A tarefa não terminou com sucesso. Tente de novo; se continuar falhando, verifique o espaço e o acesso às pastas envolvidas",
 	"JOB_TARGET_ALL_ROOTS": "Todas as raízes",
 	"AI_SEARCH_SUGGESTION": "Dica de busca por IA",
 	"AI_INSIGHTS_TITLE": "Insights gerados por IA",

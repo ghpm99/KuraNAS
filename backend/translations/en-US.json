@@ -1347,7 +1347,7 @@
 	"JOB_STEP_FAILED_VIDEO_PLAYLIST_REBUILD": "Failed to rebuild video playlists",
 	"JOB_STEP_FAILED_FILL_MISSING_STAGES": "Failed to fill missing stages",
 	"JOB_STEP_FAILED_UNKNOWN": "A task step failed",
-	"JOB_FAILED_REASON": "The task failed. Check the server logs for details",
+	"JOB_FAILED_REASON": "The task did not finish successfully. Try again; if it keeps failing, check the free space and access to the folders involved",
 	"JOB_TARGET_ALL_ROOTS": "All roots",
 	"AI_SEARCH_SUGGESTION": "AI search suggestion",
 	"AI_INSIGHTS_TITLE": "AI-generated insights",
