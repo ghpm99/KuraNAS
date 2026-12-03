@@ -14,4 +14,10 @@ describe('JobDetailLink without a backend', () => {
 
         expect(container).toBeEmptyDOMElement();
     });
+
+    it('renders nothing when the job id is missing from a partial payload', () => {
+        const { container } = renderWithoutBackend(<JobDetailLink />);
+
+        expect(container).toBeEmptyDOMElement();
+    });
 });

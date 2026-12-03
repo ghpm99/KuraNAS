@@ -9,6 +9,7 @@ import {
     Typography,
 } from '@mui/material';
 import useI18n from '@/components/i18n/provider/i18nContext';
+import JobDetailLink from '@/components/jobs/JobDetailLink';
 import useReindexJob from '@/shared/hooks/useReindexJob';
 import type { ReindexScope } from '@/service/indexing';
 
@@ -27,7 +28,7 @@ const ReindexScopeAction = ({
 }: ReindexScopeActionProps) => {
     const { t } = useI18n();
     const [isConfirming, setIsConfirming] = useState(false);
-    const { start, isRunning, progress } = useReindexJob();
+    const { start, isRunning, progress, jobId } = useReindexJob();
 
     const handleConfirm = () => {
         setIsConfirming(false);
@@ -46,6 +47,7 @@ const ReindexScopeAction = ({
                     aria-label={t('SETTINGS_REINDEX_RUNNING')}
                 />
             ) : null}
+            <JobDetailLink jobId={jobId} />
             <Dialog
                 open={isConfirming}
                 onClose={() => setIsConfirming(false)}

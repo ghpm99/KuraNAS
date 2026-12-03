@@ -4,7 +4,7 @@ import IndexingSettingsSection from './IndexingSettingsSection';
 const mockStartReindex = jest.fn();
 jest.mock('@/shared/hooks/useReindexJob', () => ({
     __esModule: true,
-    default: () => ({ start: mockStartReindex, isRunning: false, progress: 0 }),
+    default: () => ({ start: mockStartReindex, isRunning: false, progress: 0, jobId: null }),
 }));
 
 const defaultIndexing = {
