@@ -91,6 +91,16 @@ func NewScreenTarget(screenID NotificationScreenID) (NotificationTarget, error) 
 	return NotificationTarget{targetType: NotificationTargetScreen, targetID: string(screenID)}, nil
 }
 
+// ScreenTargetOrNil returns a screen target, or nil when the screen id is
+// unknown, so an emitter never loses a notification over a bad destination.
+func ScreenTargetOrNil(screenID NotificationScreenID) *NotificationTarget {
+	target, err := NewScreenTarget(screenID)
+	if err != nil {
+		return nil
+	}
+	return &target
+}
+
 func (target NotificationTarget) isValid() bool {
 	if target.targetType == NotificationTargetScreen {
 		return screenIDs[NotificationScreenID(target.targetID)]

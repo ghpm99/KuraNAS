@@ -30,7 +30,12 @@ type SyncStats struct {
 	Accounts       int
 	Fetched        int
 	Failures       int
-	ReauthRequired []string
+	ReauthRequired []ReauthAccount
+}
+
+type ReauthAccount struct {
+	ID      int
+	Address string
 }
 
 // SyncEnabledAccounts fetches and stores new messages for every sync-enabled
@@ -53,7 +58,7 @@ func (s *Service) SyncEnabledAccounts() (SyncStats, error) {
 		fetched, syncErr := s.syncAccount(account)
 		switch {
 		case errors.Is(syncErr, ErrReauthRequired):
-			stats.ReauthRequired = append(stats.ReauthRequired, account.Address)
+			stats.ReauthRequired = append(stats.ReauthRequired, ReauthAccount{ID: account.ID, Address: account.Address})
 		case syncErr != nil:
 			stats.Failures++
 			log.Printf("[email] sync failed for account %d (%s): %v\n", account.ID, account.Address, syncErr)

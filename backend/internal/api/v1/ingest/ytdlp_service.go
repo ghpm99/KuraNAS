@@ -201,6 +201,7 @@ func (s *YtDlpService) CheckAndNotify(notifier Notifier) (bool, error) {
 		Title:    i18n.GetMessage("YTDLP_UPDATE_NOTIF_TITLE"),
 		Message:  message,
 		GroupKey: ytDlpUpdateGroupKey + "-" + status.LatestVersion,
+		Target:   notifications.ScreenTargetOrNil(notifications.NotificationScreenYtdlp),
 	})
 	if err != nil {
 		return false, err

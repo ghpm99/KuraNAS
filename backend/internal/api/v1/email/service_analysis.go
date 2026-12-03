@@ -52,6 +52,7 @@ var errProviderUnavailable = errors.New("email: selected AI provider is not enab
 // EmailDetection identifies a message that warrants a notification.
 type EmailDetection struct {
 	AccountID int
+	MessageID int
 	Subject   string
 }
 
@@ -257,7 +258,7 @@ func (s *Service) GetMessageAnalysis(messageID int) (AnalysisDto, error) {
 }
 
 func recordDetection(stats *AnalyzeStats, message MessageModel, analysis AnalysisModel) {
-	detection := EmailDetection{AccountID: message.AccountID, Subject: message.Subject}
+	detection := EmailDetection{AccountID: message.AccountID, MessageID: message.ID, Subject: message.Subject}
 	switch analysis.Verdict {
 	case VerdictMalicious:
 		stats.Malicious = append(stats.Malicious, detection)

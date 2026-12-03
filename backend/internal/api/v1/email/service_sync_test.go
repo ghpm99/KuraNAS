@@ -136,7 +136,7 @@ func TestSyncMarksReauthWithoutAbortingOtherAccounts(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SyncEnabledAccounts: %v", err)
 	}
-	if len(stats.ReauthRequired) != 1 || stats.ReauthRequired[0] != "stale@gmail.com" {
+	if len(stats.ReauthRequired) != 1 || stats.ReauthRequired[0].Address != "stale@gmail.com" || stats.ReauthRequired[0].ID <= 0 {
 		t.Fatalf("expected stale account flagged for reauth, got %+v", stats.ReauthRequired)
 	}
 	if stats.Fetched != 1 {

@@ -176,7 +176,7 @@ func TestJobFailedNotificationCarriesJobTargetForEveryJobType(t *testing.T) {
 }
 
 func TestScreenTargetOrNilReturnsNilForUnknownScreen(t *testing.T) {
-	if target := screenTargetOrNil(notifications.NotificationScreenID("unknown")); target != nil {
+	if target := notifications.ScreenTargetOrNil(notifications.NotificationScreenID("unknown")); target != nil {
 		t.Fatalf("expected nil target, got %v", target)
 	}
 	notifier := &fakeWorkerNotifSvc{}

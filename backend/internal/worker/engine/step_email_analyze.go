@@ -5,6 +5,7 @@ import (
 
 	"nas-go/api/internal/api/v1/email"
 	"nas-go/api/internal/api/v1/jobs"
+	"nas-go/api/internal/api/v1/notifications"
 	"nas-go/api/pkg/i18n"
 )
 
@@ -49,12 +50,13 @@ func executeEmailAnalyzeStep(context *WorkerContext, step jobs.StepModel) error 
 // repeated detections on the same account collapse into a single counted entry.
 func emitEmailDetections(context *WorkerContext, detections []email.EmailDetection, notifType, titleKey, messageKey, groupPrefix string) {
 	for _, detection := range detections {
-		emitNotification(
+		emitNotificationWithTarget(
 			context,
 			notifType,
 			i18n.GetMessage(titleKey),
 			i18n.Translate(messageKey, detection.Subject),
 			fmt.Sprintf("%s_%d", groupPrefix, detection.AccountID),
+			notifications.EntityTargetForID(notifications.NotificationTargetEmailMessage, detection.MessageID),
 		)
 	}
 }

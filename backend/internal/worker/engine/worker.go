@@ -261,16 +261,7 @@ func emitNotification(context *WorkerContext, notifType string, title string, me
 }
 
 func emitScreenNotification(context *WorkerContext, screenID notifications.NotificationScreenID, notifType string, title string, message string, groupKey string) {
-	emitNotificationWithTarget(context, notifType, title, message, groupKey, screenTargetOrNil(screenID))
-}
-
-func screenTargetOrNil(screenID notifications.NotificationScreenID) *notifications.NotificationTarget {
-	target, err := notifications.NewScreenTarget(screenID)
-	if err != nil {
-		log.Printf("invalid notification screen %q: %v\n", screenID, err)
-		return nil
-	}
-	return &target
+	emitNotificationWithTarget(context, notifType, title, message, groupKey, notifications.ScreenTargetOrNil(screenID))
 }
 
 func emitNotificationWithTarget(context *WorkerContext, notifType string, title string, message string, groupKey string, target *notifications.NotificationTarget) {

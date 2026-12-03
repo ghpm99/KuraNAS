@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"nas-go/api/internal/api/v1/jobs"
+	"nas-go/api/internal/api/v1/notifications"
 	"nas-go/api/internal/config"
 	"nas-go/api/internal/worker/job"
 	"nas-go/api/pkg/i18n"
@@ -27,13 +28,14 @@ func executeEmailFetchStep(context *WorkerContext, step jobs.StepModel) error {
 		return err
 	}
 
-	for _, address := range stats.ReauthRequired {
-		emitNotification(
+	for _, account := range stats.ReauthRequired {
+		emitNotificationWithTarget(
 			context,
 			"error",
 			i18n.GetMessage("NOTIFICATION_EMAIL_REAUTH_TITLE"),
-			i18n.Translate("NOTIFICATION_EMAIL_REAUTH_MESSAGE", address),
+			i18n.Translate("NOTIFICATION_EMAIL_REAUTH_MESSAGE", account.Address),
 			"email_reauth",
+			notifications.EntityTargetForID(notifications.NotificationTargetEmailAccount, account.ID),
 		)
 	}
 

@@ -254,12 +254,7 @@ func startAutoShutdownScheduler(appContext *AppContext) *autoshutdown.Scheduler 
 		if appContext.Notifications == nil || appContext.Notifications.Service == nil {
 			return
 		}
-		_, err := appContext.Notifications.Service.GroupOrCreate(notifications.CreateNotificationDto{
-			Type:     string(notifications.NotificationTypeWarning),
-			Title:    i18n.GetMessage("NOTIFICATION_AUTO_SHUTDOWN_TITLE"),
-			Message:  i18n.Translate("NOTIFICATION_AUTO_SHUTDOWN_BODY", graceSeconds),
-			GroupKey: "auto_shutdown",
-		})
+		_, err := appContext.Notifications.Service.GroupOrCreate(autoShutdownWarningNotification(graceSeconds))
 		if err != nil {
 			applog.Warn("auto-shutdown warning notification failed", "error", err.Error())
 		}
@@ -268,6 +263,16 @@ func startAutoShutdownScheduler(appContext *AppContext) *autoshutdown.Scheduler 
 	scheduler := autoshutdown.NewScheduler(appContext.AutoShutdown.Service, appContext.AutoShutdown.Countdown, nil, notifyFn, autoshutdown.DefaultCheckInterval)
 	scheduler.Start()
 	return scheduler
+}
+
+func autoShutdownWarningNotification(graceSeconds int) notifications.CreateNotificationDto {
+	return notifications.CreateNotificationDto{
+		Type:     string(notifications.NotificationTypeWarning),
+		Title:    i18n.GetMessage("NOTIFICATION_AUTO_SHUTDOWN_TITLE"),
+		Message:  i18n.Translate("NOTIFICATION_AUTO_SHUTDOWN_BODY", graceSeconds),
+		GroupKey: "auto_shutdown",
+		Target:   notifications.ScreenTargetOrNil(notifications.NotificationScreenAutoShutdown),
+	}
 }
 
 // startOllamaDaemon verifies (and, when needed and possible, spawns) the local

@@ -6,6 +6,7 @@ import (
 
 	emailapi "nas-go/api/internal/api/v1/email"
 	jobsapi "nas-go/api/internal/api/v1/jobs"
+	"nas-go/api/internal/api/v1/notifications"
 	jobdomain "nas-go/api/internal/worker/job"
 )
 
@@ -44,7 +45,7 @@ func TestExecuteEmailFetchStepSkipsWhenNothingFetched(t *testing.T) {
 
 func TestExecuteEmailFetchStepSucceedsAndDoesNotFailOnReauth(t *testing.T) {
 	context := &WorkerContext{EmailService: &fakeEmailService{
-		stats: emailapi.SyncStats{Accounts: 2, Fetched: 3, ReauthRequired: []string{"stale@gmail.com"}},
+		stats: emailapi.SyncStats{Accounts: 2, Fetched: 3, ReauthRequired: []emailapi.ReauthAccount{{ID: 7, Address: "stale@gmail.com"}}},
 	}}
 	if err := executeEmailFetchStep(context, jobsapi.StepModel{}); err != nil {
 		t.Fatalf("reauth must not fail the step, got %v", err)
@@ -144,5 +145,59 @@ func TestExecuteEmailAnalyzeStepEmitsNotifications(t *testing.T) {
 	}
 	if len(notifier.dtos) != 3 {
 		t.Fatalf("expected 3 notifications (malicious, suspicious, important), got %d", len(notifier.dtos))
+	}
+}
+
+func requireEntityTarget(t *testing.T, dto notifications.CreateNotificationDto, targetType notifications.NotificationTargetType, entityID int) {
+	t.Helper()
+	expected := notifications.EntityTargetForID(targetType, entityID)
+	if dto.Target == nil || *dto.Target != *expected {
+		t.Fatalf("expected %s target for id %d, got %v", targetType, entityID, dto.Target)
+	}
+}
+
+func TestEmailReauthNotificationTargetsTheAccount(t *testing.T) {
+	notifier := &fakeWorkerNotifSvc{}
+	context := &WorkerContext{
+		NotificationService: notifier,
+		EmailService: &fakeEmailService{stats: emailapi.SyncStats{
+			Fetched:        2,
+			ReauthRequired: []emailapi.ReauthAccount{{ID: 7, Address: "stale@gmail.com"}},
+		}},
+	}
+	if err := executeEmailFetchStep(context, jobsapi.StepModel{}); err != nil {
+		t.Fatalf("fetch step: %v", err)
+	}
+	var reauth *notifications.CreateNotificationDto
+	for index := range notifier.dtos {
+		if notifier.dtos[index].GroupKey == "email_reauth" {
+			reauth = &notifier.dtos[index]
+		}
+	}
+	if reauth == nil {
+		t.Fatalf("expected reauth notification, got %+v", notifier.dtos)
+	}
+	requireEntityTarget(t, *reauth, notifications.NotificationTargetEmailAccount, 7)
+}
+
+func TestEmailDetectionNotificationsTargetTheMessage(t *testing.T) {
+	notifier := &fakeWorkerNotifSvc{}
+	context := &WorkerContext{
+		NotificationService: notifier,
+		EmailService: &fakeEmailService{analyzeStats: emailapi.AnalyzeStats{
+			Analyzed:   3,
+			Malicious:  []emailapi.EmailDetection{{AccountID: 1, MessageID: 11, Subject: "a"}},
+			Suspicious: []emailapi.EmailDetection{{AccountID: 1, MessageID: 12, Subject: "b"}},
+			Important:  []emailapi.EmailDetection{{AccountID: 2, MessageID: 13, Subject: "c"}},
+		}},
+	}
+	if err := executeEmailAnalyzeStep(context, jobsapi.StepModel{}); err != nil {
+		t.Fatalf("analyze step: %v", err)
+	}
+	if len(notifier.dtos) != 3 {
+		t.Fatalf("expected 3 notifications, got %d", len(notifier.dtos))
+	}
+	for index, messageID := range []int{11, 12, 13} {
+		requireEntityTarget(t, notifier.dtos[index], notifications.NotificationTargetEmailMessage, messageID)
 	}
 }

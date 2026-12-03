@@ -228,12 +228,14 @@ func TestUpdateMissingAsset(t *testing.T) {
 type fakeNotifier struct {
 	called   bool
 	groupKey string
+	target   *notifications.NotificationTarget
 	err      error
 }
 
 func (n *fakeNotifier) GroupOrCreate(dto notifications.CreateNotificationDto) (notifications.NotificationDto, error) {
 	n.called = true
 	n.groupKey = dto.GroupKey
+	n.target = dto.Target
 	return notifications.NotificationDto{}, n.err
 }
 
@@ -248,6 +250,10 @@ func TestCheckAndNotify(t *testing.T) {
 		}
 		if notifier.groupKey != ytDlpUpdateGroupKey+"-2024.09.01" {
 			t.Fatalf("unexpected group key %q", notifier.groupKey)
+		}
+		expectedTarget, _ := notifications.NewScreenTarget(notifications.NotificationScreenYtdlp)
+		if notifier.target == nil || *notifier.target != expectedTarget {
+			t.Fatalf("expected ytdlp screen target, got %v", notifier.target)
 		}
 	})
 	t.Run("silent when up to date", func(t *testing.T) {
