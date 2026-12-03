@@ -3,6 +3,7 @@ import { Link, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/mat
 import { buildFilesUrl } from '@/app/routes';
 import ListFeedback from '@/components/listFeedback/ListFeedback';
 import useI18n from '@/components/i18n/provider/i18nContext';
+import { getFileCategoryLabelKey } from '@/components/analytics/analyticsCategoryLabelKey';
 import { useLargestFilesPage } from '@/components/analytics/useLargestFilesPage';
 import { formatSize } from '@/shared/utils/formatSize';
 import styles from './AnalyticsScreen.module.css';
@@ -61,7 +62,7 @@ const AnalyticsLargestFilesScreen = () => {
                                 </Link>
                             </TableCell>
                             <TableCell align="right">{formatSize(file.size)}</TableCell>
-                            <TableCell>{file.format}</TableCell>
+                            <TableCell>{t(getFileCategoryLabelKey(file.format))}</TableCell>
                         </TableRow>
                     ))}
                 </TableBody>

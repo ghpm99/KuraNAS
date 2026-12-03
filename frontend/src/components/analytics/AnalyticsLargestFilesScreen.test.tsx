@@ -27,6 +27,24 @@ const smallPhoto = createTestFile(2, {
 describe('AnalyticsLargestFilesScreen', () => {
     beforeEach(() => jest.clearAllMocks());
 
+    it('shows the other label for an archive format', async () => {
+        const archive = createTestFile(3, {
+            name: 'backup.zip',
+            path: '/Backups/backup.zip',
+            parent_path: '/Backups',
+            size: 4096,
+            format: '.zip',
+        });
+        mockedGetLargestFilesPage.mockResolvedValue(
+            buildServerPage([archive], { page: 1, pageSize: 50, hasNext: false })
+        );
+
+        renderWithoutBackend(<AnalyticsLargestFilesScreen />);
+
+        const archiveRow = (await screen.findByText('backup.zip')).closest('tr') as HTMLElement;
+        expect(within(archiveRow).getByText('FILES_SEARCH_KIND_OTHER')).toBeInTheDocument();
+    });
+
     it('lists name, folder, size and type and links to the file and its folder', async () => {
         mockedGetLargestFilesPage.mockResolvedValue(
             buildServerPage([bigVideo, smallPhoto], { page: 1, pageSize: 50, hasNext: false })
@@ -36,7 +54,8 @@ describe('AnalyticsLargestFilesScreen', () => {
 
         const videoRow = (await screen.findByText('filme.mkv')).closest('tr') as HTMLElement;
         expect(within(videoRow).getByText('2.00 GB')).toBeInTheDocument();
-        expect(within(videoRow).getByText('.mkv')).toBeInTheDocument();
+        expect(within(videoRow).getByText('FILES_SEARCH_KIND_VIDEO')).toBeInTheDocument();
+        expect(within(videoRow).queryByText('.mkv')).not.toBeInTheDocument();
         expect(within(videoRow).getByRole('link', { name: 'filme.mkv' })).toHaveAttribute(
             'href',
             '/files/Videos/filme.mkv'

@@ -1,3 +1,5 @@
+import { getFileTypeInfo } from '@/utils/fileTypeInfo';
+
 const OTHER_CATEGORY_LABEL_KEY = 'FILES_SEARCH_KIND_OTHER';
 
 const categoryLabelKeys: Record<string, string> = {
@@ -11,3 +13,6 @@ const categoryLabelKeys: Record<string, string> = {
 
 export const getAnalyticsCategoryLabelKey = (category: string): string =>
     categoryLabelKeys[category] ?? OTHER_CATEGORY_LABEL_KEY;
+
+export const getFileCategoryLabelKey = (format: string): string =>
+    getAnalyticsCategoryLabelKey(getFileTypeInfo(format).type);

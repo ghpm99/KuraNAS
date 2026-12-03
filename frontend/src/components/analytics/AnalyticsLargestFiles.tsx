@@ -4,10 +4,9 @@ import { buildFilesUrl, getAnalyticsRoute } from '@/app/routes';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { useAnalyticsFormatters } from '@/components/hooks/useAnalyticsFormatters/useAnalyticsFormatters';
 import AnalyticsSection from '@/components/analytics/AnalyticsSection';
-import { getAnalyticsCategoryLabelKey } from '@/components/analytics/analyticsCategoryLabelKey';
+import { getFileCategoryLabelKey } from '@/components/analytics/analyticsCategoryLabelKey';
 import { useAnalyticsBlockQuery } from '@/components/analytics/useAnalyticsBlockQuery';
 import { getLargestFilesPage } from '@/service/files';
-import { getFileTypeInfo } from '@/utils/fileTypeInfo';
 import styles from './AnalyticsScreen.module.css';
 
 const overviewLargestFilesCount = 10;
@@ -64,9 +63,7 @@ const AnalyticsLargestFiles = () => {
                                 </Link>
                             </TableCell>
                             <TableCell align="right">{formatBytes(file.size)}</TableCell>
-                            <TableCell>
-                                {t(getAnalyticsCategoryLabelKey(getFileTypeInfo(file.format).type))}
-                            </TableCell>
+                            <TableCell>{t(getFileCategoryLabelKey(file.format))}</TableCell>
                         </TableRow>
                     ))}
                 </TableBody>
