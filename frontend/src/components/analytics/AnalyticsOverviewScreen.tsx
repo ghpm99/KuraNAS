@@ -14,14 +14,12 @@ import AnalyticsTypeDistribution from '@/components/analytics/AnalyticsTypeDistr
 import AnalyticsTrashIndicator from '@/components/analytics/AnalyticsTrashIndicator';
 import AnalyticsUsageOverTimeChart from '@/components/analytics/AnalyticsUsageOverTimeChart';
 import useI18n from '@/components/i18n/provider/i18nContext';
-import { useRefreshAnalytics } from '@/components/analytics/useRefreshAnalytics';
 import { useNavigate } from 'react-router-dom';
 import styles from './AnalyticsScreen.module.css';
 
 const AnalyticsOverviewScreen = () => {
     const navigate = useNavigate();
     const { t } = useI18n();
-    const refreshAnalytics = useRefreshAnalytics();
 
     return (
         <div className={styles.screen}>
@@ -33,9 +31,6 @@ const AnalyticsOverviewScreen = () => {
             <div className={styles.actions}>
                 <Button variant="secondary" onClick={() => navigate(getFilesRecentRoute())}>
                     {t('ANALYTICS_ACTION_VIEW_RECENT')}
-                </Button>
-                <Button variant="secondary" onClick={() => void refreshAnalytics()}>
-                    {t('ANALYTICS_REFRESH')}
                 </Button>
             </div>
 

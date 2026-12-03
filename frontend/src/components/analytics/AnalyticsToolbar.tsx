@@ -2,6 +2,9 @@ import Button from '@/components/ui/Button/Button';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { useAnalyticsPeriod } from '@/components/analytics/useAnalyticsPeriod';
 import { useRefreshAnalytics } from '@/components/analytics/useRefreshAnalytics';
+import { useCurrentTime } from '@/components/analytics/useCurrentTime';
+import { useOldestAnalyticsUpdate } from '@/components/analytics/useOldestAnalyticsUpdate';
+import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
 import { AnalyticsPeriod } from '@/types/analytics';
 import { FormControl, InputLabel, MenuItem, Select } from '@mui/material';
 import styles from './AnalyticsToolbar.module.css';
@@ -9,7 +12,9 @@ import styles from './AnalyticsToolbar.module.css';
 const AnalyticsToolbar = () => {
     const { t } = useI18n();
     const { period, setPeriod } = useAnalyticsPeriod();
-    const refreshAnalytics = useRefreshAnalytics();
+    const { refresh, isRefreshing } = useRefreshAnalytics();
+    const oldestUpdate = useOldestAnalyticsUpdate();
+    const currentTime = useCurrentTime();
 
     return (
         <div className={styles.toolbar}>
@@ -31,7 +36,16 @@ const AnalyticsToolbar = () => {
                         <MenuItem value="90d">90d</MenuItem>
                     </Select>
                 </FormControl>
-                <Button onClick={() => void refreshAnalytics()}>{t('ANALYTICS_REFRESH')}</Button>
+                {oldestUpdate ? (
+                    <span className={styles.updated}>
+                        {t('ANALYTICS_UPDATED_AGO', {
+                            time: formatRelativeDate(oldestUpdate.toISOString(), currentTime),
+                        })}
+                    </span>
+                ) : null}
+                <Button disabled={isRefreshing} onClick={() => void refresh()}>
+                    {isRefreshing ? t('ANALYTICS_REFRESHING') : t('ANALYTICS_REFRESH')}
+                </Button>
             </div>
         </div>
     );

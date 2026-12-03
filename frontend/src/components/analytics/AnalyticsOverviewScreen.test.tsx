@@ -140,14 +140,10 @@ describe('AnalyticsOverviewScreen', () => {
         expect(mockNavigate).toHaveBeenCalledTimes(1);
     });
 
-    it('refresh button invalidates the analytics queries and does not start a reindex', () => {
-        const queryClient = new QueryClient();
-        const invalidateQueries = jest.spyOn(queryClient, 'invalidateQueries');
-        renderScreen(queryClient);
+    it('does not render a refresh button of its own', () => {
+        renderScreen();
 
-        fireEvent.click(screen.getByText('ANALYTICS_REFRESH'));
-
-        expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['analytics'] });
+        expect(screen.queryByText('ANALYTICS_REFRESH')).not.toBeInTheDocument();
         expect(mockStartReindex).not.toHaveBeenCalled();
     });
 

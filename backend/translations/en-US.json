@@ -680,6 +680,8 @@
 	"ANALYTICS_PAGE_TITLE": "File Analytics",
 	"ANALYTICS_PAGE_DESCRIPTION": "Detailed analysis of storage usage and file distribution",
 	"ANALYTICS_REFRESH": "Refresh Data",
+	"ANALYTICS_UPDATED_AGO": "Updated {{time}}",
+	"ANALYTICS_REFRESHING": "Refreshing...",
 	"ANALYTICS_STORAGE_OVERVIEW": "Storage Overview",
 	"ANALYTICS_FILE_TYPES_SIZES": "File Types and Sizes",
 	"ANALYTICS_DUPLICATES_REDUNDANCY": "Duplicate Files and Redundancy",

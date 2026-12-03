@@ -680,6 +680,8 @@
 	"ANALYTICS_PAGE_TITLE": "Analytics de Arquivos",
 	"ANALYTICS_PAGE_DESCRIPTION": "Análise detalhada do uso de armazenamento e distribuição de arquivos",
 	"ANALYTICS_REFRESH": "Atualizar Dados",
+	"ANALYTICS_UPDATED_AGO": "Atualizado {{time}}",
+	"ANALYTICS_REFRESHING": "Atualizando...",
 	"ANALYTICS_STORAGE_OVERVIEW": "Visão Geral do Armazenamento",
 	"ANALYTICS_FILE_TYPES_SIZES": "Tipos e Tamanhos de Arquivo",
 	"ANALYTICS_DUPLICATES_REDUNDANCY": "Arquivos Duplicados e Redundância",

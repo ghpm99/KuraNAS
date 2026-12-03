@@ -1,9 +1,13 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 
 export const useRefreshAnalytics = () => {
     const queryClient = useQueryClient();
+    const isRefreshing = useIsFetching({ queryKey: ['analytics'] }) > 0;
 
-    return () => queryClient.invalidateQueries({ queryKey: ['analytics'] });
+    const refresh = () =>
+        queryClient.invalidateQueries({ queryKey: ['analytics'], refetchType: 'active' });
+
+    return { refresh, isRefreshing };
 };
 
 export default useRefreshAnalytics;

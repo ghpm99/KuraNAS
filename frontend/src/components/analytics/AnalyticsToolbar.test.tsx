@@ -57,6 +57,9 @@ describe('AnalyticsToolbar', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'ANALYTICS_REFRESH' }));
 
-        expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['analytics'] });
+        expect(invalidateQueries).toHaveBeenCalledWith({
+            queryKey: ['analytics'],
+            refetchType: 'active',
+        });
     });
 });
