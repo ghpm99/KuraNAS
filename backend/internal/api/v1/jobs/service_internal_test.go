@@ -376,3 +376,24 @@ func TestCalculateProgressIncludesRunningStepProgress(t *testing.T) {
 		})
 	}
 }
+
+func TestJobsServiceCancelJobLeavesTerminalStatusesUntouched(t *testing.T) {
+	for _, terminalStatus := range []string{"completed", "failed", "canceled", "partial_fail"} {
+		t.Run(terminalStatus, func(t *testing.T) {
+			wasUpdated := false
+			service := NewService(&jobsServiceRepoMock{
+				getJobByIDFn: func(id int) (JobModel, error) { return JobModel{ID: id, Status: terminalStatus}, nil },
+				updateJobExecFn: func(tx *sql.Tx, jobID int, status string, startedAt *time.Time, endedAt *time.Time, cancelRequested *bool, lastError *string) (bool, error) {
+					wasUpdated = true
+					return true, nil
+				},
+			})
+			if err := service.CancelJob(1); err != nil {
+				t.Fatalf("expected success cancelling %s job, got %v", terminalStatus, err)
+			}
+			if wasUpdated {
+				t.Fatalf("expected %s job to be left untouched", terminalStatus)
+			}
+		})
+	}
+}

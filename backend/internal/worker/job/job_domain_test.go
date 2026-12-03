@@ -82,3 +82,20 @@ func TestJobScopeAndStepTerminalHelpers(t *testing.T) {
 		t.Fatalf("expected running step to be non-terminal")
 	}
 }
+
+func TestJobStatusIsTerminal(t *testing.T) {
+	cases := map[JobStatus]bool{
+		JobStatusQueued:      false,
+		JobStatusRunning:     false,
+		JobStatusPartialFail: true,
+		JobStatusFailed:      true,
+		JobStatusCompleted:   true,
+		JobStatusCanceled:    true,
+		JobStatus("unknown"): false,
+	}
+	for status, expectedTerminal := range cases {
+		if status.IsTerminal() != expectedTerminal {
+			t.Fatalf("status %q: expected terminal=%v", status, expectedTerminal)
+		}
+	}
+}

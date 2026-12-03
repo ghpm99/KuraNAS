@@ -125,6 +125,15 @@ func (s JobStatus) IsValid() bool {
 	}
 }
 
+func (s JobStatus) IsTerminal() bool {
+	switch s {
+	case JobStatusPartialFail, JobStatusFailed, JobStatusCompleted, JobStatusCanceled:
+		return true
+	default:
+		return false
+	}
+}
+
 type StepStatus string
 
 const (

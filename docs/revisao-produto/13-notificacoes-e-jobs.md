@@ -32,7 +32,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 ### Backend — jobs
 - [x] 02. `GET /jobs` na ordem `RN-14` (`running`, `queued`, depois `created_at DESC, id DESC`), `sort`/`order` de §8 e `status`/`type`/`priority` inválidos com `400` i18n — `RN-14`, `CA-10`, `00/RN-16`, `RN-17`, `RN-52`.
 - [x] 03. Progresso do job considera o `progress` do step em execução — `RN-11`, `RF-08`, `CA-08`.
-- [ ] 04. `CancelJob` trata `partial_fail` como terminal — `RN-12`.
+- [x] 04. `CancelJob` trata `partial_fail` como terminal — `RN-12`.
 - [ ] 05. Item de job ganha `type_label` (chaves `JOB_TYPE_*`), `target_label` e `retryable` — `RN-11`, `RF-08`, §8. Depende da 02.
 - [ ] 06. `last_error` de job e step traduzido; step sem `payload` cru — `RN-11`, `CA-12`, `00/RN-40`. Depende da 05.
 - [ ] 07. `ListJobs` busca os steps em lote (fim do N+1) — só refatoração.

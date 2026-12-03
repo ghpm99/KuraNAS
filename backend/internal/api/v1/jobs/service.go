@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	"nas-go/api/internal/worker/job"
 	"nas-go/api/pkg/utils"
 )
 
@@ -127,7 +128,7 @@ func (s *Service) CancelJob(jobID int) error {
 		return err
 	}
 
-	if jobModel.Status == "completed" || jobModel.Status == "failed" || jobModel.Status == "canceled" {
+	if job.JobStatus(jobModel.Status).IsTerminal() {
 		return nil
 	}
 
