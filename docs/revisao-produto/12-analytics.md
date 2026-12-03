@@ -62,6 +62,7 @@ Spec: `docs/especificacao/16-analytics.md`. A seção "Situação em 2026-11-10"
 - [x] 22. Blocos de tipo e extensão com rótulos i18n — `RF-04`, `RF-05`, `CA-02`. Depende da 05 e 17.
 - [x] 23. Pastas que mais ocupam e que mais cresceram, cada linha abre a pasta — `RF-06`, `RN-06`, `CA-05`. Depende da 17 e 18.
 - [x] 24. Bloco "maiores arquivos" com os 10 primeiros e "ver todos" — `RF-07`, `CA-06`. Depende da 17.
+- [ ] 24.1. Tela `/analytics/largest`: coluna de tipo com o rótulo traduzido de `analyticsCategoryLabelKey`, em vez do `format` cru — `RF-07`, `00/RN-43`. Depende da 24.
 - [ ] 25. Bloco de duplicados com cópias, caminhos e link — `RF-08`, `RN-05`, `RN-06`. Depende da 17.
 - [ ] 26. Remove `AnalyticsProvider` e os fallbacks; as telas de maiores e duplicados deixam de disparar consultas sem uso — `RN-03`, `00/RN-52`. Depende de 19 a 25 e 29 a 31.
 - [ ] 27. "Atualizar" recarrega só os blocos montados; "atualizado há…" da consulta mais antiga — `RF-01`, `RN-07`, `RN-08`. Depende da 26.
