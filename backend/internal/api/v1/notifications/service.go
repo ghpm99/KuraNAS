@@ -159,7 +159,6 @@ func (s *Service) GroupOrCreate(dto CreateNotificationDto) (NotificationDto, err
 	}
 
 	err := s.withTransaction(func(tx *sql.Tx) error {
-		// Errors are never grouped
 		if dto.GroupKey == "" || dto.Type == string(NotificationTypeError) {
 			model, createErr := s.createNotification(tx, dto, false)
 			if createErr != nil {
@@ -169,14 +168,12 @@ func (s *Service) GroupOrCreate(dto CreateNotificationDto) (NotificationDto, err
 			return nil
 		}
 
-		// Try to find an active group
 		existing, findErr := s.Repository.FindActiveGroup(tx, dto.GroupKey, dto.Type, groupWindowSeconds)
 		if findErr != nil {
 			if !errors.Is(findErr, sql.ErrNoRows) {
 				return findErr
 			}
 
-			// No active group found — create new grouped notification
 			model, createErr := s.createNotification(tx, dto, true)
 			if createErr != nil {
 				return createErr
@@ -185,17 +182,14 @@ func (s *Service) GroupOrCreate(dto CreateNotificationDto) (NotificationDto, err
 			return nil
 		}
 
-		// Active group found — increment count and update message
 		newCount := existing.GroupCount + 1
-		newMessage := fmt.Sprintf("%d %s", newCount, dto.Title)
-
-		if err := s.Repository.UpdateGroupCount(tx, existing.ID, newCount, newMessage); err != nil {
+		if err := s.Repository.UpdateGroupCount(tx, existing.ID, newCount); err != nil {
 			return err
 		}
 
 		existing.GroupCount = newCount
+		existing.IsRead = false
 		result = toDto(existing)
-		result.Message = newMessage
 		return nil
 	})
 

@@ -225,8 +225,8 @@ func (r *Repository) FindActiveGroup(tx *sql.Tx, groupKey string, notifType stri
 	return model, nil
 }
 
-func (r *Repository) UpdateGroupCount(tx *sql.Tx, id int, count int, message string) error {
-	_, err := tx.Exec(queries.UpdateGroupCountQuery, count, message, id)
+func (r *Repository) UpdateGroupCount(tx *sql.Tx, id int, count int) error {
+	_, err := tx.Exec(queries.UpdateGroupCountQuery, count, id)
 	if err != nil {
 		return fmt.Errorf("UpdateGroupCount: %w", err)
 	}

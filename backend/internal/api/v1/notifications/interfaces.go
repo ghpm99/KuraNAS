@@ -24,7 +24,7 @@ type RepositoryInterface interface {
 	DeleteReadNotifications(tx *sql.Tx) (int, error)
 	GetUnreadCount() (int, error)
 	FindActiveGroup(tx *sql.Tx, groupKey string, notifType string, windowSeconds int) (NotificationModel, error)
-	UpdateGroupCount(tx *sql.Tx, id int, count int, message string) error
+	UpdateGroupCount(tx *sql.Tx, id int, count int) error
 	DeleteOldNotifications(tx *sql.Tx) error
 }
 

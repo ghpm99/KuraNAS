@@ -222,9 +222,9 @@ func TestRepositoryMutationMethods(t *testing.T) {
 	mock.ExpectBegin()
 	txUpdateGroup, _ := db.Begin()
 	mock.ExpectExec(regexp.QuoteMeta(queries.UpdateGroupCountQuery)).
-		WithArgs(3, "new message", 10).
+		WithArgs(3, 10).
 		WillReturnResult(sqlmock.NewResult(0, 1))
-	if err := repo.UpdateGroupCount(txUpdateGroup, 10, 3, "new message"); err != nil {
+	if err := repo.UpdateGroupCount(txUpdateGroup, 10, 3); err != nil {
 		t.Fatalf("expected no update-group error, got %v", err)
 	}
 	mock.ExpectRollback()
@@ -290,7 +290,7 @@ func TestRepositoryMutationMethodErrors(t *testing.T) {
 	txUpdateGroup, _ := db.Begin()
 	mock.ExpectExec(regexp.QuoteMeta(queries.UpdateGroupCountQuery)).
 		WillReturnError(errors.New("update group failed"))
-	if err := repo.UpdateGroupCount(txUpdateGroup, 1, 2, "msg"); err == nil || !regexp.MustCompile(`UpdateGroupCount:`).MatchString(err.Error()) {
+	if err := repo.UpdateGroupCount(txUpdateGroup, 1, 2); err == nil || !regexp.MustCompile(`UpdateGroupCount:`).MatchString(err.Error()) {
 		t.Fatalf("expected wrapped update-group error, got %v", err)
 	}
 	mock.ExpectRollback()

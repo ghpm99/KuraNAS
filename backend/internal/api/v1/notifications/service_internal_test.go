@@ -21,7 +21,7 @@ type repoMock struct {
 	markAllAsReadFn       func(tx *sql.Tx) error
 	getUnreadCountFn      func() (int, error)
 	findActiveGroupFn     func(tx *sql.Tx, groupKey string, notifType string, windowSeconds int) (NotificationModel, error)
-	updateGroupCountFn    func(tx *sql.Tx, id int, count int, message string) error
+	updateGroupCountFn    func(tx *sql.Tx, id int, count int) error
 	deleteOldFn           func(tx *sql.Tx) error
 }
 
@@ -77,9 +77,9 @@ func (r *repoMock) FindActiveGroup(tx *sql.Tx, groupKey string, notifType string
 	}
 	return NotificationModel{}, sql.ErrNoRows
 }
-func (r *repoMock) UpdateGroupCount(tx *sql.Tx, id int, count int, message string) error {
+func (r *repoMock) UpdateGroupCount(tx *sql.Tx, id int, count int) error {
 	if r.updateGroupCountFn != nil {
-		return r.updateGroupCountFn(tx, id, count, message)
+		return r.updateGroupCountFn(tx, id, count)
 	}
 	return nil
 }
@@ -459,9 +459,9 @@ func TestServiceGroupOrCreate(t *testing.T) {
 					IsGrouped:  true,
 				}, nil
 			},
-			updateGroupCountFn: func(tx *sql.Tx, id int, count int, message string) error {
-				if id != 10 || count != 2 || message != "2 grouped" {
-					t.Fatalf("unexpected update: id=%d, count=%d, message=%s", id, count, message)
+			updateGroupCountFn: func(tx *sql.Tx, id int, count int) error {
+				if id != 10 || count != 2 {
+					t.Fatalf("unexpected update: id=%d, count=%d", id, count)
 				}
 				return nil
 			},
@@ -483,8 +483,8 @@ func TestServiceGroupOrCreate(t *testing.T) {
 		if result.GroupCount != 2 {
 			t.Fatalf("expected group count 2, got %d", result.GroupCount)
 		}
-		if result.Message != "2 grouped" {
-			t.Fatalf("expected message '2 grouped', got '%s'", result.Message)
+		if result.Message != "1 grouped" {
+			t.Fatalf("expected original message preserved, got '%s'", result.Message)
 		}
 	})
 
@@ -536,7 +536,7 @@ func TestServiceGroupOrCreate(t *testing.T) {
 			findActiveGroupFn: func(tx *sql.Tx, groupKey string, notifType string, windowSeconds int) (NotificationModel, error) {
 				return NotificationModel{ID: 10, GroupCount: 1}, nil
 			},
-			updateGroupCountFn: func(tx *sql.Tx, id int, count int, message string) error {
+			updateGroupCountFn: func(tx *sql.Tx, id int, count int) error {
 				return errors.New("update error")
 			},
 		}
