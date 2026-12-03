@@ -1,5 +1,6 @@
 import { getFilesRecentRoute } from '@/app/routes';
 import Button from '@/components/ui/Button/Button';
+import AnalyticsAIUsage from '@/components/analytics/AnalyticsAIUsage';
 import AnalyticsDuplicatesPreview from '@/components/analytics/AnalyticsDuplicatesPreview';
 import AnalyticsDuplicatesSummary from '@/components/analytics/AnalyticsDuplicatesSummary';
 import AnalyticsExtensionDistribution from '@/components/analytics/AnalyticsExtensionDistribution';
@@ -44,6 +45,7 @@ const AnalyticsOverviewScreen = ({ state }: AnalyticsOverviewScreenProps) => {
             <AnalyticsStorageIndicators />
             <AnalyticsTierIndicators />
             <AnalyticsTrashIndicator />
+            <AnalyticsAIUsage />
 
             <div className={styles.grid}>
                 <div className={styles.span4}>
@@ -58,16 +60,6 @@ const AnalyticsOverviewScreen = ({ state }: AnalyticsOverviewScreenProps) => {
                         title={t('ANALYTICS_KPI_INDEX_STATUS')}
                         value={healthStatusLabel}
                         helpText={t('ANALYTICS_KPI_INDEX_HELP')}
-                    />
-                </div>
-                <div className={styles.span4}>
-                    <AnalyticsKpiCard
-                        title={t('ANALYTICS_KPI_AI_USAGE')}
-                        value={(data?.ai_usage?.total ?? 0).toLocaleString()}
-                        helpText={t('ANALYTICS_KPI_AI_USAGE_HELP', {
-                            failures: String(data?.ai_usage?.failure ?? 0),
-                            latency: String(data?.ai_usage?.avg_latency_ms ?? 0),
-                        })}
                     />
                 </div>
             </div>

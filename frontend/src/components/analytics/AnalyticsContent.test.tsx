@@ -33,6 +33,11 @@ jest.mock('@/components/analytics/AnalyticsIndexingHealth', () => ({
     default: () => <div>indexing-health</div>,
 }));
 
+jest.mock('@/components/analytics/AnalyticsAIUsage', () => ({
+    __esModule: true,
+    default: () => <div>ai-usage-block</div>,
+}));
+
 jest.mock('@/components/analytics/AnalyticsTrashIndicator', () => ({
     __esModule: true,
     default: () => <div>trash-indicator</div>,

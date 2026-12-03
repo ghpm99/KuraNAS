@@ -75,7 +75,7 @@ Spec: `docs/especificacao/16-analytics.md`. A seção "Situação em 2026-11-10"
 - [x] 31.1. Diálogo de confirmação compartilhado (`components/confirmDialog`) com ação destrutiva ou não; "Reprocessar falhas" deixa de usar o diálogo da Lixeira (botão vermelho em ação não destrutiva) e `TrashConfirmDialog` passa a usá-lo sem mudar o comportamento — `00/RN-30`.
 - [x] 32. Biblioteca: bloco de saúde com "Reindexar" — `RF-11`, `CA-09`. Depende da 17.
 - [x] 33. Número de falhas vira link para o bloco de falhas — `RN-06`. Depende da 30.
-- [ ] 34. Uso de IA por provedor e função — `RF-12`. Depende da 12, 16 e 17.
+- [x] 34. Uso de IA por provedor e função — `RF-12`. Depende da 12, 16 e 17.
 - [ ] 35. Render sem mock de `AnalyticsOverviewScreen`, `AnalyticsLibraryScreen` e `AnalyticsContent` — `00/RN-30`.
 - [ ] 36. Render sem mock de cada componente novo, no mesmo commit do componente — `00/RN-30`.
 
