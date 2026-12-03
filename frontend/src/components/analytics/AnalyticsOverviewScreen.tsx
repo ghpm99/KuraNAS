@@ -3,6 +3,7 @@ import Button from '@/components/ui/Button/Button';
 import AnalyticsExtensionDistribution from '@/components/analytics/AnalyticsExtensionDistribution';
 import AnalyticsReindexAction from '@/components/analytics/AnalyticsReindexAction';
 import AnalyticsHotFolders from '@/components/analytics/AnalyticsHotFolders';
+import AnalyticsLargestFiles from '@/components/analytics/AnalyticsLargestFiles';
 import AnalyticsKpiCard from '@/components/analytics/AnalyticsKpiCard';
 import AnalyticsSection from '@/components/analytics/AnalyticsSection';
 import AnalyticsStorageIndicators from '@/components/analytics/AnalyticsStorageIndicators';
@@ -63,9 +64,6 @@ const AnalyticsOverviewScreen = ({ state }: AnalyticsOverviewScreenProps) => {
                 <Button variant="secondary" onClick={() => navigate(getFilesRecentRoute())}>
                     {t('ANALYTICS_ACTION_VIEW_RECENT')}
                 </Button>
-                <Button variant="secondary" onClick={() => navigate(getAnalyticsRoute('largest'))}>
-                    {t('ANALYTICS_ACTION_VIEW_LARGEST')}
-                </Button>
                 <Button variant="secondary" onClick={() => void refresh()}>
                     {t('ANALYTICS_REFRESH')}
                 </Button>
@@ -119,6 +117,9 @@ const AnalyticsOverviewScreen = ({ state }: AnalyticsOverviewScreenProps) => {
                 </div>
                 <div className={styles.span6}>
                     <AnalyticsTopFolders />
+                </div>
+                <div className={styles.span12}>
+                    <AnalyticsLargestFiles />
                 </div>
                 <div className={styles.span6}>
                     <AnalyticsHotFolders />

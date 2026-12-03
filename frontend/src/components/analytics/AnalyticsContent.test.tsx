@@ -53,6 +53,11 @@ jest.mock('@/components/analytics/AnalyticsExtensionDistribution', () => ({
     default: () => <div>extension-distribution</div>,
 }));
 
+jest.mock('@/components/analytics/AnalyticsLargestFiles', () => ({
+    __esModule: true,
+    default: () => <div>largest-files</div>,
+}));
+
 jest.mock('@/shared/hooks/useReindexJob', () => ({
     __esModule: true,
     default: () => ({

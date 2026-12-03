@@ -3,17 +3,8 @@ import useI18n from '@/components/i18n/provider/i18nContext';
 import { useAnalyticsFormatters } from '@/components/hooks/useAnalyticsFormatters/useAnalyticsFormatters';
 import AnalyticsSection from '@/components/analytics/AnalyticsSection';
 import { useAnalyticsBlockQuery } from '@/components/analytics/useAnalyticsBlockQuery';
+import { getAnalyticsCategoryLabelKey } from '@/components/analytics/analyticsCategoryLabelKey';
 import { fetchAnalyticsTypes } from '@/service/analytics';
-
-const OTHER_CATEGORY_LABEL_KEY = 'FILES_SEARCH_KIND_OTHER';
-
-const categoryLabelKeys: Record<string, string> = {
-    image: 'FILES_SEARCH_KIND_IMAGE',
-    video: 'FILES_SEARCH_KIND_VIDEO',
-    audio: 'FILES_SEARCH_KIND_AUDIO',
-    document: 'FILES_SEARCH_KIND_DOCUMENT',
-    other: OTHER_CATEGORY_LABEL_KEY,
-};
 
 const AnalyticsTypeDistribution = () => {
     const { t } = useI18n();
@@ -46,7 +37,7 @@ const AnalyticsTypeDistribution = () => {
                     {categories.map((category) => (
                         <TableRow key={category.type}>
                             <TableCell>
-                                {t(categoryLabelKeys[category.type] ?? OTHER_CATEGORY_LABEL_KEY)}
+                                {t(getAnalyticsCategoryLabelKey(category.type))}
                             </TableCell>
                             <TableCell align="right">{category.count.toLocaleString()}</TableCell>
                             <TableCell align="right">{formatBytes(category.bytes)}</TableCell>

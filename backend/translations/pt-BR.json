@@ -750,7 +750,6 @@
 	"ANALYTICS_ACTION_VIEW_DUPLICATES": "Ver duplicados",
 	"ANALYTICS_DUPLICATES_FILTER_IMAGES": "Somente imagens",
 	"ANALYTICS_ACTION_VIEW_RECENT": "Ver arquivos recentes",
-	"ANALYTICS_ACTION_VIEW_LARGEST": "Ver maiores arquivos",
 	"ANALYTICS_ACTION_REINDEX": "Reindexar",
 	"ANALYTICS_REINDEX_RUNNING": "Reindexando",
 	"ANALYTICS_KPI_STORAGE": "Storage usado / total",
@@ -2658,5 +2657,6 @@
 	"ANALYTICS_KPI_FOLDERS_TOTAL": "Total de pastas",
 	"ANALYTICS_HOT_FOLDERS_TITLE": "Pastas que mais cresceram",
 	"ANALYTICS_HOT_FOLDERS_NEW_FILES": "Arquivos novos",
-	"ANALYTICS_HOT_FOLDERS_ADDED_SPACE": "Espaço adicionado"
+	"ANALYTICS_HOT_FOLDERS_ADDED_SPACE": "Espaço adicionado",
+	"ANALYTICS_VIEW_ALL": "Ver todos"
 }

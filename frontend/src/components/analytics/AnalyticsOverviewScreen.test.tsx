@@ -49,6 +49,11 @@ jest.mock('@/components/analytics/AnalyticsExtensionDistribution', () => ({
     default: () => <div>extension-distribution</div>,
 }));
 
+jest.mock('@/components/analytics/AnalyticsLargestFiles', () => ({
+    __esModule: true,
+    default: () => <div>largest-files</div>,
+}));
+
 const mockStartReindex = jest.fn();
 
 jest.mock('@/shared/hooks/useReindexJob', () => ({
@@ -293,9 +298,7 @@ describe('AnalyticsOverviewScreen', () => {
         fireEvent.click(screen.getByText('ANALYTICS_ACTION_VIEW_RECENT'));
         expect(mockNavigate).toHaveBeenLastCalledWith('/files?filter=recent');
 
-        fireEvent.click(screen.getByText('ANALYTICS_ACTION_VIEW_LARGEST'));
-        expect(mockNavigate).toHaveBeenLastCalledWith('/analytics/largest');
-        expect(mockNavigate).toHaveBeenCalledTimes(3);
+        expect(mockNavigate).toHaveBeenCalledTimes(2);
     });
 
     it('refresh button only reloads the numbers and does not start a reindex', () => {
