@@ -11,12 +11,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DoneAll
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsNone
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -29,17 +32,22 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kuranas.android.R
+import com.kuranas.android.core.paging.LoadMoreOnNearEnd
 import com.kuranas.android.core.ui.components.EmptyView
 import com.kuranas.android.core.ui.components.ErrorView
 import com.kuranas.android.core.ui.components.GlassLevel
 import com.kuranas.android.core.ui.components.KNHeader
 import com.kuranas.android.core.ui.components.LoadingView
+import com.kuranas.android.core.ui.components.PagedListFooter
 import com.kuranas.android.core.ui.components.glass
 import com.kuranas.android.feature.notifications.data.NotificationDto
+import com.kuranas.android.feature.notifications.data.NotificationFilter
 
 @Composable
 fun NotificationsScreen(onNavigateBack: () -> Unit, viewModel: NotificationsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
+    LoadMoreOnNearEnd(listState, state.notifications.size, state.hasMore, viewModel::loadMore)
     ReconnectionRefresh(viewModel::refresh)
 
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
@@ -49,17 +57,47 @@ fun NotificationsScreen(onNavigateBack: () -> Unit, viewModel: NotificationsView
             trailingIcon = Icons.Default.DoneAll,
             onTrailingClick = viewModel::markAllAsRead,
         )
+        FilterChips(selected = state.filter, onSelect = viewModel::selectFilter)
         when {
             state.isLoading -> LoadingView()
             state.error != null -> ErrorView(state.error!!, onRetry = viewModel::load)
             state.notifications.isEmpty() -> EmptyView(stringResource(R.string.notifications_empty), icon = Icons.Default.NotificationsNone)
-            else -> LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            else -> LazyColumn(state = listState, contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(state.notifications, key = { it.id }) { notification ->
                     NotificationItem(notification = notification, onRead = { viewModel.markAsRead(notification.id) })
+                }
+                item {
+                    PagedListFooter(
+                        isLoadingMore = state.isLoadingMore,
+                        loadMoreError = state.loadMoreError,
+                        onRetry = viewModel::retryLoadMore,
+                    )
                 }
             }
         }
     }
+}
+
+@Composable
+private fun FilterChips(selected: NotificationFilter, onSelect: (NotificationFilter) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
+        items(NotificationFilter.entries) { filter ->
+            FilterChip(
+                selected = filter == selected,
+                onClick = { onSelect(filter) },
+                label = { Text(stringResource(filter.labelRes())) },
+            )
+        }
+    }
+}
+
+private fun NotificationFilter.labelRes() = when (this) {
+    NotificationFilter.ALL -> R.string.notifications_filter_all
+    NotificationFilter.UNREAD -> R.string.notifications_filter_unread
+    NotificationFilter.INFO -> R.string.notifications_filter_info
+    NotificationFilter.SUCCESS -> R.string.notifications_filter_success
+    NotificationFilter.WARNING -> R.string.notifications_filter_warning
+    NotificationFilter.ERROR -> R.string.notifications_filter_error
 }
 
 @Composable

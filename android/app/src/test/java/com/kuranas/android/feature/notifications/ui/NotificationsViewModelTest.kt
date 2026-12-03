@@ -1,0 +1,144 @@
+package com.kuranas.android.feature.notifications.ui
+
+import com.kuranas.android.core.network.AppResult
+import com.kuranas.android.core.paging.ListPage
+import com.kuranas.android.feature.notifications.data.NotificationDto
+import com.kuranas.android.feature.notifications.data.NotificationFilter
+import com.kuranas.android.feature.notifications.data.NotificationsRepository
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class NotificationsViewModelTest {
+
+    private val repository = mockk<NotificationsRepository>()
+    private val first = NotificationDto(id = 1, title = "a")
+    private val second = NotificationDto(id = 2, title = "b")
+    private val third = NotificationDto(id = 3, title = "c")
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        coEvery { repository.markAsRead(any()) } returns AppResult.Success(Unit)
+        coEvery { repository.markAllAsRead() } returns AppResult.Success(Unit)
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    private fun page(vararg notifications: NotificationDto, hasNext: Boolean = false) =
+        AppResult.Success(ListPage(notifications.toList(), hasNext))
+
+    private fun NotificationsViewModel.listedIds() = state.value.notifications.map { it.id }
+
+    @Test
+    fun `first page is requested for the all filter`() {
+        coEvery { repository.getNotifications(NotificationFilter.ALL, 1) } returns page(first, second)
+
+        val viewModel = NotificationsViewModel(repository)
+
+        assertFalse(viewModel.state.value.isLoading)
+        assertEquals(listOf(1, 2), viewModel.listedIds())
+    }
+
+    @Test
+    fun `loading more asks the next page and appends it`() {
+        coEvery { repository.getNotifications(NotificationFilter.ALL, 1) } returns page(first, hasNext = true)
+        coEvery { repository.getNotifications(NotificationFilter.ALL, 2) } returns page(second)
+        val viewModel = NotificationsViewModel(repository)
+
+        viewModel.loadMore()
+
+        assertEquals(listOf(1, 2), viewModel.listedIds())
+        assertFalse(viewModel.state.value.hasMore)
+    }
+
+    @Test
+    fun `no further page is requested once has_next is false`() {
+        coEvery { repository.getNotifications(NotificationFilter.ALL, 1) } returns page(first)
+        val viewModel = NotificationsViewModel(repository)
+
+        viewModel.loadMore()
+
+        coVerify(exactly = 1) { repository.getNotifications(any(), any()) }
+    }
+
+    @Test
+    fun `selecting unread restarts from the first page with that filter`() {
+        coEvery { repository.getNotifications(NotificationFilter.ALL, 1) } returns page(first, hasNext = true)
+        coEvery { repository.getNotifications(NotificationFilter.UNREAD, 1) } returns page(second)
+        val viewModel = NotificationsViewModel(repository)
+
+        viewModel.selectFilter(NotificationFilter.UNREAD)
+
+        assertEquals(NotificationFilter.UNREAD, viewModel.state.value.filter)
+        assertEquals(listOf(2), viewModel.listedIds())
+    }
+
+    @Test
+    fun `selecting a type filter requests that type`() {
+        coEvery { repository.getNotifications(any(), 1) } returns page(first)
+        val viewModel = NotificationsViewModel(repository)
+
+        viewModel.selectFilter(NotificationFilter.ERROR)
+
+        coVerify { repository.getNotifications(NotificationFilter.ERROR, 1) }
+    }
+
+    @Test
+    fun `marking as read on the unread tab removes the item`() {
+        coEvery { repository.getNotifications(any(), 1) } returns page(first, second)
+        val viewModel = NotificationsViewModel(repository)
+        viewModel.selectFilter(NotificationFilter.UNREAD)
+
+        viewModel.markAsRead(1)
+
+        assertEquals(listOf(2), viewModel.listedIds())
+    }
+
+    @Test
+    fun `marking as read on another tab keeps the item flagged as read`() {
+        coEvery { repository.getNotifications(any(), 1) } returns page(first, second)
+        val viewModel = NotificationsViewModel(repository)
+
+        viewModel.markAsRead(1)
+
+        assertEquals(listOf(1, 2), viewModel.listedIds())
+        assertEquals(listOf(true, false), viewModel.state.value.notifications.map { it.isRead })
+    }
+
+    @Test
+    fun `marking all as read on the unread tab reloads the list`() {
+        coEvery { repository.getNotifications(NotificationFilter.ALL, 1) } returns page(first)
+        coEvery { repository.getNotifications(NotificationFilter.UNREAD, 1) } returnsMany listOf(page(second, third), page())
+        val viewModel = NotificationsViewModel(repository)
+        viewModel.selectFilter(NotificationFilter.UNREAD)
+
+        viewModel.markAllAsRead()
+
+        assertTrue(viewModel.state.value.notifications.isEmpty())
+    }
+
+    @Test
+    fun `a failed first page shows the server message`() {
+        coEvery { repository.getNotifications(any(), 1) } returns AppResult.Error("indisponível")
+
+        val viewModel = NotificationsViewModel(repository)
+
+        assertEquals("indisponível", viewModel.state.value.error)
+    }
+}

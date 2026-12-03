@@ -206,6 +206,12 @@
     <string name="images_empty">Nenhuma imagem encontrada</string>
 
     <!-- Notifications -->
+    <string name="notifications_filter_all">Todas</string>
+    <string name="notifications_filter_unread">Não lidas</string>
+    <string name="notifications_filter_info">Info</string>
+    <string name="notifications_filter_success">Sucesso</string>
+    <string name="notifications_filter_warning">Aviso</string>
+    <string name="notifications_filter_error">Erro</string>
     <string name="notifications_empty">Nenhuma notificação</string>
 
     <!-- Upload -->

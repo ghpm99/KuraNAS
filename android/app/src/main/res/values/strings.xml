@@ -208,6 +208,12 @@
     <string name="images_empty">No images found</string>
 
     <!-- Notifications -->
+    <string name="notifications_filter_all">All</string>
+    <string name="notifications_filter_unread">Unread</string>
+    <string name="notifications_filter_info">Info</string>
+    <string name="notifications_filter_success">Success</string>
+    <string name="notifications_filter_warning">Warning</string>
+    <string name="notifications_filter_error">Error</string>
     <string name="notifications_empty">No notifications</string>
 
     <!-- Upload -->

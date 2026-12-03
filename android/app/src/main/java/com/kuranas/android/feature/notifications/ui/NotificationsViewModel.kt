@@ -2,17 +2,20 @@ package com.kuranas.android.feature.notifications.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.kuranas.android.core.network.AppResult
-import com.kuranas.android.core.network.safeApiCall
+import com.kuranas.android.core.paging.PagedListLoader
 import com.kuranas.android.feature.notifications.data.NotificationDto
+import com.kuranas.android.feature.notifications.data.NotificationFilter
 import com.kuranas.android.feature.notifications.data.NotificationsApi
+import com.kuranas.android.feature.notifications.data.NotificationsRepository
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import retrofit2.Retrofit
@@ -22,52 +25,78 @@ import javax.inject.Singleton
 data class NotificationsUiState(
     val isLoading: Boolean = true,
     val notifications: List<NotificationDto> = emptyList(),
+    val isLoadingMore: Boolean = false,
+    val hasMore: Boolean = false,
+    val loadMoreError: String? = null,
     val error: String? = null,
+    val filter: NotificationFilter = NotificationFilter.ALL,
 )
 
 @HiltViewModel
-class NotificationsViewModel @Inject constructor(private val api: NotificationsApi) : ViewModel() {
+class NotificationsViewModel @Inject constructor(private val repository: NotificationsRepository) : ViewModel() {
 
-    private val _state = MutableStateFlow(NotificationsUiState())
-    val state: StateFlow<NotificationsUiState> = _state.asStateFlow()
+    private val notificationsLoader = PagedListLoader<NotificationDto>(viewModelScope) { it.id }
+    private val interaction = MutableStateFlow(NotificationsInteraction())
 
-    init { load() }
+    val state: StateFlow<NotificationsUiState> = combine(notificationsLoader.state, interaction) { loaded, current ->
+        NotificationsUiState(
+            isLoading = loaded.isLoading,
+            notifications = loaded.items.map { if (current.isRead(it)) it.copy(isRead = true) else it },
+            isLoadingMore = loaded.isLoadingMore,
+            hasMore = loaded.hasMore,
+            loadMoreError = loaded.loadMoreError,
+            error = loaded.error,
+            filter = current.filter,
+        )
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, NotificationsUiState())
 
-    fun refresh() {
-        viewModelScope.launch {
-            val response = safeApiCall { api.listNotifications() }
-            if (response !is AppResult.Success) return@launch
-            _state.update { it.copy(isLoading = false, notifications = response.data.items, error = null) }
-        }
+    init { selectFilter(NotificationFilter.ALL) }
+
+    fun selectFilter(filter: NotificationFilter) {
+        interaction.value = NotificationsInteraction(filter = filter)
+        load()
     }
 
     fun load() {
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true) }
-            when (val r = safeApiCall { api.listNotifications() }) {
-                is AppResult.Success -> _state.update { it.copy(isLoading = false, notifications = r.data.items) }
-                is AppResult.Error -> _state.update { it.copy(isLoading = false, error = r.message) }
-            }
-        }
+        val filter = interaction.value.filter
+        notificationsLoader.load { page -> repository.getNotifications(filter, page) }
     }
+
+    fun refresh() = notificationsLoader.refresh()
+
+    fun loadMore() = notificationsLoader.loadMore()
+
+    fun retryLoadMore() = notificationsLoader.retryLoadMore()
 
     fun markAsRead(id: Int) {
         viewModelScope.launch {
-            safeApiCall { api.markAsRead(id) }
-            _state.update { state ->
-                state.copy(notifications = state.notifications.map { if (it.id == id) it.copy(isRead = true) else it })
+            repository.markAsRead(id)
+            if (interaction.value.filter == NotificationFilter.UNREAD) {
+                notificationsLoader.removeItem(id)
+                return@launch
             }
+            interaction.update { it.copy(readIds = it.readIds + id) }
         }
     }
 
     fun markAllAsRead() {
         viewModelScope.launch {
-            safeApiCall { api.markAllAsRead() }
-            _state.update { state ->
-                state.copy(notifications = state.notifications.map { it.copy(isRead = true) })
+            repository.markAllAsRead()
+            if (interaction.value.filter == NotificationFilter.UNREAD) {
+                load()
+                return@launch
             }
+            interaction.update { it.copy(isEverythingRead = true) }
         }
     }
+}
+
+private data class NotificationsInteraction(
+    val filter: NotificationFilter = NotificationFilter.ALL,
+    val readIds: Set<Int> = emptySet(),
+    val isEverythingRead: Boolean = false,
+) {
+    fun isRead(notification: NotificationDto) = isEverythingRead || notification.id in readIds
 }
 
 @Module

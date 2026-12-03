@@ -1,16 +1,23 @@
 package com.kuranas.android.feature.notifications.data
 
-import com.kuranas.android.core.network.PageDto
+import com.kuranas.android.core.network.PaginationDto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import retrofit2.http.GET
 import retrofit2.http.PUT
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface NotificationsApi {
-    // Sem barra final: GET /notifications devolve o envelope de paginação.
     @GET("api/v1/notifications")
-    suspend fun listNotifications(): PageDto<NotificationDto>
+    suspend fun listNotifications(
+        @Query("page") page: Int?,
+        @Query("page_size") pageSize: Int,
+        @Query("before_created_at") beforeCreatedAt: String?,
+        @Query("before_id") beforeId: Int?,
+        @Query("is_read") isRead: Boolean?,
+        @Query("type") type: String?,
+    ): NotificationsPageDto
 
     @GET("api/v1/notifications/unread-count")
     suspend fun getUnreadCount(): UnreadCountDto
@@ -34,3 +41,16 @@ data class NotificationDto(
 
 @Serializable
 data class UnreadCountDto(@SerialName("unread_count") val count: Int = 0)
+
+@Serializable
+data class NotificationsPageDto(
+    val items: List<NotificationDto> = emptyList(),
+    val pagination: PaginationDto = PaginationDto(),
+    @SerialName("next_cursor") val nextCursor: NotificationCursorDto? = null,
+)
+
+@Serializable
+data class NotificationCursorDto(
+    @SerialName("created_at") val createdAt: String = "",
+    val id: Int = 0,
+)
