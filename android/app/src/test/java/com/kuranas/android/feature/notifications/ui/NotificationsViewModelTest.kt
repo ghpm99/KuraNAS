@@ -141,4 +141,65 @@ class NotificationsViewModelTest {
 
         assertEquals("indisponível", viewModel.state.value.error)
     }
+
+    @Test
+    fun `a failed mark as read on the unread tab puts the item back and shows the server message`() {
+        coEvery { repository.getNotifications(any(), 1) } returns page(first, second, third)
+        coEvery { repository.markAsRead(2) } returns AppResult.Error("falhou ao marcar")
+        val viewModel = NotificationsViewModel(repository)
+        viewModel.selectFilter(NotificationFilter.UNREAD)
+
+        viewModel.markAsRead(2)
+
+        assertEquals(listOf(1, 2, 3), viewModel.listedIds())
+        assertEquals("falhou ao marcar", viewModel.state.value.actionErrorMessage)
+    }
+
+    @Test
+    fun `a failed mark as read on another tab reverts the read flag and shows the server message`() {
+        coEvery { repository.getNotifications(any(), 1) } returns page(first, second)
+        coEvery { repository.markAsRead(1) } returns AppResult.Error("falhou ao marcar")
+        val viewModel = NotificationsViewModel(repository)
+
+        viewModel.markAsRead(1)
+
+        assertEquals(listOf(false, false), viewModel.state.value.notifications.map { it.isRead })
+        assertEquals("falhou ao marcar", viewModel.state.value.actionErrorMessage)
+    }
+
+    @Test
+    fun `a failed mark all as read reverts every item and shows the server message`() {
+        coEvery { repository.getNotifications(any(), 1) } returns page(first, second)
+        coEvery { repository.markAllAsRead() } returns AppResult.Error("falhou ao marcar todas")
+        val viewModel = NotificationsViewModel(repository)
+
+        viewModel.markAllAsRead()
+
+        assertEquals(listOf(false, false), viewModel.state.value.notifications.map { it.isRead })
+        assertFalse(viewModel.state.value.isMarkingAllAsRead)
+        assertEquals("falhou ao marcar todas", viewModel.state.value.actionErrorMessage)
+    }
+
+    @Test
+    fun `marking all as read flags every item while the request is accepted`() {
+        coEvery { repository.getNotifications(any(), 1) } returns page(first, second)
+        val viewModel = NotificationsViewModel(repository)
+
+        viewModel.markAllAsRead()
+
+        assertEquals(listOf(true, true), viewModel.state.value.notifications.map { it.isRead })
+        coVerify(exactly = 1) { repository.markAllAsRead() }
+    }
+
+    @Test
+    fun `dismissing the action error clears it`() {
+        coEvery { repository.getNotifications(any(), 1) } returns page(first)
+        coEvery { repository.markAsRead(1) } returns AppResult.Error("falhou ao marcar")
+        val viewModel = NotificationsViewModel(repository)
+        viewModel.markAsRead(1)
+
+        viewModel.dismissActionError()
+
+        assertEquals(null, viewModel.state.value.actionErrorMessage)
+    }
 }

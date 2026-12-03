@@ -2,6 +2,17 @@ package com.kuranas.android.feature.notifications.ui
 
 import com.kuranas.android.core.ui.ReconnectionRefresh
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -50,11 +61,35 @@ fun NotificationsScreen(onNavigateBack: () -> Unit, viewModel: NotificationsView
     LoadMoreOnNearEnd(listState, state.notifications.size, state.hasMore, viewModel::loadMore)
     ReconnectionRefresh(viewModel::refresh)
 
-    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+    val snackbarHostState = remember { SnackbarHostState() }
+    LaunchedEffect(state.actionErrorMessage) {
+        val message = state.actionErrorMessage ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(message)
+        viewModel.dismissActionError()
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        containerColor = Color.Transparent,
+        contentWindowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+    ) { innerPadding ->
+        NotificationsContent(state = state, listState = listState, viewModel = viewModel, onNavigateBack = onNavigateBack, modifier = Modifier.padding(innerPadding))
+    }
+}
+
+@Composable
+private fun NotificationsContent(
+    state: NotificationsUiState,
+    listState: LazyListState,
+    viewModel: NotificationsViewModel,
+    onNavigateBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         KNHeader(
             title = stringResource(R.string.nav_notifications),
             leadingIcon = Icons.AutoMirrored.Filled.ArrowBack, onLeadingClick = onNavigateBack,
-            trailingIcon = Icons.Default.DoneAll,
+            trailingIcon = if (state.isMarkingAllAsRead) null else Icons.Default.DoneAll,
             onTrailingClick = viewModel::markAllAsRead,
         )
         FilterChips(selected = state.filter, onSelect = viewModel::selectFilter)

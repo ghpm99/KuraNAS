@@ -2,6 +2,7 @@ package com.kuranas.android.feature.notifications.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kuranas.android.core.network.AppResult
 import com.kuranas.android.core.paging.PagedListLoader
 import com.kuranas.android.feature.notifications.data.NotificationDto
 import com.kuranas.android.feature.notifications.data.NotificationFilter
@@ -30,6 +31,8 @@ data class NotificationsUiState(
     val loadMoreError: String? = null,
     val error: String? = null,
     val filter: NotificationFilter = NotificationFilter.ALL,
+    val isMarkingAllAsRead: Boolean = false,
+    val actionErrorMessage: String? = null,
 )
 
 @HiltViewModel
@@ -47,6 +50,8 @@ class NotificationsViewModel @Inject constructor(private val repository: Notific
             loadMoreError = loaded.loadMoreError,
             error = loaded.error,
             filter = current.filter,
+            isMarkingAllAsRead = current.isMarkingAllAsRead,
+            actionErrorMessage = current.actionErrorMessage,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, NotificationsUiState())
 
@@ -69,24 +74,51 @@ class NotificationsViewModel @Inject constructor(private val repository: Notific
     fun retryLoadMore() = notificationsLoader.retryLoadMore()
 
     fun markAsRead(id: Int) {
-        viewModelScope.launch {
-            repository.markAsRead(id)
-            if (interaction.value.filter == NotificationFilter.UNREAD) {
-                notificationsLoader.removeItem(id)
-                return@launch
-            }
-            interaction.update { it.copy(readIds = it.readIds + id) }
+        if (interaction.value.filter == NotificationFilter.UNREAD) {
+            markAsReadRemovingFromList(id)
+            return
         }
+        markAsReadInPlace(id)
     }
 
     fun markAllAsRead() {
+        if (interaction.value.isMarkingAllAsRead) return
+        interaction.update { it.copy(isEverythingRead = true, isMarkingAllAsRead = true) }
         viewModelScope.launch {
-            repository.markAllAsRead()
-            if (interaction.value.filter == NotificationFilter.UNREAD) {
-                load()
+            val serverAnswer = repository.markAllAsRead()
+            if (serverAnswer is AppResult.Error) {
+                interaction.update {
+                    it.copy(isEverythingRead = false, isMarkingAllAsRead = false, actionErrorMessage = serverAnswer.message)
+                }
                 return@launch
             }
-            interaction.update { it.copy(isEverythingRead = true) }
+            interaction.update { it.copy(isMarkingAllAsRead = false) }
+            if (interaction.value.filter == NotificationFilter.UNREAD) load()
+        }
+    }
+
+    fun dismissActionError() {
+        interaction.update { it.copy(actionErrorMessage = null) }
+    }
+
+    private fun markAsReadRemovingFromList(id: Int) {
+        val removedNotification = notificationsLoader.state.value.items.firstOrNull { it.id == id } ?: return
+        val removedIndex = notificationsLoader.removeItem(id)
+        viewModelScope.launch {
+            val serverAnswer = repository.markAsRead(id)
+            if (serverAnswer !is AppResult.Error) return@launch
+            notificationsLoader.reinsertItem(removedIndex, removedNotification)
+            interaction.update { it.copy(actionErrorMessage = serverAnswer.message) }
+        }
+    }
+
+    private fun markAsReadInPlace(id: Int) {
+        if (id in interaction.value.readIds) return
+        interaction.update { it.copy(readIds = it.readIds + id) }
+        viewModelScope.launch {
+            val serverAnswer = repository.markAsRead(id)
+            if (serverAnswer !is AppResult.Error) return@launch
+            interaction.update { it.copy(readIds = it.readIds - id, actionErrorMessage = serverAnswer.message) }
         }
     }
 }
@@ -95,6 +127,8 @@ private data class NotificationsInteraction(
     val filter: NotificationFilter = NotificationFilter.ALL,
     val readIds: Set<Int> = emptySet(),
     val isEverythingRead: Boolean = false,
+    val isMarkingAllAsRead: Boolean = false,
+    val actionErrorMessage: String? = null,
 ) {
     fun isRead(notification: NotificationDto) = isEverythingRead || notification.id in readIds
 }
