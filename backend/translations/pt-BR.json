@@ -2775,5 +2775,13 @@
 	"JOBS_LOAD_ERROR": "Não foi possível carregar as tarefas.",
 	"JOBS_RELOAD": "Recarregar",
 	"JOBS_RELOAD_ERROR": "Não foi possível recarregar as tarefas.",
-	"JOBS_TOTAL": "{{count}} tarefas"
+	"JOBS_TOTAL": "{{count}} tarefas",
+	"JOBS_PROGRESS_LABEL": "Progresso da tarefa",
+	"JOBS_STEPS_PROGRESS": "{{completed}} de {{total}} etapas",
+	"JOBS_ELAPSED": "Em execução há {{time}}",
+	"JOBS_DURATION": "Duração: {{time}}",
+	"JOBS_CANCEL": "Cancelar",
+	"JOBS_CANCEL_ERROR": "Não foi possível cancelar a tarefa.",
+	"JOBS_RETRY": "Tentar de novo",
+	"JOBS_RETRY_ERROR": "Não foi possível tentar a tarefa de novo."
 }

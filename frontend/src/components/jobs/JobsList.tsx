@@ -3,8 +3,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { ListChecks, RefreshCw } from 'lucide-react';
 import { useSnackbar } from 'notistack';
 import { useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import { buildJobDetailUrl } from '@/app/routes';
+import { useSearchParams } from 'react-router-dom';
 import EmptyState from '@/components/emptyState/emptyState';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import ListFeedback from '@/components/listFeedback/ListFeedback';
@@ -14,7 +13,6 @@ import { getNextPageNumber } from '@/shared/pagination/getNextPageNumber';
 import useReloadInfiniteListFromStart from '@/shared/hooks/useReloadInfiniteListFromStart';
 import useRetryFailedPage from '@/shared/hooks/useRetryFailedPage';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
-import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
 import type { Job } from '@/types/jobs';
 import {
     emptyJobsFilters,
@@ -25,13 +23,11 @@ import {
     writeJobsFilters,
     type JobsFilters,
 } from './jobsFilters';
+import JobListItem from './JobListItem';
+import { buildJobStatusKey, isJobInProgress, JOBS_LIST_QUERY_KEY } from './jobStatus';
 
 export const JOBS_PAGE_SIZE = 50;
 export const JOBS_REFRESH_INTERVAL_MS = 3000;
-
-const IN_PROGRESS_STATUSES: readonly string[] = ['queued', 'running'];
-
-const isJobInProgress = (job: Job): boolean => IN_PROGRESS_STATUSES.includes(job.status);
 
 const dedupeJobsById = (jobs: Job[]): Job[] => {
     const seenIds = new Set<number>();
@@ -43,7 +39,6 @@ const dedupeJobsById = (jobs: Job[]): Job[] => {
 };
 
 const buildJobTypeKey = (jobType: string): string => `JOB_TYPE_${jobType.toUpperCase()}`;
-const buildJobStatusKey = (status: string): string => `JOB_STATUS_${status.toUpperCase()}`;
 
 export default function JobsList() {
     const { t } = useI18n();
@@ -52,7 +47,7 @@ export default function JobsList() {
     const filters = useMemo(() => parseJobsFilters(searchParams), [searchParams]);
 
     const jobsQueryKey = useMemo(
-        () => ['jobs-list', filters.status, filters.type],
+        () => [JOBS_LIST_QUERY_KEY, filters.status, filters.type],
         [filters.status, filters.type]
     );
     const jobsQuery = useInfiniteQuery({
@@ -178,40 +173,6 @@ export default function JobsList() {
         );
     };
 
-    const renderRow = (job: Job) => (
-        <Box
-            key={job.id}
-            component={Link}
-            to={buildJobDetailUrl(job.id)}
-            sx={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: 2,
-                p: 1.5,
-                color: 'inherit',
-                textDecoration: 'none',
-                border: '1px solid var(--app-color-border-subtle)',
-                borderRadius: 'var(--app-radius-lg)',
-            }}
-        >
-            <Box sx={{ minWidth: 0 }}>
-                <Typography variant="subtitle2" noWrap>
-                    {job.type_label}
-                </Typography>
-                <Typography variant="body2" color="text.secondary" noWrap>
-                    {job.target_label}
-                </Typography>
-            </Box>
-            <Box sx={{ textAlign: 'right', flexShrink: 0 }}>
-                <Typography variant="body2">{t(buildJobStatusKey(job.status))}</Typography>
-                <Typography variant="caption" color="text.secondary">
-                    {formatRelativeDate(job.created_at)}
-                </Typography>
-            </Box>
-        </Box>
-    );
-
     const renderBody = () => {
         if (isLoading) {
             return (
@@ -234,7 +195,9 @@ export default function JobsList() {
                 emptyState={renderEmptyState()}
             >
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    {jobs.map(renderRow)}
+                    {jobs.map((job) => (
+                        <JobListItem key={job.id} job={job} />
+                    ))}
                 </Box>
                 {isListFullyLoaded ? (
                     <Typography

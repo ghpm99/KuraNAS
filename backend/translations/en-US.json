@@ -2775,5 +2775,13 @@
 	"JOBS_LOAD_ERROR": "Could not load the tasks.",
 	"JOBS_RELOAD": "Reload",
 	"JOBS_RELOAD_ERROR": "Could not reload the tasks.",
-	"JOBS_TOTAL": "{{count}} tasks"
+	"JOBS_TOTAL": "{{count}} tasks",
+	"JOBS_PROGRESS_LABEL": "Task progress",
+	"JOBS_STEPS_PROGRESS": "{{completed}} of {{total}} steps",
+	"JOBS_ELAPSED": "Running for {{time}}",
+	"JOBS_DURATION": "Duration: {{time}}",
+	"JOBS_CANCEL": "Cancel",
+	"JOBS_CANCEL_ERROR": "Could not cancel the task.",
+	"JOBS_RETRY": "Try again",
+	"JOBS_RETRY_ERROR": "Could not retry the task."
 }
