@@ -34,7 +34,7 @@ Spec: [`docs/especificacao/17-diario-de-atividades.md`](../especificacao/17-diar
 - [x] 03. Criar e repetir na mesma transação, encerrando só a atividade em andamento (`end_time IS NULL`), sem sobrescrever um fim existente — `RN-02`, `RN-04`, `CA-01`, `CA-03`.
 - [x] 04. `POST /diary/stop` → `200` com a atividade encerrada; `409` sem atividade em andamento — `RN-03`, `CA-02`. Depende da 02 e 03.
 - [x] 05. `PUT /diary/:id` lê o id do caminho e aceita JSON (`name`, `description`, `start_time`, `ended_at`) além do form `data`; `400` para fim antes do início, `404` para id inexistente — `RN-05`, `RN-10`, `CA-06`. Depende da 01 e 02.
-- [ ] 05.1. Horários do diário no fuso do servidor também na leitura: as colunas são `TIMESTAMP` sem fuso e guardam a hora local do servidor, mas saem rotuladas `Z` (ex. `08:00Z` para 08:00 em −03:00); a leitura passa a devolver o offset do servidor, sem mudar a duração — E5, `RN-07`, `CA-06`.
+- [x] 05.1. Horários do diário no fuso do servidor também na leitura: as colunas são `TIMESTAMP` sem fuso e guardam a hora local do servidor, mas saem rotuladas `Z` (ex. `08:00Z` para 08:00 em −03:00); a leitura passa a devolver o offset do servidor, sem mudar a duração — E5, `RN-07`, `CA-06`.
 - [ ] 06. Edição recusa sobreposição e segunda atividade em andamento com `409` citando a atividade em conflito (E2) — `RN-05`. Depende da 05.
 - [ ] 07. `DELETE /diary/:id` → `204`; `404` se não existe — `RN-06`, `CA-07`.
 - [ ] 08. `GET /diary/` aceita `date_from`/`date_to` (`AAAA-MM-DD`, inclusivos, pelo `start_time`), `400` para data inválida — `RN-08`, `CA-08`.
