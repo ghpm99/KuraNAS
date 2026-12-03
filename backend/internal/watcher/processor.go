@@ -2,10 +2,10 @@ package watcher
 
 import (
 	"fmt"
-	"log"
 	"nas-go/api/internal/api/v1/notifications"
 	"nas-go/api/internal/api/v1/watchfolders"
 	"nas-go/api/internal/roots"
+	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/i18n"
 	"path/filepath"
 	"strings"
@@ -39,7 +39,7 @@ func (fw *FolderWatcher) ProcessScannedFiles(watchFolder watchfolders.WatchFolde
 
 		imported++
 		fw.emitFileImportedNotification(watchFolder)
-		log.Println(i18n.Translate("WATCH_FOLDER_FILE_IMPORTED", scannedFile.SourcePath, targetPath))
+		applog.Info("watch folder file imported", "source_path", scannedFile.SourcePath, "target_path", targetPath)
 	}
 
 	if len(errorsFound) > 0 {
@@ -78,6 +78,6 @@ func (fw *FolderWatcher) emitFileImportedNotification(watchFolder watchfolders.W
 		},
 	})
 	if err != nil {
-		log.Printf("[watcher] emit watch import notification: %v", err)
+		applog.Error("failed to emit watch import notification", "error", err.Error())
 	}
 }

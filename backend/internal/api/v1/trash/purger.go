@@ -1,7 +1,6 @@
 package trash
 
 import (
-	"log"
 	"nas-go/api/internal/api/v1/notifications"
 	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/i18n"
@@ -92,11 +91,11 @@ func (p *Purger) run() {
 func (p *Purger) purge() {
 	outcome, err := p.service.PurgeExpired()
 	if err != nil {
-		log.Printf("trash: scheduled purge failed: %v", err)
+		applog.Error("trash scheduled purge failed", "error", err.Error())
 		p.notifyPurgeFailure()
 		return
 	}
 	if outcome.Purged > 0 || outcome.Failed > 0 {
-		log.Printf("trash: scheduled purge removed %d expired item(s), %d failed", outcome.Purged, outcome.Failed)
+		applog.Info("trash scheduled purge finished", "purged", outcome.Purged, "failed", outcome.Failed)
 	}
 }

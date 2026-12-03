@@ -2,7 +2,6 @@ package engine
 
 import (
 	"fmt"
-	"log"
 	"nas-go/api/internal/api/v1/takeout"
 	"nas-go/api/internal/worker/job"
 	"time"
@@ -88,7 +87,7 @@ func aiServiceForImageClassification(context *WorkerContext) ai.ServiceInterface
 
 	enabled, err := context.AISettings.IsAIImageClassificationEnabled()
 	if err != nil {
-		log.Printf("[metadata] could not read AI image classification setting, keeping it enabled: %v\n", err)
+		applog.Warn("could not read AI image classification setting, keeping it enabled", "error", err.Error())
 		return context.AIService
 	}
 	if !enabled {
@@ -106,7 +105,7 @@ func StartWorkers(context *WorkerContext, numWorkers int) {
 	// repository there is nothing to degrade to, so refuse to start instead
 	// of silently running a crippled worker subsystem.
 	if context == nil || context.JobsRepository == nil {
-		log.Println("[workers] ERROR: JobsRepository is required; worker subsystem NOT started")
+		applog.Error("JobsRepository is required; worker subsystem not started")
 		return
 	}
 
@@ -207,14 +206,14 @@ func recoverInterruptedWork(context *WorkerContext) {
 
 	jobsReset, stepsReset, err := context.JobScheduler.RecoverInterruptedWork()
 	if err != nil {
-		log.Printf("[recovery] failed to reset interrupted work: %v\n", err)
+		applog.Error("failed to reset interrupted work", "error", err.Error())
 		return
 	}
 	if jobsReset == 0 && stepsReset == 0 {
 		return
 	}
 
-	log.Printf("[recovery] reset %d running job(s) and %d running step(s) to queued\n", jobsReset, stepsReset)
+	applog.Info("reset interrupted work to queued", "jobs", jobsReset, "steps", stepsReset)
 	emitNotification(
 		context,
 		"info",
@@ -231,7 +230,7 @@ func startNotificationCleanup(context *WorkerContext) {
 	for {
 		time.Sleep(1 * time.Hour)
 		if err := context.NotificationService.CleanupOldNotifications(); err != nil {
-			log.Printf("notification cleanup error: %v\n", err)
+			applog.Error("notification cleanup failed", "error", err.Error())
 		}
 	}
 }
@@ -283,13 +282,13 @@ func emitNotificationWithTarget(context *WorkerContext, notifType string, title 
 		Target:   target,
 	})
 	if err != nil {
-		log.Printf("failed to emit notification: %v\n", err)
+		applog.Error("failed to emit notification", "title", title, "error", err.Error())
 	}
 }
 
 func startWorkersScheduler(context *WorkerContext) {
 	if context == nil || context.JobOrchestrator == nil {
-		log.Println("[workers] ERROR: job orchestrator unavailable; startup scan NOT enqueued")
+		applog.Error("job orchestrator unavailable; startup scan not enqueued")
 		return
 	}
 
@@ -319,25 +318,25 @@ func startWorkersScheduler(context *WorkerContext) {
 	}
 
 	if err := enqueueDocumentTextIndexJob(context); err != nil {
-		log.Printf("failed to enqueue document_text_index job: %v\n", err)
+		applog.Error("failed to enqueue job", "job_type", "document_text_index", "error", err.Error())
 	}
 
 	if err := enqueueAIPlaylistClusterJob(context); err != nil {
-		log.Printf("failed to enqueue ai_playlist_cluster job: %v\n", err)
+		applog.Error("failed to enqueue job", "job_type", "ai_playlist_cluster", "error", err.Error())
 	}
 }
 
 func enqueueMetadataReconcileJobs(context *WorkerContext) {
 	if err := enqueueImageMetadataReconcileJob(context); err != nil {
-		log.Printf("failed to enqueue image_metadata_reconcile job: %v\n", err)
+		applog.Error("failed to enqueue job", "job_type", "image_metadata_reconcile", "error", err.Error())
 	}
 
 	if err := enqueueAudioMetadataReconcileJob(context); err != nil {
-		log.Printf("failed to enqueue audio_metadata_reconcile job: %v\n", err)
+		applog.Error("failed to enqueue job", "job_type", "audio_metadata_reconcile", "error", err.Error())
 	}
 
 	if err := enqueueVideoMetadataReconcileJob(context); err != nil {
-		log.Printf("failed to enqueue video_metadata_reconcile job: %v\n", err)
+		applog.Error("failed to enqueue job", "job_type", "video_metadata_reconcile", "error", err.Error())
 	}
 }
 
@@ -355,7 +354,7 @@ func enqueueStartupScanJob(context *WorkerContext) error {
 			return err
 		}
 
-		log.Printf("startup_scan job enqueued id=%d root=%q\n", jobID, root.Path)
+		applog.Info("job enqueued", "job_type", "startup_scan", "job_id", jobID, "root", root.Path)
 	}
 	return nil
 }
@@ -386,7 +385,7 @@ func enqueueAIPlaylistClusterJob(context *WorkerContext) error {
 		return err
 	}
 
-	log.Printf("ai_playlist_cluster job enqueued id=%d\n", jobID)
+	applog.Info("job enqueued", "job_type", "ai_playlist_cluster", "job_id", jobID)
 	return nil
 }
 
@@ -453,12 +452,12 @@ func worker(id int, context *WorkerContext) {
 }
 
 func handleTask(id int, context *WorkerContext, task utils.Task) {
-	log.Printf("worker %d: processing task %s\n", id, task.Data)
+	applog.Info("processing task", "worker", id, "task_data", task.Data)
 
 	switch task.Type {
 	case utils.ScanFiles:
 		if context == nil || context.JobOrchestrator == nil {
-			log.Printf("worker %d: job orchestrator unavailable; ScanFiles task dropped\n", id)
+			applog.Error("job orchestrator unavailable; task dropped", "worker", id, "task_type", "ScanFiles")
 			return
 		}
 		for _, root := range roots.Enabled() {
@@ -476,7 +475,7 @@ func handleTask(id int, context *WorkerContext, task utils.Task) {
 		}
 	case utils.ScanDir:
 		if context == nil || context.JobOrchestrator == nil {
-			log.Printf("worker %d: job orchestrator unavailable; ScanDir task dropped\n", id)
+			applog.Error("job orchestrator unavailable; task dropped", "worker", id, "task_type", "ScanDir")
 			return
 		}
 		targetPath, ok := task.Data.(string)
@@ -500,6 +499,6 @@ func handleTask(id int, context *WorkerContext, task utils.Task) {
 	case utils.GenerateVideoPlaylists:
 		scan.GenerateVideoPlaylistsWorker(context.VideoService, context.Logger)
 	default:
-		log.Printf("worker %d: unknown task type %v\n", id, task.Type)
+		applog.Warn("unknown task type", "worker", id, "task_type", task.Type)
 	}
 }
