@@ -91,7 +91,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [x] 35. Notificações com `page`/`page_size`, scroll infinito, filtros e aba "Não lidas" — `RF-11`, `CA-13`.
 - [x] 36. Marcar como lida e marcar todas revertem e avisam em falha — `RF-11`, `00/RN-36`.
 - [x] 37. Contador acompanha o servidor (não zera em erro, atualiza ao voltar) — `RF-11`, `RN-08`.
-- [ ] 38. Tarefas: paginação, `queued`, `partial_fail`, `type_label` e erro traduzido, data formatada, cancelar com falha visível — `RF-11`, `CA-13`. Depende da 05 e 06.
+- [x] 38. Tarefas: paginação, `queued`, `partial_fail`, `type_label` e erro traduzido, data formatada, cancelar com falha visível — `RF-11`, `CA-13`. Depende da 05 e 06.
 - [ ] 39. Detalhe da tarefa com passos (rota `JOB_DETAIL` já existe) — `RF-11`. Depende da 06.
 
 Ordem: 01 → backend 02–19 (10 antes de 11.x e 17; 05 antes de 06 e 08) → frontend (20 e 21 independentes; 22 depois de 02, 05, 06, 08; 29 depois de 10 e 12) → Android (38 e 39 depois de 05 e 06).
