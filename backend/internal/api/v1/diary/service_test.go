@@ -79,6 +79,10 @@ func (m *MockRepository) DeleteDiary(tx *sql.Tx, activityID int) (bool, error) {
 	return true, nil
 }
 
+func (m *MockRepository) GetRecentActivityNames(searchText string, limit int) ([]string, error) {
+	return []string{}, nil
+}
+
 func (m *MockRepository) GetDbContext() *database.DbContext {
 	if m.GetDbContextFunc != nil {
 		return m.GetDbContextFunc()

@@ -36,6 +36,9 @@ func (m *diaryHandlerServiceMock) GetSummary(day time.Time) (DiarySummary, error
 func (m *diaryHandlerServiceMock) DuplicateDiary(id int) (DiaryDto, error) {
 	return DiaryDto{ID: id, Name: "copy"}, nil
 }
+func (m *diaryHandlerServiceMock) GetRecentActivityNames(searchText string) (ActivityNames, error) {
+	return ActivityNames{Names: []string{"Estudo"}}, nil
+}
 func (m *diaryHandlerServiceMock) DeleteActivity(activityID int) error {
 	return nil
 }
@@ -67,6 +70,9 @@ func (m *diaryHandlerErrServiceMock) GetSummary(day time.Time) (DiarySummary, er
 }
 func (m *diaryHandlerErrServiceMock) DuplicateDiary(id int) (DiaryDto, error) {
 	return DiaryDto{}, errors.New("duplicate failed")
+}
+func (m *diaryHandlerErrServiceMock) GetRecentActivityNames(searchText string) (ActivityNames, error) {
+	return ActivityNames{}, errors.New("names failed")
 }
 func (m *diaryHandlerErrServiceMock) DeleteActivity(activityID int) error {
 	return errors.New("delete failed")

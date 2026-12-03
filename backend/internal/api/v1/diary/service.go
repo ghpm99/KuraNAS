@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"nas-go/api/pkg/database"
 	"nas-go/api/pkg/utils"
+	"strings"
 	"time"
 )
 
@@ -258,4 +259,17 @@ func (service *Service) DeleteActivity(activityID int) error {
 		}
 		return nil
 	})
+}
+
+const recentActivityNamesLimit = 10
+
+var likePatternEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+func (service *Service) GetRecentActivityNames(searchText string) (ActivityNames, error) {
+	escapedSearchText := likePatternEscaper.Replace(strings.TrimSpace(searchText))
+	activityNames, err := service.Repository.GetRecentActivityNames(escapedSearchText, recentActivityNamesLimit)
+	if err != nil {
+		return ActivityNames{}, err
+	}
+	return ActivityNames{Names: activityNames}, nil
 }

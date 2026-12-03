@@ -30,3 +30,6 @@ var FindOverlappingActivityQuery string
 
 //go:embed delete_diary.sql
 var DeleteDiaryQuery string
+
+//go:embed recent_activity_names.sql
+var RecentActivityNamesQuery string

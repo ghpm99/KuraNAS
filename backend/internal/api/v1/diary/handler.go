@@ -3,6 +3,7 @@ package diary
 import (
 	"errors"
 	"fmt"
+	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/i18n"
 	"nas-go/api/pkg/logger"
 	"nas-go/api/pkg/utils"
@@ -340,4 +341,14 @@ func (handler *Handler) DeleteDiaryHandler(c *gin.Context) {
 
 	handler.logService.CompleteWithSuccessLog(loggerModel)
 	c.Status(http.StatusNoContent)
+}
+
+func (handler *Handler) GetRecentActivityNamesHandler(c *gin.Context) {
+	activityNames, err := handler.service.GetRecentActivityNames(c.Query("q"))
+	if err != nil {
+		applog.ErrorWithStack("diary: recent activity names failed", err, "ip", c.ClientIP())
+		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_INTERNAL")})
+		return
+	}
+	c.JSON(http.StatusOK, activityNames)
 }

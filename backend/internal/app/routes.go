@@ -322,6 +322,7 @@ func RegisterDiaryRoutes(router *gin.RouterGroup, context *AppContext) {
 
 	diaryGroup.GET("/", context.Diary.Handler.GetDiaryHandler)
 	diaryGroup.GET("/summary", context.Diary.Handler.GetSummaryHandler)
+	diaryGroup.GET("/names", context.Diary.Handler.GetRecentActivityNamesHandler)
 	diaryGroup.POST("/", context.Diary.Handler.CreateDiaryHandler)
 	diaryGroup.PUT("/:id", context.Diary.Handler.UpdateDiaryHandler)
 	diaryGroup.POST("/copy", context.Diary.Handler.DuplicateDiaryHandler)

@@ -277,3 +277,27 @@ func (repository *Repository) DeleteDiary(transaction *sql.Tx, activityID int) (
 	}
 	return deletedRows == 1, nil
 }
+
+func (repository *Repository) GetRecentActivityNames(searchText string, limit int) ([]string, error) {
+	activityNames := []string{}
+	err := repository.DbContext.QueryTx(func(tx *sql.Tx) error {
+		rows, err := tx.Query(queries.RecentActivityNamesQuery, searchText, limit)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+
+		for rows.Next() {
+			var activityName string
+			if err := rows.Scan(&activityName); err != nil {
+				return err
+			}
+			activityNames = append(activityNames, activityName)
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		return nil, fmt.Errorf("GetRecentActivityNames: %w", err)
+	}
+	return activityNames, nil
+}

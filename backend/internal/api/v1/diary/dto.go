@@ -30,6 +30,10 @@ type ActivityPeriod struct {
 	Now          time.Time
 }
 
+type ActivityNames struct {
+	Names []string `json:"names"`
+}
+
 type DiaryId struct {
 	ID int `json:"id"`
 }
