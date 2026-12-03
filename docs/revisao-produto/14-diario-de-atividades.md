@@ -40,7 +40,7 @@ Spec: [`docs/especificacao/17-diario-de-atividades.md`](../especificacao/17-diar
 - [x] 08. `GET /diary/` aceita `date_from`/`date_to` (`AAAA-MM-DD`, inclusivos, pelo `start_time`), `400` para data inválida — `RN-08`, `CA-08`.
 - [x] 09. `GET /diary/summary?date=AAAA-MM-DD` numa consulta agregada única: dia inteiro, sem limite, `activities` por nome (`name`, `duration_seconds`, `occurrences`), recorte pelo dia, em andamento até agora; remove `getLongestActivity`/`calculateDailyDuration` e `get_daily_diary.sql` — `RN-07`, `CA-04`, `CA-05`, `CA-08`.
 - [x] 10. `GET /diary/names?q=` com os nomes distintos mais recentes (E7) — `RF-02`.
-- [ ] 11. Testes de handler fixam os campos de `/diary/`, `/diary/summary` e `/diary/names`, e decode de cada mutação — `00/CA-16`. Depende das anteriores.
+- [x] 11. Testes de handler fixam os campos de `/diary/`, `/diary/summary` e `/diary/names`, e decode de cada mutação — `00/CA-16`. Depende das anteriores.
 
 ### Frontend
 - [ ] 12. Tipos e service: `ended_at`, `date`/`date_from`/`date_to`, `update`, `stop`, `delete`, `names`, resumo com `activities`; seam test de cada mutação — `RN-10`. Depende da 02–10.
