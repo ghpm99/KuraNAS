@@ -1,0 +1,157 @@
+import { useSearchParams } from 'react-router-dom';
+import {
+    Button,
+    FormControl,
+    InputLabel,
+    MenuItem,
+    Select,
+    Skeleton,
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableRow,
+} from '@mui/material';
+import EmptyState from '@/components/emptyState/emptyState';
+import useI18n from '@/components/i18n/provider/i18nContext';
+import ListFeedback from '@/components/listFeedback/ListFeedback';
+import AnalyticsSection from '@/components/analytics/AnalyticsSection';
+import {
+    parseProcessingStage,
+    processingStageLabelKeys,
+    processingStageQueryParam,
+} from '@/components/analytics/processingStageFilter';
+import { useProcessingFailuresPage } from '@/components/analytics/useProcessingFailuresPage';
+import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
+import { processingStages, type ProcessingStage } from '@/types/analytics';
+import styles from './AnalyticsProcessingFailures.module.css';
+
+const allStagesValue = 'all';
+
+const AnalyticsProcessingFailures = () => {
+    const { t } = useI18n();
+    const [searchParams, setSearchParams] = useSearchParams();
+    const stage = parseProcessingStage(searchParams.toString());
+    const {
+        failures,
+        isPending,
+        isError,
+        isFetchNextPageError,
+        isFetchingNextPage,
+        hasNextPage,
+        fetchNextPage,
+        errorMessage,
+        retry,
+    } = useProcessingFailuresPage(stage);
+
+    const changeStage = (nextStage: ProcessingStage | undefined) => {
+        const nextSearchParams = new URLSearchParams(searchParams);
+        if (nextStage) {
+            nextSearchParams.set(processingStageQueryParam, nextStage);
+        } else {
+            nextSearchParams.delete(processingStageQueryParam);
+        }
+        setSearchParams(nextSearchParams);
+    };
+
+    const isListFullyLoaded = failures.length > 0 && !hasNextPage && !isFetchNextPageError;
+
+    const emptyState = stage ? (
+        <EmptyState
+            title={t('ANALYTICS_FAILURES_EMPTY_FILTERED')}
+            actions={
+                <Button size="small" onClick={() => changeStage(undefined)}>
+                    {t('ANALYTICS_FAILURES_CLEAR_FILTER')}
+                </Button>
+            }
+        />
+    ) : (
+        <EmptyState title={t('ANALYTICS_FAILURES_EMPTY')} />
+    );
+
+    const renderList = () => {
+        if (isPending) {
+            return <Skeleton variant="rounded" height={72} role="status" />;
+        }
+        return (
+            <ListFeedback
+                isEmpty={failures.length === 0}
+                isError={isError}
+                isNextPageError={isFetchNextPageError}
+                errorTitle={t('ANALYTICS_FAILURES_ERROR_TITLE')}
+                errorMessage={errorMessage}
+                onRetry={retry}
+                hasNextPage={hasNextPage}
+                isFetchingNextPage={isFetchingNextPage}
+                onLoadMore={fetchNextPage}
+                emptyState={emptyState}
+            >
+                <Table size="small">
+                    <TableHead>
+                        <TableRow>
+                            <TableCell>{t('NAME')}</TableCell>
+                            <TableCell>{t('ANALYTICS_FAILURES_COLUMN_STAGE')}</TableCell>
+                            <TableCell>{t('ANALYTICS_FAILURES_COLUMN_REASON')}</TableCell>
+                            <TableCell align="right">
+                                {t('ANALYTICS_FAILURES_COLUMN_WHEN')}
+                            </TableCell>
+                        </TableRow>
+                    </TableHead>
+                    <TableBody>
+                        {failures.map((failure) => (
+                            <TableRow key={`${failure.file_id}:${failure.stage}`} hover>
+                                <TableCell>{failure.name}</TableCell>
+                                <TableCell>{t(processingStageLabelKeys[failure.stage])}</TableCell>
+                                <TableCell className={styles.errorText}>{failure.error}</TableCell>
+                                <TableCell align="right">
+                                    {formatRelativeDate(failure.failed_at)}
+                                </TableCell>
+                            </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+                {isListFullyLoaded ? (
+                    <p className={styles.listEndTotal}>
+                        {t('ANALYTICS_FAILURES_TOTAL', { count: String(failures.length) })}
+                    </p>
+                ) : null}
+            </ListFeedback>
+        );
+    };
+
+    return (
+        <section id="processing-failures">
+            <AnalyticsSection title={t('ANALYTICS_FAILURES_TITLE')} loading={false}>
+                <div className={styles.toolbar}>
+                    <FormControl size="small" sx={{ minWidth: 200 }}>
+                        <InputLabel id="analytics-failures-stage">
+                            {t('ANALYTICS_FAILURES_COLUMN_STAGE')}
+                        </InputLabel>
+                        <Select
+                            labelId="analytics-failures-stage"
+                            label={t('ANALYTICS_FAILURES_COLUMN_STAGE')}
+                            value={stage ?? allStagesValue}
+                            onChange={(event) =>
+                                changeStage(
+                                    processingStages.find((option) => option === event.target.value)
+                                )
+                            }
+                        >
+                            <MenuItem value={allStagesValue}>
+                                {t('ANALYTICS_FAILURES_STAGE_ALL')}
+                            </MenuItem>
+                            {processingStages.map((option) => (
+                                <MenuItem key={option} value={option}>
+                                    {t(processingStageLabelKeys[option])}
+                                </MenuItem>
+                            ))}
+                        </Select>
+                    </FormControl>
+                </div>
+                {renderList()}
+            </AnalyticsSection>
+        </section>
+    );
+};
+
+export default AnalyticsProcessingFailures;

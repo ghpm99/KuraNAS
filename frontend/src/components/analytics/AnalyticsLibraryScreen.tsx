@@ -1,6 +1,7 @@
 import { buildFilesUrl } from '@/app/routes';
 import AnalyticsKpiCard from '@/components/analytics/AnalyticsKpiCard';
 import AnalyticsLibraryMediaTable from '@/components/analytics/AnalyticsLibraryMediaTable';
+import AnalyticsProcessingFailures from '@/components/analytics/AnalyticsProcessingFailures';
 import AnalyticsSection from '@/components/analytics/AnalyticsSection';
 import { type AnalyticsScreenState } from '@/components/analytics/useAnalyticsScreenState';
 import {
@@ -92,6 +93,9 @@ const AnalyticsLibraryScreen = ({ state }: AnalyticsLibraryScreenProps) => {
                 </div>
                 <div className={styles.span6}>
                     <AnalyticsLibraryMediaTable />
+                </div>
+                <div className={styles.span12}>
+                    <AnalyticsProcessingFailures />
                 </div>
                 <div className={styles.span6}>
                     <AnalyticsSection

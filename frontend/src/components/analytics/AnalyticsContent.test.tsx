@@ -63,6 +63,11 @@ jest.mock('@/components/analytics/AnalyticsDuplicatesSummary', () => ({
     default: () => <div>duplicates-summary</div>,
 }));
 
+jest.mock('@/components/analytics/AnalyticsProcessingFailures', () => ({
+    __esModule: true,
+    default: () => <div>processing-failures</div>,
+}));
+
 jest.mock('@/components/analytics/AnalyticsLibraryMediaTable', () => ({
     __esModule: true,
     default: () => <div>library-media-table</div>,

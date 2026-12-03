@@ -2656,5 +2656,20 @@
 	"ANALYTICS_HOT_FOLDERS_TITLE": "Pastas que mais cresceram",
 	"ANALYTICS_HOT_FOLDERS_NEW_FILES": "Arquivos novos",
 	"ANALYTICS_HOT_FOLDERS_ADDED_SPACE": "Espaço adicionado",
-	"ANALYTICS_VIEW_ALL": "Ver todos"
+	"ANALYTICS_VIEW_ALL": "Ver todos",
+	"ANALYTICS_STAGE_CHECKSUM": "Checksum",
+	"ANALYTICS_STAGE_METADATA": "Metadados",
+	"ANALYTICS_STAGE_THUMBNAIL": "Miniatura",
+	"ANALYTICS_STAGE_DOCUMENT_TEXT": "Texto do documento",
+	"ANALYTICS_STAGE_AI": "IA",
+	"ANALYTICS_FAILURES_TITLE": "Falhas recentes",
+	"ANALYTICS_FAILURES_STAGE_ALL": "Todas as etapas",
+	"ANALYTICS_FAILURES_COLUMN_STAGE": "Etapa",
+	"ANALYTICS_FAILURES_COLUMN_REASON": "Motivo",
+	"ANALYTICS_FAILURES_COLUMN_WHEN": "Quando",
+	"ANALYTICS_FAILURES_ERROR_TITLE": "Não foi possível carregar as falhas de processamento",
+	"ANALYTICS_FAILURES_EMPTY": "Nenhuma falha de processamento registrada.",
+	"ANALYTICS_FAILURES_EMPTY_FILTERED": "Nenhuma falha nesta etapa.",
+	"ANALYTICS_FAILURES_CLEAR_FILTER": "Limpar filtro",
+	"ANALYTICS_FAILURES_TOTAL": "{{count}} falhas"
 }

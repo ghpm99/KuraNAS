@@ -1,0 +1,17 @@
+.toolbar {
+	display: flex;
+	justify-content: flex-end;
+	margin-bottom: var(--app-spacing-2);
+}
+
+.listEndTotal {
+	margin: var(--app-spacing-3) 0 0;
+	text-align: center;
+	color: var(--app-color-text-secondary);
+	font-size: 0.875rem;
+}
+
+.errorText {
+	white-space: pre-wrap;
+	word-break: break-word;
+}
