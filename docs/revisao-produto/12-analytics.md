@@ -1,6 +1,6 @@
 # 12 — Analytics
 
-Escopo: `backend/internal/api/v1/analytics/`, queries em `backend/pkg/database/queries/analytics/`, rotas em `backend/internal/app/routes.go:544-558` e `/files/top-files-by-size`, `frontend/src/service/analytics.ts`, `frontend/src/components/analytics/`, `frontend/src/components/providers/analyticsProvider/` e `frontend/src/pages/analytics/`. Fora de escopo: indexação e jobs como tela (item 13, spec 21), lixeira (item 08), Home (item 18). Android não tem tela de Analytics; a Home do app lê `storage`, `types` e `recent-files` (`HomeApi.kt:18-25`), então o contrato só cresce.
+Escopo: `backend/internal/api/v1/analytics/`, queries em `backend/pkg/database/queries/analytics/`, rotas em `backend/internal/app/routes.go:544-558` e `/files/top-files-by-size`, `frontend/src/service/analytics.ts`, `frontend/src/components/analytics/`, `frontend/src/components/providers/analyticsProvider/` e `frontend/src/pages/analytics/`. Fora de escopo: indexação e jobs como tela (item 13, spec 15), lixeira (item 08), Home (item 18). Android não tem tela de Analytics; a Home do app lê `storage`, `types` e `recent-files` (`HomeApi.kt:18-25`), então o contrato só cresce.
 
 ## Diagnóstico (2026-11-25)
 

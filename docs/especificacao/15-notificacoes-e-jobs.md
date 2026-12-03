@@ -121,15 +121,16 @@ Notificações dentro do aplicativo (sino, tela, tipos, lidas/não lidas, destin
 - **Item de job** ganha: `type_label` (nome traduzido do tipo — RN-11), `target_label` (descrição do alvo: nome do arquivo, da raiz ou o endereço — RF-08; vazio quando não há) e `retryable` (`true` quando o job falhou e o tipo é repetível).
 - **`POST /jobs/:id/retry`**: `409` quando o job não está `failed` ou o tipo não é repetível; `404` quando não existe. Repetíveis: indexação, metadados, miniaturas, texto de documento, marcação por IA, backup, migração de tier, promoção de captura. Download por URL e Takeout têm repetição própria ([11 §7](11-download-por-url.md), [13 §7](13-takeout.md)) e respondem `409` aqui.
 
-## 9. Situação em 2026-11-10
+## 9. Situação em 2026-12-03
 
-- **Não existe tela de tarefas na web**; no Android a tela existe mas não é alcançável, lê só a primeira página e não reconhece o estado "na fila" (não atualiza nem cancela job enfileirado).
+- **Não existe tela de tarefas na web.** No Android a tela é alcançável pelo menu "Mais" (task 39), mas lê só a primeira página e não reconhece o estado "na fila" (não atualiza nem cancela job enfileirado).
 - `GET /jobs` ordena do mais antigo para o mais novo, sem desempate.
 - Só parte das notificações tem destino no clique; o destino é deduzido de prefixos de texto.
 - O agrupamento substitui a mensagem original por "N título".
-- "Marcar todas como lidas" está sempre ativo; não há exclusão.
-- A tela de notificações troca a lista pela tela de erro quando uma página seguinte falha ([00 anexo A4](00-padroes-transversais.md)).
-- No Android, notificações: só a primeira página, sem filtro e sem contador; falha ao marcar como lida é ignorada.
+- "Marcar todas como lidas" está sempre ativo na tela; não há exclusão.
+- Resolvido: a tela de notificações mantém a lista e mostra "Tentar de novo" quando uma página seguinte falha ([00 anexo A4](00-padroes-transversais.md)).
+- No Android, notificações: só a primeira página, sem filtro; o contador existe, mas zera em erro e não acompanha o servidor; falha ao marcar como lida é ignorada.
+- Andamento: [revisão de produto, item 13](../revisao-produto/13-notificacoes-e-jobs.md).
 
 ## 10. Critérios de aceite
 
