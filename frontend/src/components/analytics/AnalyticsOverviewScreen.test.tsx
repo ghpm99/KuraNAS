@@ -14,6 +14,16 @@ jest.mock('@/components/analytics/AnalyticsStorageIndicators', () => ({
     default: () => <div>storage-indicators</div>,
 }));
 
+jest.mock('@/components/analytics/AnalyticsTierIndicators', () => ({
+    __esModule: true,
+    default: () => <div>tier-indicators</div>,
+}));
+
+jest.mock('@/components/analytics/AnalyticsTrashIndicator', () => ({
+    __esModule: true,
+    default: () => <div>trash-indicator</div>,
+}));
+
 const mockStartReindex = jest.fn();
 
 jest.mock('@/shared/hooks/useReindexJob', () => ({

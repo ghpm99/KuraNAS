@@ -1,20 +1,14 @@
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { useAnalyticsFormatters } from '@/components/hooks/useAnalyticsFormatters/useAnalyticsFormatters';
-import { useAnalyticsOverview } from '@/components/providers/analyticsProvider/analyticsContext';
 import AnalyticsKpiCard from '@/components/analytics/AnalyticsKpiCard';
 import AnalyticsSection from '@/components/analytics/AnalyticsSection';
-import { useAnalyticsBlockQuery } from '@/components/analytics/useAnalyticsBlockQuery';
-import { fetchAnalyticsStorage } from '@/service/analytics';
+import { useAnalyticsStorageBlock } from '@/components/analytics/useAnalyticsStorageBlock';
 import styles from './AnalyticsScreen.module.css';
 
 const AnalyticsStorageIndicators = () => {
     const { t } = useI18n();
     const { formatBytes } = useAnalyticsFormatters();
-    const { period } = useAnalyticsOverview();
-    const storageBlock = useAnalyticsBlockQuery({
-        queryKey: ['analytics', 'storage', period],
-        fetchBlock: () => fetchAnalyticsStorage(period),
-    });
+    const storageBlock = useAnalyticsStorageBlock();
 
     const storage = storageBlock.data?.storage;
     const counts = storageBlock.data?.counts;

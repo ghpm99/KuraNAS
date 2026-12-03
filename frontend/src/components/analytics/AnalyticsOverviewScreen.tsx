@@ -5,6 +5,8 @@ import AnalyticsReindexAction from '@/components/analytics/AnalyticsReindexActio
 import AnalyticsKpiCard from '@/components/analytics/AnalyticsKpiCard';
 import AnalyticsSection from '@/components/analytics/AnalyticsSection';
 import AnalyticsStorageIndicators from '@/components/analytics/AnalyticsStorageIndicators';
+import AnalyticsTierIndicators from '@/components/analytics/AnalyticsTierIndicators';
+import AnalyticsTrashIndicator from '@/components/analytics/AnalyticsTrashIndicator';
 import { type AnalyticsScreenState } from '@/components/analytics/useAnalyticsScreenState';
 import {
     Box,
@@ -69,6 +71,8 @@ const AnalyticsOverviewScreen = ({ state }: AnalyticsOverviewScreenProps) => {
             </div>
 
             <AnalyticsStorageIndicators />
+            <AnalyticsTierIndicators />
+            <AnalyticsTrashIndicator />
 
             <div className={styles.grid}>
                 <div className={styles.span4}>
