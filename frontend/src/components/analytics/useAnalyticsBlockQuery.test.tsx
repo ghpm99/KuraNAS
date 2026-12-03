@@ -28,6 +28,25 @@ const renderBlockHook = () => {
 describe('useAnalyticsBlockQuery', () => {
     beforeEach(() => mockedGet.mockReset());
 
+    it('calls the block fetcher without forwarding the query context', async () => {
+        const fetchBlockSpy = jest.fn().mockResolvedValue({ used: 1 });
+        const queryClient = new QueryClient();
+        const wrapper = ({ children }: { children: ReactNode }) => (
+            <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        );
+        const { result } = renderHook(
+            () =>
+                useAnalyticsBlockQuery({
+                    queryKey: ['analytics', 'context-test'],
+                    fetchBlock: fetchBlockSpy,
+                }),
+            { wrapper }
+        );
+
+        await waitFor(() => expect(result.current.status).toBe('success'));
+        expect(fetchBlockSpy).toHaveBeenCalledWith();
+    });
+
     it('starts pending and then exposes the fetched data', async () => {
         mockedGet.mockResolvedValue({ data: { used: 10 } });
         const { result } = renderBlockHook();

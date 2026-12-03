@@ -18,7 +18,7 @@ export const useAnalyticsBlockQuery = <BlockData>({
 }: AnalyticsBlockQueryOptions<BlockData>): AnalyticsBlockQueryResult<BlockData> => {
     const query = useQuery({
         queryKey,
-        queryFn: fetchBlock,
+        queryFn: () => fetchBlock(),
         retry: false,
         staleTime: analyticsStaleTimeMs,
         placeholderData: (previousData) => previousData,
