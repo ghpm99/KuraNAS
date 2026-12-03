@@ -6,11 +6,14 @@ import kotlinx.serialization.Serializable
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface JobsApi {
-    // Sem barra final: a rota de listagem é GET /jobs (envelope de paginação).
     @GET("api/v1/jobs")
-    suspend fun listJobs(): PageDto<JobDto>
+    suspend fun listJobs(
+        @Query("page") page: Int,
+        @Query("page_size") pageSize: Int,
+    ): PageDto<JobDto>
 
     @GET("api/v1/jobs/{id}")
     suspend fun getJobById(@Path("id") id: Int): JobDto
@@ -23,13 +26,16 @@ interface JobsApi {
 }
 
 /**
- * Espelha jobs.JobDto. `id` é inteiro, `progress` é um objeto e o tipo do job
- * vem em `type`. As propriedades computadas mantêm a API esperada pela UI.
+ * Espelha jobs.JobDto. `typeLabel`, `targetLabel` e `lastError` já chegam traduzidos pelo servidor
+ * e devem ser exibidos como recebidos.
  */
 @Serializable
 data class JobDto(
     val id: Int = 0,
     val type: String = "",
+    @SerialName("type_label") val typeLabel: String = "",
+    @SerialName("target_label") val targetLabel: String = "",
+    val retryable: Boolean = false,
     val priority: String = "",
     val status: String = "",
     @SerialName("progress") val progressInfo: JobProgressDto = JobProgressDto(),
@@ -39,7 +45,8 @@ data class JobDto(
     @SerialName("cancel_requested") val cancelRequested: Boolean = false,
     @SerialName("last_error") val lastError: String = "",
 ) {
-    val name: String get() = type
+    val title: String get() = typeLabel.ifBlank { type }
+
     /** Progresso normalizado para 0f..1f a partir do percentual inteiro do backend. */
     val progress: Float get() = progressInfo.progress.coerceIn(0, 100) / 100f
     val error: String? get() = lastError.takeIf { it.isNotBlank() }

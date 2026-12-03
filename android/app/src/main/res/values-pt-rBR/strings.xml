@@ -139,6 +139,15 @@
     <string name="jobs_title">Jobs</string>
     <string name="jobs_empty">Nenhum job encontrado</string>
     <string name="job_progress_percent">%1$d%%</string>
+    <string name="job_status_queued">Na fila</string>
+    <string name="job_status_running">Em andamento</string>
+    <string name="job_status_completed">Concluída</string>
+    <string name="job_status_partial_fail">Concluída com falhas</string>
+    <string name="job_status_failed">Falhou</string>
+    <string name="job_status_canceled">Cancelada</string>
+    <string name="job_status_skipped">Ignorada</string>
+    <string name="job_created_at">Criada em %1$s</string>
+    <string name="job_ended_at">Encerrada em %1$s</string>
 
     <!-- Music -->
     <string name="playlist_title">Playlist</string>

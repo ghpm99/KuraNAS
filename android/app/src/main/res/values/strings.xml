@@ -141,6 +141,15 @@
     <string name="jobs_title">Jobs</string>
     <string name="jobs_empty">No jobs found</string>
     <string name="job_progress_percent">%1$d%%</string>
+    <string name="job_status_queued">Queued</string>
+    <string name="job_status_running">Running</string>
+    <string name="job_status_completed">Completed</string>
+    <string name="job_status_partial_fail">Completed with failures</string>
+    <string name="job_status_failed">Failed</string>
+    <string name="job_status_canceled">Canceled</string>
+    <string name="job_status_skipped">Skipped</string>
+    <string name="job_created_at">Created %1$s</string>
+    <string name="job_ended_at">Ended %1$s</string>
 
     <!-- Music -->
     <string name="playlist_title">Playlist</string>
