@@ -21,6 +21,8 @@ type Service struct {
 	Repository  RepositoryInterface
 	FolderPaths FolderPathResolver
 
+	ResultEntities ResultEntityResolver
+
 	RetryLauncher JobRetryLauncher
 }
 
@@ -28,8 +30,8 @@ func NewService(repository RepositoryInterface, folderPaths FolderPathResolver) 
 	return &Service{Repository: repository, FolderPaths: folderPaths}
 }
 
-func NewServiceWithRetryLauncher(repository RepositoryInterface, folderPaths FolderPathResolver, retryLauncher JobRetryLauncher) ServiceInterface {
-	return &Service{Repository: repository, FolderPaths: folderPaths, RetryLauncher: retryLauncher}
+func NewServiceWithRetryLauncher(repository RepositoryInterface, folderPaths FolderPathResolver, resultEntities ResultEntityResolver, retryLauncher JobRetryLauncher) ServiceInterface {
+	return &Service{Repository: repository, FolderPaths: folderPaths, ResultEntities: resultEntities, RetryLauncher: retryLauncher}
 }
 
 func (s *Service) GetJobByID(id int) (JobDto, error) {
@@ -52,7 +54,9 @@ func (s *Service) GetJobByID(id int) (JobDto, error) {
 
 	folderPaths := s.resolveReindexFolderPaths([]JobModel{jobModel})
 
-	return toJobDto(jobModel, stepModels, folderPaths)
+	resultEntityIDs := s.resolveResultEntityIDs([]JobModel{jobModel})
+
+	return toJobDto(jobModel, stepModels, folderPaths, resultEntityIDs)
 }
 
 func (s *Service) ListJobs(filter JobFilter, page int, pageSize int) (utils.PaginationResponse[JobDto], error) {
@@ -80,13 +84,15 @@ func (s *Service) ListJobs(filter JobFilter, page int, pageSize int) (utils.Pagi
 
 	folderPaths := s.resolveReindexFolderPaths(jobsPagination.Items)
 
+	resultEntityIDs := s.resolveResultEntityIDs(jobsPagination.Items)
+
 	stepsByJobID, stepErr := s.loadStepsForJobs(jobsPagination.Items)
 	if stepErr != nil {
 		return utils.PaginationResponse[JobDto]{}, stepErr
 	}
 
 	for _, model := range jobsPagination.Items {
-		dto, mapErr := toJobDto(model, stepsByJobID[model.ID], folderPaths)
+		dto, mapErr := toJobDto(model, stepsByJobID[model.ID], folderPaths, resultEntityIDs)
 		if mapErr != nil {
 			return utils.PaginationResponse[JobDto]{}, mapErr
 		}
@@ -191,13 +197,15 @@ func (s *Service) RetryJob(jobID int) (JobDto, error) {
 	return s.GetJobByID(newJobID)
 }
 
-func toJobDto(jobModel JobModel, stepModels []StepModel, folderPaths map[int]string) (JobDto, error) {
+func toJobDto(jobModel JobModel, stepModels []StepModel, folderPaths map[int]string, entityIDs resultEntityIDs) (JobDto, error) {
 	scope, err := decodeJSONMap(jobModel.Scope)
 	if err != nil {
 		return JobDto{}, fmt.Errorf("decode job scope: %w", err)
 	}
 
-	return JobDto{
+	resultTarget := jobResultTarget(jobModel, scope, entityIDs)
+
+	jobDto := JobDto{
 		ID:              jobModel.ID,
 		Type:            jobModel.Type,
 		TypeLabel:       JobTypeLabel(jobModel.Type),
@@ -212,7 +220,14 @@ func toJobDto(jobModel JobModel, stepModels []StepModel, folderPaths map[int]str
 		EndedAt:         jobModel.EndedAt,
 		CancelRequested: jobModel.CancelRequested,
 		LastError:       JobFailureReason(jobModel.LastError, stepModels),
-	}, nil
+	}
+	if resultTarget != nil {
+		resultTargetType := string(resultTarget.Type())
+		resultTargetID := resultTarget.ID()
+		jobDto.ResultTargetType = &resultTargetType
+		jobDto.ResultTargetID = &resultTargetID
+	}
+	return jobDto, nil
 }
 
 func toStepDto(stepModel StepModel) (StepDto, error) {

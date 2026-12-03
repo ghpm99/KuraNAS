@@ -107,3 +107,13 @@ func (target NotificationTarget) isValid() bool {
 	}
 	return entityTargetTypes[target.targetType] && target.targetID != ""
 }
+
+// Type returns the target type, or an empty string for a zero-value target.
+func (target NotificationTarget) Type() NotificationTargetType {
+	return target.targetType
+}
+
+// ID returns the entity id or screen id the target points to.
+func (target NotificationTarget) ID() string {
+	return target.targetID
+}

@@ -54,3 +54,9 @@ var FindPendingJobByTypeAndScopeQuery string
 
 //go:embed delete_expired_finished_jobs.sql
 var DeleteExpiredFinishedJobsQuery string
+
+//go:embed list_takeout_import_ids_by_job_ids.sql
+var ListTakeoutImportIDsByJobIDsQuery string
+
+//go:embed list_ingest_download_ids_by_job_ids.sql
+var ListIngestDownloadIDsByJobIDsQuery string

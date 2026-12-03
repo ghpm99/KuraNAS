@@ -532,3 +532,41 @@ func (r *Repository) DeleteExpiredFinishedJobs() (int64, error) {
 	}
 	return deletedJobs, nil
 }
+
+// GetTakeoutImportIDsByJobIDs returns the takeout import id of each job that has one, keyed by job id, in one query.
+func (r *Repository) GetTakeoutImportIDsByJobIDs(jobIDs []int) (map[int]int, error) {
+	return r.entityIDsByJobIDs(queries.ListTakeoutImportIDsByJobIDsQuery, jobIDs)
+}
+
+// GetIngestDownloadIDsByJobIDs returns the ingest download id of each job that has one, keyed by job id, in one query.
+func (r *Repository) GetIngestDownloadIDsByJobIDs(jobIDs []int) (map[int]int, error) {
+	return r.entityIDsByJobIDs(queries.ListIngestDownloadIDsByJobIDsQuery, jobIDs)
+}
+
+func (r *Repository) entityIDsByJobIDs(query string, jobIDs []int) (map[int]int, error) {
+	entityIDsByJobID := map[int]int{}
+	if len(jobIDs) == 0 {
+		return entityIDsByJobID, nil
+	}
+
+	err := r.DbContext.QueryTx(func(tx *sql.Tx) error {
+		rows, queryErr := tx.Query(query, pq.Array(jobIDs))
+		if queryErr != nil {
+			return queryErr
+		}
+		defer rows.Close()
+
+		for rows.Next() {
+			var jobID, entityID int
+			if scanErr := rows.Scan(&jobID, &entityID); scanErr != nil {
+				return scanErr
+			}
+			entityIDsByJobID[jobID] = entityID
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		return map[int]int{}, fmt.Errorf("entityIDsByJobIDs: %w", err)
+	}
+	return entityIDsByJobID, nil
+}

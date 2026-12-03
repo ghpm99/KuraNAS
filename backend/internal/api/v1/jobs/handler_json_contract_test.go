@@ -18,6 +18,8 @@ type populatedJobsService struct {
 }
 
 func populatedJobDto(id int) JobDto {
+	resultTargetType := "screen"
+	resultTargetID := "backup"
 	startedAt := time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)
 	endedAt := time.Date(2026, 12, 3, 10, 5, 0, 0, time.UTC)
 	return JobDto{
@@ -35,6 +37,9 @@ func populatedJobDto(id int) JobDto {
 		EndedAt:         &endedAt,
 		CancelRequested: false,
 		LastError:       "falha",
+
+		ResultTargetType: &resultTargetType,
+		ResultTargetID:   &resultTargetID,
 	}
 }
 
@@ -88,6 +93,9 @@ var jobItemShape = map[string]string{
 	"ended_at":         "string",
 	"cancel_requested": "boolean",
 	"last_error":       "string",
+
+	"result_target_type": "string",
+	"result_target_id":   "string",
 }
 
 var jobProgressShape = map[string]string{
@@ -248,5 +256,19 @@ func TestJobsContractRetryReturnsCreatedJobKeys(t *testing.T) {
 	assertJobShape(t, "retry", body)
 	if body["id"] != float64(2) {
 		t.Fatalf("expected new job id 2, got %v", body["id"])
+	}
+}
+
+func TestJobDtoSerializesAbsentResultTargetAsNull(t *testing.T) {
+	encoded, err := json.Marshal(JobDto{ID: 1})
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	job := decodeJSONObject(t, encoded)
+	for _, key := range []string{"result_target_type", "result_target_id"} {
+		value, isPresent := job[key]
+		if !isPresent || value != nil {
+			t.Fatalf("expected %s present and null, got %v (present=%v)", key, value, isPresent)
+		}
 	}
 }

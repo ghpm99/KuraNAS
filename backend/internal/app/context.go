@@ -492,7 +492,7 @@ func formatSearchResults(query string, result search.GlobalSearchResponseDto) st
 
 func newJobsContext(dbContext *database.DbContext) *JobsContext {
 	repository := jobs.NewRepository(dbContext)
-	service := jobs.NewServiceWithRetryLauncher(repository, files.NewRepository(dbContext), engine.NewJobRetryLauncher(repository))
+	service := jobs.NewServiceWithRetryLauncher(repository, files.NewRepository(dbContext), repository, engine.NewJobRetryLauncher(repository))
 	handler := jobs.NewHandler(service)
 	return &JobsContext{
 		Handler:    handler,

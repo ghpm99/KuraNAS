@@ -29,6 +29,9 @@ type JobDto struct {
 	EndedAt         *time.Time     `json:"ended_at,omitempty"`
 	CancelRequested bool           `json:"cancel_requested"`
 	LastError       string         `json:"last_error,omitempty"`
+
+	ResultTargetType *string `json:"result_target_type"`
+	ResultTargetID   *string `json:"result_target_id"`
 }
 
 type StepDto struct {

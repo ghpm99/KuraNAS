@@ -120,7 +120,7 @@ func TestToJobDtoFillsPresentationFields(t *testing.T) {
 		t.Fatalf("load translations: %v", err)
 	}
 
-	dto, err := toJobDto(JobModel{ID: 1, Type: "fs_event", Status: "failed", Scope: []byte(`{"path":"/data/a/b.txt"}`)}, nil, nil)
+	dto, err := toJobDto(JobModel{ID: 1, Type: "fs_event", Status: "failed", Scope: []byte(`{"path":"/data/a/b.txt"}`)}, nil, nil, resultEntityIDs{})
 	if err != nil {
 		t.Fatalf("toJobDto: %v", err)
 	}

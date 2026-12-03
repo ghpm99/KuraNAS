@@ -353,3 +353,54 @@ func TestDeleteExpiredFinishedJobsDetachesReferencingTables_Postgres(t *testing.
 		t.Fatalf("ingest_download.job_id must be NULL after job deletion")
 	}
 }
+
+func TestEntityIDsByJobIDs_Postgres(t *testing.T) {
+	dbCtx := testutil.NewPostgresDB(t, "kuranas_jobs_it")
+	truncateWorkerTables(t, dbCtx)
+	repo := jobs.NewRepository(dbCtx)
+
+	var takeoutJobID, downloadJobID, plainJobID, takeoutImportID, downloadID int
+	err := dbCtx.ExecTx(func(tx *sql.Tx) error {
+		createJob := func(jobType string) (int, error) {
+			created, createErr := repo.CreateJob(tx, jobs.JobModel{Type: jobType, Priority: "low", Scope: []byte("{}"), Status: "queued"})
+			return created.ID, createErr
+		}
+		var createErr error
+		if takeoutJobID, createErr = createJob("takeout_import"); createErr != nil {
+			return createErr
+		}
+		if downloadJobID, createErr = createJob("remote_fetch"); createErr != nil {
+			return createErr
+		}
+		if plainJobID, createErr = createJob("backup_run"); createErr != nil {
+			return createErr
+		}
+		if createErr = tx.QueryRow(`INSERT INTO takeout_import (job_id, file_name, size, state) VALUES ($1, 'a.zip', 1, 'queued') RETURNING id`, takeoutJobID).Scan(&takeoutImportID); createErr != nil {
+			return createErr
+		}
+		return tx.QueryRow(`INSERT INTO ingest_download (job_id, url, preset, target_root_id, target_root_name, subfolder, state) VALUES ($1, 'https://x', 'video', 1, 'r', '', 'queued') RETURNING id`, downloadJobID).Scan(&downloadID)
+	})
+	if err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+
+	allJobIDs := []int{takeoutJobID, downloadJobID, plainJobID}
+	takeoutImports, err := repo.GetTakeoutImportIDsByJobIDs(allJobIDs)
+	if err != nil {
+		t.Fatalf("GetTakeoutImportIDsByJobIDs: %v", err)
+	}
+	if len(takeoutImports) != 1 || takeoutImports[takeoutJobID] != takeoutImportID {
+		t.Fatalf("unexpected takeout imports: %v", takeoutImports)
+	}
+	downloads, err := repo.GetIngestDownloadIDsByJobIDs(allJobIDs)
+	if err != nil {
+		t.Fatalf("GetIngestDownloadIDsByJobIDs: %v", err)
+	}
+	if len(downloads) != 1 || downloads[downloadJobID] != downloadID {
+		t.Fatalf("unexpected downloads: %v", downloads)
+	}
+	emptyLookup, err := repo.GetTakeoutImportIDsByJobIDs(nil)
+	if err != nil || len(emptyLookup) != 0 {
+		t.Fatalf("expected empty lookup, got %v %v", emptyLookup, err)
+	}
+}

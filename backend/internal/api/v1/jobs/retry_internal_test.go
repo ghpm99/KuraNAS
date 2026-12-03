@@ -36,7 +36,7 @@ func newRetryServiceUnderTest(jobsByID map[int]JobModel, steps []StepModel, laun
 			return jobModel, nil
 		},
 		getStepsByJobFn: func(jobID int) ([]StepModel, error) { return steps, nil },
-	}, nil, launcher)
+	}, nil, nil, launcher)
 }
 
 func TestServiceRetryJob(t *testing.T) {

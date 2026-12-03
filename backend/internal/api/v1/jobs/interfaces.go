@@ -33,6 +33,13 @@ type FolderPathResolver interface {
 	GetPathsByFileIDs(fileIDs []int) (map[int]string, error)
 }
 
+// ResultEntityResolver resolves, in one query each, the entities created for
+// jobs by id. Jobs without an entity are absent from the result.
+type ResultEntityResolver interface {
+	GetTakeoutImportIDsByJobIDs(jobIDs []int) (map[int]int, error)
+	GetIngestDownloadIDsByJobIDs(jobIDs []int) (map[int]int, error)
+}
+
 // PendingJobFinder locates a queued or running job of the given type and scope.
 type PendingJobFinder interface {
 	FindPendingJobIDByTypeAndScope(jobType string, scope []byte) (int, bool, error)

@@ -68,7 +68,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [x] 24.1. Lista de tarefas com "Recarregar" (volta ao topo e busca da primeira página sem esvaziar a lista) e total ao fim quando a lista termina (`has_next` falso) — `00/RN-06`, `RN-12`. Depende da 24.
 - [x] 25. Item da lista: tipo, alvo, estado, barra, tempo, Cancelar e Tentar de novo — `RF-08`, `CA-08`, `CA-09`. Seam. Depende da 24.
 - [x] 26. Detalhe da tarefa com passos, horários, motivo e destino — `RF-09`, `CA-12`. Depende da 22 e 23.
-- [ ] 26.1. Job ganha destino estruturado do resultado (`result_target_type`/`result_target_id`, mesmos valores do destino de notificação: `file`, `capture`, `takeout_import`, `ingest_download`, `screen`…) preenchido pelos tipos que produzem algo — `RF-09`. Contrato só cresce.
+- [x] 26.1. Job ganha destino estruturado do resultado (`result_target_type`/`result_target_id`, mesmos valores do destino de notificação: `file`, `capture`, `takeout_import`, `ingest_download`, `screen`…) preenchido pelos tipos que produzem algo — `RF-09`. Contrato só cresce.
 - [ ] 26.2. Detalhe da tarefa mostra "Abrir resultado" pelo destino estruturado, com a mesma resolução de rota das notificações — `RF-09`. Depende da 26.1 e da 30.
 - [x] 27. Painel do sino mostra as tarefas em andamento com barra e link — `RF-02`. Depende da 22.
 - [x] 28. Analytics: "Reindexar" mostra o link "Ver tarefa" para o detalhe do job iniciado — `RF-10`, melhorias/30. Depende da 26.
