@@ -9,6 +9,11 @@ jest.mock('react-router-dom', () => ({
     useNavigate: () => mockNavigate,
 }));
 
+jest.mock('@/components/analytics/AnalyticsLibraryMediaTable', () => ({
+    __esModule: true,
+    default: () => <div>library-media-table</div>,
+}));
+
 jest.mock('@/components/i18n/provider/i18nContext', () => ({
     __esModule: true,
     default: () => ({ t: (key: string) => key }),
@@ -139,14 +144,11 @@ describe('AnalyticsLibraryScreen', () => {
         expect(screen.getByText('99')).toBeInTheDocument();
     });
 
-    it('renders media coverage section', () => {
+    it('renders the library media type block', () => {
         const state = createState();
         render(<AnalyticsLibraryScreen state={state} />);
 
-        expect(screen.getByText('ANALYTICS_MEDIA_COVERAGE')).toBeInTheDocument();
-        expect(screen.getByText('NAV_MUSIC')).toBeInTheDocument();
-        expect(screen.getByText('NAV_VIDEOS')).toBeInTheDocument();
-        expect(screen.getByText('NAV_IMAGES')).toBeInTheDocument();
+        expect(screen.getByText('library-media-table')).toBeInTheDocument();
     });
 
     it('renders processing queue section', () => {

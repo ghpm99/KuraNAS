@@ -67,7 +67,7 @@ Spec: `docs/especificacao/16-analytics.md`. A seção "Situação em 2026-11-10"
 - [ ] 26. Remove `AnalyticsProvider` e os fallbacks; as telas de maiores e duplicados deixam de disparar consultas sem uso — `RN-03`, `00/RN-52`. Depende de 19 a 25 e 29 a 31.
 - [ ] 27. "Atualizar" recarrega só os blocos montados; "atualizado há…" da consulta mais antiga — `RF-01`, `RN-07`, `RN-08`. Depende da 26.
 - [ ] 28. Sem texto cru em saúde, tipos e extensões — `00/RN-43`. Depende da 10 e 22.
-- [ ] 29. Biblioteca: tabela por tipo de mídia — `RF-10`, `CA-10`. Depende da 09 e 17.
+- [x] 29. Biblioteca: tabela por tipo de mídia — `RF-10`, `CA-10`. Depende da 09 e 17.
 - [ ] 30. Biblioteca: lista de falhas com scroll infinito e filtro por etapa — `RF-10`, `CA-11`. Depende da 07 e 16.
 - [ ] 31. Biblioteca: "Reprocessar falhas" com confirmação — `RF-10`, `RN-07`. Seam. Depende da 08, 16 e 30.
 - [ ] 32. Biblioteca: bloco de saúde com "Reindexar" — `RF-11`, `CA-09`. Depende da 17.

@@ -1,5 +1,6 @@
 import { buildFilesUrl } from '@/app/routes';
 import AnalyticsKpiCard from '@/components/analytics/AnalyticsKpiCard';
+import AnalyticsLibraryMediaTable from '@/components/analytics/AnalyticsLibraryMediaTable';
 import AnalyticsSection from '@/components/analytics/AnalyticsSection';
 import { type AnalyticsScreenState } from '@/components/analytics/useAnalyticsScreenState';
 import {
@@ -90,49 +91,7 @@ const AnalyticsLibraryScreen = ({ state }: AnalyticsLibraryScreenProps) => {
                     />
                 </div>
                 <div className={styles.span6}>
-                    <AnalyticsSection
-                        title={t('ANALYTICS_MEDIA_COVERAGE')}
-                        loading={loading}
-                        errorKey={error}
-                        empty={!data}
-                    >
-                        <Table size="small">
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell>{t('TYPE')}</TableCell>
-                                    <TableCell align="right">
-                                        {t('ANALYTICS_ITEMS_INDEXED')}
-                                    </TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                <TableRow>
-                                    <TableCell>{t('NAV_MUSIC')}</TableCell>
-                                    <TableCell align="right">
-                                        {(data?.library.audio_with_metadata ?? 0).toLocaleString()}
-                                    </TableCell>
-                                </TableRow>
-                                <TableRow>
-                                    <TableCell>{t('NAV_VIDEOS')}</TableCell>
-                                    <TableCell align="right">
-                                        {(data?.library.video_with_metadata ?? 0).toLocaleString()}
-                                    </TableCell>
-                                </TableRow>
-                                <TableRow>
-                                    <TableCell>{t('NAV_IMAGES')}</TableCell>
-                                    <TableCell align="right">
-                                        {(data?.library.image_with_metadata ?? 0).toLocaleString()}
-                                    </TableCell>
-                                </TableRow>
-                                <TableRow>
-                                    <TableCell>{t('ANALYTICS_IMAGES_CLASSIFIED')}</TableCell>
-                                    <TableCell align="right">
-                                        {(data?.library.image_classified ?? 0).toLocaleString()}
-                                    </TableCell>
-                                </TableRow>
-                            </TableBody>
-                        </Table>
-                    </AnalyticsSection>
+                    <AnalyticsLibraryMediaTable />
                 </div>
                 <div className={styles.span6}>
                     <AnalyticsSection
