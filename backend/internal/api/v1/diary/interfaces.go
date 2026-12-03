@@ -17,6 +17,7 @@ type RepositoryInterface interface {
 	LockRunningActivity(transaction *sql.Tx) error
 	EndRunningActivities(transaction *sql.Tx, endTime time.Time) ([]DiaryModel, error)
 	FindOverlappingActivity(transaction *sql.Tx, period ActivityPeriod) (DiaryModel, bool, error)
+	DeleteDiary(transaction *sql.Tx, activityID int) (bool, error)
 }
 
 type ServiceInterface interface {
@@ -27,4 +28,5 @@ type ServiceInterface interface {
 	GetSummary() (DiarySummary, error)
 	DuplicateDiary(id int) (DiaryDto, error)
 	StopRunningActivity() (DiaryDto, error)
+	DeleteActivity(activityID int) error
 }

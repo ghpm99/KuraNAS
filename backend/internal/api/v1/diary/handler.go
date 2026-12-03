@@ -296,3 +296,36 @@ func (handler *Handler) StopDiaryHandler(c *gin.Context) {
 	handler.logService.CompleteWithSuccessLog(loggerModel)
 	c.JSON(http.StatusOK, stoppedActivity)
 }
+
+func (handler *Handler) DeleteDiaryHandler(c *gin.Context) {
+
+	loggerModel, _ := handler.logService.CreateLog(logger.LoggerModel{
+		Name:        "DeleteDiary",
+		Description: "Deleting a diary activity",
+		Level:       logger.LogLevelInfo,
+		Status:      logger.LogStatusPending,
+		IPAddress:   c.ClientIP(),
+	}, nil)
+
+	activityID, err := strconv.Atoi(c.Param("id"))
+	if err != nil || activityID <= 0 {
+		handler.logService.CompleteWithErrorLog(loggerModel, fmt.Errorf("invalid diary id"))
+		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_INVALID_REQUEST")})
+		return
+	}
+
+	err = handler.service.DeleteActivity(activityID)
+	if errors.Is(err, ErrDiaryNotFound) {
+		handler.logService.CompleteWithErrorLog(loggerModel, err)
+		c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("ERROR_DIARY_NOT_FOUND")})
+		return
+	}
+	if err != nil {
+		handler.logService.CompleteWithErrorLog(loggerModel, err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_INTERNAL")})
+		return
+	}
+
+	handler.logService.CompleteWithSuccessLog(loggerModel)
+	c.Status(http.StatusNoContent)
+}

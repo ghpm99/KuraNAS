@@ -326,6 +326,7 @@ func RegisterDiaryRoutes(router *gin.RouterGroup, context *AppContext) {
 	diaryGroup.PUT("/:id", context.Diary.Handler.UpdateDiaryHandler)
 	diaryGroup.POST("/copy", context.Diary.Handler.DuplicateDiaryHandler)
 	diaryGroup.POST("/stop", context.Diary.Handler.StopDiaryHandler)
+	diaryGroup.DELETE("/:id", context.Diary.Handler.DeleteDiaryHandler)
 }
 
 func RegisterMusicRoutes(router *gin.RouterGroup, context *AppContext) {

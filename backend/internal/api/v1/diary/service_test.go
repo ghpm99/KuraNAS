@@ -75,6 +75,10 @@ func (m *MockRepository) FindOverlappingActivity(tx *sql.Tx, period diary.Activi
 	return diary.DiaryModel{}, false, nil
 }
 
+func (m *MockRepository) DeleteDiary(tx *sql.Tx, activityID int) (bool, error) {
+	return true, nil
+}
+
 func (m *MockRepository) GetDbContext() *database.DbContext {
 	if m.GetDbContextFunc != nil {
 		return m.GetDbContextFunc()

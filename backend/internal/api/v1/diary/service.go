@@ -313,3 +313,19 @@ func latestStartedActivity(activities []DiaryModel) DiaryModel {
 	}
 	return latestActivity
 }
+
+func (service *Service) DeleteActivity(activityID int) error {
+	return service.withTransaction(func(tx *sql.Tx) error {
+		if err := service.Repository.LockRunningActivity(tx); err != nil {
+			return err
+		}
+		isDeleted, err := service.Repository.DeleteDiary(tx, activityID)
+		if err != nil {
+			return err
+		}
+		if !isDeleted {
+			return ErrDiaryNotFound
+		}
+		return nil
+	})
+}

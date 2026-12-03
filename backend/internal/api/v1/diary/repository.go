@@ -270,3 +270,15 @@ func (repository *Repository) EndRunningActivities(transaction *sql.Tx, endTime 
 
 	return endedActivities, nil
 }
+
+func (repository *Repository) DeleteDiary(transaction *sql.Tx, activityID int) (bool, error) {
+	deletion, err := transaction.Exec(queries.DeleteDiaryQuery, activityID)
+	if err != nil {
+		return false, fmt.Errorf("DeleteDiary: %w", err)
+	}
+	deletedRows, err := deletion.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("DeleteDiary: %w", err)
+	}
+	return deletedRows == 1, nil
+}
