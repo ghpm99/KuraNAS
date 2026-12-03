@@ -88,7 +88,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [x] 34. Render sem mock de `NotificationDropdown` e `NotificationProvider` — `00/RN-30`.
 
 ### Android
-- [ ] 35. Notificações com `page`/`page_size`, scroll infinito, filtros e aba "Não lidas" — `RF-11`, `CA-13`.
+- [x] 35. Notificações com `page`/`page_size`, scroll infinito, filtros e aba "Não lidas" — `RF-11`, `CA-13`.
 - [ ] 36. Marcar como lida e marcar todas revertem e avisam em falha — `RF-11`, `00/RN-36`.
 - [ ] 37. Contador acompanha o servidor (não zera em erro, atualiza ao voltar) — `RF-11`, `RN-08`.
 - [ ] 38. Tarefas: paginação, `queued`, `partial_fail`, `type_label` e erro traduzido, data formatada, cancelar com falha visível — `RF-11`, `CA-13`. Depende da 05 e 06.
