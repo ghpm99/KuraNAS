@@ -35,6 +35,8 @@ const notificationsPage = {
 			created_at: '2026-06-01T00:00:00Z',
 			group_count: 1,
 			is_grouped: false,
+			target_type: null,
+			target_id: null,
 		},
 	],
 	pagination: { page: 1, page_size: 5, has_next: false, has_prev: false },

@@ -1,5 +1,15 @@
 export type NotificationType = 'info' | 'success' | 'warning' | 'error' | 'system';
 
+export type NotificationTargetType =
+    | 'file'
+    | 'job'
+    | 'capture'
+    | 'ingest_download'
+    | 'takeout_import'
+    | 'email_account'
+    | 'email_message'
+    | 'screen';
+
 export interface Notification {
     id: number;
     type: NotificationType;
@@ -11,8 +21,14 @@ export interface Notification {
     group_key?: string;
     group_count: number;
     is_grouped: boolean;
+    target_type: NotificationTargetType | null;
+    target_id: string | null;
 }
 
 export interface UnreadCount {
     unread_count: number;
+}
+
+export interface DeletedNotificationsCount {
+    deleted: number;
 }

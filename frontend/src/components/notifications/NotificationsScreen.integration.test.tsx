@@ -20,6 +20,8 @@ const buildNotification = (id: number, overrides: Record<string, unknown> = {}) 
 	created_at: '2026-06-01T00:00:00Z',
 	group_count: 1,
 	is_grouped: false,
+	target_type: null,
+	target_id: null,
 	...overrides,
 });
 

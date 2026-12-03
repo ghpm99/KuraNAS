@@ -1,5 +1,5 @@
 import type { Pagination } from '@/types/pagination';
-import type { Notification, UnreadCount } from '@/types/notification';
+import type { DeletedNotificationsCount, Notification, UnreadCount } from '@/types/notification';
 import { apiBase } from './index';
 
 interface ListNotificationsParams {
@@ -23,6 +23,9 @@ export const getNotifications = async ({
             is_read,
         },
     });
+    if (!Array.isArray(response.data?.items)) {
+        throw new Error('invalid notifications response');
+    }
     return response.data;
 };
 
@@ -37,4 +40,20 @@ export const markNotificationAsRead = async (id: number) => {
 
 export const markAllNotificationsAsRead = async () => {
     await apiBase.put('/notifications/read-all');
+};
+
+export const markNotificationAsUnread = async (id: number) => {
+    await apiBase.put(`/notifications/${id}/unread`);
+};
+
+export const deleteNotification = async (id: number) => {
+    await apiBase.delete(`/notifications/${id}`);
+};
+
+export const deleteReadNotifications = async (): Promise<DeletedNotificationsCount> => {
+    const response = await apiBase.delete<DeletedNotificationsCount>('/notifications/read');
+    if (typeof response.data?.deleted !== 'number') {
+        throw new Error('invalid delete read notifications response');
+    }
+    return { deleted: response.data.deleted };
 };

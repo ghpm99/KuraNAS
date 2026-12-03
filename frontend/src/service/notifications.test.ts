@@ -2,6 +2,7 @@ jest.mock('./index', () => ({
 	apiBase: {
 		get: jest.fn(),
 		put: jest.fn(),
+		delete: jest.fn(),
 	},
 }));
 
@@ -11,11 +12,15 @@ import {
 	getUnreadCount,
 	markNotificationAsRead,
 	markAllNotificationsAsRead,
+	markNotificationAsUnread,
+	deleteNotification,
+	deleteReadNotifications,
 } from './notifications';
 
 const mockedApi = apiBase as unknown as {
 	get: jest.Mock;
 	put: jest.Mock;
+	delete: jest.Mock;
 };
 
 describe('service/notifications', () => {
@@ -78,5 +83,33 @@ describe('service/notifications', () => {
 		mockedApi.put.mockResolvedValue({});
 		await markAllNotificationsAsRead();
 		expect(mockedApi.put).toHaveBeenCalledWith('/notifications/read-all');
+	});
+
+	it('throws when the list has no items array', async () => {
+		mockedApi.get.mockResolvedValue({ data: { total: 0 } });
+		await expect(getNotifications()).rejects.toThrow('invalid notifications response');
+	});
+
+	it('marks a notification as unread', async () => {
+		mockedApi.put.mockResolvedValue({});
+		await markNotificationAsUnread(7);
+		expect(mockedApi.put).toHaveBeenCalledWith('/notifications/7/unread');
+	});
+
+	it('deletes a notification', async () => {
+		mockedApi.delete.mockResolvedValue({ status: 204 });
+		await deleteNotification(9);
+		expect(mockedApi.delete).toHaveBeenCalledWith('/notifications/9');
+	});
+
+	it('deletes read notifications and returns the deleted count', async () => {
+		mockedApi.delete.mockResolvedValue({ data: { deleted: 4 } });
+		await expect(deleteReadNotifications()).resolves.toEqual({ deleted: 4 });
+		expect(mockedApi.delete).toHaveBeenCalledWith('/notifications/read');
+	});
+
+	it.each([[{}], [{ deleted: '4' }], [null]])('throws when deleted is not a number: %j', async (data) => {
+		mockedApi.delete.mockResolvedValue({ data });
+		await expect(deleteReadNotifications()).rejects.toThrow('invalid delete read notifications response');
 	});
 });

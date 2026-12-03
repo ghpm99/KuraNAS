@@ -10,6 +10,8 @@ const BASE_NOTIFICATION = {
 	created_at: '2026-04-01T12:00:00.000Z',
 	group_count: 1,
 	is_grouped: false,
+	target_type: null,
+	target_id: null,
 };
 
 const formatMediumDate = (isoTimestamp: string) =>
