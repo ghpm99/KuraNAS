@@ -121,8 +121,26 @@ export const fetchAnalyticsLibrary = async (): Promise<LibraryStats> => {
     return response.data;
 };
 
+const processingStatsCountFields: ReadonlyArray<keyof ProcessingStats> = [
+    'metadata_pending',
+    'metadata_failed',
+    'thumbnail_pending',
+    'thumbnail_failed',
+    'recurring_timeouts',
+];
+
+const isProcessingStats = (payload: unknown): payload is ProcessingStats =>
+    typeof payload === 'object' &&
+    payload !== null &&
+    processingStatsCountFields.every(
+        (countField) => typeof (payload as Record<string, unknown>)[countField] === 'number'
+    );
+
 export const fetchAnalyticsProcessing = async (): Promise<ProcessingStats> => {
     const response = await apiBase.get<ProcessingStats>('/analytics/processing');
+    if (!isProcessingStats(response.data)) {
+        throw new Error('invalid analytics processing response');
+    }
     return response.data;
 };
 

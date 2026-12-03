@@ -1,23 +1,13 @@
-import { buildFilesUrl } from '@/app/routes';
-import AnalyticsFailureCount from '@/components/analytics/AnalyticsFailureCount';
-import { buildProcessingFailuresHref } from '@/components/analytics/processingFailuresHref';
 import AnalyticsIndexingHealth from '@/components/analytics/AnalyticsIndexingHealth';
-import AnalyticsKpiCard from '@/components/analytics/AnalyticsKpiCard';
 import AnalyticsLibraryMediaTable from '@/components/analytics/AnalyticsLibraryMediaTable';
 import AnalyticsProcessingFailures from '@/components/analytics/AnalyticsProcessingFailures';
-import AnalyticsSection from '@/components/analytics/AnalyticsSection';
-import { type AnalyticsScreenState } from '@/components/analytics/useAnalyticsScreenState';
-import { Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
-import { useNavigate } from 'react-router-dom';
+import AnalyticsProcessingQueue from '@/components/analytics/AnalyticsProcessingQueue';
+import AnalyticsRecentFiles from '@/components/analytics/AnalyticsRecentFiles';
+import useI18n from '@/components/i18n/provider/i18nContext';
 import styles from './AnalyticsScreen.module.css';
 
-interface AnalyticsLibraryScreenProps {
-    state: AnalyticsScreenState;
-}
-
-const AnalyticsLibraryScreen = ({ state }: AnalyticsLibraryScreenProps) => {
-    const navigate = useNavigate();
-    const { t, data, loading, error, formatDate, processingFailureTotal } = state;
+const AnalyticsLibraryScreen = () => {
+    const { t } = useI18n();
 
     return (
         <div className={styles.screen}>
@@ -27,58 +17,6 @@ const AnalyticsLibraryScreen = ({ state }: AnalyticsLibraryScreenProps) => {
             </div>
 
             <div className={styles.grid}>
-                <div className={styles.span4}>
-                    <AnalyticsKpiCard
-                        title={t('ANALYTICS_INDEXED_FILES')}
-                        value={(data?.health.indexed_files ?? 0).toLocaleString()}
-                        helpText={`${t('ANALYTICS_INDEXED_FOLDERS')}: ${(data?.counts.folders ?? 0).toLocaleString()}`}
-                    />
-                </div>
-                <div className={styles.span4}>
-                    <AnalyticsKpiCard
-                        title={t('ANALYTICS_CATEGORIZED_MEDIA')}
-                        value={(data?.library.categorized_media ?? 0).toLocaleString()}
-                        helpText={t('ANALYTICS_CATEGORIZED_MEDIA_HELP')}
-                    />
-                </div>
-                <div className={styles.span4}>
-                    <AnalyticsKpiCard
-                        title={t('ANALYTICS_IMAGES_CLASSIFIED')}
-                        value={(data?.library.image_classified ?? 0).toLocaleString()}
-                        helpText={t('ANALYTICS_IMAGES_CLASSIFIED_HELP')}
-                    />
-                </div>
-                <div className={styles.span4}>
-                    <AnalyticsKpiCard
-                        title={t('ANALYTICS_METADATA_PENDING')}
-                        value={(data?.processing.metadata_pending ?? 0).toLocaleString()}
-                        helpText={`${t('ANALYTICS_METADATA_FAILED')}: ${(data?.processing.metadata_failed ?? 0).toLocaleString()}`}
-                    />
-                </div>
-                <div className={styles.span4}>
-                    <AnalyticsKpiCard
-                        title={t('ANALYTICS_THUMBNAIL_PENDING')}
-                        value={(data?.processing.thumbnail_pending ?? 0).toLocaleString()}
-                        helpText={`${t('ANALYTICS_THUMBNAIL_FAILED')}: ${(data?.processing.thumbnail_failed ?? 0).toLocaleString()}`}
-                    />
-                </div>
-                <div className={styles.span4}>
-                    <AnalyticsKpiCard
-                        title={t('ANALYTICS_PROCESSING_FAILURES')}
-                        value={processingFailureTotal.toLocaleString()}
-                        valueHref={
-                            processingFailureTotal > 0 ? buildProcessingFailuresHref() : undefined
-                        }
-                        helpText={`${t('ANALYTICS_ERRORS_24H')}: ${(data?.health.errors_last_24h ?? 0).toLocaleString()}`}
-                    />
-                </div>
-                <div className={styles.span4}>
-                    <AnalyticsKpiCard
-                        title={t('ANALYTICS_RECURRING_TIMEOUTS')}
-                        value={(data?.processing.recurring_timeouts ?? 0).toLocaleString()}
-                        helpText={t('ANALYTICS_RECURRING_TIMEOUTS_HELP')}
-                    />
-                </div>
                 <div className={styles.span6}>
                     <AnalyticsLibraryMediaTable />
                 </div>
@@ -86,85 +24,13 @@ const AnalyticsLibraryScreen = ({ state }: AnalyticsLibraryScreenProps) => {
                     <AnalyticsProcessingFailures />
                 </div>
                 <div className={styles.span6}>
-                    <AnalyticsSection
-                        title={t('ANALYTICS_PROCESSING_QUEUE')}
-                        loading={loading}
-                        errorKey={error}
-                        empty={!data}
-                    >
-                        <Table size="small">
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell>{t('TYPE')}</TableCell>
-                                    <TableCell align="right">{t('ANALYTICS_PENDING')}</TableCell>
-                                    <TableCell align="right">{t('ANALYTICS_FAILED')}</TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                <TableRow>
-                                    <TableCell>{t('ANALYTICS_METADATA_LABEL')}</TableCell>
-                                    <TableCell align="right">
-                                        {(data?.processing.metadata_pending ?? 0).toLocaleString()}
-                                    </TableCell>
-                                    <TableCell align="right">
-                                        <AnalyticsFailureCount
-                                            count={data?.processing.metadata_failed ?? 0}
-                                            stage="metadata"
-                                        />
-                                    </TableCell>
-                                </TableRow>
-                                <TableRow>
-                                    <TableCell>{t('ANALYTICS_THUMBNAIL_LABEL')}</TableCell>
-                                    <TableCell align="right">
-                                        {(data?.processing.thumbnail_pending ?? 0).toLocaleString()}
-                                    </TableCell>
-                                    <TableCell align="right">
-                                        <AnalyticsFailureCount
-                                            count={data?.processing.thumbnail_failed ?? 0}
-                                            stage="thumbnail"
-                                        />
-                                    </TableCell>
-                                </TableRow>
-                            </TableBody>
-                        </Table>
-                    </AnalyticsSection>
+                    <AnalyticsProcessingQueue />
                 </div>
                 <div className={styles.span6}>
                     <AnalyticsIndexingHealth />
                 </div>
                 <div className={styles.span6}>
-                    <AnalyticsSection
-                        title={t('ANALYTICS_RECENT_FILES')}
-                        loading={loading}
-                        errorKey={error}
-                        empty={!data?.recent_files.length}
-                    >
-                        <Table size="small">
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell>{t('NAME')}</TableCell>
-                                    <TableCell>{t('PATH')}</TableCell>
-                                    <TableCell align="right">{t('CREATED')}</TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {data?.recent_files.slice(0, 10).map((file) => (
-                                    <TableRow
-                                        key={file.id}
-                                        hover
-                                        onClick={() => navigate(buildFilesUrl(file.path))}
-                                        className={styles.tableCellAction}
-                                    >
-                                        <TableCell>{file.name}</TableCell>
-                                        <TableCell>{file.parent_path}</TableCell>
-                                        <TableCell align="right">
-                                            {formatDate(file.created_at)}
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </AnalyticsSection>
+                    <AnalyticsRecentFiles />
                 </div>
             </div>
         </div>

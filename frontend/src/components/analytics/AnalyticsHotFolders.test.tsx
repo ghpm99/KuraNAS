@@ -1,24 +1,13 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { apiBase } from '@/service';
 import { renderWithoutBackend } from '@/shared/test/renderWithoutBackend';
-import {
-    AnalyticsContext,
-    type AnalyticsContextType,
-} from '@/components/providers/analyticsProvider/analyticsContext';
 import AnalyticsHotFolders from './AnalyticsHotFolders';
 
 jest.mock('@/service', () => ({ apiBase: { get: jest.fn() } }));
 
-const mockedGet = apiBase.get as jest.Mock;
+const thirtyDayPeriodEntries = ['/analytics?period=30d'];
 
-const analyticsContextValue: AnalyticsContextType = {
-    period: '30d',
-    data: null,
-    loading: false,
-    error: '',
-    setPeriod: jest.fn(),
-    refresh: jest.fn().mockResolvedValue(undefined),
-};
+const mockedGet = apiBase.get as jest.Mock;
 
 const hotFolder = {
     path: '/media/music',
@@ -28,11 +17,7 @@ const hotFolder = {
 };
 
 const renderHotFolders = () =>
-    renderWithoutBackend(
-        <AnalyticsContext.Provider value={analyticsContextValue}>
-            <AnalyticsHotFolders />
-        </AnalyticsContext.Provider>
-    );
+    renderWithoutBackend(<AnalyticsHotFolders />, thirtyDayPeriodEntries);
 
 describe('AnalyticsHotFolders', () => {
     beforeEach(() => mockedGet.mockReset());

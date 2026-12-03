@@ -1,29 +1,13 @@
 import { fireEvent, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
 import { apiBase } from '@/service';
 import { renderWithoutBackend } from '@/shared/test/renderWithoutBackend';
-import {
-    AnalyticsContext,
-    type AnalyticsContextType,
-} from '@/components/providers/analyticsProvider/analyticsContext';
 import AnalyticsAIUsage from './AnalyticsAIUsage';
 
 jest.mock('@/service', () => ({ apiBase: { get: jest.fn() } }));
 
+const thirtyDayPeriodEntries = ['/analytics?period=30d'];
+
 const mockedGet = apiBase.get as jest.Mock;
-
-const analyticsContextValue: AnalyticsContextType = {
-    period: '30d',
-    data: null,
-    loading: false,
-    error: '',
-    setPeriod: jest.fn(),
-    refresh: jest.fn().mockResolvedValue(undefined),
-};
-
-const withAnalyticsContext = (children: ReactNode) => (
-    <AnalyticsContext.Provider value={analyticsContextValue}>{children}</AnalyticsContext.Provider>
-);
 
 const aiUsageResponse = {
     total: 12,
@@ -74,7 +58,7 @@ describe('AnalyticsAIUsage', () => {
 
     it('sends the period and renders provider rows', async () => {
         mockedGet.mockResolvedValue({ data: aiUsageResponse });
-        renderWithoutBackend(withAnalyticsContext(<AnalyticsAIUsage />));
+        renderWithoutBackend(<AnalyticsAIUsage />, thirtyDayPeriodEntries);
 
         expect(await screen.findByText('ollama')).toBeInTheDocument();
         expect(screen.getByText('openai')).toBeInTheDocument();
@@ -86,7 +70,7 @@ describe('AnalyticsAIUsage', () => {
 
     it('shows translated function labels and never the raw identifier', async () => {
         mockedGet.mockResolvedValue({ data: aiUsageResponse });
-        renderWithoutBackend(withAnalyticsContext(<AnalyticsAIUsage />));
+        renderWithoutBackend(<AnalyticsAIUsage />, thirtyDayPeriodEntries);
 
         expect(
             await screen.findByText('ANALYTICS_AI_FUNCTION_IMAGE_CLASSIFICATION')
@@ -96,7 +80,7 @@ describe('AnalyticsAIUsage', () => {
 
     it('falls back to the generic label for an unknown function', async () => {
         mockedGet.mockResolvedValue({ data: aiUsageResponse });
-        renderWithoutBackend(withAnalyticsContext(<AnalyticsAIUsage />));
+        renderWithoutBackend(<AnalyticsAIUsage />, thirtyDayPeriodEntries);
 
         expect(await screen.findByText('ANALYTICS_AI_FUNCTION_OTHER')).toBeInTheDocument();
         expect(screen.queryByText('brand_new_function')).not.toBeInTheDocument();
@@ -106,7 +90,7 @@ describe('AnalyticsAIUsage', () => {
         mockedGet.mockResolvedValue({
             data: { ...aiUsageResponse, total: 0, by_provider: [], by_function: [] },
         });
-        renderWithoutBackend(withAnalyticsContext(<AnalyticsAIUsage />));
+        renderWithoutBackend(<AnalyticsAIUsage />, thirtyDayPeriodEntries);
 
         expect(await screen.findByText('ANALYTICS_AI_USAGE_EMPTY')).toBeInTheDocument();
         expect(screen.queryByText('ANALYTICS_AI_USAGE_BY_PROVIDER')).not.toBeInTheDocument();
@@ -114,7 +98,7 @@ describe('AnalyticsAIUsage', () => {
 
     it('shows the server error and retries', async () => {
         mockedGet.mockRejectedValueOnce({ response: { data: { error: 'ai usage unavailable' } } });
-        renderWithoutBackend(withAnalyticsContext(<AnalyticsAIUsage />));
+        renderWithoutBackend(<AnalyticsAIUsage />, thirtyDayPeriodEntries);
 
         expect(await screen.findByText('ai usage unavailable')).toBeInTheDocument();
         mockedGet.mockResolvedValueOnce({ data: aiUsageResponse });

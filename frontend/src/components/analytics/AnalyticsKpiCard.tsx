@@ -1,19 +1,12 @@
-import { Link as RouterLink } from 'react-router-dom';
-import { Card, CardContent, Link, Typography } from '@mui/material';
+import { Card, CardContent, Typography } from '@mui/material';
 
 interface AnalyticsKpiCardProps {
     title: string;
     value: string;
-    valueHref?: string;
     helpText?: string;
 }
 
-export default function AnalyticsKpiCard({
-    title,
-    value,
-    valueHref,
-    helpText,
-}: AnalyticsKpiCardProps) {
+export default function AnalyticsKpiCard({ title, value, helpText }: AnalyticsKpiCardProps) {
     return (
         <Card>
             <CardContent>
@@ -26,13 +19,7 @@ export default function AnalyticsKpiCard({
                     {title}
                 </Typography>
                 <Typography variant="h5" sx={{ mt: 1 }}>
-                    {valueHref ? (
-                        <Link component={RouterLink} to={valueHref}>
-                            {value}
-                        </Link>
-                    ) : (
-                        value
-                    )}
+                    {value}
                 </Typography>
                 {helpText ? (
                     <Typography

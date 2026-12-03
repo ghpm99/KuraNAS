@@ -1,48 +1,39 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import AnalyticsToolbar from './AnalyticsToolbar';
-import type { AnalyticsScreenState } from './useAnalyticsScreenState';
 
-const createState = (overrides: Partial<AnalyticsScreenState> = {}): AnalyticsScreenState =>
-    ({
-        t: (key: string, params?: Record<string, string | number>) => {
-            if (key === 'ANALYTICS_UPDATED_MINUTES')
-                return `Updated ${params?.minutes ?? '-'} min ago`;
-            return key;
-        },
-        period: '7d',
-        setPeriod: jest.fn(),
-        refresh: jest.fn().mockResolvedValue(undefined),
-        updatedMinutes: '10',
-        data: null,
-        loading: false,
-        error: '',
-        formatBytes: (n: number) => `${n} B`,
-        formatPercent: (n: number) => `${n}%`,
-        formatDate: (s: string) => s,
-        usedPercent: 0,
-        reclaimablePercent: 0,
-        healthStatusLabel: 'Healthy',
-        healthStatusColor: 'success',
-        processingFailureTotal: 0,
-        ...overrides,
-    }) as unknown as AnalyticsScreenState;
+jest.mock('@/components/i18n/provider/i18nContext', () => ({
+    __esModule: true,
+    default: () => ({ t: (key: string) => key }),
+}));
+
+const renderToolbar = (route = '/analytics', queryClient = new QueryClient()) =>
+    render(
+        <QueryClientProvider client={queryClient}>
+            <MemoryRouter initialEntries={[route]}>
+                <AnalyticsToolbar />
+            </MemoryRouter>
+        </QueryClientProvider>
+    );
 
 describe('AnalyticsToolbar', () => {
-    it('renders period select with current value', () => {
-        const state = createState({ period: '30d' });
-        render(<AnalyticsToolbar state={state} />);
+    it('shows the period read from the URL', () => {
+        renderToolbar('/analytics?period=30d');
 
-        expect(screen.getAllByText('ANALYTICS_PERIOD').length).toBeGreaterThan(0);
+        expect(screen.getByRole('combobox')).toHaveTextContent('30d');
+    });
+
+    it('falls back to the default period without a period in the URL', () => {
+        renderToolbar();
+
+        expect(screen.getByRole('combobox')).toHaveTextContent('7d');
     });
 
     it('renders all period menu items', () => {
-        const state = createState();
-        const { container } = render(<AnalyticsToolbar state={state} />);
+        renderToolbar();
 
-        // The Select renders the current value; open the select to check options
-        const select = container.querySelector('[role="combobox"]');
-        expect(select).toBeInTheDocument();
-        fireEvent.mouseDown(select!);
+        fireEvent.mouseDown(screen.getByRole('combobox'));
 
         expect(screen.getByRole('option', { name: '24h' })).toBeInTheDocument();
         expect(screen.getByRole('option', { name: '7d' })).toBeInTheDocument();
@@ -50,29 +41,22 @@ describe('AnalyticsToolbar', () => {
         expect(screen.getByRole('option', { name: '90d' })).toBeInTheDocument();
     });
 
-    it('calls setPeriod when a different option is selected', () => {
-        const state = createState();
-        const { container } = render(<AnalyticsToolbar state={state} />);
+    it('writes the chosen period back to the URL', () => {
+        renderToolbar();
 
-        fireEvent.mouseDown(container.querySelector('[role="combobox"]')!);
-        fireEvent.click(screen.getByRole('option', { name: '30d' }));
+        fireEvent.mouseDown(screen.getByRole('combobox'));
+        fireEvent.click(screen.getByRole('option', { name: '90d' }));
 
-        expect(state.setPeriod).toHaveBeenCalledWith('30d');
+        expect(screen.getByRole('combobox')).toHaveTextContent('90d');
     });
 
-    it('calls refresh when the refresh button is clicked', () => {
-        const state = createState();
-        render(<AnalyticsToolbar state={state} />);
+    it('invalidates the analytics queries when the refresh button is clicked', () => {
+        const queryClient = new QueryClient();
+        const invalidateQueries = jest.spyOn(queryClient, 'invalidateQueries');
+        renderToolbar('/analytics', queryClient);
 
         fireEvent.click(screen.getByRole('button', { name: 'ANALYTICS_REFRESH' }));
 
-        expect(state.refresh).toHaveBeenCalled();
-    });
-
-    it('displays the updated minutes text', () => {
-        const state = createState({ updatedMinutes: '5' });
-        render(<AnalyticsToolbar state={state} />);
-
-        expect(screen.getByText('Updated 5 min ago')).toBeInTheDocument();
+        expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['analytics'] });
     });
 });

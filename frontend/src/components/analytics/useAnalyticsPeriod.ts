@@ -9,7 +9,7 @@ const validPeriods: readonly AnalyticsPeriod[] = ['24h', '7d', '30d', '90d'];
 const isAnalyticsPeriod = (rawPeriod: string | null): rawPeriod is AnalyticsPeriod =>
     validPeriods.includes(rawPeriod as AnalyticsPeriod);
 
-export const useAnalyticsPeriodParam = () => {
+export const useAnalyticsPeriod = () => {
     const [searchParams, setSearchParams] = useSearchParams();
     const rawPeriod = searchParams.get(periodParamName);
     const hasInvalidPeriod = rawPeriod !== null && !isAnalyticsPeriod(rawPeriod);

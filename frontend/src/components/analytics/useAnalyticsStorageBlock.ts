@@ -1,9 +1,9 @@
-import { useAnalyticsOverview } from '@/components/providers/analyticsProvider/analyticsContext';
+import { useAnalyticsPeriod } from '@/components/analytics/useAnalyticsPeriod';
 import { useAnalyticsBlockQuery } from '@/components/analytics/useAnalyticsBlockQuery';
 import { fetchAnalyticsStorage } from '@/service/analytics';
 
 export const useAnalyticsStorageBlock = () => {
-    const { period } = useAnalyticsOverview();
+    const { period } = useAnalyticsPeriod();
     return useAnalyticsBlockQuery({
         queryKey: ['analytics', 'storage', period],
         fetchBlock: () => fetchAnalyticsStorage(period),

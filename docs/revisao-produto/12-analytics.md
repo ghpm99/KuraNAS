@@ -65,7 +65,7 @@ Spec: `docs/especificacao/16-analytics.md`. A seção "Situação em 2026-11-10"
 - [x] 24. Bloco "maiores arquivos" com os 10 primeiros e "ver todos" — `RF-07`, `CA-06`. Depende da 17.
 - [x] 24.1. Tela `/analytics/largest`: coluna de tipo com o rótulo traduzido de `analyticsCategoryLabelKey`, em vez do `format` cru — `RF-07`, `00/RN-43`. Depende da 24.
 - [x] 25. Bloco de duplicados com cópias, caminhos e link — `RF-08`, `RN-05`, `RN-06`. Depende da 17.
-- [ ] 26. Remove `AnalyticsProvider` e os fallbacks; as telas de maiores e duplicados deixam de disparar consultas sem uso — `RN-03`, `00/RN-52`. Depende de 19 a 25 e 29 a 31.
+- [x] 26. Remove `AnalyticsProvider` e os fallbacks; as telas de maiores e duplicados deixam de disparar consultas sem uso — `RN-03`, `00/RN-52`. Depende de 19 a 25 e 29 a 31.
 - [ ] 27. "Atualizar" recarrega só os blocos montados; "atualizado há…" da consulta mais antiga — `RF-01`, `RN-07`, `RN-08`. Depende da 26.
 - [ ] 28. Sem texto cru em saúde, tipos e extensões — `00/RN-43`. Depende da 10 e 22.
 - [x] 29. Biblioteca: tabela por tipo de mídia — `RF-10`, `CA-10`. Depende da 09 e 17.

@@ -177,25 +177,3 @@ export interface AIUsage {
     by_provider: AIUsageGroup[];
     by_function: AIUsageGroup[];
 }
-
-export interface AnalyticsDuplicates extends DuplicatesSummary {
-    top_groups: DuplicateGroup[];
-}
-
-export interface AnalyticsOverview {
-    period: AnalyticsPeriod;
-    generated_at: string;
-    storage: StorageStats;
-    counts: CountStats;
-    time_series: TimeSeriesPoint[];
-    types: TypeBreakdown[];
-    extensions: ExtensionStat[];
-    hot_folders: HotFolder[];
-    top_folders: FolderUsage[];
-    recent_files: RecentFile[];
-    duplicates: AnalyticsDuplicates;
-    library: LibraryStats;
-    processing: ProcessingStats;
-    health: HealthStatus;
-    ai_usage: AIUsage;
-}

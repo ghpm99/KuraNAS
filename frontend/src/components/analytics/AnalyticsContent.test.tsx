@@ -3,8 +3,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import AnalyticsContent from './AnalyticsContent';
 
-const mockUseAnalyticsOverview = jest.fn();
-
 jest.mock('@/components/i18n/provider/i18nContext', () => ({
     __esModule: true,
     default: () => ({
@@ -83,6 +81,16 @@ jest.mock('@/components/analytics/AnalyticsLibraryMediaTable', () => ({
     default: () => <div>library-media-table</div>,
 }));
 
+jest.mock('@/components/analytics/AnalyticsProcessingQueue', () => ({
+    __esModule: true,
+    default: () => <div>processing-queue</div>,
+}));
+
+jest.mock('@/components/analytics/AnalyticsRecentFiles', () => ({
+    __esModule: true,
+    default: () => <div>recent-files</div>,
+}));
+
 jest.mock('@/components/analytics/AnalyticsDuplicatesPreview', () => ({
     __esModule: true,
     default: () => <div>duplicates-preview</div>,
@@ -99,10 +107,6 @@ jest.mock('@/shared/hooks/useReindexJob', () => ({
     }),
 }));
 
-jest.mock('@/components/providers/analyticsProvider/analyticsContext', () => ({
-    useAnalyticsOverview: () => mockUseAnalyticsOverview(),
-}));
-
 jest.mock('@/components/hooks/useAnalyticsFormatters/useAnalyticsFormatters', () => ({
     useAnalyticsFormatters: () => ({
         formatBytes: (value: number) => `${value} B`,
@@ -111,111 +115,18 @@ jest.mock('@/components/hooks/useAnalyticsFormatters/useAnalyticsFormatters', ()
     }),
 }));
 
-jest.mock('@/components/hooks/useAnalyticsDerived/useAnalyticsDerived', () => ({
-    useAnalyticsDerived: () => ({ usedPercent: 50, reclaimablePercent: 10 }),
-}));
-
 describe('AnalyticsContent', () => {
     beforeEach(() => {
         jest.clearAllMocks();
-        mockUseAnalyticsOverview.mockReturnValue({
-            period: '7d',
-            setPeriod: jest.fn(),
-            loading: false,
-            error: '',
-            refresh: jest.fn(),
-            data: {
-                generated_at: '2026-01-01T00:00:00Z',
-                storage: {
-                    used_bytes: 1024,
-                    total_bytes: 2048,
-                    free_bytes: 1024,
-                    growth_bytes: 128,
-                },
-                counts: { files_added: 2, files_total: 20, folders: 4 },
-                time_series: [{ date: '2026-01-01', used_bytes: 1024 }],
-                types: [{ type: 'video', count: 1, bytes: 1024 }],
-                extensions: [{ ext: '.mp4', count: 1, bytes: 1024 }],
-                hot_folders: [
-                    {
-                        path: '/media',
-                        new_files: 2,
-                        added_bytes: 10,
-                        last_event: '2026-01-01T00:00:00Z',
-                    },
-                ],
-                top_folders: [
-                    {
-                        path: '/media/videos',
-                        files: 1,
-                        bytes: 1024,
-                        last_modified: '2026-01-01T00:00:00Z',
-                    },
-                ],
-                recent_files: [
-                    {
-                        id: 1,
-                        name: 'movie.mp4',
-                        path: '/media/videos/movie.mp4',
-                        parent_path: '/media/videos',
-                        format: '.mp4',
-                        size_bytes: 1024,
-                        created_at: '2026-01-01T00:00:00Z',
-                        updated_at: '2026-01-01T00:00:00Z',
-                    },
-                ],
-                duplicates: {
-                    groups: 1,
-                    files: 2,
-                    reclaimable_size: 256,
-                    top_groups: [
-                        {
-                            signature: 'abcdef1234567890',
-                            copies: 2,
-                            size_bytes: 128,
-                            reclaimable_size: 128,
-                            paths: ['/media/videos/movie.mp4'],
-                        },
-                    ],
-                },
-                library: {
-                    categorized_media: 8,
-                    audio_with_metadata: 3,
-                    video_with_metadata: 3,
-                    image_with_metadata: 2,
-                    image_classified: 2,
-                },
-                processing: {
-                    metadata_pending: 1,
-                    metadata_failed: 0,
-                    thumbnail_pending: 2,
-                    thumbnail_failed: 1,
-                    recurring_timeouts: 0,
-                },
-                health: {
-                    status: 'ok',
-                    last_scan_at: '2026-01-01T00:00:00Z',
-                    last_scan_seconds: 60,
-                    indexed_files: 20,
-                    errors_last_24h: 0,
-                    recent_errors: [],
-                },
-                ai_usage: {
-                    total: 0,
-                    success: 0,
-                    failure: 0,
-                    total_tokens: 0,
-                    avg_latency_ms: 0,
-                },
-            },
-        });
     });
 
     it('renders the overview section by default', () => {
         render(
-            <MemoryRouter initialEntries={['/analytics']}>
-                <AnalyticsContent />
-            </MemoryRouter>
+            <QueryClientProvider client={new QueryClient()}>
+                <MemoryRouter initialEntries={['/analytics']}>
+                    <AnalyticsContent />
+                </MemoryRouter>
+            </QueryClientProvider>
         );
 
         expect(screen.getByText('ANALYTICS_OVERVIEW_TITLE')).toBeInTheDocument();
@@ -225,14 +136,16 @@ describe('AnalyticsContent', () => {
 
     it('renders the library and indexing section for the library route', () => {
         render(
-            <MemoryRouter initialEntries={['/analytics/library']}>
-                <AnalyticsContent />
-            </MemoryRouter>
+            <QueryClientProvider client={new QueryClient()}>
+                <MemoryRouter initialEntries={['/analytics/library']}>
+                    <AnalyticsContent />
+                </MemoryRouter>
+            </QueryClientProvider>
         );
 
         expect(screen.getByText('ANALYTICS_LIBRARY_TITLE')).toBeInTheDocument();
-        expect(screen.getByText('ANALYTICS_PROCESSING_QUEUE')).toBeInTheDocument();
-        expect(screen.getByText('ANALYTICS_CATEGORIZED_MEDIA')).toBeInTheDocument();
+        expect(screen.getByText('processing-queue')).toBeInTheDocument();
+        expect(screen.getByText('recent-files')).toBeInTheDocument();
     });
 
     it.each([

@@ -7,24 +7,21 @@ import AnalyticsExtensionDistribution from '@/components/analytics/AnalyticsExte
 import AnalyticsIndexingHealth from '@/components/analytics/AnalyticsIndexingHealth';
 import AnalyticsHotFolders from '@/components/analytics/AnalyticsHotFolders';
 import AnalyticsLargestFiles from '@/components/analytics/AnalyticsLargestFiles';
-import AnalyticsKpiCard from '@/components/analytics/AnalyticsKpiCard';
 import AnalyticsStorageIndicators from '@/components/analytics/AnalyticsStorageIndicators';
 import AnalyticsTierIndicators from '@/components/analytics/AnalyticsTierIndicators';
 import AnalyticsTopFolders from '@/components/analytics/AnalyticsTopFolders';
 import AnalyticsTypeDistribution from '@/components/analytics/AnalyticsTypeDistribution';
 import AnalyticsTrashIndicator from '@/components/analytics/AnalyticsTrashIndicator';
 import AnalyticsUsageOverTimeChart from '@/components/analytics/AnalyticsUsageOverTimeChart';
-import { type AnalyticsScreenState } from '@/components/analytics/useAnalyticsScreenState';
+import useI18n from '@/components/i18n/provider/i18nContext';
+import { useRefreshAnalytics } from '@/components/analytics/useRefreshAnalytics';
 import { useNavigate } from 'react-router-dom';
 import styles from './AnalyticsScreen.module.css';
 
-interface AnalyticsOverviewScreenProps {
-    state: AnalyticsScreenState;
-}
-
-const AnalyticsOverviewScreen = ({ state }: AnalyticsOverviewScreenProps) => {
+const AnalyticsOverviewScreen = () => {
     const navigate = useNavigate();
-    const { t, data, healthStatusLabel, refresh } = state;
+    const { t } = useI18n();
+    const refreshAnalytics = useRefreshAnalytics();
 
     return (
         <div className={styles.screen}>
@@ -37,7 +34,7 @@ const AnalyticsOverviewScreen = ({ state }: AnalyticsOverviewScreenProps) => {
                 <Button variant="secondary" onClick={() => navigate(getFilesRecentRoute())}>
                     {t('ANALYTICS_ACTION_VIEW_RECENT')}
                 </Button>
-                <Button variant="secondary" onClick={() => void refresh()}>
+                <Button variant="secondary" onClick={() => void refreshAnalytics()}>
                     {t('ANALYTICS_REFRESH')}
                 </Button>
             </div>
@@ -46,23 +43,6 @@ const AnalyticsOverviewScreen = ({ state }: AnalyticsOverviewScreenProps) => {
             <AnalyticsTierIndicators />
             <AnalyticsTrashIndicator />
             <AnalyticsAIUsage />
-
-            <div className={styles.grid}>
-                <div className={styles.span4}>
-                    <AnalyticsKpiCard
-                        title={t('ANALYTICS_KPI_HOT_FOLDERS')}
-                        value={String(data?.hot_folders.length ?? 0)}
-                        helpText={(data?.hot_folders[0]?.path ?? '-').slice(0, 48)}
-                    />
-                </div>
-                <div className={styles.span4}>
-                    <AnalyticsKpiCard
-                        title={t('ANALYTICS_KPI_INDEX_STATUS')}
-                        value={healthStatusLabel}
-                        helpText={t('ANALYTICS_KPI_INDEX_HELP')}
-                    />
-                </div>
-            </div>
 
             <div className={styles.grid}>
                 <div className={styles.span6}>

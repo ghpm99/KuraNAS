@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import AnalyticsOverviewScreen from './AnalyticsOverviewScreen';
-import type { AnalyticsScreenState } from './useAnalyticsScreenState';
-import type { AnalyticsOverview } from '@/types/analytics';
 
 const mockNavigate = jest.fn();
 
@@ -92,127 +91,12 @@ jest.mock('@/components/i18n/provider/i18nContext', () => ({
     default: () => ({ t: (key: string) => key }),
 }));
 
-const createOverview = (overrides?: Partial<AnalyticsOverview>): AnalyticsOverview => ({
-    period: '7d',
-    generated_at: '2026-03-16T11:50:00Z',
-    storage: {
-        total_bytes: 1000,
-        used_bytes: 400,
-        free_bytes: 600,
-        growth_bytes: 50,
-    },
-    counts: {
-        files_total: 200,
-        files_added: 15,
-        folders: 10,
-    },
-    time_series: [
-        { date: '2026-03-15', used_bytes: 380 },
-        { date: '2026-03-16', used_bytes: 400 },
-    ],
-    types: [
-        { type: 'audio', count: 100, bytes: 200 },
-        { type: 'video', count: 50, bytes: 300 },
-    ],
-    extensions: [
-        { ext: '.mp3', count: 80, bytes: 160 },
-        { ext: '.mp4', count: 50, bytes: 300 },
-    ],
-    hot_folders: [
-        {
-            path: '/media/music',
-            new_files: 5,
-            added_bytes: 100,
-            last_event: '2026-03-16',
-        },
-    ],
-    top_folders: [
-        {
-            path: '/media',
-            files: 150,
-            bytes: 500,
-            last_modified: '2026-03-16T10:00:00Z',
-        },
-    ],
-    recent_files: [],
-    duplicates: {
-        groups: 3,
-        files: 6,
-        reclaimable_size: 100,
-        top_groups: [
-            {
-                signature: 'abc123def456',
-                copies: 3,
-                size_bytes: 50,
-                reclaimable_size: 100,
-                paths: ['/a', '/b'],
-            },
-        ],
-    },
-    library: {
-        categorized_media: 10,
-        audio_with_metadata: 8,
-        video_with_metadata: 5,
-        image_with_metadata: 3,
-        image_classified: 2,
-        by_media_type: [],
-    },
-    processing: {
-        metadata_pending: 0,
-        metadata_failed: 1,
-        thumbnail_pending: 0,
-        thumbnail_failed: 2,
-        recurring_timeouts: 0,
-    },
-    health: {
-        status: 'ok',
-        last_scan_at: '2026-03-16T11:40:00Z',
-        last_scan_seconds: 12,
-        indexed_files: 200,
-        errors_last_24h: 0,
-        recent_errors: [],
-    },
-    ai_usage: {
-        total: 42,
-        success: 40,
-        failure: 2,
-        total_tokens: 1000,
-        avg_latency_ms: 150,
-        by_provider: [],
-        by_function: [],
-    },
-    ...overrides,
-});
-
-const createState = (overrides: Partial<AnalyticsScreenState> = {}): AnalyticsScreenState =>
-    ({
-        t: (key: string, params?: Record<string, string | number>) => {
-            if (params) {
-                let result = key;
-                for (const [k, v] of Object.entries(params)) {
-                    result += ` ${k}=${v}`;
-                }
-                return result;
-            }
-            return key;
-        },
-        period: '7d',
-        setPeriod: jest.fn(),
-        data: createOverview(),
-        loading: false,
-        error: '',
-        refresh: jest.fn().mockResolvedValue(undefined),
-        formatBytes: (n: number) => `${n} B`,
-        formatPercent: (n: number) => `${n}%`,
-        formatDate: (s: string) => s || '-',
-        usedPercent: 40,
-        reclaimablePercent: 10,
-        healthStatusLabel: 'Healthy',
-        healthStatusColor: 'success',
-        processingFailureTotal: 3,
-        updatedMinutes: '10',
-        ...overrides,
-    }) as unknown as AnalyticsScreenState;
+const renderScreen = (queryClient = new QueryClient()) =>
+    render(
+        <QueryClientProvider client={queryClient}>
+            <AnalyticsOverviewScreen />
+        </QueryClientProvider>
+    );
 
 describe('AnalyticsOverviewScreen', () => {
     beforeEach(() => {
@@ -221,25 +105,21 @@ describe('AnalyticsOverviewScreen', () => {
     });
 
     it('delegates the storage indicators to their own block', () => {
-        render(<AnalyticsOverviewScreen state={createState()} />);
+        renderScreen();
 
         expect(screen.getByText('storage-indicators')).toBeInTheDocument();
         expect(screen.queryByText('ANALYTICS_KPI_STORAGE')).not.toBeInTheDocument();
     });
 
-    it('renders the remaining KPI cards', () => {
-        const state = createState();
-        render(<AnalyticsOverviewScreen state={state} />);
+    it('has no KPI card fed by an aggregate', () => {
+        renderScreen();
 
-        expect(screen.getByText('ANALYTICS_KPI_HOT_FOLDERS')).toBeInTheDocument();
-        expect(screen.queryByText('ANALYTICS_KPI_DUPLICATES')).not.toBeInTheDocument();
-        expect(screen.getByText('ANALYTICS_KPI_INDEX_STATUS')).toBeInTheDocument();
-        expect(screen.queryByText('ANALYTICS_KPI_AI_USAGE')).not.toBeInTheDocument();
+        expect(screen.queryByText('ANALYTICS_KPI_HOT_FOLDERS')).not.toBeInTheDocument();
+        expect(screen.queryByText('ANALYTICS_KPI_INDEX_STATUS')).not.toBeInTheDocument();
     });
 
     it('renders analytics sections', () => {
-        const state = createState();
-        render(<AnalyticsOverviewScreen state={state} />);
+        renderScreen();
 
         expect(screen.getByText('usage-over-time-chart')).toBeInTheDocument();
         expect(screen.getByText('type-distribution')).toBeInTheDocument();
@@ -252,8 +132,7 @@ describe('AnalyticsOverviewScreen', () => {
     });
 
     it('renders action buttons that navigate', () => {
-        const state = createState();
-        render(<AnalyticsOverviewScreen state={state} />);
+        renderScreen();
 
         fireEvent.click(screen.getByText('ANALYTICS_ACTION_VIEW_RECENT'));
         expect(mockNavigate).toHaveBeenLastCalledWith('/files?filter=recent');
@@ -261,34 +140,20 @@ describe('AnalyticsOverviewScreen', () => {
         expect(mockNavigate).toHaveBeenCalledTimes(1);
     });
 
-    it('refresh button only reloads the numbers and does not start a reindex', () => {
-        const state = createState();
-        render(<AnalyticsOverviewScreen state={state} />);
+    it('refresh button invalidates the analytics queries and does not start a reindex', () => {
+        const queryClient = new QueryClient();
+        const invalidateQueries = jest.spyOn(queryClient, 'invalidateQueries');
+        renderScreen(queryClient);
 
         fireEvent.click(screen.getByText('ANALYTICS_REFRESH'));
-        expect(state.refresh).toHaveBeenCalled();
+
+        expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ['analytics'] });
         expect(mockStartReindex).not.toHaveBeenCalled();
     });
 
     it('does not render a reindex button of its own', () => {
-        const state = createState();
-        render(<AnalyticsOverviewScreen state={state} />);
+        renderScreen();
 
         expect(screen.queryByText('ANALYTICS_ACTION_REINDEX')).not.toBeInTheDocument();
-    });
-
-    it('handles null data gracefully', () => {
-        const state = createState({ data: null });
-        render(<AnalyticsOverviewScreen state={state} />);
-
-        expect(screen.getByText('indexing-health')).toBeInTheDocument();
-    });
-
-    it('handles empty hot_folders', () => {
-        const overview = createOverview({ hot_folders: [] });
-        const state = createState({ data: overview });
-        render(<AnalyticsOverviewScreen state={state} />);
-
-        expect(screen.getByText('0')).toBeInTheDocument();
     });
 });

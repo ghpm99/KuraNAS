@@ -3,7 +3,7 @@ import { Link, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/mat
 import { buildFilesUrl } from '@/app/routes';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { useAnalyticsFormatters } from '@/components/hooks/useAnalyticsFormatters/useAnalyticsFormatters';
-import { useAnalyticsOverview } from '@/components/providers/analyticsProvider/analyticsContext';
+import { useAnalyticsPeriod } from '@/components/analytics/useAnalyticsPeriod';
 import AnalyticsSection from '@/components/analytics/AnalyticsSection';
 import { useAnalyticsBlockQuery } from '@/components/analytics/useAnalyticsBlockQuery';
 import { fetchAnalyticsHotFolders } from '@/service/analytics';
@@ -11,7 +11,7 @@ import { fetchAnalyticsHotFolders } from '@/service/analytics';
 const AnalyticsHotFolders = () => {
     const { t } = useI18n();
     const { formatBytes } = useAnalyticsFormatters();
-    const { period } = useAnalyticsOverview();
+    const { period } = useAnalyticsPeriod();
     const hotFoldersBlock = useAnalyticsBlockQuery({
         queryKey: ['analytics', 'hot-folders', period],
         fetchBlock: () => fetchAnalyticsHotFolders(period),

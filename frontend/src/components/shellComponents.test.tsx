@@ -26,7 +26,6 @@ const mockUseFile = jest.fn();
 const mockUseLocation = jest.fn();
 const mockUseParams = jest.fn();
 const mockNavigate = jest.fn();
-const mockUseAnalyticsOverview = jest.fn();
 const mockOpenSearch = jest.fn();
 
 jest.mock('@/features/files/providers/fileProvider/fileContext', () => ({
@@ -93,7 +92,9 @@ jest.mock('@/components/favorites/FavoritesScreen', () => () => <div>FavoritesSc
 jest.mock('@/features/files/files/filesLayout', () => ({ children }: any) => (
     <div data-testid="files-layout">{children}</div>
 ));
-jest.mock('@/features/files/files/FilesExplorerScreen', () => () => <div>FilesExplorerScreenMock</div>);
+jest.mock('@/features/files/files/FilesExplorerScreen', () => () => (
+    <div>FilesExplorerScreenMock</div>
+));
 
 jest.mock('@/components/imageContent', () => () => <div>ImageContentMock</div>);
 jest.mock('@/components/images/imagesLayout', () => ({ children }: any) => (
@@ -105,20 +106,18 @@ jest.mock('@/features/music/components/musicContent', () => () => <div>MusicCont
 jest.mock('@/components/home/HomeScreen', () => () => <div>HomeScreenMock</div>);
 jest.mock('@/components/settings/SettingsScreen', () => () => <div>SETTINGS_PAGE_TITLE</div>);
 
-jest.mock('@/features/videos/components/VideoDomainHeader', () => () => <div>VideoDomainHeaderMock</div>);
+jest.mock('@/features/videos/components/VideoDomainHeader', () => () => (
+    <div>VideoDomainHeaderMock</div>
+));
 jest.mock('@/features/videos/components/VideoDomainNav', () => () => <div>VideoDomainNavMock</div>);
-jest.mock('@/features/videos/components/videoContent/videoContent', () => () => <div>VideoContentMock</div>);
+jest.mock('@/features/videos/components/videoContent/videoContent', () => () => (
+    <div>VideoContentMock</div>
+));
 
 jest.mock('@/features/videos/videoPlayer/VideoPlayerScreen', () => () => (
     <div>VideoPlayerScreenMock</div>
 ));
 
-jest.mock('@/components/providers/analyticsProvider', () => ({
-    AnalyticsProvider: ({ children }: any) => <div>{children}</div>,
-}));
-jest.mock('@/components/providers/analyticsProvider/analyticsContext', () => ({
-    useAnalyticsOverview: () => mockUseAnalyticsOverview(),
-}));
 jest.mock('@/components/ui/Button/Button', () => ({ children, onClick }: any) => (
     <button onClick={onClick}>{children}</button>
 ));
@@ -128,9 +127,6 @@ jest.mock('@/components/hooks/useAnalyticsFormatters/useAnalyticsFormatters', ()
         formatPercent: () => '0%',
         formatDate: () => '-',
     }),
-}));
-jest.mock('@/components/hooks/useAnalyticsDerived/useAnalyticsDerived', () => ({
-    useAnalyticsDerived: () => ({ usedPercent: 0, reclaimablePercent: 0 }),
 }));
 
 jest.mock('@/components/about/aboutLayout', () => ({ children }: any) => (
@@ -151,79 +147,6 @@ beforeEach(() => {
     });
     mockUseLocation.mockReturnValue({ pathname: '/files', search: '', state: null });
     mockUseParams.mockReturnValue({ id: '10' });
-    mockUseAnalyticsOverview.mockReturnValue({
-        period: '7d',
-        setPeriod: jest.fn(),
-        loading: false,
-        error: '',
-        refresh: jest.fn(),
-        data: {
-            generated_at: '2026-01-01T00:00:00Z',
-            storage: {
-                used_bytes: 1024,
-                total_bytes: 2048,
-                free_bytes: 1024,
-                growth_bytes: 128,
-            },
-            counts: { files_added: 2, files_total: 20, folders: 4 },
-            hot_folders: [{ path: '/media', bytes: 500, growth_bytes: 10 }],
-            duplicates: {
-                groups: 1,
-                files: 2,
-                reclaimable_size: 256,
-                top_groups: [{ signature: 'abcdef1234567890', copies: 2, reclaimable_size: 128 }],
-            },
-            library: {
-                categorized_media: 8,
-                audio_with_metadata: 3,
-                video_with_metadata: 3,
-                image_with_metadata: 2,
-                image_classified: 2,
-            },
-            processing: {
-                metadata_pending: 1,
-                metadata_failed: 0,
-                thumbnail_pending: 2,
-                thumbnail_failed: 1,
-                recurring_timeouts: 0,
-            },
-            health: {
-                status: 'scanning',
-                indexed_files: 100,
-                errors_last_24h: 0,
-                last_scan_at: '2026-01-01T00:00:00Z',
-                last_scan_seconds: 30,
-                recent_errors: ['none'],
-            },
-            ai_usage: {
-                total: 0,
-                success: 0,
-                failure: 0,
-                total_tokens: 0,
-                avg_latency_ms: 0,
-            },
-            time_series: [{ date: '2026-01-01', used_bytes: 1024 }],
-            types: [{ type: 'video', count: 1, bytes: 1024 }],
-            top_folders: [
-                {
-                    path: '/media/videos',
-                    bytes: 1024,
-                    last_modified: '2026-01-01T00:00:00Z',
-                },
-            ],
-            extensions: [{ ext: '.mp4', count: 1, bytes: 1024 }],
-            recent_files: [
-                {
-                    id: 1,
-                    name: 'movie.mp4',
-                    parent_path: '/media/videos',
-                    size_bytes: 1024,
-                    created_at: '2026-01-01T00:00:00Z',
-                    updated_at: '2026-01-01T00:00:00Z',
-                },
-            ],
-        },
-    });
 });
 
 describe('shell components and pages', () => {
@@ -258,9 +181,7 @@ describe('shell components and pages', () => {
     });
 
     it('renders nav item, tabs and action bar', () => {
-        render(
-            <NavItem href="/files" icon={<span>x</span>} label="Home" />
-        );
+        render(<NavItem href="/files" icon={<span>x</span>} label="Home" />);
         expect(screen.getByText('Home')).toBeInTheDocument();
 
         render(
@@ -272,7 +193,6 @@ describe('shell components and pages', () => {
 
         render(<ActionBar />);
         expect(screen.getByText('UPLOAD_FILE')).toBeInTheDocument();
-
     });
 
     it('renders reusable ui components', () => {
@@ -337,7 +257,9 @@ describe('shell components and pages', () => {
 
         render(
             <QueryClientProvider client={new QueryClient()}>
-                <AnalyticsPage />
+                <MemoryRouter>
+                    <AnalyticsPage />
+                </MemoryRouter>
             </QueryClientProvider>
         );
         expect(

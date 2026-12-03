@@ -5,6 +5,7 @@ jest.mock('./index', () => ({
 import { apiBase } from './index';
 import {
     fetchAnalyticsAIUsage,
+    fetchAnalyticsProcessing,
     getAnalyticsTrash,
     getDuplicateGroupsPage,
     listProcessingFailures,
@@ -143,5 +144,30 @@ describe('analytics processing and trash contract', () => {
         expect(mockedApi.get).toHaveBeenLastCalledWith('/analytics/ai-usage', {
             params: undefined,
         });
+    });
+});
+
+describe('fetchAnalyticsProcessing', () => {
+    beforeEach(() => jest.clearAllMocks());
+
+    it('returns the processing counts when every field is a number', async () => {
+        const processingStats = {
+            metadata_pending: 1,
+            metadata_failed: 2,
+            thumbnail_pending: 3,
+            thumbnail_failed: 4,
+            recurring_timeouts: 5,
+        };
+        mockedApi.get.mockResolvedValue({ data: processingStats });
+
+        await expect(fetchAnalyticsProcessing()).resolves.toEqual(processingStats);
+    });
+
+    it('rejects a partial payload instead of rendering missing counts', async () => {
+        mockedApi.get.mockResolvedValue({ data: { metadata_pending: 1 } });
+
+        await expect(fetchAnalyticsProcessing()).rejects.toThrow(
+            'invalid analytics processing response'
+        );
     });
 });

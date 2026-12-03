@@ -1,29 +1,13 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import type { ReactNode } from 'react';
 import { apiBase } from '@/service';
 import { renderWithoutBackend } from '@/shared/test/renderWithoutBackend';
-import {
-    AnalyticsContext,
-    type AnalyticsContextType,
-} from '@/components/providers/analyticsProvider/analyticsContext';
 import AnalyticsStorageIndicators from './AnalyticsStorageIndicators';
 
 jest.mock('@/service', () => ({ apiBase: { get: jest.fn() } }));
 
+const thirtyDayPeriodEntries = ['/analytics?period=30d'];
+
 const mockedGet = apiBase.get as jest.Mock;
-
-const analyticsContextValue: AnalyticsContextType = {
-    period: '30d',
-    data: null,
-    loading: false,
-    error: '',
-    setPeriod: jest.fn(),
-    refresh: jest.fn().mockResolvedValue(undefined),
-};
-
-const withAnalyticsContext = (children: ReactNode) => (
-    <AnalyticsContext.Provider value={analyticsContextValue}>{children}</AnalyticsContext.Provider>
-);
 
 const storageResponse = {
     storage: {
@@ -40,7 +24,7 @@ describe('AnalyticsStorageIndicators', () => {
 
     it('shows storage, growth, files and folders for the selected period', async () => {
         mockedGet.mockResolvedValue({ data: storageResponse });
-        renderWithoutBackend(withAnalyticsContext(<AnalyticsStorageIndicators />));
+        renderWithoutBackend(<AnalyticsStorageIndicators />, thirtyDayPeriodEntries);
 
         expect(await screen.findByText('1.0 KB / 2.0 KB')).toBeInTheDocument();
         expect(screen.getByText('+512 B')).toBeInTheDocument();
@@ -53,7 +37,7 @@ describe('AnalyticsStorageIndicators', () => {
 
     it('shows the server message with retry and no zeros when the block fails', async () => {
         mockedGet.mockRejectedValueOnce({ response: { data: { error: 'Banco indisponível' } } });
-        renderWithoutBackend(withAnalyticsContext(<AnalyticsStorageIndicators />));
+        renderWithoutBackend(<AnalyticsStorageIndicators />, thirtyDayPeriodEntries);
 
         expect(await screen.findByText('Banco indisponível')).toBeInTheDocument();
         expect(screen.queryByText('0 B / 0 B')).not.toBeInTheDocument();
