@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"nas-go/api/internal/api/v1/jobs"
+	"nas-go/api/internal/api/v1/notifications"
 	backupengine "nas-go/api/internal/worker/backup"
 	"nas-go/api/internal/worker/job"
 	"nas-go/api/pkg/i18n"
@@ -41,8 +42,9 @@ func executeBackupRunStep(context *WorkerContext, step jobs.StepModel) error {
 		return ErrStepSkipped
 	}
 
-	emitNotification(
+	emitScreenNotification(
 		context,
+		notifications.NotificationScreenBackup,
 		"info",
 		i18n.GetMessage("NOTIFICATION_BACKUP_COMPLETED_TITLE"),
 		i18n.Translate("NOTIFICATION_BACKUP_COMPLETED_MESSAGE", stats.Copied, stats.Versioned, stats.Failures),
@@ -52,8 +54,9 @@ func executeBackupRunStep(context *WorkerContext, step jobs.StepModel) error {
 }
 
 func emitBackupFailure(context *WorkerContext) {
-	emitNotification(
+	emitScreenNotification(
 		context,
+		notifications.NotificationScreenBackup,
 		"error",
 		i18n.GetMessage("NOTIFICATION_BACKUP_FAILED_TITLE"),
 		i18n.GetMessage("NOTIFICATION_BACKUP_FAILED_MESSAGE"),

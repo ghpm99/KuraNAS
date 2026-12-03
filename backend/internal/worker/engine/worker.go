@@ -156,10 +156,11 @@ func wireSchedulerObservers(context *WorkerContext) {
 				i18n.Translate("SYSTEM_EVENT_JOB_FAILED", jobID, jobType, string(status)))
 			// Notify the operator so a failed job is visible without reading the
 			// dashboard; grouped so a burst of failures collapses into one badge.
-			emitNotification(context, "error",
+			emitNotificationWithTarget(context, "error",
 				i18n.GetMessage("NOTIFICATION_JOB_FAILED_TITLE"),
 				i18n.Translate("NOTIFICATION_JOB_FAILED_MESSAGE", jobType),
-				"job_failed")
+				"job_failed",
+				notifications.EntityTargetForID(notifications.NotificationTargetJob, jobID))
 		case job.JobStatusCompleted:
 			if jobType == string(job.JobTypeStartupScan) || jobType == string(job.JobTypeReindexFolder) {
 				recordSystemEvent(context, systemevent.EventTypeScanCompleted,
@@ -256,6 +257,23 @@ func deleteExpiredFinishedJobs(repository jobs.RepositoryInterface) {
 }
 
 func emitNotification(context *WorkerContext, notifType string, title string, message string, groupKey string) {
+	emitNotificationWithTarget(context, notifType, title, message, groupKey, nil)
+}
+
+func emitScreenNotification(context *WorkerContext, screenID notifications.NotificationScreenID, notifType string, title string, message string, groupKey string) {
+	emitNotificationWithTarget(context, notifType, title, message, groupKey, screenTargetOrNil(screenID))
+}
+
+func screenTargetOrNil(screenID notifications.NotificationScreenID) *notifications.NotificationTarget {
+	target, err := notifications.NewScreenTarget(screenID)
+	if err != nil {
+		log.Printf("invalid notification screen %q: %v\n", screenID, err)
+		return nil
+	}
+	return &target
+}
+
+func emitNotificationWithTarget(context *WorkerContext, notifType string, title string, message string, groupKey string, target *notifications.NotificationTarget) {
 	if context == nil || context.NotificationService == nil {
 		return
 	}
@@ -264,6 +282,7 @@ func emitNotification(context *WorkerContext, notifType string, title string, me
 		Title:    title,
 		Message:  message,
 		GroupKey: groupKey,
+		Target:   target,
 	})
 	if err != nil {
 		log.Printf("failed to emit notification: %v\n", err)
@@ -278,16 +297,18 @@ func startWorkersScheduler(context *WorkerContext) {
 
 	if err := enqueueStartupScanJob(context); err != nil {
 		log.Printf("failed to enqueue startup_scan job: %v\n", err)
-		emitNotification(
+		emitScreenNotification(
 			context,
+			notifications.NotificationScreenIndexing,
 			"error",
 			i18n.GetMessage("NOTIFICATION_STARTUP_SCAN_FAILED_TITLE"),
 			err.Error(),
 			"",
 		)
 	} else {
-		emitNotification(
+		emitScreenNotification(
 			context,
+			notifications.NotificationScreenIndexing,
 			"info",
 			i18n.GetMessage("NOTIFICATION_FILE_SCAN_STARTED_TITLE"),
 			i18n.GetMessage("NOTIFICATION_STARTUP_FILE_SCAN_ENQUEUED_MESSAGE"),
@@ -445,8 +466,9 @@ func handleTask(id int, context *WorkerContext, task utils.Task) {
 		for _, root := range roots.Enabled() {
 			if err := enqueueFilesystemEventJob(context, root.Path, job.JobPriorityLow); err != nil {
 				log.Printf("worker %d: failed to enqueue fs_event job for root %q: %v\n", id, root.Path, err)
-				emitNotification(
+				emitScreenNotification(
 					context,
+					notifications.NotificationScreenIndexing,
 					"error",
 					i18n.GetMessage("NOTIFICATION_FILE_SCAN_FAILED_TITLE"),
 					err.Error(),
@@ -463,8 +485,9 @@ func handleTask(id int, context *WorkerContext, task utils.Task) {
 		if ok {
 			if err := enqueueFilesystemEventJob(context, targetPath, job.JobPriorityNormal); err != nil {
 				log.Printf("worker %d: failed to enqueue fs_event job for %s: %v\n", id, targetPath, err)
-				emitNotification(
+				emitScreenNotification(
 					context,
+					notifications.NotificationScreenIndexing,
 					"error",
 					i18n.GetMessage("NOTIFICATION_DIRECTORY_SCAN_FAILED_TITLE"),
 					i18n.Translate("NOTIFICATION_DIRECTORY_SCAN_FAILED_MESSAGE", targetPath, err),

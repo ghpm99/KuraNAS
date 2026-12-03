@@ -16,6 +16,7 @@ import (
 	imagedom "nas-go/api/internal/api/v1/image"
 	jobs "nas-go/api/internal/api/v1/jobs"
 	musicdom "nas-go/api/internal/api/v1/music"
+	"nas-go/api/internal/api/v1/notifications"
 	"nas-go/api/internal/api/v1/trash"
 	videodom "nas-go/api/internal/api/v1/video"
 	"nas-go/api/internal/worker/scan"
@@ -533,8 +534,9 @@ func executeDiffAgainstDBStep(context *WorkerContext, step jobs.StepModel) error
 		return ErrStepSkipped
 	}
 
-	emitNotification(
+	emitScreenNotification(
 		context,
+		notifications.NotificationScreenIndexing,
 		"info",
 		i18n.GetMessage("NOTIFICATION_FILE_SCAN_COMPLETED_TITLE"),
 		i18n.Translate("NOTIFICATION_FILE_SCAN_COMPLETED_MESSAGE", enqueued),

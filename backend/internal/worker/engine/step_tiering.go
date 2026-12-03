@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"nas-go/api/internal/api/v1/jobs"
+	"nas-go/api/internal/api/v1/notifications"
 	"nas-go/api/internal/worker/job"
 	tieringengine "nas-go/api/internal/worker/tiering"
 	"nas-go/api/pkg/i18n"
@@ -36,8 +37,9 @@ func executeTierMigrationStep(context *WorkerContext, step jobs.StepModel) error
 
 	stats := tieringengine.Run(coldDir, promotions, demotions, context.TieringService.SetPhysicalPath)
 
-	emitNotification(
+	emitScreenNotification(
 		context,
+		notifications.NotificationScreenTiering,
 		"info",
 		i18n.GetMessage("NOTIFICATION_TIERING_COMPLETED_TITLE"),
 		i18n.Translate("NOTIFICATION_TIERING_COMPLETED_MESSAGE", stats.Demoted, stats.Promoted, stats.Failures),
@@ -47,8 +49,9 @@ func executeTierMigrationStep(context *WorkerContext, step jobs.StepModel) error
 }
 
 func emitTieringFailure(context *WorkerContext) {
-	emitNotification(
+	emitScreenNotification(
 		context,
+		notifications.NotificationScreenTiering,
 		"error",
 		i18n.GetMessage("NOTIFICATION_TIERING_FAILED_TITLE"),
 		i18n.GetMessage("NOTIFICATION_TIERING_FAILED_MESSAGE"),
