@@ -167,7 +167,7 @@ func notifyRemoteFetchOutcome(workerContext *WorkerContext, step jobs.StepModel,
 		outcomeNotification = notifications.CreateNotificationDto{
 			Type:     string(notifications.NotificationTypeError),
 			Title:    i18n.GetMessage("NOTIFICATION_REMOTE_FETCH_FAILED_TITLE"),
-			Message:  i18n.Translate("NOTIFICATION_REMOTE_FETCH_FAILED_MESSAGE", payload.URL),
+			Message:  i18n.Translate("NOTIFICATION_REMOTE_FETCH_FAILED_MESSAGE", payload.URL, translatedDownloadFailure(fetchErr)),
 			Metadata: remoteFetchEventMetadata("ingest_download_failed", payload.DownloadID, step.JobID),
 			Target:   notifications.EntityTargetForID(notifications.NotificationTargetIngestDownload, payload.DownloadID),
 		}

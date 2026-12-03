@@ -5,6 +5,7 @@ import (
 	"log"
 	"nas-go/api/internal/api/v1/notifications"
 	"nas-go/api/internal/api/v1/watchfolders"
+	"nas-go/api/internal/roots"
 	"nas-go/api/pkg/i18n"
 	"path/filepath"
 	"strings"
@@ -53,7 +54,7 @@ func (fw *FolderWatcher) watchFolderLabel(watchFolder watchfolders.WatchFolderMo
 		label = filepath.Base(watchFolder.Path)
 	}
 	if strings.TrimSpace(label) == "" {
-		label = watchFolder.Path
+		label = roots.ToRelativePath(watchFolder.Path)
 	}
 	return label
 }
@@ -73,7 +74,6 @@ func (fw *FolderWatcher) emitFileImportedNotification(watchFolder watchfolders.W
 		Metadata: map[string]any{
 			"event":       "watch_folder_import",
 			"watch_id":    watchFolder.ID,
-			"watch_path":  watchFolder.Path,
 			"watch_label": watchFolder.Label,
 		},
 	})

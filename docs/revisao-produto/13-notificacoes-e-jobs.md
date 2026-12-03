@@ -52,7 +52,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [x] 13. Lista com desempate por `id`, `is_read`/`type` inválidos com `400`, e filtro de idade ≤ 30 dias — `00/RN-17`, `RN-52`, `RN-07`, `CA-07`.
 - [x] 14. Agrupamento preserva a mensagem, atualiza a data e volta a não lida a cada evento — `RN-05`, `RN-08`, `CA-03`.
 - [x] 15. Watcher emite um aviso agrupado por pasta, sem o aviso por arquivo — `RN-02`, `RN-05`, `CA-03`.
-- [ ] 16. Mensagens de falha com motivo traduzido, sem `err.Error()`, caminho nem "veja o log" (inclui `watch_path` absoluto no metadata do aviso de pasta monitorada) — `RN-03`, `CA-02`, `CA-06`.
+- [x] 16. Mensagens de falha com motivo traduzido, sem `err.Error()`, caminho nem "veja o log" (inclui `watch_path` absoluto no metadata do aviso de pasta monitorada) — `RN-03`, `CA-02`, `CA-06`.
 - [ ] 17. Fontes de `RN-01` que faltam: atualização do sistema disponível e falha da limpeza automática da lixeira — `RN-01`. Depende da 10.
 - [ ] 18. Acentuação pt-BR nas chaves de job e notificação; `applog` no lugar de `log.Printf` no worker — `00/RN-43`, `RN-42`.
 - [ ] 19. Testes de handler fixam os campos de `/notifications` e `/jobs` — `00/CA-16`. Só teste.

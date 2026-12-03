@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -160,6 +161,29 @@ func TestFolderWatcherTenFilesShareOneGroupKey(t *testing.T) {
 		if dto.GroupKey != "watch_import_3" || dto.Type != string(notifications.NotificationTypeSuccess) {
 			t.Fatalf("unexpected notification %+v", dto)
 		}
+	}
+}
+
+func TestFolderWatcherImportNotificationCarriesNoServerPath(t *testing.T) {
+	watchDir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(watchDir, "photo.jpg"), []byte("payload"), 0644); err != nil {
+		t.Fatalf("write photo: %v", err)
+	}
+	watchFoldersService := &fakeWatchFolderSvc{folders: []watchfolders.WatchFolderModel{{ID: 4, Path: watchDir, Label: "Câmera", Enabled: true}}}
+	notificationService := &fakeNotifSvc{}
+	fw := NewFolderWatcher(watchFoldersService, &fakeLibrariesSvc{base: t.TempDir()}, &fakeFilesSvc{}, notificationService, time.Minute)
+	fw.scanOnce()
+
+	if len(notificationService.dtos) != 1 {
+		t.Fatalf("expected one notification, got %d", len(notificationService.dtos))
+	}
+	dto := notificationService.dtos[0]
+	metadata, _ := dto.Metadata.(map[string]any)
+	if _, hasPath := metadata["watch_path"]; hasPath {
+		t.Fatalf("metadata must not expose the watched path: %v", metadata)
+	}
+	if strings.Contains(dto.Message, watchDir) {
+		t.Fatalf("message must not expose the watched path: %q", dto.Message)
 	}
 }
 

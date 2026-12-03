@@ -18,7 +18,7 @@ func TestJobTypeLabelExistsForEveryJobType(t *testing.T) {
 	}
 	for _, jobType := range job.AllJobTypes() {
 		key := "JOB_TYPE_" + strings.ToUpper(string(jobType))
-		label := jobTypeLabel(string(jobType))
+		label := JobTypeLabel(string(jobType))
 		if label == key || label == string(jobType) || label == "" {
 			t.Fatalf("job type %s has no translated label (got %q)", jobType, label)
 		}
@@ -29,7 +29,7 @@ func TestJobTypeLabelFallsBackToGenericLabel(t *testing.T) {
 	if err := i18n.LoadTranslations(); err != nil {
 		t.Fatalf("load translations: %v", err)
 	}
-	label := jobTypeLabel("something_new")
+	label := JobTypeLabel("something_new")
 	if label == "something_new" || label == unknownJobTypeLabelKey || label == "" {
 		t.Fatalf("expected generic translated label, got %q", label)
 	}

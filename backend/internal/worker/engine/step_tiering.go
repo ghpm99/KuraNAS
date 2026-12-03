@@ -9,6 +9,7 @@ import (
 	"nas-go/api/internal/api/v1/notifications"
 	"nas-go/api/internal/worker/job"
 	tieringengine "nas-go/api/internal/worker/tiering"
+	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/i18n"
 )
 
@@ -25,6 +26,7 @@ func executeTierMigrationStep(context *WorkerContext, step jobs.StepModel) error
 
 	enabled, coldDir, promotions, demotions, err := context.TieringService.MigrationPlan(time.Now())
 	if err != nil {
+		applog.Error("tier migration plan failed", "error", err.Error())
 		emitTieringFailure(context)
 		return err
 	}
@@ -54,7 +56,7 @@ func emitTieringFailure(context *WorkerContext) {
 		notifications.NotificationScreenTiering,
 		"error",
 		i18n.GetMessage("NOTIFICATION_TIERING_FAILED_TITLE"),
-		i18n.GetMessage("NOTIFICATION_TIERING_FAILED_MESSAGE"),
+		i18n.Translate("NOTIFICATION_TIERING_FAILED_MESSAGE", i18n.GetMessage("NOTIFICATION_TIERING_FAILED_REASON_PLAN")),
 		"tier_migration",
 	)
 }

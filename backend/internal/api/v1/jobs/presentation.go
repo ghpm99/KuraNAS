@@ -11,7 +11,8 @@ import (
 
 const unknownJobTypeLabelKey = "JOB_TYPE_UNKNOWN"
 
-func jobTypeLabel(jobType string) string {
+// JobTypeLabel returns the translated label of a job type, or the generic task label for an unknown type.
+func JobTypeLabel(jobType string) string {
 	parsedType := job.JobType(jobType)
 	if !parsedType.IsValid() {
 		return i18n.GetMessage(unknownJobTypeLabelKey)

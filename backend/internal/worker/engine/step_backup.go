@@ -1,14 +1,18 @@
 package engine
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"log"
+	"syscall"
 	"time"
 
 	"nas-go/api/internal/api/v1/jobs"
 	"nas-go/api/internal/api/v1/notifications"
 	backupengine "nas-go/api/internal/worker/backup"
 	"nas-go/api/internal/worker/job"
+	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/i18n"
 )
 
@@ -25,7 +29,8 @@ func executeBackupRunStep(context *WorkerContext, step jobs.StepModel) error {
 
 	enabled, opts, err := context.BackupService.RunOptions()
 	if err != nil {
-		emitBackupFailure(context)
+		applog.Error("backup run options failed", "error", err.Error())
+		emitBackupFailure(context, "NOTIFICATION_BACKUP_FAILED_REASON_SETTINGS")
 		return err
 	}
 	if !enabled {
@@ -34,7 +39,8 @@ func executeBackupRunStep(context *WorkerContext, step jobs.StepModel) error {
 
 	stats, runErr := backupengine.Run(opts)
 	if runErr != nil {
-		emitBackupFailure(context)
+		applog.Error("backup run failed", "error", runErr.Error())
+		emitBackupFailure(context, backupRunFailureReasonKey(runErr))
 		return runErr
 	}
 
@@ -53,13 +59,23 @@ func executeBackupRunStep(context *WorkerContext, step jobs.StepModel) error {
 	return nil
 }
 
-func emitBackupFailure(context *WorkerContext) {
+func backupRunFailureReasonKey(runErr error) string {
+	if errors.Is(runErr, syscall.ENOSPC) {
+		return "NOTIFICATION_BACKUP_FAILED_REASON_NO_SPACE"
+	}
+	if errors.Is(runErr, fs.ErrPermission) {
+		return "NOTIFICATION_BACKUP_FAILED_REASON_NOT_WRITABLE"
+	}
+	return "NOTIFICATION_BACKUP_FAILED_REASON_UNKNOWN"
+}
+
+func emitBackupFailure(context *WorkerContext, reasonKey string) {
 	emitScreenNotification(
 		context,
 		notifications.NotificationScreenBackup,
 		"error",
 		i18n.GetMessage("NOTIFICATION_BACKUP_FAILED_TITLE"),
-		i18n.GetMessage("NOTIFICATION_BACKUP_FAILED_MESSAGE"),
+		i18n.Translate("NOTIFICATION_BACKUP_FAILED_MESSAGE", i18n.GetMessage(reasonKey)),
 		"backup_run",
 	)
 }

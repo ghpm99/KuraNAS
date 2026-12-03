@@ -200,7 +200,7 @@ func toJobDto(jobModel JobModel, stepModels []StepModel, folderPaths map[int]str
 	return JobDto{
 		ID:              jobModel.ID,
 		Type:            jobModel.Type,
-		TypeLabel:       jobTypeLabel(jobModel.Type),
+		TypeLabel:       JobTypeLabel(jobModel.Type),
 		Priority:        jobModel.Priority,
 		Scope:           scope,
 		TargetLabel:     jobTargetLabel(scope, folderPaths),
