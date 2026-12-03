@@ -10,6 +10,7 @@ import (
 )
 
 const unknownJobTypeLabelKey = "JOB_TYPE_UNKNOWN"
+const unknownStepTypeLabelKey = "JOB_STEP_TYPE_UNKNOWN"
 
 // JobTypeLabel returns the translated label of a job type, or the generic task label for an unknown type.
 func JobTypeLabel(jobType string) string {
@@ -18,6 +19,14 @@ func JobTypeLabel(jobType string) string {
 		return i18n.GetMessage(unknownJobTypeLabelKey)
 	}
 	return i18n.GetMessage("JOB_TYPE_" + strings.ToUpper(jobType))
+}
+
+// StepTypeLabel returns the translated label of a job step type, or the generic step label for an unknown type.
+func StepTypeLabel(stepType string) string {
+	if !job.StepType(stepType).IsValid() {
+		return i18n.GetMessage(unknownStepTypeLabelKey)
+	}
+	return i18n.GetMessage("JOB_STEP_TYPE_" + strings.ToUpper(stepType))
 }
 
 func isJobRetryable(jobType string, status string) bool {

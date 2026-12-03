@@ -112,6 +112,7 @@ var stepItemShape = map[string]string{
 	"id":           "number",
 	"job_id":       "number",
 	"type":         "string",
+	"type_label":   "string",
 	"status":       "string",
 	"depends_on":   "array",
 	"attempts":     "number",

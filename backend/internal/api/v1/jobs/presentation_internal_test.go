@@ -141,3 +141,41 @@ func readCatalog(t *testing.T, locale string) map[string]string {
 	}
 	return catalog
 }
+
+func TestStepTypeLabelExistsForEveryStepType(t *testing.T) {
+	if err := i18n.LoadTranslations(); err != nil {
+		t.Fatalf("load translations: %v", err)
+	}
+	for _, stepType := range job.AllStepTypes() {
+		key := "JOB_STEP_TYPE_" + strings.ToUpper(string(stepType))
+		label := StepTypeLabel(string(stepType))
+		if label == key || label == string(stepType) || label == "" {
+			t.Fatalf("step type %s has no translated label (got %q)", stepType, label)
+		}
+	}
+}
+
+func TestStepTypeLabelFallsBackToGenericLabel(t *testing.T) {
+	if err := i18n.LoadTranslations(); err != nil {
+		t.Fatalf("load translations: %v", err)
+	}
+	label := StepTypeLabel("something_new")
+	if label == "something_new" || label == unknownStepTypeLabelKey || label == "" {
+		t.Fatalf("expected generic translated label, got %q", label)
+	}
+}
+
+func TestStepTypeLabelKeysExistInBothLocales(t *testing.T) {
+	for _, locale := range []string{"pt-BR", "en-US"} {
+		catalog := readCatalog(t, locale)
+		keys := []string{unknownStepTypeLabelKey}
+		for _, stepType := range job.AllStepTypes() {
+			keys = append(keys, "JOB_STEP_TYPE_"+strings.ToUpper(string(stepType)))
+		}
+		for _, key := range keys {
+			if catalog[key] == "" {
+				t.Fatalf("locale %s is missing key %s", locale, key)
+			}
+		}
+	}
+}

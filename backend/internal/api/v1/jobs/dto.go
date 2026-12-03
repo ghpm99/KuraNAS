@@ -38,6 +38,7 @@ type StepDto struct {
 	ID          int        `json:"id"`
 	JobID       int        `json:"job_id"`
 	Type        string     `json:"type"`
+	TypeLabel   string     `json:"type_label"`
 	Status      string     `json:"status"`
 	DependsOn   []int      `json:"depends_on,omitempty"`
 	Attempts    int        `json:"attempts"`

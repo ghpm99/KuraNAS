@@ -242,6 +242,7 @@ func toStepDto(stepModel StepModel) (StepDto, error) {
 		ID:          stepModel.ID,
 		JobID:       stepModel.JobID,
 		Type:        stepModel.Type,
+		TypeLabel:   StepTypeLabel(stepModel.Type),
 		Status:      stepModel.Status,
 		DependsOn:   dependsOn,
 		Attempts:    stepModel.Attempts,
