@@ -42,6 +42,10 @@ func TestDiaryParsePaginationToDtoAndDurationBranch(t *testing.T) {
 }
 
 func TestDiaryItemExposesEndedAtNextToTheLegacyEndTime(t *testing.T) {
+	originalLocation := time.Local
+	time.Local = time.UTC
+	defer func() { time.Local = originalLocation }()
+
 	startTime := time.Date(2026, 12, 3, 9, 0, 0, 0, time.UTC)
 	endTime := time.Date(2026, 12, 3, 10, 30, 0, 0, time.UTC)
 	cases := map[string]struct {
@@ -79,5 +83,40 @@ func TestDiaryItemExposesEndedAtNextToTheLegacyEndTime(t *testing.T) {
 				t.Fatalf("legacy end_time object missing from %s", encodedItem)
 			}
 		})
+	}
+}
+
+func TestDiaryItemReadsStoredWallClockInTheServerTimeZone(t *testing.T) {
+	originalLocation := time.Local
+	time.Local = time.FixedZone("server", -3*60*60)
+	defer func() { time.Local = originalLocation }()
+
+	storedStart := time.Date(2026, 12, 3, 8, 0, 0, 0, time.UTC)
+	storedEnd := time.Date(2026, 12, 3, 9, 30, 0, 0, time.UTC)
+	diaryDto, err := (&DiaryModel{ID: 1, Name: "a", StartTime: storedStart, EndTime: sql.NullTime{Time: storedEnd, Valid: true}}).ToDto()
+	if err != nil {
+		t.Fatalf("to dto: %v", err)
+	}
+	diaryDto.CalculateDuration()
+
+	if formatted := diaryDto.StartTime.Format(time.RFC3339); formatted != "2026-12-03T08:00:00-03:00" {
+		t.Fatalf("start_time = %s", formatted)
+	}
+	if formatted := diaryDto.EndedAt.Format(time.RFC3339); formatted != "2026-12-03T09:30:00-03:00" {
+		t.Fatalf("ended_at = %s", formatted)
+	}
+	if diaryDto.Duration != 90*60 {
+		t.Fatalf("duration = %d, want %d", diaryDto.Duration, 90*60)
+	}
+}
+
+func TestDiaryItemKeepsAnInMemoryServerTimeUnchanged(t *testing.T) {
+	startedNow := time.Now()
+	diaryDto, err := (&DiaryModel{ID: 1, Name: "a", StartTime: startedNow}).ToDto()
+	if err != nil {
+		t.Fatalf("to dto: %v", err)
+	}
+	if !diaryDto.StartTime.Equal(startedNow) {
+		t.Fatalf("expected %v, got %v", startedNow, diaryDto.StartTime)
 	}
 }

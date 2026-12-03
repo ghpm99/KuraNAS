@@ -53,7 +53,7 @@ func (diaryModel *DiaryModel) ToDto() (DiaryDto, error) {
 		ID:          diaryModel.ID,
 		Name:        diaryModel.Name,
 		Description: diaryModel.Description,
-		StartTime:   diaryModel.StartTime,
+		StartTime:   asServerWallClock(diaryModel.StartTime),
 	}
 	diaryDto.EndTime = toOptionalTime(diaryModel.EndTime)
 	diaryDto.EndedAt = toEndedAt(diaryDto.EndTime)
@@ -64,7 +64,15 @@ func toOptionalTime(value sql.NullTime) utils.Optional[time.Time] {
 	if !value.Valid || value.Time.IsZero() {
 		return utils.Optional[time.Time]{HasValue: false}
 	}
-	return utils.Optional[time.Time]{HasValue: true, Value: value.Time}
+	return utils.Optional[time.Time]{HasValue: true, Value: asServerWallClock(value.Time)}
+}
+
+func asServerWallClock(storedTime time.Time) time.Time {
+	return time.Date(
+		storedTime.Year(), storedTime.Month(), storedTime.Day(),
+		storedTime.Hour(), storedTime.Minute(), storedTime.Second(), storedTime.Nanosecond(),
+		time.Local,
+	)
 }
 
 func toEndedAt(endTime utils.Optional[time.Time]) *time.Time {
