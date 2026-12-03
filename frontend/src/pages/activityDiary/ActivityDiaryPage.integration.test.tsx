@@ -44,8 +44,76 @@ describe('pages/activityDiary (page layout and pagination)', () => {
         renderPage();
 
         expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-        expect(await screen.findByText('servidor fora do ar')).toBeInTheDocument();
-        expect(screen.getByRole('alert')).toBeInTheDocument();
+        expect(await screen.findAllByText('servidor fora do ar')).toHaveLength(2);
+        expect(screen.getByText('ACTIVITY_DIARY_SUMMARY_LOAD_ERROR')).toBeInTheDocument();
+        expect(screen.getByText('ACTIVITY_DIARY_LOAD_ERROR')).toBeInTheDocument();
+    });
+
+    it('shows the summary error with the server message and retries only the summary', async () => {
+        let summaryAttempts = 0;
+        mockedApi.get.mockImplementation((url: string) => {
+            if (url === '/diary/summary') {
+                summaryAttempts += 1;
+                return summaryAttempts === 1
+                    ? Promise.reject({ response: { data: { error: 'resumo indisponível' } } })
+                    : Promise.resolve({ data: { total_activities: 3, activities: [] } });
+            }
+            return Promise.resolve({ data: { items: [], pagination: { has_next: false } } });
+        });
+        renderPage();
+
+        expect(await screen.findByText('resumo indisponível')).toBeInTheDocument();
+        expect(screen.getByPlaceholderText('ACTIVITY_NAME_PLACEHOLDER')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'TRY_AGAIN' }));
+
+        await waitFor(() =>
+            expect(screen.queryByText('resumo indisponível')).not.toBeInTheDocument()
+        );
+        expect(screen.getByText('3')).toBeInTheDocument();
+    });
+
+    it('reloads the summary, the list and the running activity from the header button', async () => {
+        mockedApi.get.mockImplementation((url: string) =>
+            url === '/diary/summary'
+                ? Promise.resolve({ data: { total_activities: 0, activities: [] } })
+                : Promise.resolve({ data: { items: [], pagination: { has_next: false } } })
+        );
+        renderPage();
+        await waitFor(() =>
+            expect(mockedApi.get).toHaveBeenCalledWith('/diary/summary', expect.anything())
+        );
+        const requestsBeforeReload = mockedApi.get.mock.calls.length;
+
+        fireEvent.click(screen.getByRole('button', { name: 'ACTIVITY_DIARY_RELOAD' }));
+
+        await waitFor(() =>
+            expect(mockedApi.get.mock.calls.length).toBeGreaterThanOrEqual(requestsBeforeReload + 3)
+        );
+        const reloadedUrls = mockedApi.get.mock.calls
+            .slice(requestsBeforeReload)
+            .map(([url]) => url);
+        expect(reloadedUrls).toEqual(expect.arrayContaining(['/diary/summary', '/diary/']));
+    });
+
+    it('shows the server message when adding an activity fails', async () => {
+        mockedApi.get.mockImplementation((url: string) =>
+            url === '/diary/summary'
+                ? Promise.resolve({ data: { total_activities: 0, activities: [] } })
+                : Promise.resolve({ data: { items: [], pagination: { has_next: false } } })
+        );
+        mockedApi.post.mockRejectedValue({
+            response: { data: { error: 'O nome da atividade pode ter no máximo 200 caracteres' } },
+        });
+        renderPage();
+
+        fireEvent.change(screen.getByPlaceholderText('ACTIVITY_NAME_PLACEHOLDER'), {
+            target: { value: 'Treino' },
+        });
+        fireEvent.click(screen.getByText('ADD_ACTIVITY'));
+
+        expect(
+            await screen.findByText('O nome da atividade pode ter no máximo 200 caracteres')
+        ).toBeInTheDocument();
     });
 
     it('requests the first page with page_size and loads the next page on demand', async () => {

@@ -94,6 +94,7 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
     const {
         data: summaryData,
         error: summaryError,
+        isLoading: isSummaryLoading,
         refetch: refetchSummary,
     } = useQuery({
         queryKey: [...SUMMARY_QUERY_KEY, selectedDay],
@@ -174,8 +175,10 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
             refetchSummary();
             void queryClient.invalidateQueries({ queryKey: RUNNING_ACTIVITY_QUERY_KEY });
         },
-        onError: () => {
-            enqueueSnackbar(t('ACTIVITY_CREATE_ERROR'), { variant: 'error' });
+        onError: (createError) => {
+            enqueueSnackbar(extractBackendErrorMessage(createError) ?? t('ACTIVITY_CREATE_ERROR'), {
+                variant: 'error',
+            });
         },
     });
 
@@ -188,8 +191,11 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
             refetchSummary();
             void queryClient.invalidateQueries({ queryKey: RUNNING_ACTIVITY_QUERY_KEY });
         },
-        onError: () => {
-            enqueueSnackbar(t('ACTIVITY_DUPLICATE_ERROR'), { variant: 'error' });
+        onError: (duplicateError) => {
+            enqueueSnackbar(
+                extractBackendErrorMessage(duplicateError) ?? t('ACTIVITY_DUPLICATE_ERROR'),
+                { variant: 'error' }
+            );
         },
     });
 
@@ -367,6 +373,16 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
         [duplicateDiaryMutation]
     );
 
+    const retrySummary = useCallback(() => {
+        void refetchSummary();
+    }, [refetchSummary]);
+
+    const reloadDiary = useCallback(() => {
+        void queryClient.invalidateQueries({ queryKey: SUMMARY_QUERY_KEY });
+        void queryClient.invalidateQueries({ queryKey: LIST_QUERY_KEY });
+        void queryClient.invalidateQueries({ queryKey: RUNNING_ACTIVITY_QUERY_KEY });
+    }, [queryClient]);
+
     const contextValue: ActivityDiaryType = useMemo(
         () => ({
             form: formData,
@@ -389,6 +405,11 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
             },
             getCurrentDuration,
             error: error?.message || summaryError?.message,
+            isSummaryLoading,
+            hasSummaryError: Boolean(summaryError),
+            summaryErrorMessage: extractBackendErrorMessage(summaryError),
+            retrySummary,
+            reloadDiary,
             isEntriesLoading,
             hasEntriesError: Boolean(error),
             entriesErrorMessage: extractBackendErrorMessage(error),
@@ -413,7 +434,10 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
             showToday,
         }),
         [
-            summaryError?.message,
+            summaryError,
+            isSummaryLoading,
+            retrySummary,
+            reloadDiary,
             formData,
             getCurrentDuration,
             handleSubmit,

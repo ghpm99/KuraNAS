@@ -57,6 +57,11 @@ export type ActivityDiaryType = {
     loading: boolean;
     message?: { text: string; type: messageType };
     error?: string;
+    isSummaryLoading?: boolean;
+    hasSummaryError?: boolean;
+    summaryErrorMessage?: string;
+    retrySummary?: () => void;
+    reloadDiary?: () => void;
     data: ActivityDiaryResponse | null;
     getCurrentDuration: (dateString: string) => number;
     currentTime: Date;

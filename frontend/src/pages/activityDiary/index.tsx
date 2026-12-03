@@ -1,5 +1,6 @@
 import ActivityDiaryLayout from '@/components/activityDiary/activityDiaryLayout';
 import ActivityDiaryMessage from '@/components/activityDiary/ActivityDiaryMessage';
+import ActivityDiaryReloadButton from '@/components/activityDiary/ActivityDiaryReloadButton';
 import ActivityDiaryForm from '@/components/activityDiary/ActivityDiaryForm';
 import List from '@/components/activityDiary/ActivityList';
 import DaySelector from '@/components/activityDiary/DaySelector';
@@ -19,6 +20,7 @@ const ActivityDiaryPage = () => {
                 <PageHeader
                     title={t('ACTIVITY_DIARY_TITLE')}
                     subtitle={t('ACTIVITY_DIARY_SUBTITLE')}
+                    actions={<ActivityDiaryReloadButton />}
                 />
                 <ActivityDiaryMessage />
                 <div className={style['runningAndForm']}>

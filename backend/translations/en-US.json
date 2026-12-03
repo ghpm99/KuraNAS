@@ -2091,6 +2091,8 @@
 	"NOTIFICATIONS_READ_CLEARED": "{{count}} notifications removed",
 	"ACTIVITY_DIARY_SUBTITLE": "Track what you do and for how long",
 	"ACTIVITY_DIARY_LOAD_ERROR": "Could not load the activity diary",
+	"ACTIVITY_DIARY_RELOAD": "Reload",
+	"ACTIVITY_DIARY_SUMMARY_LOAD_ERROR": "Could not load the day summary",
 	"IMAGES_CLASSIFICATION_DOCUMENT": "Document",
 	"IMAGES_CLASSIFICATION_RECEIPT": "Receipt",
 	"IMAGES_CLASSIFICATION_LANDSCAPE": "Landscape",

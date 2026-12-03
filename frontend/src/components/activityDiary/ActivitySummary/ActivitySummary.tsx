@@ -1,7 +1,8 @@
 import { useActivityDiary } from '@/components/providers/activityDiaryProvider/ActivityDiaryContext';
 import { formatDuration } from '@/utils';
 import Card from '@/components/ui/Card/Card';
-import { Box, Grid, Typography } from '@mui/material';
+import { Box, CircularProgress, Grid, Typography } from '@mui/material';
+import ErrorState from '@/components/errorState/errorState';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import type { ReactNode } from 'react';
 
@@ -41,9 +42,30 @@ function SummaryItem({
 }
 
 const ActivitySummary = () => {
-    const { data } = useActivityDiary();
+    const { data, isSummaryLoading, hasSummaryError, summaryErrorMessage, retrySummary } =
+        useActivityDiary();
     const { t } = useI18n();
     const activities = data?.summary?.activities ?? [];
+
+    if (isSummaryLoading) {
+        return (
+            <Card title={t('DAY_SUMMARY_TITLE')}>
+                <CircularProgress size={24} aria-label={t('LOADING')} />
+            </Card>
+        );
+    }
+
+    if (hasSummaryError) {
+        return (
+            <Card title={t('DAY_SUMMARY_TITLE')}>
+                <ErrorState
+                    title={t('ACTIVITY_DIARY_SUMMARY_LOAD_ERROR')}
+                    backendMessage={summaryErrorMessage}
+                    onRetry={retrySummary}
+                />
+            </Card>
+        );
+    }
 
     return (
         <Card title={t('DAY_SUMMARY_TITLE')}>

@@ -2091,6 +2091,8 @@
 	"NOTIFICATIONS_READ_CLEARED": "{{count}} notificações removidas",
 	"ACTIVITY_DIARY_SUBTITLE": "Acompanhe o que você faz e por quanto tempo",
 	"ACTIVITY_DIARY_LOAD_ERROR": "Não foi possível carregar o diário de atividades",
+	"ACTIVITY_DIARY_RELOAD": "Recarregar",
+	"ACTIVITY_DIARY_SUMMARY_LOAD_ERROR": "Não foi possível carregar o resumo do dia",
 	"IMAGES_CLASSIFICATION_DOCUMENT": "Documento",
 	"IMAGES_CLASSIFICATION_RECEIPT": "Recibo",
 	"IMAGES_CLASSIFICATION_LANDSCAPE": "Paisagem",
