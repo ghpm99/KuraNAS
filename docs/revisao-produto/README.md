@@ -38,5 +38,5 @@ Regras invariantes: contrato HTTP só cresce (campos/params novos, nunca remover
 | 14 | Diário de atividades | pendente | |
 | 15 | Assistente | pendente | |
 | 16 | Configurações — raízes, tiering, backup, watch folders, bibliotecas, acesso, desligamento, atualizador, IA | pendente | |
-| 17 | E-mail | pendente | |
+| 17 | E-mail | pendente | `email/dto.go` expõe `LastError` cru da conta (achado na revisão 13, lacuna 06) |
 | 18 | Home | pendente | |
