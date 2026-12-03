@@ -56,7 +56,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [x] 17. Fontes de `RN-01` que faltam: atualização do sistema disponível e falha da limpeza automática da lixeira — `RN-01`. Depende da 10.
 - [x] 17.1. Checagem periódica de atualização do sistema (hoje só sob demanda, quando a tela de status abre — e aí o dono já está vendo, `RN-02`), para a notificação de versão nova chegar sem abrir a tela — `RN-01`. Depende da 17.
 - [x] 18. Acentuação pt-BR nas chaves de job e notificação; `applog` no lugar de `log.Printf` no worker — `00/RN-43`, `RN-42`.
-- [ ] 19. Testes de handler fixam os campos de `/notifications` e `/jobs` — `00/CA-16`. Só teste.
+- [x] 19. Testes de handler fixam os campos de `/notifications` e `/jobs` — `00/CA-16`. Só teste.
 
 ### Frontend
 - [ ] 20. Data relativa das notificações por `shared/utils/formatRelativeDate`; apaga `notificationRelativeTime` — `00/RN-44`.

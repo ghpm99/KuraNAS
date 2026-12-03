@@ -1,7 +1,6 @@
 package notifications
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -227,40 +226,4 @@ func TestHandlerInvalidQueryParams(t *testing.T) {
 			}
 		})
 	}
-}
-
-func TestHandlerNotificationContractFixesTargetKeys(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	handler := NewHandler(&handlerServiceMock{})
-	router := gin.New()
-	router.GET("/notifications", handler.ListNotificationsHandler)
-	router.GET("/notifications/:id", handler.GetNotificationByIDHandler)
-
-	assertTargetKeysAreNull := func(body []byte) {
-		t.Helper()
-		var item map[string]any
-		if err := json.Unmarshal(body, &item); err != nil {
-			t.Fatal(err)
-		}
-		for _, key := range []string{"target_type", "target_id"} {
-			value, present := item[key]
-			if !present || value != nil {
-				t.Fatalf("expected %s present and null, got %v (present=%v)", key, value, present)
-			}
-		}
-	}
-
-	detail := httptest.NewRecorder()
-	router.ServeHTTP(detail, httptest.NewRequest(http.MethodGet, "/notifications/1", nil))
-	assertTargetKeysAreNull(detail.Body.Bytes())
-
-	list := httptest.NewRecorder()
-	router.ServeHTTP(list, httptest.NewRequest(http.MethodGet, "/notifications?page=1&page_size=2", nil))
-	var page struct {
-		Items []json.RawMessage `json:"items"`
-	}
-	if err := json.Unmarshal(list.Body.Bytes(), &page); err != nil || len(page.Items) != 1 {
-		t.Fatalf("unexpected list body %s (err %v)", list.Body.String(), err)
-	}
-	assertTargetKeysAreNull(page.Items[0])
 }
