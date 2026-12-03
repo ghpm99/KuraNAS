@@ -541,12 +541,12 @@ func TestCheckForUpdateRaisesGroupedNotificationForNewVersion(t *testing.T) {
 		}
 	}
 
-	if len(notifier.received) != 2 {
-		t.Fatalf("expected one grouped call per check, got %d", len(notifier.received))
+	if len(notifier.received) != 1 {
+		t.Fatalf("expected a single notification for the same version, got %d", len(notifier.received))
 	}
-	first, second := notifier.received[0], notifier.received[1]
-	if first.GroupKey != "system-update-999.0.0" || first.GroupKey != second.GroupKey {
-		t.Fatalf("expected stable per-version group key, got %q and %q", first.GroupKey, second.GroupKey)
+	first := notifier.received[0]
+	if first.GroupKey != "system-update-999.0.0" {
+		t.Fatalf("expected per-version group key, got %q", first.GroupKey)
 	}
 	if first.Type != string(notifications.NotificationTypeInfo) {
 		t.Fatalf("expected info type, got %s", first.Type)

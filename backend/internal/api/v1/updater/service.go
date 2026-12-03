@@ -16,6 +16,7 @@ import (
 	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -52,6 +53,9 @@ type Notifier interface {
 type Service struct {
 	shutdownFn func()
 	notifier   Notifier
+
+	notifiedVersionMutex sync.Mutex
+	lastNotifiedVersion  string
 }
 
 func NewService() *Service {
@@ -66,8 +70,21 @@ func (s *Service) SetNotifier(notifier Notifier) {
 	s.notifier = notifier
 }
 
+func (s *Service) markVersionAsNotified(version string) bool {
+	s.notifiedVersionMutex.Lock()
+	defer s.notifiedVersionMutex.Unlock()
+	if s.lastNotifiedVersion == version {
+		return false
+	}
+	s.lastNotifiedVersion = version
+	return true
+}
+
 func (s *Service) notifyUpdateAvailable(latestVersion string) {
 	if s.notifier == nil {
+		return
+	}
+	if !s.markVersionAsNotified(latestVersion) {
 		return
 	}
 	_, err := s.notifier.GroupOrCreate(notifications.CreateNotificationDto{

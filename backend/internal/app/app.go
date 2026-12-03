@@ -9,6 +9,7 @@ import (
 	"nas-go/api/internal/api/v1/notifications"
 	ollamamgmt "nas-go/api/internal/api/v1/ollama"
 	"nas-go/api/internal/api/v1/trash"
+	"nas-go/api/internal/api/v1/updater"
 	"nas-go/api/internal/api/v1/vacuum"
 	"nas-go/api/internal/config"
 	"nas-go/api/internal/discovery"
@@ -75,6 +76,7 @@ type Application struct {
 	MdnsRegistrar      *discovery.MdnsRegistrar
 	FolderWatcher      FolderWatcherInterface
 	TrashPurger        *trash.Purger
+	UpdateChecker      *updater.UpdateChecker
 	AutoShutdownSched  *autoshutdown.Scheduler
 	UploadReaper       *files.UploadSessionReaper
 	VacuumPathListener *vacuum.PathListener
@@ -221,6 +223,7 @@ func InitializeApp() (*Application, error) {
 
 	startOllamaDaemon(appContext, systemEvents)
 	startYtDlpUpdateChecker(appContext)
+	updateChecker := startUpdateChecker(appContext)
 
 	return &Application{
 		Router:             router,
@@ -229,6 +232,7 @@ func InitializeApp() (*Application, error) {
 		MdnsRegistrar:      mdnsRegistrar,
 		FolderWatcher:      folderWatcher,
 		TrashPurger:        trashPurger,
+		UpdateChecker:      updateChecker,
 		AutoShutdownSched:  autoShutdownSched,
 		UploadReaper:       uploadReaper,
 		VacuumPathListener: vacuumPathListener,
@@ -330,6 +334,15 @@ func startYtDlpUpdateChecker(appContext *AppContext) {
 	})
 }
 
+func startUpdateChecker(appContext *AppContext) *updater.UpdateChecker {
+	if appContext == nil || appContext.UpdateService == nil {
+		return nil
+	}
+	updateChecker := updater.NewUpdateChecker(appContext.UpdateService, updater.DefaultCheckInterval, updater.DefaultCheckInitialDelay)
+	updateChecker.Start()
+	return updateChecker
+}
+
 func runYtDlpCheck(service *ingest.YtDlpService, notifier ingest.Notifier) {
 	if _, err := service.CheckAndNotify(notifier); err != nil {
 		applog.Warn("ytdlp update check failed", "error", err.Error())
@@ -411,6 +424,10 @@ func (app *Application) Stop() error {
 
 	if app.TrashPurger != nil {
 		app.TrashPurger.Stop()
+	}
+
+	if app.UpdateChecker != nil {
+		app.UpdateChecker.Stop()
 	}
 
 	if app.UploadReaper != nil {
