@@ -77,7 +77,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [x] 28.5. Status de backup e de tier expõe `job_id` da última execução (ou da em andamento) e as seções linkam o detalhe da tarefa — `RF-10`. Contrato só cresce.
 - [x] 28.4. Configurações de IA: o download de modelo em andamento linka o detalhe da tarefa — `RF-10`. Depende da 26.
 - [x] 29. `service/notifications.ts`: excluir, limpar lidas, marcar como não lida; `target_*` no tipo — `RF-05`. Seam. Depende da 10 e 12.
-- [ ] 30. Clique navega por `target_type`/`target_id`; tipo desconhecido não navega — `RN-04`. Depende da 11 e 29.
+- [x] 30. Clique navega por `target_type`/`target_id`; tipo desconhecido não navega — `RN-04`. Depende da 11 e 29.
 - [ ] 30.1. Clique em download por URL concluído abre o arquivo: rota de redirecionamento que lê o registro do download (caminho final) e resolve o arquivo indexado, caindo em "Baixar de URL" se ainda não indexado — `CA-01`, 09/lacuna 35, 11/`CA-07`. Depende da 30.
 - [ ] 31. Tela de notificações: aba na URL, "Marcar todas" só com não lidas, "Recarregar", total no fim — `RN-06`, `00/RN-06`, `RN-12`, `RN-21`.
 - [ ] 32. Marcar como lida otimista com reversão, dedupe por `id`, sem refazer páginas, erro visível e sem clique duplo — `RF-06`, `CA-05`, `00/RN-07`, `RN-33`, `RN-36`, `RN-38`.

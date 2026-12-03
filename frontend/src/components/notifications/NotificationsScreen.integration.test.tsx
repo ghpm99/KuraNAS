@@ -46,7 +46,9 @@ const renderScreen = () => {
 describe('components/notifications/NotificationsScreen (seam)', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
-		mockedApi.get.mockResolvedValue({ data: buildPage([buildNotification(9, { title: 'Backup terminou' })]) });
+		mockedApi.get.mockResolvedValue({
+			data: buildPage([buildNotification(9, { title: 'Backup terminou' })]),
+		});
 		mockedApi.put.mockResolvedValue({ data: undefined });
 	});
 
@@ -55,7 +57,9 @@ describe('components/notifications/NotificationsScreen (seam)', () => {
 
 		renderScreen();
 
-		expect(screen.getByRole('heading', { level: 1, name: 'NOTIFICATIONS' })).toBeInTheDocument();
+		expect(
+			screen.getByRole('heading', { level: 1, name: 'NOTIFICATIONS' })
+		).toBeInTheDocument();
 		expect(await screen.findByText('falha no servidor')).toBeInTheDocument();
 		expect(screen.getByText('NOTIFICATIONS_LOAD_ERROR')).toBeInTheDocument();
 
@@ -85,7 +89,11 @@ describe('components/notifications/NotificationsScreen (seam)', () => {
 	it('clicking a notification with a target marks it read and navigates there', async () => {
 		mockedApi.get.mockResolvedValue({
 			data: buildPage([
-				buildNotification(4, { title: 'Captura pronta', metadata: { event: 'capture_promoted' } }),
+				buildNotification(4, {
+					title: 'Captura pronta',
+					target_type: 'capture',
+					target_id: '4',
+				}),
 			]),
 		});
 
@@ -111,7 +119,11 @@ describe('components/notifications/NotificationsScreen (seam)', () => {
 		mockedApi.get.mockImplementation((_url: string, config: { params: { page: number } }) =>
 			Promise.resolve({
 				data: buildPage(
-					[buildNotification(config.params.page, { title: `Pagina ${config.params.page}` })],
+					[
+						buildNotification(config.params.page, {
+							title: `Pagina ${config.params.page}`,
+						}),
+					],
 					config.params.page,
 					config.params.page === 1
 				),

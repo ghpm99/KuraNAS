@@ -129,7 +129,8 @@ describe('components/notifications/NotificationDropdown', () => {
 			notifications: [
 				{
 					...notificationsFixture[0],
-					metadata: { event: 'capture_upload_completed' },
+					target_type: 'capture',
+					target_id: '10',
 				},
 			],
 			unreadCount: 1,
@@ -147,7 +148,9 @@ describe('components/notifications/NotificationDropdown', () => {
 
 	it('navigates without marking again when a read notification has a target route', () => {
 		mockUseNotifications.mockReturnValue({
-			notifications: [{ ...notificationsFixture[1], group_key: 'takeout_import' }],
+			notifications: [
+				{ ...notificationsFixture[1], target_type: 'takeout_import', target_id: '3' },
+			],
 			unreadCount: 0,
 			markAsRead: mockMarkAsRead,
 			markAllAsRead: mockMarkAllAsRead,
@@ -160,10 +163,35 @@ describe('components/notifications/NotificationDropdown', () => {
 		expect(mockNavigate).toHaveBeenCalledWith('/takeout');
 	});
 
+	it('only marks as read when an old notification has event metadata but no target', async () => {
+		const onClose = jest.fn();
+		mockUseNotifications.mockReturnValue({
+			notifications: [
+				{
+					...notificationsFixture[0],
+					group_key: 'capture_upload_result',
+					metadata: { event: 'capture_upload_completed' },
+				},
+			],
+			unreadCount: 1,
+			markAsRead: mockMarkAsRead,
+			markAllAsRead: mockMarkAllAsRead,
+		});
+		renderInProviders(<NotificationDropdown onClose={onClose} />);
+
+		fireEvent.click(screen.getByRole('button', { name: /Unread title/ }));
+
+		await waitFor(() => expect(mockMarkAsRead).toHaveBeenCalledWith(10));
+		expect(onClose).not.toHaveBeenCalled();
+		expect(mockNavigate).not.toHaveBeenCalled();
+	});
+
 	it('limits the popover width to the viewport', () => {
 		const { container } = renderInProviders(<NotificationDropdown onClose={jest.fn()} />);
 
-		const rootClassName = (container.firstChild as HTMLElement).className.split(' ').find((name) => name.startsWith('css-'));
+		const rootClassName = (container.firstChild as HTMLElement).className
+			.split(' ')
+			.find((name) => name.startsWith('css-'));
 		const injectedRules = Array.from(document.styleSheets).flatMap((sheet) =>
 			Array.from(sheet.cssRules).map((rule) => rule.cssText)
 		);

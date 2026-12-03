@@ -17,34 +17,40 @@ const buildNotification = (overrides: Partial<Notification>): Notification => ({
 
 describe('components/notifications/notificationTargetRoute', () => {
 	it.each([
-		[{ metadata: { event: 'capture_promoted' } }, '/captures'],
-		[{ metadata: { event: 'takeout_import_started' } }, '/takeout'],
-		[{ metadata: { event: 'takeout_import_failed' } }, '/takeout'],
-		[{ metadata: { event: 'takeout_import_completed' } }, '/takeout/imported-photos'],
-		[{ metadata: { event: 'watch_folder_import' } }, '/files'],
-		[{ group_key: 'capture_upload_result' }, '/captures'],
-		[{ group_key: 'takeout_import' }, '/takeout'],
-		[{ group_key: 'watch_import_4' }, '/files'],
-		[{ group_key: 'ytdlp-update-2026.1' }, '/settings'],
-	])('maps %p to %s', (overrides, expectedRoute) => {
-		expect(resolveNotificationTargetRoute(buildNotification(overrides))).toBe(expectedRoute);
+		['job', '42', '/jobs/42'],
+		['file', '7', '/open-file/7'],
+		['capture', '3', '/captures'],
+		['ingest_download', '5', '/ingest'],
+		['takeout_import', '9', '/takeout'],
+		['email_account', '2', '/settings#email'],
+		['email_message', '11', '/settings#email'],
+		['screen', 'backup', '/settings#backup'],
+		['screen', 'tiering', '/settings#tiering'],
+		['screen', 'indexing', '/settings#indexing'],
+		['screen', 'auto_shutdown', '/settings#auto-shutdown'],
+		['screen', 'ytdlp', '/settings#yt-dlp'],
+		['screen', 'trash', '/settings'],
+		['screen', 'update', '/settings'],
+	])('maps %s/%s to %s', (targetType, targetId, expectedRoute) => {
+		const notification = buildNotification({
+			target_type: targetType as Notification['target_type'],
+			target_id: targetId,
+		});
+		expect(resolveNotificationTargetRoute(notification)).toBe(expectedRoute);
 	});
 
 	it.each([
 		[{}],
-		[{ metadata: { event: 'unknown_event' } }],
-		[{ metadata: { event: 42 } }],
-		[{ group_key: 'auto_shutdown' }],
+		[{ target_type: 'unknown_type' as Notification['target_type'], target_id: '1' }],
+		[{ target_type: 'job' as const, target_id: null }],
+		[{ target_type: 'job' as const, target_id: 'abc' }],
+		[{ target_type: 'file' as const, target_id: 'abc' }],
+		[{ target_type: 'screen' as const, target_id: 'unknown_screen' }],
+		[{ metadata: { event: 'capture_promoted' } }],
+		[{ metadata: { event: 'takeout_import_completed' } }],
+		[{ group_key: 'capture_upload_result' }],
+		[{ group_key: 'ytdlp-update-2026.1' }],
 	])('returns undefined for %p', (overrides) => {
 		expect(resolveNotificationTargetRoute(buildNotification(overrides))).toBeUndefined();
-	});
-
-	it('falls back to the group key when the event is not routable', () => {
-		const notification = buildNotification({
-			metadata: { event: 'something_else' },
-			group_key: 'takeout_import',
-		});
-
-		expect(resolveNotificationTargetRoute(notification)).toBe('/takeout');
 	});
 });

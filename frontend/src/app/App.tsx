@@ -45,6 +45,7 @@ const IngestPage = lazy(() => import('@/pages/ingest'));
 const VacuumPage = lazy(() => import('@/pages/vacuum'));
 const DownloadsPage = lazy(() => import('@/pages/downloads'));
 const TrashPage = lazy(() => import('@/pages/trash'));
+const OpenFileRedirectPage = lazy(() => import('@/pages/files/open'));
 const NotFoundPage = lazy(() => import('@/pages/notFound'));
 const VideoPlayerPage = lazy(() => import('@/pages/videoPlayer/videoPlayer'));
 
@@ -89,6 +90,10 @@ function AppContent() {
                 />
                 <Route element={<ShellLayout />}>
                     <Route path={appRoutes.home} element={<HomePage />} />
+                    <Route
+                        path={`${appRoutes.openFile}/:fileId`}
+                        element={<OpenFileRedirectPage />}
+                    />
                     <Route path={`${appRoutes.files}/*`} element={<FilePage />} />
                     <Route path={`${appRoutes.favorites}/*`} element={<FavoritesPage />} />
                     <Route path={appRoutes.documents} element={<DocumentsPage />} />

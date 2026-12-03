@@ -2,6 +2,7 @@ export const appRoutes = {
     root: '/',
     home: '/home',
     files: '/files',
+    openFile: '/open-file',
     favorites: '/favorites',
     legacyFavorites: '/starred',
     settings: '/settings',
@@ -146,6 +147,8 @@ export const buildBrowserUrl = (browserRootPath: string, filePath: string): stri
         .join('/');
     return `${browserRootPath}${encodedPath.startsWith('/') ? '' : '/'}${encodedPath}`;
 };
+
+export const buildOpenFileUrl = (fileId: number): string => `${appRoutes.openFile}/${fileId}`;
 
 export const buildFilesUrl = (filePath: string): string =>
     buildBrowserUrl(appRoutes.files, filePath);
