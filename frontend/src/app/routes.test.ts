@@ -5,6 +5,7 @@ import {
     buildFavoritesUrl,
     buildFilesUrl,
     buildImageFolderUrl,
+    buildJobDetailUrl,
     buildVideoFolderUrl,
     buildVideoPlayerUrl,
     getFileBrowserRootPath,
@@ -18,6 +19,11 @@ import {
 } from './routes';
 
 describe('app routes helpers', () => {
+    it('builds the job detail url from the job id', () => {
+        expect(appRoutes.jobs).toBe('/jobs');
+        expect(buildJobDetailUrl(5)).toBe('/jobs/5');
+    });
+
     it('builds the video player url from the file id', () => {
         expect(buildVideoPlayerUrl(42)).toBe('/video/42');
     });

@@ -2755,5 +2755,9 @@
 	"ANALYTICS_FAILURES_RETRY_CONFIRM_STAGE": "Reprocess only the files that failed in the stage \"{{stage}}\"?",
 	"ANALYTICS_FAILURES_RETRY_QUEUED": "Reprocessing queued.",
 	"ANALYTICS_FAILURES_RETRY_NOTHING": "There are no failures to reprocess.",
-	"ANALYTICS_FAILURES_RETRY_ERROR": "Could not queue the reprocessing."
+	"ANALYTICS_FAILURES_RETRY_ERROR": "Could not queue the reprocessing.",
+	"NAV_JOBS": "Jobs",
+	"JOBS_PAGE_TITLE": "Jobs",
+	"JOBS_PAGE_DESCRIPTION": "Follow the server's background jobs.",
+	"JOB_DETAIL_PAGE_TITLE": "Job detail"
 }

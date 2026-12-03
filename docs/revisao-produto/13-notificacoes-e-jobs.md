@@ -62,7 +62,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [x] 20. Data relativa das notificações por `shared/utils/formatRelativeDate`; apaga `notificationRelativeTime` — `00/RN-44`.
 - [x] 21. `JobStatus` e `isJobFinished` com `partial_fail` (polling para) — `RN-12`.
 - [x] 22. `service/jobs.ts` e `types/jobs.ts`: lista, passos, retry e campos novos; formato inválido é erro — `00/RN-11`, §8. Depende da 02, 05, 06, 08. Seam do retry.
-- [ ] 23. Rotas `/jobs` e `/jobs/:id`, item no menu — `RF-07`, `RF-09`.
+- [x] 23. Rotas `/jobs` e `/jobs/:id`, item no menu — `RF-07`, `RF-09`.
 - [ ] 24. Lista de tarefas: scroll infinito, filtros de estado e tipo na URL, em andamento no topo atualizando sozinhas — `RF-07`, `CA-10`. Depende da 22 e 23.
 - [ ] 25. Item da lista: tipo, alvo, estado, barra, tempo, Cancelar e Tentar de novo — `RF-08`, `CA-08`, `CA-09`. Seam. Depende da 24.
 - [ ] 26. Detalhe da tarefa com passos, horários, motivo e destino — `RF-09`, `CA-12`. Depende da 22 e 23.

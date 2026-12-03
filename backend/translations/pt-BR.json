@@ -2755,5 +2755,9 @@
 	"ANALYTICS_FAILURES_RETRY_CONFIRM_STAGE": "Reprocessar apenas os arquivos que falharam na etapa \"{{stage}}\"?",
 	"ANALYTICS_FAILURES_RETRY_QUEUED": "Reprocessamento enfileirado.",
 	"ANALYTICS_FAILURES_RETRY_NOTHING": "Não há falhas para reprocessar.",
-	"ANALYTICS_FAILURES_RETRY_ERROR": "Não foi possível enfileirar o reprocessamento."
+	"ANALYTICS_FAILURES_RETRY_ERROR": "Não foi possível enfileirar o reprocessamento.",
+	"NAV_JOBS": "Tarefas",
+	"JOBS_PAGE_TITLE": "Tarefas",
+	"JOBS_PAGE_DESCRIPTION": "Acompanhe as tarefas em segundo plano do servidor.",
+	"JOB_DETAIL_PAGE_TITLE": "Detalhe da tarefa"
 }

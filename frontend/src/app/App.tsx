@@ -24,6 +24,8 @@ const AnalyticsPage = lazy(() => import('@/pages/analytics'));
 const AboutPage = lazy(() => import('@/pages/about'));
 const ConfigWizardPage = lazy(() => import('@/pages/configWizard'));
 const NotificationsPage = lazy(() => import('@/pages/notifications'));
+const JobsPage = lazy(() => import('@/pages/jobs'));
+const JobDetailPage = lazy(() => import('@/pages/jobs/detail'));
 const ImagesPage = lazy(() => import('@/pages/images'));
 const MusicPage = lazy(() => import('@/pages/music'));
 const MusicHomeScreen = lazy(() => import('@/features/music/components/MusicHomeScreen'));
@@ -100,6 +102,8 @@ function AppContent() {
                     <Route path={appRoutes.about} element={<AboutPage />} />
                     <Route path={appRoutes.configWizard} element={<ConfigWizardPage />} />
                     <Route path={appRoutes.notifications} element={<NotificationsPage />} />
+                    <Route path={appRoutes.jobs} element={<JobsPage />} />
+                    <Route path={`${appRoutes.jobs}/:id`} element={<JobDetailPage />} />
                     <Route path={`${appRoutes.images}/*`} element={<ImagesPage />} />
                     <Route path={`${appRoutes.music}/*`} element={<MusicPage />}>
                         <Route index element={<MusicHomeScreen />} />

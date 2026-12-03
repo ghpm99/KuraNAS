@@ -8,6 +8,7 @@ import {
     Film,
     House,
     Info,
+    ListChecks,
     LayoutGrid,
     MessageSquare,
     Music,
@@ -115,6 +116,12 @@ export const navigationItems: NavigationItem[] = [
         icon: <Trash2 size={20} />,
         labelKey: 'NAV_TRASH',
         descriptionKey: 'TRASH_PAGE_DESCRIPTION',
+    },
+    {
+        href: appRoutes.jobs,
+        icon: <ListChecks size={20} />,
+        labelKey: 'NAV_JOBS',
+        descriptionKey: 'JOBS_PAGE_DESCRIPTION',
     },
     {
         href: appRoutes.analytics,

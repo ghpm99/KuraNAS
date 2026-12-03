@@ -35,6 +35,14 @@ describe('navigationItems', () => {
         expect(navigationItems[ingestPosition]?.descriptionKey).toBe('INGEST_PAGE_DESCRIPTION');
     });
 
+    it('lists the jobs entry linking to /jobs with its own translation keys', () => {
+        const jobsItem = navigationItems.find((item) => item.href === '/jobs');
+
+        expect(jobsItem?.href).toBe(appRoutes.jobs);
+        expect(jobsItem?.labelKey).toBe('NAV_JOBS');
+        expect(jobsItem?.descriptionKey).toBe('JOBS_PAGE_DESCRIPTION');
+    });
+
     it('has no repeated destination', () => {
         const itemRoutes = navigationItems.map((item) => item.href);
 

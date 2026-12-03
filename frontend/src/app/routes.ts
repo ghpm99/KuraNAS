@@ -25,7 +25,10 @@ export const appRoutes = {
     trash: '/trash',
     videoPlayerBase: '/video',
     notifications: '/notifications',
+    jobs: '/jobs',
 } as const;
+
+export const buildJobDetailUrl = (jobId: number): string => `${appRoutes.jobs}/${jobId}`;
 
 export const isVideoPlayerRoute = (pathname: string) =>
     pathname.startsWith(`${appRoutes.videoPlayerBase}/`);

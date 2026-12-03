@@ -83,6 +83,8 @@ jest.mock('@/features/music/views/GenresView', () => () => <div>GenresView</div>
 jest.mock('@/features/music/views/PlaylistsView', () => () => <div>PlaylistsView</div>);
 jest.mock('@/features/music/views/SearchView', () => () => <div>SearchView</div>);
 jest.mock('@/pages/notifications', () => () => <div>NotificationsPage</div>);
+jest.mock('@/pages/jobs', () => () => <div>JobsPage</div>);
+jest.mock('@/pages/jobs/detail', () => () => <div>JobDetailPage</div>);
 jest.mock('@/pages/settings', () => () => <div>SettingsPage</div>);
 jest.mock('@/pages/videos/videos', () => () => <div>VideosPage</div>);
 jest.mock('@/pages/videoPlayer/videoPlayer', () => () => <div>VideoPlayerPage</div>);
@@ -114,5 +116,13 @@ describe('App', () => {
 
         expect(await screen.findByTestId('routes')).toBeInTheDocument();
         expect(screen.queryByText('GlobalPlayerControl')).not.toBeInTheDocument();
+    });
+
+    it('registers the jobs list and the job detail pages', async () => {
+        mockUseLocation.mockReturnValue({ pathname: '/jobs/5' });
+        render(<App />);
+
+        expect(await screen.findByText('JobsPage')).toBeInTheDocument();
+        expect(await screen.findByText('JobDetailPage')).toBeInTheDocument();
     });
 });
