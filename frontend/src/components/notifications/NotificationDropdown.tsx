@@ -15,7 +15,7 @@ interface NotificationDropdownProps {
 export default function NotificationDropdown({ onClose }: NotificationDropdownProps) {
     const { t } = useI18n();
     const navigate = useNavigate();
-    const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
+    const { notifications, unreadCount, isMarkingAllAsRead, markAsRead, markAllAsRead } = useNotifications();
 
     const handleViewAll = () => {
         onClose();
@@ -57,6 +57,7 @@ export default function NotificationDropdown({ onClose }: NotificationDropdownPr
                     <Button
                         size="small"
                         onClick={markAllAsRead}
+                        disabled={isMarkingAllAsRead}
                         sx={{ textTransform: 'none', fontSize: '0.75rem' }}
                     >
                         {t('MARK_ALL_AS_READ')}

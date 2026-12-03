@@ -5,6 +5,7 @@ export type NotificationContextType = {
     unreadCount: number;
     notifications: Notification[];
     isLoading: boolean;
+    isMarkingAllAsRead: boolean;
     markAsRead: (id: number) => Promise<void>;
     markAllAsRead: () => Promise<void>;
     refetch: () => Promise<void>;

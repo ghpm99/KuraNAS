@@ -18,6 +18,7 @@ describe('useNotifications', () => {
 			unreadCount: 3,
 			notifications: [],
 			isLoading: false,
+			isMarkingAllAsRead: false,
 			markAsRead: jest.fn(),
 			markAllAsRead: jest.fn(),
 			refetch: jest.fn(),

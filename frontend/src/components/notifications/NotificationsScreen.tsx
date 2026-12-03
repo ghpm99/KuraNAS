@@ -1,5 +1,5 @@
 import { Box, Button, CircularProgress, Tab, Tabs, Typography } from '@mui/material';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { Bell, RefreshCw } from 'lucide-react';
 import { useSnackbar } from 'notistack';
 import { useMemo } from 'react';
@@ -13,12 +13,7 @@ import useI18n from '@/components/i18n/provider/i18nContext';
 import useReloadInfiniteListFromStart from '@/shared/hooks/useReloadInfiniteListFromStart';
 import useRetryFailedPage from '@/shared/hooks/useRetryFailedPage';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
-import {
-    getNotifications,
-    getUnreadCount,
-    markAllNotificationsAsRead,
-    markNotificationAsRead,
-} from '@/service/notifications';
+import { getNotifications, getUnreadCount } from '@/service/notifications';
 import type { Notification } from '@/types/notification';
 import NotificationItem from './NotificationItem';
 import {
@@ -27,14 +22,15 @@ import {
     writeNotificationsFilter,
     type NotificationsFilter,
 } from './notificationsFilter';
+import { flattenUniqueNotifications } from './notificationReadCache';
 import { resolveNotificationTargetRoute } from './notificationTargetRoute';
+import { useMarkNotificationsAsRead } from './useMarkNotificationsAsRead';
 
 const PAGE_SIZE = 50;
 
 export default function NotificationsScreen() {
     const { t } = useI18n();
     const navigate = useNavigate();
-    const queryClient = useQueryClient();
     const { enqueueSnackbar } = useSnackbar();
     const [searchParams, setSearchParams] = useSearchParams();
     const activeFilter = useMemo(() => parseNotificationsFilter(searchParams), [searchParams]);
@@ -97,25 +93,9 @@ export default function NotificationsScreen() {
 
     const retryFailedPage = useRetryFailedPage({ isFetchNextPageError, fetchNextPage, refetch });
 
-    const invalidateNotificationQueries = async () => {
-        await Promise.all([
-            queryClient.invalidateQueries({ queryKey: ['notifications-page'] }),
-            queryClient.invalidateQueries({ queryKey: ['notifications-unread-count'] }),
-            queryClient.invalidateQueries({ queryKey: ['notifications'] }),
-        ]);
-    };
+    const { markOneMutation, markAllMutation } = useMarkNotificationsAsRead();
 
-    const markOneMutation = useMutation({
-        mutationFn: markNotificationAsRead,
-        onSuccess: invalidateNotificationQueries,
-    });
-
-    const markAllMutation = useMutation({
-        mutationFn: markAllNotificationsAsRead,
-        onSuccess: invalidateNotificationQueries,
-    });
-
-    const allNotifications = data?.pages.flatMap((page) => page?.items ?? []) ?? [];
+    const allNotifications = useMemo(() => flattenUniqueNotifications(data?.pages), [data?.pages]);
 
     const isListFullyLoaded = allNotifications.length > 0 && !hasNextPage && !isFetchNextPageError;
 
@@ -212,7 +192,11 @@ export default function NotificationsScreen() {
                         <Button
                             size="small"
                             onClick={() => markAllMutation.mutate()}
-                            disabled={markAllMutation.isPending || !hasUnreadNotifications}
+                            disabled={
+                                markAllMutation.isPending ||
+                                markOneMutation.isPending ||
+                                !hasUnreadNotifications
+                            }
                         >
                             {t('MARK_ALL_AS_READ')}
                         </Button>

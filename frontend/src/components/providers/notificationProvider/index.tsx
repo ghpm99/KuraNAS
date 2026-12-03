@@ -1,16 +1,10 @@
-import {
-    getNotifications,
-    getUnreadCount,
-    markAllNotificationsAsRead,
-    markNotificationAsRead,
-} from '@/service/notifications';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getNotifications, getUnreadCount } from '@/service/notifications';
+import { useMarkNotificationsAsRead } from '@/components/notifications/useMarkNotificationsAsRead';
+import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { NotificationContextProvider } from './notificationContext';
 
 export const NotificationProvider = ({ children }: { children: React.ReactNode }) => {
-    const queryClient = useQueryClient();
-
     const unreadQuery = useQuery({
         queryKey: ['notifications-unread-count'],
         queryFn: getUnreadCount,
@@ -22,36 +16,19 @@ export const NotificationProvider = ({ children }: { children: React.ReactNode }
         queryFn: () => getNotifications({ page: 1, pageSize: 5 }),
     });
 
-    const markOneMutation = useMutation({
-        mutationFn: markNotificationAsRead,
-        onSuccess: async () => {
-            await Promise.all([
-                queryClient.invalidateQueries({ queryKey: ['notifications-unread-count'] }),
-                queryClient.invalidateQueries({ queryKey: ['notifications'] }),
-            ]);
-        },
-    });
-
-    const markAllMutation = useMutation({
-        mutationFn: markAllNotificationsAsRead,
-        onSuccess: async () => {
-            await Promise.all([
-                queryClient.invalidateQueries({ queryKey: ['notifications-unread-count'] }),
-                queryClient.invalidateQueries({ queryKey: ['notifications'] }),
-            ]);
-        },
-    });
+    const { markOneMutation, markAllMutation } = useMarkNotificationsAsRead();
 
     const value = useMemo(
         () => ({
             unreadCount: unreadQuery.data?.unread_count ?? 0,
             notifications: listQuery.data?.items ?? [],
+            isMarkingAllAsRead: markAllMutation.isPending,
             isLoading: unreadQuery.isLoading || listQuery.isLoading,
             markAsRead: async (id: number) => {
-                await markOneMutation.mutateAsync(id);
+                await markOneMutation.mutateAsync(id).catch(() => undefined);
             },
             markAllAsRead: async () => {
-                await markAllMutation.mutateAsync();
+                await markAllMutation.mutateAsync().catch(() => undefined);
             },
             refetch: async () => {
                 await Promise.all([unreadQuery.refetch(), listQuery.refetch()]);
