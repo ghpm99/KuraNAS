@@ -64,3 +64,6 @@ var DuplicatesGroupsPageQuery string
 
 //go:embed processing_failures_page.sql
 var ProcessingFailuresPageQuery string
+
+//go:embed processing_failed_file_stages.sql
+var ProcessingFailedFileStagesQuery string

@@ -24,6 +24,7 @@ type RepositoryInterface interface {
 	GetLibrarySummary() (LibrarySummaryModel, error)
 	GetProcessingSummary() (ProcessingSummaryModel, error)
 	GetProcessingFailuresPage(stage ProcessingStage, page int, pageSize int) (utils.PaginationResponse[ProcessingFailureModel], error)
+	GetFailedFileStages(stage ProcessingStage) ([]FailedFileStageModel, error)
 	GetHealth() (HealthModel, error)
 }
 
@@ -47,6 +48,7 @@ type ServiceInterface interface {
 	GetLibrary() (LibraryDto, error)
 	GetProcessing() (ProcessingDto, error)
 	GetProcessingFailuresPage(stage ProcessingStage, page int, pageSize int) (utils.PaginationResponse[ProcessingFailureDto], error)
+	RetryFailedProcessing(stage ProcessingStage) (ProcessingRetryDto, error)
 	GetHealth() (HealthDto, error)
 	GetAIUsage() (AIUsageDto, error)
 	GetTrash() (TrashDto, error)

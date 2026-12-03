@@ -14,24 +14,26 @@ import (
 )
 
 type repositoryStub struct {
-	storageKpis      StorageKpisModel
-	timeSeries       []StorageTimeSeriesModel
-	types            []TypeDistributionModel
-	extensions       []ExtensionDistributionModel
-	recentFiles      []RecentFileModel
-	topFolders       []FolderUsageModel
-	hotFolders       []FolderHotModel
-	duplicatesSum    DuplicatesSummaryModel
-	duplicateGroups  []DuplicateGroupModel
-	groupsPage       utils.PaginationResponse[DuplicateGroupDetailModel]
-	librarySummary   LibrarySummaryModel
-	processing       ProcessingSummaryModel
-	health           HealthModel
-	err              error
-	storageTiers     StorageTiersModel
-	capturedPeriod   PeriodConfig
-	capturedLimit    int
-	capturedHotLimit int
+	failedFileStages   []FailedFileStageModel
+	capturedRetryStage ProcessingStage
+	storageKpis        StorageKpisModel
+	timeSeries         []StorageTimeSeriesModel
+	types              []TypeDistributionModel
+	extensions         []ExtensionDistributionModel
+	recentFiles        []RecentFileModel
+	topFolders         []FolderUsageModel
+	hotFolders         []FolderHotModel
+	duplicatesSum      DuplicatesSummaryModel
+	duplicateGroups    []DuplicateGroupModel
+	groupsPage         utils.PaginationResponse[DuplicateGroupDetailModel]
+	librarySummary     LibrarySummaryModel
+	processing         ProcessingSummaryModel
+	health             HealthModel
+	err                error
+	storageTiers       StorageTiersModel
+	capturedPeriod     PeriodConfig
+	capturedLimit      int
+	capturedHotLimit   int
 }
 
 func (stub *repositoryStub) GetDbContext() *database.DbContext { return nil }

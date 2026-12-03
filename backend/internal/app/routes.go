@@ -554,6 +554,7 @@ func RegisterAnalyticsRoutes(router *gin.RouterGroup, context *AppContext) {
 	analytics.GET("/library", handler.GetLibraryHandler)
 	analytics.GET("/processing", handler.GetProcessingHandler)
 	analytics.GET("/processing/failures", handler.GetProcessingFailuresHandler)
+	analytics.POST("/processing/retry-failed", handler.RetryFailedProcessingHandler)
 	analytics.GET("/health", handler.GetHealthHandler)
 	analytics.GET("/ai-usage", handler.GetAIUsageHandler)
 	analytics.GET("/trash", handler.GetTrashHandler)

@@ -336,7 +336,7 @@ func NewContext(db *sql.DB) *AppContext {
 	watchFoldersContext := newWatchFoldersContext(dbContext, loggerService)
 	accessControlContext := newAccessControlContext(dbContext, loggerService)
 	trashContext := newTrashContext(dbContext, loggerService, fileContext.Service)
-	analyticsContext := newAnalyticsContext(dbContext, aiService, trashContext.Service)
+	analyticsContext := newAnalyticsContext(dbContext, aiService, trashContext.Service, jobsContext.Repository)
 	// Delete-to-trash: files cannot import trash (trash already leans on
 	// files), so the bin arrives by interface after both contexts exist.
 	fileContext.Service.SetTrashBin(trashContext.Service)
@@ -595,9 +595,9 @@ func newDiaryContext(dbContext *database.DbContext, logger logger.LoggerServiceI
 	}
 }
 
-func newAnalyticsContext(dbContext *database.DbContext, aiService ai.ServiceInterface, trashService analytics.TrashSummaryReader) *AnalyticsContext {
+func newAnalyticsContext(dbContext *database.DbContext, aiService ai.ServiceInterface, trashService analytics.TrashSummaryReader, jobsRepository jobs.RepositoryInterface) *AnalyticsContext {
 	repository := analytics.NewRepository(dbContext)
-	service := analytics.NewService(repository, aiService, trashService)
+	service := analytics.NewServiceWithProcessingRetry(repository, aiService, trashService, engine.NewProcessingRetryLauncher(jobsRepository))
 	handler := analytics.NewHandler(service)
 	return &AnalyticsContext{
 		Handler:    handler,

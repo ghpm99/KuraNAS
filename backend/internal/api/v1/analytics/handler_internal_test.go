@@ -26,6 +26,8 @@ type serviceStub struct {
 	failuresToReturn   utils.PaginationResponse[ProcessingFailureDto]
 	capturedStage      ProcessingStage
 	calledFailuresPage bool
+	retryToReturn      ProcessingRetryDto
+	retryCalls         []ProcessingStage
 }
 
 func (s *serviceStub) GetStorage(period string) (StorageStatsDto, error) {

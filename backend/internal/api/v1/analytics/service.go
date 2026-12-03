@@ -23,10 +23,16 @@ type Service struct {
 	AIService  ai.ServiceInterface
 	Trash      TrashSummaryReader
 	Capacity   StorageCapacityReader
+
+	RetryLauncher ProcessingRetryLauncher
 }
 
 func NewService(repository RepositoryInterface, aiService ai.ServiceInterface, trashSummaryReader TrashSummaryReader) ServiceInterface {
 	return &Service{Repository: repository, AIService: aiService, Trash: trashSummaryReader, Capacity: newEnabledRootsCapacityReader()}
+}
+
+func NewServiceWithProcessingRetry(repository RepositoryInterface, aiService ai.ServiceInterface, trashSummaryReader TrashSummaryReader, retryLauncher ProcessingRetryLauncher) ServiceInterface {
+	return &Service{Repository: repository, AIService: aiService, Trash: trashSummaryReader, Capacity: newEnabledRootsCapacityReader(), RetryLauncher: retryLauncher}
 }
 
 func (s *Service) GetTrash() (TrashDto, error) {

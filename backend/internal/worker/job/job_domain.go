@@ -23,11 +23,12 @@ const (
 	JobTypeDocumentTextIndex      JobType = "document_text_index"
 	JobTypeVideoMetadataReconcile JobType = "video_metadata_reconcile"
 	JobTypeVideoPlaylistRebuild   JobType = "video_playlist_rebuild"
+	JobTypeProcessingRetry        JobType = "processing_retry"
 )
 
 func (t JobType) IsValid() bool {
 	switch t {
-	case JobTypeStartupScan, JobTypeUploadProcess, JobTypeFSEvent, JobTypeReindexFolder, JobTypeTakeoutImport, JobTypeOllamaPull, JobTypeAIPlaylistCluster, JobTypeBackupRun, JobTypeTierMigration, JobTypeEmailSync, JobTypeRemoteFetch, JobTypeCaptureProcess, JobTypeImageClassifyBackfill, JobTypeImageMetadataReconcile, JobTypeAudioMetadataReconcile, JobTypeDocumentTextIndex, JobTypeVideoMetadataReconcile, JobTypeVideoPlaylistRebuild:
+	case JobTypeStartupScan, JobTypeUploadProcess, JobTypeFSEvent, JobTypeReindexFolder, JobTypeTakeoutImport, JobTypeOllamaPull, JobTypeAIPlaylistCluster, JobTypeBackupRun, JobTypeTierMigration, JobTypeEmailSync, JobTypeRemoteFetch, JobTypeCaptureProcess, JobTypeImageClassifyBackfill, JobTypeImageMetadataReconcile, JobTypeAudioMetadataReconcile, JobTypeDocumentTextIndex, JobTypeVideoMetadataReconcile, JobTypeVideoPlaylistRebuild, JobTypeProcessingRetry:
 		return true
 	default:
 		return false
