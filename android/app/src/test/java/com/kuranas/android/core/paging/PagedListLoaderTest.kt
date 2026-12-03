@@ -90,4 +90,26 @@ class PagedListLoaderTest {
         assertEquals(listOf(10, 11), state.items)
         assertEquals(2, state.nextPage)
     }
+
+    @Test
+    fun `replaceItem swaps the matching item keeping its position and the other pages`() {
+        val versionedLoader = PagedListLoader<Pair<Int, String>>(CoroutineScope(UnconfinedTestDispatcher()), identityOf = { it.first })
+        versionedLoader.load { AppResult.Success(ListPage(listOf(1 to "old", 2 to "old"), hasNext = true)) }
+        versionedLoader.loadMore()
+
+        versionedLoader.replaceItem(1 to "new")
+
+        assertEquals(listOf(1 to "new", 2 to "old"), versionedLoader.state.value.items)
+        assertTrue(versionedLoader.state.value.hasMore)
+    }
+
+    @Test
+    fun `replaceItem ignores an item that is not loaded`() {
+        val versionedLoader = PagedListLoader<Pair<Int, String>>(CoroutineScope(UnconfinedTestDispatcher()), identityOf = { it.first })
+        versionedLoader.load { AppResult.Success(ListPage(listOf(1 to "old"), hasNext = false)) }
+
+        versionedLoader.replaceItem(9 to "new")
+
+        assertEquals(listOf(1 to "old"), versionedLoader.state.value.items)
+    }
 }

@@ -84,6 +84,14 @@ class PagedListLoader<T>(
         }
     }
 
+    fun replaceItem(updatedItem: T) {
+        val updatedIdentity = identityOf(updatedItem)
+        _state.update { current ->
+            if (current.items.none { identityOf(it) == updatedIdentity }) return@update current
+            current.copy(items = current.items.map { if (identityOf(it) == updatedIdentity) updatedItem else it })
+        }
+    }
+
     private fun restartFromFirstPage(
         onStart: (PagedListState<T>) -> PagedListState<T>,
         onError: (PagedListState<T>, String) -> PagedListState<T>,
