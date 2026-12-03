@@ -770,6 +770,7 @@
 	"ANALYTICS_TOP_FOLDERS": "Top pastas por tamanho",
 	"ANALYTICS_EXTENSIONS": "Top extensões",
 	"ANALYTICS_EXTENSION": "Extensão",
+	"ANALYTICS_NO_EXTENSION": "Sem extensão",
 	"ANALYTICS_RECENT_FILES": "Arquivos adicionados recentemente",
 	"ANALYTICS_SIGNATURE": "Assinatura",
 	"ANALYTICS_INDEX_HEALTH": "Saúde do catálogo",

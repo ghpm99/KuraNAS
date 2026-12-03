@@ -33,6 +33,16 @@ jest.mock('@/components/analytics/AnalyticsTrashIndicator', () => ({
     default: () => <div>trash-indicator</div>,
 }));
 
+jest.mock('@/components/analytics/AnalyticsTypeDistribution', () => ({
+    __esModule: true,
+    default: () => <div>type-distribution</div>,
+}));
+
+jest.mock('@/components/analytics/AnalyticsExtensionDistribution', () => ({
+    __esModule: true,
+    default: () => <div>extension-distribution</div>,
+}));
+
 jest.mock('@/shared/hooks/useReindexJob', () => ({
     __esModule: true,
     default: () => ({

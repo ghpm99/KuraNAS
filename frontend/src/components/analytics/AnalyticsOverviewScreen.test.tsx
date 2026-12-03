@@ -29,6 +29,16 @@ jest.mock('@/components/analytics/AnalyticsTrashIndicator', () => ({
     default: () => <div>trash-indicator</div>,
 }));
 
+jest.mock('@/components/analytics/AnalyticsTypeDistribution', () => ({
+    __esModule: true,
+    default: () => <div>type-distribution</div>,
+}));
+
+jest.mock('@/components/analytics/AnalyticsExtensionDistribution', () => ({
+    __esModule: true,
+    default: () => <div>extension-distribution</div>,
+}));
+
 const mockStartReindex = jest.fn();
 
 jest.mock('@/shared/hooks/useReindexJob', () => ({
@@ -218,19 +228,11 @@ describe('AnalyticsOverviewScreen', () => {
         render(<AnalyticsOverviewScreen state={state} />);
 
         expect(screen.getByText('usage-over-time-chart')).toBeInTheDocument();
-        expect(screen.getByText('ANALYTICS_STORAGE_BY_CATEGORY')).toBeInTheDocument();
+        expect(screen.getByText('type-distribution')).toBeInTheDocument();
         expect(screen.getByText('ANALYTICS_TOP_FOLDERS')).toBeInTheDocument();
-        expect(screen.getByText('ANALYTICS_EXTENSIONS')).toBeInTheDocument();
+        expect(screen.getByText('extension-distribution')).toBeInTheDocument();
         expect(screen.getByText('ANALYTICS_DUPLICATE_FILES')).toBeInTheDocument();
         expect(screen.getByText('ANALYTICS_INDEX_HEALTH')).toBeInTheDocument();
-    });
-
-    it('renders types table rows', () => {
-        const state = createState();
-        render(<AnalyticsOverviewScreen state={state} />);
-
-        expect(screen.getByText('audio')).toBeInTheDocument();
-        expect(screen.getByText('video')).toBeInTheDocument();
     });
 
     it('renders top folders with click navigation', () => {
@@ -242,14 +244,6 @@ describe('AnalyticsOverviewScreen', () => {
         fireEvent.click(row!);
 
         expect(mockNavigate).toHaveBeenCalledWith('/files/media');
-    });
-
-    it('renders extensions table', () => {
-        const state = createState();
-        render(<AnalyticsOverviewScreen state={state} />);
-
-        expect(screen.getByText('.mp3')).toBeInTheDocument();
-        expect(screen.getByText('.mp4')).toBeInTheDocument();
     });
 
     it('renders duplicate groups table', () => {

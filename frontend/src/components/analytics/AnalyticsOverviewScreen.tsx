@@ -1,11 +1,12 @@
 import { buildFilesUrl, getAnalyticsRoute, getFilesRecentRoute } from '@/app/routes';
 import Button from '@/components/ui/Button/Button';
-import AnalyticsChartCard from '@/components/analytics/AnalyticsChartCard';
+import AnalyticsExtensionDistribution from '@/components/analytics/AnalyticsExtensionDistribution';
 import AnalyticsReindexAction from '@/components/analytics/AnalyticsReindexAction';
 import AnalyticsKpiCard from '@/components/analytics/AnalyticsKpiCard';
 import AnalyticsSection from '@/components/analytics/AnalyticsSection';
 import AnalyticsStorageIndicators from '@/components/analytics/AnalyticsStorageIndicators';
 import AnalyticsTierIndicators from '@/components/analytics/AnalyticsTierIndicators';
+import AnalyticsTypeDistribution from '@/components/analytics/AnalyticsTypeDistribution';
 import AnalyticsTrashIndicator from '@/components/analytics/AnalyticsTrashIndicator';
 import AnalyticsUsageOverTimeChart from '@/components/analytics/AnalyticsUsageOverTimeChart';
 import { type AnalyticsScreenState } from '@/components/analytics/useAnalyticsScreenState';
@@ -112,37 +113,7 @@ const AnalyticsOverviewScreen = ({ state }: AnalyticsOverviewScreenProps) => {
                     <AnalyticsUsageOverTimeChart />
                 </div>
                 <div className={styles.span6}>
-                    <AnalyticsChartCard
-                        title={t('ANALYTICS_STORAGE_BY_CATEGORY')}
-                        loading={loading}
-                        errorKey={error}
-                        empty={!data?.types.length}
-                    >
-                        <Table size="small">
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell>{t('TYPE')}</TableCell>
-                                    <TableCell align="right">{t('ANALYTICS_FILE_COUNT')}</TableCell>
-                                    <TableCell align="right">
-                                        {t('ANALYTICS_TOTAL_SPACE')}
-                                    </TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {data?.types.map((item) => (
-                                    <TableRow key={item.type}>
-                                        <TableCell>{item.type}</TableCell>
-                                        <TableCell align="right">
-                                            {item.count.toLocaleString()}
-                                        </TableCell>
-                                        <TableCell align="right">
-                                            {formatBytes(item.bytes)}
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </AnalyticsChartCard>
+                    <AnalyticsTypeDistribution />
                 </div>
                 <div className={styles.span6}>
                     <AnalyticsSection
@@ -183,37 +154,7 @@ const AnalyticsOverviewScreen = ({ state }: AnalyticsOverviewScreenProps) => {
                     </AnalyticsSection>
                 </div>
                 <div className={styles.span6}>
-                    <AnalyticsSection
-                        title={t('ANALYTICS_EXTENSIONS')}
-                        loading={loading}
-                        errorKey={error}
-                        empty={!data?.extensions.length}
-                    >
-                        <Table size="small">
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell>{t('ANALYTICS_EXTENSION')}</TableCell>
-                                    <TableCell align="right">{t('ANALYTICS_FILE_COUNT')}</TableCell>
-                                    <TableCell align="right">
-                                        {t('ANALYTICS_TOTAL_SPACE')}
-                                    </TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {data?.extensions.map((item) => (
-                                    <TableRow key={item.ext}>
-                                        <TableCell>{item.ext}</TableCell>
-                                        <TableCell align="right">
-                                            {item.count.toLocaleString()}
-                                        </TableCell>
-                                        <TableCell align="right">
-                                            {formatBytes(item.bytes)}
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </AnalyticsSection>
+                    <AnalyticsExtensionDistribution />
                 </div>
                 <div className={styles.span6}>
                     <AnalyticsSection
