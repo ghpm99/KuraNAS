@@ -77,7 +77,7 @@ Spec: `docs/especificacao/16-analytics.md`. A seção "Situação em 2026-11-10"
 - [x] 33. Número de falhas vira link para o bloco de falhas — `RN-06`. Depende da 30.
 - [x] 34. Uso de IA por provedor e função — `RF-12`. Depende da 12, 16 e 17.
 - [x] 35. Render sem mock de `AnalyticsOverviewScreen`, `AnalyticsLibraryScreen` e `AnalyticsContent` — `00/RN-30`.
-- [ ] 36. Render sem mock de cada componente novo, no mesmo commit do componente — `00/RN-30`.
+- [x] 36. Render sem mock de cada componente novo, no mesmo commit do componente — `00/RN-30`.
 
 Ordem: 01 → 02, 03; 04, 05, 06, 09, 10, 11, 13, 14, 15 independentes; 07 e 08 após 06; 12 após 11; 16 após 03, 04, 07, 08, 09, 12; 17 e 18 antes de 19–25; 26 após 19–25 e 29–31; 27 após 26.
 
