@@ -54,6 +54,16 @@ jest.mock('@/components/analytics/AnalyticsLargestFiles', () => ({
     default: () => <div>largest-files</div>,
 }));
 
+jest.mock('@/components/analytics/AnalyticsDuplicatesSummary', () => ({
+    __esModule: true,
+    default: () => <div>duplicates-summary</div>,
+}));
+
+jest.mock('@/components/analytics/AnalyticsDuplicatesPreview', () => ({
+    __esModule: true,
+    default: () => <div>duplicates-preview</div>,
+}));
+
 const mockStartReindex = jest.fn();
 
 jest.mock('@/shared/hooks/useReindexJob', () => ({
@@ -200,22 +210,6 @@ describe('AnalyticsOverviewScreen', () => {
         mockStartReindex.mockReset();
     });
 
-    it('hides the images-only chip when no duplicates filter is active', () => {
-        render(<AnalyticsOverviewScreen state={createState()} />);
-
-        expect(screen.queryByText('ANALYTICS_DUPLICATES_FILTER_IMAGES')).not.toBeInTheDocument();
-    });
-
-    it('shows a removable images-only chip that clears the filter', () => {
-        render(<AnalyticsOverviewScreen state={createState({ duplicatesType: 'image' })} />);
-
-        const chip = screen.getByText('ANALYTICS_DUPLICATES_FILTER_IMAGES');
-        expect(chip).toBeInTheDocument();
-        fireEvent.click(chip.parentElement!.querySelector('svg')!);
-
-        expect(mockNavigate).toHaveBeenCalledWith('/analytics');
-    });
-
     it('delegates the storage indicators to their own block', () => {
         render(<AnalyticsOverviewScreen state={createState()} />);
 
@@ -228,7 +222,7 @@ describe('AnalyticsOverviewScreen', () => {
         render(<AnalyticsOverviewScreen state={state} />);
 
         expect(screen.getByText('ANALYTICS_KPI_HOT_FOLDERS')).toBeInTheDocument();
-        expect(screen.getByText('ANALYTICS_KPI_DUPLICATES')).toBeInTheDocument();
+        expect(screen.queryByText('ANALYTICS_KPI_DUPLICATES')).not.toBeInTheDocument();
         expect(screen.getByText('ANALYTICS_KPI_INDEX_STATUS')).toBeInTheDocument();
         expect(screen.getByText('ANALYTICS_KPI_AI_USAGE')).toBeInTheDocument();
         // value + interpolated help text (failures/latency) render.
@@ -247,15 +241,9 @@ describe('AnalyticsOverviewScreen', () => {
         expect(screen.getByText('top-folders')).toBeInTheDocument();
         expect(screen.getByText('hot-folders')).toBeInTheDocument();
         expect(screen.getByText('extension-distribution')).toBeInTheDocument();
-        expect(screen.getByText('ANALYTICS_DUPLICATE_FILES')).toBeInTheDocument();
+        expect(screen.getByText('duplicates-summary')).toBeInTheDocument();
+        expect(screen.getByText('duplicates-preview')).toBeInTheDocument();
         expect(screen.getByText('ANALYTICS_INDEX_HEALTH')).toBeInTheDocument();
-    });
-
-    it('renders duplicate groups table', () => {
-        const state = createState();
-        render(<AnalyticsOverviewScreen state={state} />);
-
-        expect(screen.getByText('abc123def456'.slice(0, 12) + '...')).toBeInTheDocument();
     });
 
     it('renders health section with status chip and no errors', () => {
@@ -292,13 +280,10 @@ describe('AnalyticsOverviewScreen', () => {
         const state = createState();
         render(<AnalyticsOverviewScreen state={state} />);
 
-        fireEvent.click(screen.getByText('ANALYTICS_ACTION_VIEW_DUPLICATES'));
-        expect(mockNavigate).toHaveBeenLastCalledWith('/analytics/duplicates');
-
         fireEvent.click(screen.getByText('ANALYTICS_ACTION_VIEW_RECENT'));
         expect(mockNavigate).toHaveBeenLastCalledWith('/files?filter=recent');
 
-        expect(mockNavigate).toHaveBeenCalledTimes(2);
+        expect(mockNavigate).toHaveBeenCalledTimes(1);
     });
 
     it('refresh button only reloads the numbers and does not start a reindex', () => {
@@ -333,5 +318,4 @@ describe('AnalyticsOverviewScreen', () => {
 
         expect(screen.getByText('0')).toBeInTheDocument();
     });
-
 });

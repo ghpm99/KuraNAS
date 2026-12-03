@@ -1,5 +1,7 @@
-import { getAnalyticsRoute, getFilesRecentRoute } from '@/app/routes';
+import { getFilesRecentRoute } from '@/app/routes';
 import Button from '@/components/ui/Button/Button';
+import AnalyticsDuplicatesPreview from '@/components/analytics/AnalyticsDuplicatesPreview';
+import AnalyticsDuplicatesSummary from '@/components/analytics/AnalyticsDuplicatesSummary';
 import AnalyticsExtensionDistribution from '@/components/analytics/AnalyticsExtensionDistribution';
 import AnalyticsReindexAction from '@/components/analytics/AnalyticsReindexAction';
 import AnalyticsHotFolders from '@/components/analytics/AnalyticsHotFolders';
@@ -32,20 +34,8 @@ interface AnalyticsOverviewScreenProps {
 
 const AnalyticsOverviewScreen = ({ state }: AnalyticsOverviewScreenProps) => {
     const navigate = useNavigate();
-    const {
-        t,
-        data,
-        loading,
-        error,
-        formatBytes,
-        formatPercent,
-        formatDate,
-        reclaimablePercent,
-        healthStatusLabel,
-        healthStatusColor,
-        duplicatesType,
-        refresh,
-    } = state;
+    const { t, data, loading, error, formatDate, healthStatusLabel, healthStatusColor, refresh } =
+        state;
 
     return (
         <div className={styles.screen}>
@@ -55,12 +45,6 @@ const AnalyticsOverviewScreen = ({ state }: AnalyticsOverviewScreenProps) => {
             </div>
 
             <div className={styles.actions}>
-                <Button
-                    variant="secondary"
-                    onClick={() => navigate(getAnalyticsRoute('duplicates'))}
-                >
-                    {t('ANALYTICS_ACTION_VIEW_DUPLICATES')}
-                </Button>
                 <Button variant="secondary" onClick={() => navigate(getFilesRecentRoute())}>
                     {t('ANALYTICS_ACTION_VIEW_RECENT')}
                 </Button>
@@ -80,13 +64,6 @@ const AnalyticsOverviewScreen = ({ state }: AnalyticsOverviewScreenProps) => {
                         title={t('ANALYTICS_KPI_HOT_FOLDERS')}
                         value={String(data?.hot_folders.length ?? 0)}
                         helpText={(data?.hot_folders[0]?.path ?? '-').slice(0, 48)}
-                    />
-                </div>
-                <div className={styles.span4}>
-                    <AnalyticsKpiCard
-                        title={t('ANALYTICS_KPI_DUPLICATES')}
-                        value={String(data?.duplicates.groups ?? 0)}
-                        helpText={`${t('ANALYTICS_WASTED_SPACE')}: ${formatBytes(data?.duplicates.reclaimable_size ?? 0)}`}
                     />
                 </div>
                 <div className={styles.span4}>
@@ -128,54 +105,10 @@ const AnalyticsOverviewScreen = ({ state }: AnalyticsOverviewScreenProps) => {
                     <AnalyticsExtensionDistribution />
                 </div>
                 <div className={styles.span6}>
-                    <AnalyticsSection
-                        title={t('ANALYTICS_DUPLICATE_FILES')}
-                        loading={loading}
-                        errorKey={error}
-                        empty={!data?.duplicates.top_groups.length}
-                    >
-                        <Box className={styles.inlineSummary}>
-                            {duplicatesType === 'image' && (
-                                <Chip
-                                    size="small"
-                                    label={t('ANALYTICS_DUPLICATES_FILTER_IMAGES')}
-                                    onDelete={() => navigate(getAnalyticsRoute('overview'))}
-                                />
-                            )}
-                            <Typography
-                                variant="body2"
-                                sx={{
-                                    color: 'text.secondary',
-                                }}
-                            >
-                                {t('ANALYTICS_WASTED_SPACE')}:{' '}
-                                {formatBytes(data?.duplicates.reclaimable_size ?? 0)} (
-                                {formatPercent(reclaimablePercent)})
-                            </Typography>
-                        </Box>
-                        <Table size="small">
-                            <TableHead>
-                                <TableRow>
-                                    <TableCell>{t('ANALYTICS_SIGNATURE')}</TableCell>
-                                    <TableCell align="right">{t('ANALYTICS_COPIES')}</TableCell>
-                                    <TableCell align="right">
-                                        {t('ANALYTICS_WASTED_SPACE')}
-                                    </TableCell>
-                                </TableRow>
-                            </TableHead>
-                            <TableBody>
-                                {data?.duplicates.top_groups.slice(0, 10).map((group) => (
-                                    <TableRow key={group.signature}>
-                                        <TableCell>{group.signature.slice(0, 12)}...</TableCell>
-                                        <TableCell align="right">{group.copies}</TableCell>
-                                        <TableCell align="right">
-                                            {formatBytes(group.reclaimable_size)}
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </AnalyticsSection>
+                    <AnalyticsDuplicatesSummary />
+                </div>
+                <div className={styles.span6}>
+                    <AnalyticsDuplicatesPreview />
                 </div>
                 <div className={styles.span6}>
                     <AnalyticsSection
