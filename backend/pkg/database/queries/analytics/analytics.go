@@ -5,6 +5,9 @@ import _ "embed"
 //go:embed storage_kpis.sql
 var StorageKPIsQuery string
 
+//go:embed storage_tiers.sql
+var StorageTiersQuery string
+
 //go:embed storage_timeseries.sql
 var StorageTimeSeriesQuery string
 

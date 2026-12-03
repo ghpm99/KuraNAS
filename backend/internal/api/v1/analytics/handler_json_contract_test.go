@@ -22,6 +22,7 @@ func (populatedService) GetStorage(string) (StorageStatsDto, error) {
 	return StorageStatsDto{
 		Storage: StorageDto{TotalBytes: 1000, UsedBytes: 400, FreeBytes: 600, GrowthBytes: 50},
 		Counts:  CountsDto{FilesTotal: 10, FilesAdded: 2, Folders: 3},
+		Tiers:   TiersDto{HotBytes: 300, ColdBytes: 100},
 	}, nil
 }
 
@@ -146,10 +147,11 @@ func TestAnalyticsJSONContractObjects(t *testing.T) {
 			register: func(router *gin.Engine, handler *Handler) {
 				router.GET("/analytics/storage", handler.GetStorageHandler)
 			},
-			expectedKeys: []string{"counts", "storage"},
+			expectedKeys: []string{"counts", "storage", "tiers"},
 			nestedKeys: map[string][]string{
 				"storage": {"free_bytes", "growth_bytes", "total_bytes", "used_bytes"},
 				"counts":  {"files_added", "files_total", "folders"},
+				"tiers":   {"cold_bytes", "hot_bytes"},
 			},
 		},
 		{

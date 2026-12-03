@@ -28,6 +28,7 @@ type repositoryStub struct {
 	processing       ProcessingSummaryModel
 	health           HealthModel
 	err              error
+	storageTiers     StorageTiersModel
 	capturedPeriod   PeriodConfig
 	capturedLimit    int
 	capturedHotLimit int
@@ -38,6 +39,10 @@ func (stub *repositoryStub) GetDbContext() *database.DbContext { return nil }
 func (stub *repositoryStub) GetStorageKpis(period PeriodConfig) (StorageKpisModel, error) {
 	stub.capturedPeriod = period
 	return stub.storageKpis, stub.err
+}
+
+func (stub *repositoryStub) GetStorageTiers() (StorageTiersModel, error) {
+	return stub.storageTiers, stub.err
 }
 
 func (stub *repositoryStub) GetStorageTimeSeries(period PeriodConfig) ([]StorageTimeSeriesModel, error) {
@@ -112,7 +117,7 @@ func (m *analyticsAIMock) Execute(ctx context.Context, req ai.Request) (ai.Respo
 }
 
 func TestServiceGetStorage(t *testing.T) {
-	stub := &repositoryStub{storageKpis: StorageKpisModel{UsedBytes: 100, GrowthBytes: 10, FilesAdded: 2, FilesTotal: 5, FoldersTotal: 3}}
+	stub := &repositoryStub{storageKpis: StorageKpisModel{UsedBytes: 100, GrowthBytes: 10, FilesAdded: 2, FilesTotal: 5, FoldersTotal: 3}, storageTiers: StorageTiersModel{HotBytes: 70, ColdBytes: 30}}
 	service := &Service{Repository: stub, Capacity: capacityReaderFake{totalBytes: 1000, freeBytes: 400}}
 
 	result, err := service.GetStorage("30d")
@@ -127,6 +132,9 @@ func TestServiceGetStorage(t *testing.T) {
 	}
 	if result.Storage.UsedBytes != 100 || result.Counts.FilesTotal != 5 || result.Counts.Folders != 3 {
 		t.Fatalf("unexpected storage stats: %+v", result)
+	}
+	if result.Tiers.HotBytes != 70 || result.Tiers.ColdBytes != 30 {
+		t.Fatalf("unexpected tiers: %+v", result.Tiers)
 	}
 }
 

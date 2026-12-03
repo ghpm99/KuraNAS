@@ -42,6 +42,17 @@ func (r *Repository) GetStorageKpis(period PeriodConfig) (StorageKpisModel, erro
 	return result, nil
 }
 
+func (r *Repository) GetStorageTiers() (StorageTiersModel, error) {
+	var tiers StorageTiersModel
+	err := r.DbContext.QueryTx(func(tx *sql.Tx) error {
+		return tx.QueryRow(queries.StorageTiersQuery).Scan(&tiers.HotBytes, &tiers.ColdBytes)
+	})
+	if err != nil {
+		return tiers, fmt.Errorf("analytics storage tiers failed: %w", err)
+	}
+	return tiers, nil
+}
+
 func (r *Repository) GetStorageTimeSeries(period PeriodConfig) ([]StorageTimeSeriesModel, error) {
 	result := []StorageTimeSeriesModel{}
 	err := r.DbContext.QueryTx(func(tx *sql.Tx) error {

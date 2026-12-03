@@ -9,6 +9,7 @@ import (
 type RepositoryInterface interface {
 	GetDbContext() *database.DbContext
 	GetStorageKpis(period PeriodConfig) (StorageKpisModel, error)
+	GetStorageTiers() (StorageTiersModel, error)
 	GetStorageTimeSeries(period PeriodConfig) ([]StorageTimeSeriesModel, error)
 	GetTypeDistribution() ([]TypeDistributionModel, error)
 	GetExtensionDistribution(limit int) ([]ExtensionDistributionModel, error)

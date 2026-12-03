@@ -18,6 +18,11 @@ type StorageKpisModel struct {
 	FoldersTotal int64
 }
 
+type StorageTiersModel struct {
+	HotBytes  int64
+	ColdBytes int64
+}
+
 type StorageTimeSeriesModel struct {
 	Date      time.Time
 	UsedBytes int64

@@ -3,6 +3,12 @@ package analytics
 type StorageStatsDto struct {
 	Storage StorageDto `json:"storage"`
 	Counts  CountsDto  `json:"counts"`
+	Tiers   TiersDto   `json:"tiers"`
+}
+
+type TiersDto struct {
+	HotBytes  int64 `json:"hot_bytes"`
+	ColdBytes int64 `json:"cold_bytes"`
 }
 
 type StorageDto struct {

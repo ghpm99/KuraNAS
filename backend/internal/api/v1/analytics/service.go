@@ -48,6 +48,11 @@ func (s *Service) GetStorage(period string) (StorageStatsDto, error) {
 		return StorageStatsDto{}, err
 	}
 
+	tiers, err := s.Repository.GetStorageTiers()
+	if err != nil {
+		return StorageStatsDto{}, err
+	}
+
 	totalBytes, freeBytes, err := s.Capacity.ReadCapacity()
 	if err != nil {
 		return StorageStatsDto{}, err
@@ -65,6 +70,7 @@ func (s *Service) GetStorage(period string) (StorageStatsDto, error) {
 			FilesAdded: kpis.FilesAdded,
 			Folders:    kpis.FoldersTotal,
 		},
+		Tiers: TiersDto{HotBytes: tiers.HotBytes, ColdBytes: tiers.ColdBytes},
 	}, nil
 }
 
