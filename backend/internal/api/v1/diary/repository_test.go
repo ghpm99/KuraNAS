@@ -95,6 +95,8 @@ func TestRepository_GetDiary(t *testing.T) {
 						true, args.filter.EndTime.Value,
 						true, args.filter.DateRange.Value.Start, args.filter.DateRange.Value.End,
 						args.pageSize+1, utils.CalculateOffset(args.page, args.pageSize),
+						!args.filter.StartedFrom.HasValue, args.filter.StartedFrom.Value,
+						!args.filter.StartedBefore.HasValue, args.filter.StartedBefore.Value,
 					).
 					WillReturnRows(rows)
 				mock.ExpectRollback()
@@ -157,6 +159,8 @@ func TestRepository_GetDiary(t *testing.T) {
 						true, args.filter.EndTime.Value,
 						true, args.filter.DateRange.Value.Start, args.filter.DateRange.Value.End,
 						args.pageSize+1, utils.CalculateOffset(args.page, args.pageSize),
+						!args.filter.StartedFrom.HasValue, args.filter.StartedFrom.Value,
+						!args.filter.StartedBefore.HasValue, args.filter.StartedBefore.Value,
 					).
 					WillReturnError(errors.New("test error"))
 				mock.ExpectRollback()
@@ -221,6 +225,8 @@ func TestRepository_GetDiary(t *testing.T) {
 						true, args.filter.EndTime.Value,
 						true, args.filter.DateRange.Value.Start, args.filter.DateRange.Value.End,
 						args.pageSize+1, utils.CalculateOffset(args.page, args.pageSize),
+						!args.filter.StartedFrom.HasValue, args.filter.StartedFrom.Value,
+						!args.filter.StartedBefore.HasValue, args.filter.StartedBefore.Value,
 					).
 					WillReturnRows(rows)
 				mock.ExpectRollback()

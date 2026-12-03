@@ -96,12 +96,14 @@ type DateRange struct {
 }
 
 type DiaryFilter struct {
-	ID          utils.Optional[int]
-	Name        utils.Optional[string]
-	Description utils.Optional[string]
-	StartTime   utils.Optional[time.Time]
-	EndTime     utils.Optional[time.Time]
-	DateRange   utils.Optional[DateRange]
+	ID            utils.Optional[int]
+	Name          utils.Optional[string]
+	Description   utils.Optional[string]
+	StartTime     utils.Optional[time.Time]
+	EndTime       utils.Optional[time.Time]
+	DateRange     utils.Optional[DateRange]
+	StartedFrom   utils.Optional[time.Time]
+	StartedBefore utils.Optional[time.Time]
 }
 
 func ParsePaginationToDto(pagination *utils.PaginationResponse[DiaryModel]) (utils.PaginationResponse[DiaryDto], error) {

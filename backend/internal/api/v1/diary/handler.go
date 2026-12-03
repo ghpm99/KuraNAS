@@ -130,7 +130,12 @@ func (handler *Handler) GetDiaryHandler(c *gin.Context) {
 		return
 	}
 
-	filter := DiaryFilter{}
+	filter, filterValidationMessage := parseDiaryListFilter(c)
+	if filterValidationMessage != "" {
+		handler.logService.CompleteWithErrorLog(loggerModel, fmt.Errorf("invalid diary list filter"))
+		c.JSON(http.StatusBadRequest, gin.H{"error": filterValidationMessage})
+		return
+	}
 
 	loggerModel.SetExtraData(logger.LogExtraData{
 		Data: filter,

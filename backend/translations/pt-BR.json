@@ -1272,6 +1272,8 @@
 	"VIDEO_PLAYBACK_SPEED": "Velocidade de reprodução",
 	"VIDEO_SUBTITLES": "Legendas",
 	"ERROR_DIARY_NOT_FOUND": "Entrada de diário não encontrada",
+	"ERROR_DIARY_INVALID_DATE": "Data inválida: use o formato AAAA-MM-DD",
+	"ERROR_DIARY_INVALID_DATE_RANGE": "A data inicial não pode ser posterior à data final",
 	"ERROR_DIARY_OVERLAPS_ACTIVITY": "O horário se sobrepõe à atividade \"%s\" (%s – %s)",
 	"ERROR_DIARY_OVERLAPS_RUNNING_ACTIVITY": "O horário se sobrepõe à atividade em andamento \"%s\" (desde %s)",
 	"ERROR_DIARY_NO_RUNNING_ACTIVITY": "Não há atividade em andamento para encerrar",

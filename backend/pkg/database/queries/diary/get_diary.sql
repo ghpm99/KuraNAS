@@ -36,6 +36,14 @@ WHERE
 			OR end_time IS NULL
 		)
 	)
+	AND (
+		$16
+		OR start_time >= $17
+	)
+	AND (
+		$18
+		OR start_time < $19
+	)
 ORDER BY
 	start_time DESC,
 	id DESC

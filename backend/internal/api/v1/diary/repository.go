@@ -79,6 +79,10 @@ func (r *Repository) GetDiary(filter DiaryFilter, page int, pageSize int) (utils
 		filter.DateRange.Value.End,
 		pageSize + 1,
 		utils.CalculateOffset(page, pageSize),
+		!filter.StartedFrom.HasValue,
+		filter.StartedFrom.Value,
+		!filter.StartedBefore.HasValue,
+		filter.StartedBefore.Value,
 	}
 
 	err := r.DbContext.QueryTx(func(tx *sql.Tx) error {

@@ -1272,6 +1272,8 @@
 	"VIDEO_PLAYBACK_SPEED": "Playback speed",
 	"VIDEO_SUBTITLES": "Subtitles",
 	"ERROR_DIARY_NOT_FOUND": "Diary entry not found",
+	"ERROR_DIARY_INVALID_DATE": "Invalid date: use the YYYY-MM-DD format",
+	"ERROR_DIARY_INVALID_DATE_RANGE": "The start date cannot be after the end date",
 	"ERROR_DIARY_OVERLAPS_ACTIVITY": "The period overlaps the activity \"%s\" (%s – %s)",
 	"ERROR_DIARY_OVERLAPS_RUNNING_ACTIVITY": "The period overlaps the running activity \"%s\" (since %s)",
 	"ERROR_DIARY_NO_RUNNING_ACTIVITY": "There is no running activity to stop",
