@@ -23,6 +23,13 @@ type ActivityEdition struct {
 	EndedAt     *time.Time
 }
 
+type ActivityPeriod struct {
+	ActivityID   int
+	StartTime    time.Time
+	EffectiveEnd time.Time
+	Now          time.Time
+}
+
 type DiaryId struct {
 	ID int `json:"id"`
 }

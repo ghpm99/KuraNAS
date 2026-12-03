@@ -71,6 +71,10 @@ func (m *MockRepository) EndRunningActivities(tx *sql.Tx, endTime time.Time) ([]
 	return nil, nil
 }
 
+func (m *MockRepository) FindOverlappingActivity(tx *sql.Tx, period diary.ActivityPeriod) (diary.DiaryModel, bool, error) {
+	return diary.DiaryModel{}, false, nil
+}
+
 func (m *MockRepository) GetDbContext() *database.DbContext {
 	if m.GetDbContextFunc != nil {
 		return m.GetDbContextFunc()

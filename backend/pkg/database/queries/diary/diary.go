@@ -24,3 +24,6 @@ var LockRunningActivityQuery string
 
 //go:embed end_running_activities.sql
 var EndRunningActivitiesQuery string
+
+//go:embed find_overlapping_activity.sql
+var FindOverlappingActivityQuery string

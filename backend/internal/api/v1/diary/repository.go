@@ -135,6 +135,30 @@ func (repository *Repository) GetDiaryByID(transaction *sql.Tx, activityID int) 
 	return diary, nil
 }
 
+func (repository *Repository) FindOverlappingActivity(transaction *sql.Tx, period ActivityPeriod) (DiaryModel, bool, error) {
+	var overlappingActivity DiaryModel
+	err := transaction.QueryRow(
+		queries.FindOverlappingActivityQuery,
+		period.ActivityID,
+		period.StartTime,
+		period.EffectiveEnd,
+		period.Now,
+	).Scan(
+		&overlappingActivity.ID,
+		&overlappingActivity.Name,
+		&overlappingActivity.Description,
+		&overlappingActivity.StartTime,
+		&overlappingActivity.EndTime,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return DiaryModel{}, false, nil
+	}
+	if err != nil {
+		return DiaryModel{}, false, fmt.Errorf("FindOverlappingActivity: %w", err)
+	}
+	return overlappingActivity, true, nil
+}
+
 func (repository *Repository) UpdateDiary(transaction *sql.Tx, diary DiaryModel) (bool, error) {
 	fail := func(err error) (bool, error) {
 		return false, fmt.Errorf("UpdateDiary: %v", err)

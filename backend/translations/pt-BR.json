@@ -1272,6 +1272,8 @@
 	"VIDEO_PLAYBACK_SPEED": "Velocidade de reprodução",
 	"VIDEO_SUBTITLES": "Legendas",
 	"ERROR_DIARY_NOT_FOUND": "Entrada de diário não encontrada",
+	"ERROR_DIARY_OVERLAPS_ACTIVITY": "O horário se sobrepõe à atividade \"%s\" (%s – %s)",
+	"ERROR_DIARY_OVERLAPS_RUNNING_ACTIVITY": "O horário se sobrepõe à atividade em andamento \"%s\" (desde %s)",
 	"ERROR_DIARY_NO_RUNNING_ACTIVITY": "Não há atividade em andamento para encerrar",
 	"ERROR_DIARY_NAME_REQUIRED": "O nome da atividade é obrigatório",
 	"ERROR_DIARY_NAME_TOO_LONG": "O nome da atividade pode ter no máximo %d caracteres",

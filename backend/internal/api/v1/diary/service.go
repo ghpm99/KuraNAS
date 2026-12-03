@@ -3,6 +3,7 @@ package diary
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"nas-go/api/pkg/database"
 	"nas-go/api/pkg/utils"
 	"time"
@@ -11,6 +12,15 @@ import (
 var ErrDiaryNotFound = errors.New("diary not found")
 
 var ErrNoRunningActivity = errors.New("no running diary activity")
+
+// ActivityOverlapError reports that an edited activity would overlap another one, or be a second running activity.
+type ActivityOverlapError struct {
+	ConflictingActivity DiaryDto
+}
+
+func (overlapError *ActivityOverlapError) Error() string {
+	return fmt.Sprintf("diary activity overlaps activity %d", overlapError.ConflictingActivity.ID)
+}
 
 type Service struct {
 	Repository RepositoryInterface
@@ -100,6 +110,10 @@ func (service *Service) updateActivity(activityID int, applyChange func(activity
 
 		applyChange(&activity)
 
+		if err := service.ensureNoOverlap(tx, activity); err != nil {
+			return err
+		}
+
 		isUpdated, err := service.Repository.UpdateDiary(tx, activity)
 		if err != nil {
 			return err
@@ -114,6 +128,30 @@ func (service *Service) updateActivity(activityID int, applyChange func(activity
 	})
 
 	return
+}
+
+func (service *Service) ensureNoOverlap(tx *sql.Tx, activity DiaryModel) error {
+	now := time.Now()
+	effectiveEnd := now
+	if activity.EndTime.Valid {
+		effectiveEnd = activity.EndTime.Time
+	}
+
+	conflictingModel, hasConflict, err := service.Repository.FindOverlappingActivity(tx, ActivityPeriod{
+		ActivityID:   activity.ID,
+		StartTime:    activity.StartTime,
+		EffectiveEnd: effectiveEnd,
+		Now:          now,
+	})
+	if err != nil || !hasConflict {
+		return err
+	}
+
+	conflictingActivity, err := conflictingModel.ToDto()
+	if err != nil {
+		return err
+	}
+	return &ActivityOverlapError{ConflictingActivity: conflictingActivity}
 }
 
 func toNullTime(value *time.Time) sql.NullTime {

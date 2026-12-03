@@ -47,3 +47,21 @@ func activityTextValidationMessage(normalizedName string, description string) st
 	}
 	return activityDescriptionValidationMessage(description)
 }
+
+const activityTimeLayout = "02/01/2006 15:04"
+
+func activityOverlapMessage(conflictingActivity DiaryDto) string {
+	if conflictingActivity.EndedAt == nil {
+		return i18n.Translate(
+			"ERROR_DIARY_OVERLAPS_RUNNING_ACTIVITY",
+			conflictingActivity.Name,
+			conflictingActivity.StartTime.Format(activityTimeLayout),
+		)
+	}
+	return i18n.Translate(
+		"ERROR_DIARY_OVERLAPS_ACTIVITY",
+		conflictingActivity.Name,
+		conflictingActivity.StartTime.Format(activityTimeLayout),
+		conflictingActivity.EndedAt.Format(activityTimeLayout),
+	)
+}

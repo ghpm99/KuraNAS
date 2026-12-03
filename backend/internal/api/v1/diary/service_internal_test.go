@@ -18,6 +18,7 @@ type repoMock struct {
 	summaryFn     func(dateReference time.Time) (DiarySummary, error)
 	lockFn        func(transaction *sql.Tx) error
 	endRunningFn  func(transaction *sql.Tx, endTime time.Time) ([]DiaryModel, error)
+	overlapFn     func(transaction *sql.Tx, period ActivityPeriod) (DiaryModel, bool, error)
 	dbContext     *database.DbContext
 }
 
@@ -59,6 +60,13 @@ func (r *repoMock) LockRunningActivity(transaction *sql.Tx) error {
 	}
 	return nil
 }
+func (r *repoMock) FindOverlappingActivity(transaction *sql.Tx, period ActivityPeriod) (DiaryModel, bool, error) {
+	if r.overlapFn != nil {
+		return r.overlapFn(transaction, period)
+	}
+	return DiaryModel{}, false, nil
+}
+
 func (r *repoMock) EndRunningActivities(transaction *sql.Tx, endTime time.Time) ([]DiaryModel, error) {
 	if r.endRunningFn != nil {
 		return r.endRunningFn(transaction, endTime)

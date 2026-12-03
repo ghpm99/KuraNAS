@@ -1272,6 +1272,8 @@
 	"VIDEO_PLAYBACK_SPEED": "Playback speed",
 	"VIDEO_SUBTITLES": "Subtitles",
 	"ERROR_DIARY_NOT_FOUND": "Diary entry not found",
+	"ERROR_DIARY_OVERLAPS_ACTIVITY": "The period overlaps the activity \"%s\" (%s – %s)",
+	"ERROR_DIARY_OVERLAPS_RUNNING_ACTIVITY": "The period overlaps the running activity \"%s\" (since %s)",
 	"ERROR_DIARY_NO_RUNNING_ACTIVITY": "There is no running activity to stop",
 	"ERROR_DIARY_NAME_REQUIRED": "The activity name is required",
 	"ERROR_DIARY_NAME_TOO_LONG": "The activity name can have at most %d characters",

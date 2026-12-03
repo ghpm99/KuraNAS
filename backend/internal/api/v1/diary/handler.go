@@ -189,6 +189,12 @@ func (handler *Handler) UpdateDiaryHandler(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("ERROR_DIARY_NOT_FOUND")})
 		return
 	}
+	var overlapError *ActivityOverlapError
+	if errors.As(err, &overlapError) {
+		handler.logService.CompleteWithErrorLog(loggerModel, err)
+		c.JSON(http.StatusConflict, gin.H{"error": activityOverlapMessage(overlapError.ConflictingActivity)})
+		return
+	}
 	if err != nil {
 		handler.logService.CompleteWithErrorLog(loggerModel, err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_INTERNAL")})
