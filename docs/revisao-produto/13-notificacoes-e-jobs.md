@@ -48,6 +48,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [x] 11.1. Captura e Takeout passam o destino — `RN-04`. Depende da 10.
 - [x] 11.2. Backup, tier e indexação passam `screen` — `RN-04`, `CA-02`. Depende da 10.
 - [x] 11.3. E-mail, yt-dlp e desligamento automático passam o destino — `RN-04`. Depende da 10.
+- [ ] 11.4. `GET /ingest/downloads/:id` devolve o `DownloadDto` de um download (com `state` e `file_id`), `404` quando não existe — para o clique da notificação abrir o arquivo baixado. Contrato só cresce.
 - [x] 12. `DELETE /notifications/:id`, `DELETE /notifications/read`, `PUT /notifications/:id/unread` — `RN-07`, `RF-05`. Seam no handler.
 - [x] 13. Lista com desempate por `id`, `is_read`/`type` inválidos com `400`, e filtro de idade ≤ 30 dias — `00/RN-17`, `RN-52`, `RN-07`, `CA-07`.
 - [x] 14. Agrupamento preserva a mensagem, atualiza a data e volta a não lida a cada evento — `RN-05`, `RN-08`, `CA-03`.
@@ -78,7 +79,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [x] 28.4. Configurações de IA: o download de modelo em andamento linka o detalhe da tarefa — `RF-10`. Depende da 26.
 - [x] 29. `service/notifications.ts`: excluir, limpar lidas, marcar como não lida; `target_*` no tipo — `RF-05`. Seam. Depende da 10 e 12.
 - [x] 30. Clique navega por `target_type`/`target_id`; tipo desconhecido não navega — `RN-04`. Depende da 11 e 29.
-- [ ] 30.1. Clique em download por URL concluído abre o arquivo: rota de redirecionamento que lê o registro do download (caminho final) e resolve o arquivo indexado, caindo em "Baixar de URL" se ainda não indexado — `CA-01`, 09/lacuna 35, 11/`CA-07`. Depende da 30.
+- [ ] 30.1. Clique em download por URL concluído abre o arquivo: rota de redirecionamento lê o download (`GET /ingest/downloads/:id`), e com `file_id` abre o arquivo por `GET /files/location/:id`; sem arquivo, cai em "Baixar de URL" — `CA-01`, 09/lacuna 35, 11/`CA-07`. Depende da 11.4 e da 30.
 - [ ] 31. Tela de notificações: aba na URL, "Marcar todas" só com não lidas, "Recarregar", total no fim — `RN-06`, `00/RN-06`, `RN-12`, `RN-21`.
 - [ ] 32. Marcar como lida otimista com reversão, dedupe por `id`, sem refazer páginas, erro visível e sem clique duplo — `RF-06`, `CA-05`, `00/RN-07`, `RN-33`, `RN-36`, `RN-38`.
 - [ ] 33. Menu do item (lida/não lida, excluir) e "Limpar lidas" com confirmação — `RF-04`, `RF-05`. Depende da 29.
