@@ -124,6 +124,9 @@ func TestPostgres_ProcessingFailuresLatestAttemptOrderedNewestFirst(t *testing.T
 	if got := failureNames(page.Items); !slices.Equal(got, expected) {
 		t.Fatalf("expected %v, got %v", expected, got)
 	}
+	if page.Items[0].Path != "/lib/by-path.jpg" {
+		t.Fatalf("expected absolute stored path, got %q", page.Items[0].Path)
+	}
 	if page.Items[0].FileID == 0 || page.Items[0].RawError != "raw internal failure" || !page.Items[0].FailedAt.Equal(processingFailuresBaseTime.Add(5*time.Minute)) {
 		t.Fatalf("unexpected first failure: %+v", page.Items[0])
 	}

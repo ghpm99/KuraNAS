@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"nas-go/api/internal/roots"
 	"nas-go/api/pkg/database/queries/analytics"
 	"nas-go/api/pkg/i18n"
 	"nas-go/api/pkg/utils"
@@ -31,6 +32,7 @@ var processingFailureMessageKeys = map[ProcessingStage]string{
 type ProcessingFailureModel struct {
 	FileID   int
 	Name     string
+	Path     string
 	Stage    ProcessingStage
 	RawError string
 	FailedAt time.Time
@@ -39,6 +41,7 @@ type ProcessingFailureModel struct {
 type ProcessingFailureDto struct {
 	FileID   int       `json:"file_id"`
 	Name     string    `json:"name"`
+	Path     string    `json:"path"`
 	Stage    string    `json:"stage"`
 	Error    string    `json:"error"`
 	FailedAt time.Time `json:"failed_at"`
@@ -63,7 +66,7 @@ func (r *Repository) GetProcessingFailuresPage(stage ProcessingStage, page int, 
 		defer rows.Close()
 		for rows.Next() {
 			var failure ProcessingFailureModel
-			if err := rows.Scan(&failure.FileID, &failure.Name, &failure.Stage, &failure.RawError, &failure.FailedAt); err != nil {
+			if err := rows.Scan(&failure.FileID, &failure.Name, &failure.Path, &failure.Stage, &failure.RawError, &failure.FailedAt); err != nil {
 				return err
 			}
 			failures = append(failures, failure)
@@ -111,6 +114,7 @@ func toProcessingFailureDto(failure ProcessingFailureModel) ProcessingFailureDto
 	return ProcessingFailureDto{
 		FileID:   failure.FileID,
 		Name:     failure.Name,
+		Path:     roots.ToRelativePath(failure.Path),
 		Stage:    string(failure.Stage),
 		Error:    i18n.GetMessage(processingFailureMessageKeys[failure.Stage]),
 		FailedAt: failure.FailedAt,

@@ -71,7 +71,7 @@ func (populatedService) GetProcessing() (ProcessingDto, error) {
 
 func (populatedService) GetProcessingFailuresPage(ProcessingStage, int, int) (utils.PaginationResponse[ProcessingFailureDto], error) {
 	return utils.PaginationResponse[ProcessingFailureDto]{
-		Items:      []ProcessingFailureDto{{FileID: 7, Name: "a.jpg", Stage: "thumbnail", Error: "falha", FailedAt: time.Date(2026, 11, 25, 10, 0, 0, 0, time.UTC)}},
+		Items:      []ProcessingFailureDto{{FileID: 7, Name: "a.jpg", Path: "/Fotos/a.jpg", Stage: "thumbnail", Error: "falha", FailedAt: time.Date(2026, 11, 25, 10, 0, 0, 0, time.UTC)}},
 		Pagination: utils.Pagination{Page: 1, PageSize: 20},
 	}, nil
 }

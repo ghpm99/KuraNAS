@@ -52,3 +52,13 @@ func TestFolderAndRecentFileDtosExposeRelativePaths(t *testing.T) {
 		t.Fatalf("recent file = %+v, want relative paths", recentFiles[0])
 	}
 }
+
+func TestProcessingFailureDtoExposesRelativePath(t *testing.T) {
+	registerPrimaryRoot(t, "/data/nas")
+
+	failureDto := toProcessingFailureDto(ProcessingFailureModel{FileID: 7, Name: "a.jpg", Path: "/data/nas/Fotos/a.jpg", Stage: ProcessingStageThumbnail})
+
+	if failureDto.Path != "/Fotos/a.jpg" {
+		t.Fatalf("expected relative path /Fotos/a.jpg, got %q", failureDto.Path)
+	}
+}

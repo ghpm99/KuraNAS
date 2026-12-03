@@ -25,6 +25,7 @@ const buildFailure = (
     overrides: Partial<ProcessingFailure> = {}
 ): ProcessingFailure => ({
     file_id: fileId,
+    path: `/Pasta/arquivo-${fileId}.bin`,
     name: `arquivo-${fileId}.bin`,
     stage: 'metadata',
     error: `erro do servidor ${fileId}`,

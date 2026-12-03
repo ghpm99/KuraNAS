@@ -42,6 +42,7 @@ latest_per_file_stage AS (
 SELECT
 	latest.file_id,
 	file.name,
+	file.path,
 	latest.stage,
 	COALESCE(latest.last_error, '') AS last_error,
 	latest.finished_at AS failed_at

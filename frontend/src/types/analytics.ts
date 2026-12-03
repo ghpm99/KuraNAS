@@ -42,6 +42,7 @@ export type ProcessingStage = (typeof processingStages)[number];
 export interface ProcessingFailure {
     file_id: number;
     name: string;
+    path: string;
     stage: ProcessingStage;
     error: string;
     failed_at: string;
