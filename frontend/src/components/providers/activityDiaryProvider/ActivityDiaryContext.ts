@@ -13,15 +13,28 @@ export type ActivityDiaryData = {
     description: string;
     start_time: string;
     end_time: Optional<string>;
+    ended_at: string | null;
     duration: number | undefined;
-    duration_formatted: string | null;
-    in_progress?: boolean;
+};
+
+export type ActivityDiaryEdition = {
+    name: string;
+    description: string;
+    start_time: string;
+    ended_at: string | null;
+};
+
+export type ActivityTimeSpent = {
+    name: string;
+    duration_seconds: number;
+    occurrences: number;
 };
 
 export type ActivityDiarySummary = {
     date: string;
     total_activities: number;
     total_time_spent_seconds: number;
+    activities: ActivityTimeSpent[];
     longest_activity?: {
         name: string;
         duration_seconds: number;

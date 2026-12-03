@@ -76,7 +76,7 @@ const Harness = () => {
                         start_time: '2026-01-01T00:00:00.000Z',
                         end_time: { Value: '', HasValue: false },
                         duration: 0,
-                        duration_formatted: null,
+                        ended_at: null,
                     })
                 }
             >

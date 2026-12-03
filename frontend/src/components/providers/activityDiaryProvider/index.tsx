@@ -69,7 +69,7 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
         refetch: refetchSummary,
     } = useQuery({
         queryKey: ['activity-diary-summary'],
-        queryFn: getActivityDiarySummary,
+        queryFn: () => getActivityDiarySummary(),
     });
 
     const {
