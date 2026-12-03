@@ -1,8 +1,9 @@
-import { useSearchParams } from 'react-router-dom';
+import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import {
     Button,
     FormControl,
     InputLabel,
+    Link,
     MenuItem,
     Select,
     Skeleton,
@@ -12,6 +13,7 @@ import {
     TableHead,
     TableRow,
 } from '@mui/material';
+import { buildFilesUrl } from '@/app/routes';
 import EmptyState from '@/components/emptyState/emptyState';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import ListFeedback from '@/components/listFeedback/ListFeedback';
@@ -100,7 +102,18 @@ const AnalyticsProcessingFailures = () => {
                     <TableBody>
                         {failures.map((failure) => (
                             <TableRow key={`${failure.file_id}:${failure.stage}`} hover>
-                                <TableCell>{failure.name}</TableCell>
+                                <TableCell>
+                                    {failure.path ? (
+                                        <Link
+                                            component={RouterLink}
+                                            to={buildFilesUrl(failure.path)}
+                                        >
+                                            {failure.name}
+                                        </Link>
+                                    ) : (
+                                        failure.name
+                                    )}
+                                </TableCell>
                                 <TableCell>{t(processingStageLabelKeys[failure.stage])}</TableCell>
                                 <TableCell className={styles.errorText}>{failure.error}</TableCell>
                                 <TableCell align="right">

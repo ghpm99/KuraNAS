@@ -70,7 +70,7 @@ Spec: `docs/especificacao/16-analytics.md`. A seção "Situação em 2026-11-10"
 - [ ] 28. Sem texto cru em saúde, tipos e extensões — `00/RN-43`. Depende da 10 e 22.
 - [x] 29. Biblioteca: tabela por tipo de mídia — `RF-10`, `CA-10`. Depende da 09 e 17.
 - [x] 30. Biblioteca: lista de falhas com scroll infinito e filtro por etapa — `RF-10`, `CA-11`. Depende da 07 e 16.
-- [ ] 30.1. Nome do arquivo na lista de falhas vira link para o arquivo em Arquivos — `RF-10`, `RN-06`. Depende da 07.1.
+- [x] 30.1. Nome do arquivo na lista de falhas vira link para o arquivo em Arquivos — `RF-10`, `RN-06`. Depende da 07.1.
 - [ ] 31. Biblioteca: "Reprocessar falhas" com confirmação — `RF-10`, `RN-07`. Seam. Depende da 08, 16 e 30.
 - [ ] 32. Biblioteca: bloco de saúde com "Reindexar" — `RF-11`, `CA-09`. Depende da 17.
 - [ ] 33. Número de falhas vira link para o bloco de falhas — `RN-06`. Depende da 30.

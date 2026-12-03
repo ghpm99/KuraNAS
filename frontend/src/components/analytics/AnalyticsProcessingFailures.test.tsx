@@ -66,6 +66,39 @@ describe('AnalyticsProcessingFailures', () => {
         });
     });
 
+    it('links the file name to the file in Files with the path encoded', async () => {
+        respondWith(
+            buildServerPage(
+                [buildFailure(1, { path: '/Fotos/Minhas Fotos/a.jpg', name: 'a.jpg' })],
+                {
+                    page: 1,
+                    pageSize: 50,
+                    hasNext: false,
+                }
+            )
+        );
+        renderBlock();
+
+        expect(await screen.findByRole('link', { name: 'a.jpg' })).toHaveAttribute(
+            'href',
+            '/files/Fotos/Minhas%20Fotos/a.jpg'
+        );
+    });
+
+    it('renders the name as plain text when the failure has no path', async () => {
+        respondWith(
+            buildServerPage([buildFailure(1, { path: '' })], {
+                page: 1,
+                pageSize: 50,
+                hasNext: false,
+            })
+        );
+        renderBlock();
+
+        expect(await screen.findByText('arquivo-1.bin')).toBeInTheDocument();
+        expect(screen.queryByRole('link', { name: 'arquivo-1.bin' })).not.toBeInTheDocument();
+    });
+
     it('shows name, stage label and the server error verbatim', async () => {
         respondWith(
             buildServerPage([buildFailure(1, { stage: 'thumbnail' })], {
