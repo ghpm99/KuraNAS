@@ -2,6 +2,7 @@ package diary
 
 import (
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"nas-go/api/pkg/i18n"
@@ -29,6 +30,13 @@ func activityNameValidationMessage(normalizedName string) string {
 func activityDescriptionValidationMessage(description string) string {
 	if utf8.RuneCountInString(description) > maxActivityDescriptionLength {
 		return i18n.Translate("ERROR_DIARY_DESCRIPTION_TOO_LONG", maxActivityDescriptionLength)
+	}
+	return ""
+}
+
+func activityPeriodValidationMessage(startTime time.Time, endedAt *time.Time) string {
+	if endedAt != nil && endedAt.Before(startTime) {
+		return i18n.GetMessage("ERROR_DIARY_END_BEFORE_START")
 	}
 	return ""
 }

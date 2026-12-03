@@ -10,6 +10,9 @@ var GetDiaryQuery string
 //go:embed insert_diary.sql
 var InsertDiaryQuery string
 
+//go:embed get_diary_by_id.sql
+var GetDiaryByIDQuery string
+
 //go:embed update_diary.sql
 var UpdateDiaryQuery string
 

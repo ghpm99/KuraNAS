@@ -16,6 +16,13 @@ type DiaryDto struct {
 	Duration    int                       `json:"duration"`
 }
 
+type ActivityEdition struct {
+	Name        string
+	Description string
+	StartTime   time.Time
+	EndedAt     *time.Time
+}
+
 type DiaryId struct {
 	ID int `json:"id"`
 }

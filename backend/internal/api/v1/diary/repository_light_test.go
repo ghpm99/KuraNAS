@@ -236,3 +236,39 @@ func TestDiaryRepositoryEndRunningActivities(t *testing.T) {
 		t.Fatalf("expected end running error")
 	}
 }
+
+func TestDiaryRepositoryGetDiaryByID(t *testing.T) {
+	repo, mock, db := newDiaryRepoWithMock(t)
+	defer db.Close()
+	startedAt := time.Date(2033, 1, 2, 3, 0, 0, 0, time.UTC)
+
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(queries.GetDiaryByIDQuery)).
+		WithArgs(7).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "name", "description", "start_time", "end_time"}).
+			AddRow(7, "found", "text", startedAt, nil))
+	mock.ExpectQuery(regexp.QuoteMeta(queries.GetDiaryByIDQuery)).
+		WithArgs(8).
+		WillReturnError(sql.ErrNoRows)
+	mock.ExpectQuery(regexp.QuoteMeta(queries.GetDiaryByIDQuery)).
+		WithArgs(9).
+		WillReturnError(errors.New("query failed"))
+	mock.ExpectRollback()
+
+	tx, err := db.Begin()
+	if err != nil {
+		t.Fatalf("begin: %v", err)
+	}
+	defer tx.Rollback()
+
+	found, err := repo.GetDiaryByID(tx, 7)
+	if err != nil || found.ID != 7 || found.Name != "found" || found.EndTime.Valid || !found.StartTime.Equal(startedAt) {
+		t.Fatalf("unexpected found activity %+v err=%v", found, err)
+	}
+	if _, err := repo.GetDiaryByID(tx, 8); !errors.Is(err, ErrDiaryNotFound) {
+		t.Fatalf("expected ErrDiaryNotFound, got %v", err)
+	}
+	if _, err := repo.GetDiaryByID(tx, 9); err == nil || errors.Is(err, ErrDiaryNotFound) {
+		t.Fatalf("expected a plain repository error, got %v", err)
+	}
+}

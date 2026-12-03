@@ -7,6 +7,7 @@ import (
 	"nas-go/api/pkg/logger"
 	"nas-go/api/pkg/utils"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -146,6 +147,13 @@ func (handler *Handler) GetDiaryHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, pagination)
 }
 
+type activityEditionRequest struct {
+	Name        string     `json:"name"`
+	Description string     `json:"description"`
+	StartTime   *time.Time `json:"start_time"`
+	EndedAt     *time.Time `json:"ended_at"`
+}
+
 func (handler *Handler) UpdateDiaryHandler(c *gin.Context) {
 
 	loggerModel, _ := handler.logService.CreateLog(logger.LoggerModel{
@@ -156,36 +164,84 @@ func (handler *Handler) UpdateDiaryHandler(c *gin.Context) {
 		IPAddress:   c.ClientIP(),
 	}, nil)
 
-	activityName := normalizeActivityName(c.PostForm("data"))
-	if validationMessage := activityNameValidationMessage(activityName); validationMessage != "" {
-		handler.logService.CompleteWithErrorLog(loggerModel, fmt.Errorf("invalid diary activity name"))
-		c.JSON(http.StatusBadRequest, gin.H{"error": validationMessage})
+	activityID, err := strconv.Atoi(c.Param("id"))
+	if err != nil || activityID <= 0 {
+		handler.logService.CompleteWithErrorLog(loggerModel, fmt.Errorf("invalid diary id"))
+		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_INVALID_REQUEST")})
 		return
 	}
 
-	diaryDto := DiaryDto{
-		Name: activityName,
+	var updatedActivity DiaryDto
+	if c.ContentType() == gin.MIMEJSON {
+		updatedActivity, err = handler.editActivityFromJSON(c, activityID)
+	} else {
+		updatedActivity, err = handler.renameActivityFromForm(c, activityID)
 	}
 
-	loggerModel.SetExtraData(logger.LogExtraData{
-		Data: diaryDto,
-	})
-
-	updated, err := handler.service.UpdateDiary(diaryDto)
+	var requestError *diaryRequestError
+	if errors.As(err, &requestError) {
+		handler.logService.CompleteWithErrorLog(loggerModel, err)
+		c.JSON(http.StatusBadRequest, gin.H{"error": requestError.message})
+		return
+	}
+	if errors.Is(err, ErrDiaryNotFound) {
+		handler.logService.CompleteWithErrorLog(loggerModel, err)
+		c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("ERROR_DIARY_NOT_FOUND")})
+		return
+	}
 	if err != nil {
 		handler.logService.CompleteWithErrorLog(loggerModel, err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_INTERNAL")})
 		return
 	}
-	if !updated {
-		err := fmt.Errorf("%s", i18n.GetMessage("ERROR_DIARY_NOT_FOUND"))
-		handler.logService.CompleteWithErrorLog(loggerModel, err)
-		c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("ERROR_DIARY_NOT_FOUND")})
-		return
+
+	loggerModel.SetExtraData(logger.LogExtraData{
+		Data: updatedActivity,
+	})
+	handler.logService.CompleteWithSuccessLog(loggerModel)
+	c.JSON(http.StatusOK, updatedActivity)
+}
+
+type diaryRequestError struct {
+	message string
+}
+
+func (requestError *diaryRequestError) Error() string {
+	return requestError.message
+}
+
+func (handler *Handler) editActivityFromJSON(c *gin.Context, activityID int) (DiaryDto, error) {
+	var request activityEditionRequest
+	if err := c.ShouldBindJSON(&request); err != nil {
+		return DiaryDto{}, &diaryRequestError{message: i18n.GetMessage("ERROR_INVALID_REQUEST")}
+	}
+	if request.StartTime == nil || request.StartTime.IsZero() {
+		return DiaryDto{}, &diaryRequestError{message: i18n.GetMessage("ERROR_INVALID_REQUEST")}
 	}
 
-	handler.logService.CompleteWithSuccessLog(loggerModel)
-	c.JSON(http.StatusOK, diaryDto)
+	activityName := normalizeActivityName(request.Name)
+	if message := activityTextValidationMessage(activityName, request.Description); message != "" {
+		return DiaryDto{}, &diaryRequestError{message: message}
+	}
+	if message := activityPeriodValidationMessage(*request.StartTime, request.EndedAt); message != "" {
+		return DiaryDto{}, &diaryRequestError{message: message}
+	}
+
+	return handler.service.EditActivity(activityID, ActivityEdition{
+		Name:        activityName,
+		Description: request.Description,
+		StartTime:   *request.StartTime,
+		EndedAt:     request.EndedAt,
+	})
+}
+
+func (handler *Handler) renameActivityFromForm(c *gin.Context, activityID int) (DiaryDto, error) {
+	activityName := normalizeActivityName(c.PostForm("data"))
+	if message := activityNameValidationMessage(activityName); message != "" {
+		return DiaryDto{}, &diaryRequestError{message: message}
+	}
+
+	return handler.service.RenameActivity(activityID, activityName)
 }
 
 func (handler *Handler) GetSummaryHandler(c *gin.Context) {

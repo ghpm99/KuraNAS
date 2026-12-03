@@ -2,6 +2,7 @@ package diary
 
 import (
 	"database/sql"
+	"errors"
 	"testing"
 	"time"
 
@@ -69,5 +70,62 @@ func TestEndRunningActivitiesPreservesExistingEndAndClosesOpenOnes_Postgres(t *t
 	}
 	if !storedClosedEnd.Equal(originalEnd) {
 		t.Fatalf("closed activity end was overwritten: want %v, got %v", originalEnd, storedClosedEnd)
+	}
+}
+
+func TestEditingActivityPeriodPersistsStartAndEnd_Postgres(t *testing.T) {
+	repository := NewRepository(testutil.NewPostgresDB(t, "kuranas_diary_it"))
+	originalStart := time.Date(2033, 1, 2, 3, 0, 0, 0, time.UTC)
+	editedStart := originalStart.Add(-time.Hour)
+	editedEnd := originalStart.Add(time.Hour)
+
+	var activityId int
+	err := repository.GetDbContext().ExecTx(func(tx *sql.Tx) error {
+		return tx.QueryRow(
+			`INSERT INTO activity_diary (name, description, start_time) VALUES ('before', 'old', $1) RETURNING id`,
+			originalStart,
+		).Scan(&activityId)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		_ = repository.GetDbContext().ExecTx(func(tx *sql.Tx) error {
+			_, execErr := tx.Exec(`DELETE FROM activity_diary WHERE id = $1`, activityId)
+			return execErr
+		})
+	})
+
+	var storedActivity DiaryModel
+	err = repository.GetDbContext().ExecTx(func(tx *sql.Tx) error {
+		activity, getErr := repository.GetDiaryByID(tx, activityId)
+		if getErr != nil {
+			return getErr
+		}
+		activity.Name = "after"
+		activity.StartTime = editedStart
+		activity.EndTime = sql.NullTime{Time: editedEnd, Valid: true}
+		if _, updateErr := repository.UpdateDiary(tx, activity); updateErr != nil {
+			return updateErr
+		}
+		var readErr error
+		storedActivity, readErr = repository.GetDiaryByID(tx, activityId)
+		return readErr
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if storedActivity.Name != "after" || !storedActivity.StartTime.Equal(editedStart) ||
+		!storedActivity.EndTime.Valid || !storedActivity.EndTime.Time.Equal(editedEnd) {
+		t.Fatalf("edited period was not persisted: %+v", storedActivity)
+	}
+
+	err = repository.GetDbContext().QueryTx(func(tx *sql.Tx) error {
+		_, getErr := repository.GetDiaryByID(tx, activityId+1000000)
+		return getErr
+	})
+	if !errors.Is(err, ErrDiaryNotFound) {
+		t.Fatalf("expected ErrDiaryNotFound for a missing id, got %v", err)
 	}
 }

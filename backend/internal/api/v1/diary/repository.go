@@ -117,6 +117,24 @@ func (r *Repository) GetDiary(filter DiaryFilter, page int, pageSize int) (utils
 	return paginationResponse, nil
 }
 
+func (repository *Repository) GetDiaryByID(transaction *sql.Tx, activityID int) (DiaryModel, error) {
+	var diary DiaryModel
+	err := transaction.QueryRow(queries.GetDiaryByIDQuery, activityID).Scan(
+		&diary.ID,
+		&diary.Name,
+		&diary.Description,
+		&diary.StartTime,
+		&diary.EndTime,
+	)
+	if errors.Is(err, sql.ErrNoRows) {
+		return DiaryModel{}, ErrDiaryNotFound
+	}
+	if err != nil {
+		return DiaryModel{}, fmt.Errorf("GetDiaryByID: %w", err)
+	}
+	return diary, nil
+}
+
 func (repository *Repository) UpdateDiary(transaction *sql.Tx, diary DiaryModel) (bool, error) {
 	fail := func(err error) (bool, error) {
 		return false, fmt.Errorf("UpdateDiary: %v", err)

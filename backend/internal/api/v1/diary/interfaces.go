@@ -11,6 +11,7 @@ type RepositoryInterface interface {
 	GetDbContext() *database.DbContext
 	CreateDiary(transaction *sql.Tx, diary DiaryModel) (DiaryModel, error)
 	GetDiary(filter DiaryFilter, page int, pageSize int) (utils.PaginationResponse[DiaryModel], error)
+	GetDiaryByID(transaction *sql.Tx, activityID int) (DiaryModel, error)
 	UpdateDiary(transaction *sql.Tx, diary DiaryModel) (bool, error)
 	GetSummary(dateReference time.Time) (DiarySummary, error)
 	LockRunningActivity(transaction *sql.Tx) error
@@ -20,7 +21,8 @@ type RepositoryInterface interface {
 type ServiceInterface interface {
 	CreateDiary(diaryDto DiaryDto) (diaryDtoResult DiaryDto, err error)
 	GetDiary(filter DiaryFilter, page int, pageSize int) (utils.PaginationResponse[DiaryDto], error)
-	UpdateDiary(diaryDto DiaryDto) (result bool, err error)
+	EditActivity(activityID int, edition ActivityEdition) (DiaryDto, error)
+	RenameActivity(activityID int, name string) (DiaryDto, error)
 	GetSummary() (DiarySummary, error)
 	DuplicateDiary(id int) (DiaryDto, error)
 	StopRunningActivity() (DiaryDto, error)

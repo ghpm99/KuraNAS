@@ -72,19 +72,59 @@ func (service *Service) GetDiary(filter DiaryFilter, page int, pageSize int) (ut
 	return paginationReponse, nil
 }
 
-func (service *Service) UpdateDiary(diaryDto DiaryDto) (result bool, err error) {
-	err = service.withTransaction(func(tx *sql.Tx) (err error) {
-		diaryModel, err := diaryDto.ToModel()
-		if err != nil {
-			return
+func (service *Service) EditActivity(activityID int, edition ActivityEdition) (DiaryDto, error) {
+	return service.updateActivity(activityID, func(activity *DiaryModel) {
+		activity.Name = edition.Name
+		activity.Description = edition.Description
+		activity.StartTime = toServerTime(edition.StartTime)
+		activity.EndTime = toNullTime(edition.EndedAt)
+	})
+}
+
+func (service *Service) RenameActivity(activityID int, name string) (DiaryDto, error) {
+	return service.updateActivity(activityID, func(activity *DiaryModel) {
+		activity.Name = name
+	})
+}
+
+func (service *Service) updateActivity(activityID int, applyChange func(activity *DiaryModel)) (updatedActivity DiaryDto, err error) {
+	err = service.withTransaction(func(tx *sql.Tx) error {
+		if err := service.Repository.LockRunningActivity(tx); err != nil {
+			return err
 		}
 
-		result, err = service.Repository.UpdateDiary(tx, diaryModel)
+		activity, err := service.Repository.GetDiaryByID(tx, activityID)
+		if err != nil {
+			return err
+		}
 
-		return
+		applyChange(&activity)
+
+		isUpdated, err := service.Repository.UpdateDiary(tx, activity)
+		if err != nil {
+			return err
+		}
+		if !isUpdated {
+			return ErrDiaryNotFound
+		}
+
+		updatedActivity, err = activity.ToDto()
+		updatedActivity.CalculateDuration()
+		return err
 	})
 
 	return
+}
+
+func toNullTime(value *time.Time) sql.NullTime {
+	if value == nil {
+		return sql.NullTime{}
+	}
+	return sql.NullTime{Time: toServerTime(*value), Valid: true}
+}
+
+func toServerTime(instant time.Time) time.Time {
+	return instant.In(time.Local)
 }
 
 func (service *Service) GetSummary() (DiarySummary, error) {

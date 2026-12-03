@@ -14,6 +14,7 @@ type repoMock struct {
 	getDiaryFn    func(filter DiaryFilter, page int, pageSize int) (utils.PaginationResponse[DiaryModel], error)
 	createDiaryFn func(transaction *sql.Tx, diary DiaryModel) (DiaryModel, error)
 	updateDiaryFn func(transaction *sql.Tx, diary DiaryModel) (bool, error)
+	getByIDFn     func(transaction *sql.Tx, activityID int) (DiaryModel, error)
 	summaryFn     func(dateReference time.Time) (DiarySummary, error)
 	lockFn        func(transaction *sql.Tx) error
 	endRunningFn  func(transaction *sql.Tx, endTime time.Time) ([]DiaryModel, error)
@@ -32,6 +33,12 @@ func (r *repoMock) GetDiary(filter DiaryFilter, page int, pageSize int) (utils.P
 		return r.getDiaryFn(filter, page, pageSize)
 	}
 	return utils.PaginationResponse[DiaryModel]{Items: []DiaryModel{}}, nil
+}
+func (r *repoMock) GetDiaryByID(transaction *sql.Tx, activityID int) (DiaryModel, error) {
+	if r.getByIDFn != nil {
+		return r.getByIDFn(transaction, activityID)
+	}
+	return DiaryModel{ID: activityID}, nil
 }
 func (r *repoMock) UpdateDiary(transaction *sql.Tx, diary DiaryModel) (bool, error) {
 	if r.updateDiaryFn != nil {
@@ -162,18 +169,12 @@ func TestServiceGetDiaryAndUpdate(t *testing.T) {
 		t.Fatalf("expected one diary item")
 	}
 
-	ok, err := service.UpdateDiary(DiaryDto{
-		ID:          1,
-		Name:        "a",
-		Description: "b",
-		StartTime:   time.Now(),
-		EndTime:     utils.Optional[time.Time]{HasValue: false},
-	})
+	renamed, err := service.RenameActivity(1, "a")
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
-	if !ok {
-		t.Fatalf("expected update success")
+	if renamed.Name != "a" {
+		t.Fatalf("expected renamed activity, got %+v", renamed)
 	}
 }
 
@@ -333,5 +334,140 @@ func TestWithTransactionUsesDbContext(t *testing.T) {
 	}
 	if !called {
 		t.Fatalf("expected transaction callback to be called")
+	}
+}
+
+func TestServiceEditActivityLocksReadsByIdThenUpdatesAndReturnsTheEditedActivity(t *testing.T) {
+	startedAt := time.Date(2033, 1, 2, 3, 0, 0, 0, time.UTC)
+	endedAt := startedAt.Add(90 * time.Minute)
+	callOrder := []string{}
+	var updatedModel DiaryModel
+	mock := &repoMock{
+		lockFn: func(*sql.Tx) error {
+			callOrder = append(callOrder, "lock")
+			return nil
+		},
+		getByIDFn: func(_ *sql.Tx, activityID int) (DiaryModel, error) {
+			callOrder = append(callOrder, "get")
+			return DiaryModel{ID: activityID, Name: "old", Description: "old description", StartTime: startedAt.Add(-time.Hour)}, nil
+		},
+		updateDiaryFn: func(_ *sql.Tx, activity DiaryModel) (bool, error) {
+			callOrder = append(callOrder, "update")
+			updatedModel = activity
+			return true, nil
+		},
+	}
+	service := newServiceForTest(t, mock)
+
+	edited, err := service.EditActivity(8, ActivityEdition{Name: "new", Description: "new description", StartTime: startedAt, EndedAt: &endedAt})
+
+	if err != nil {
+		t.Fatalf("edit: %v", err)
+	}
+	if strings.Join(callOrder, ",") != "lock,get,update" {
+		t.Fatalf("expected lock,get,update, got %v", callOrder)
+	}
+	if updatedModel.ID != 8 || updatedModel.Name != "new" || updatedModel.Description != "new description" ||
+		!updatedModel.StartTime.Equal(startedAt) || !updatedModel.EndTime.Valid || !updatedModel.EndTime.Time.Equal(endedAt) {
+		t.Fatalf("unexpected persisted model %+v", updatedModel)
+	}
+	if edited.EndedAt == nil || !edited.EndedAt.Equal(endedAt) || edited.Duration != 5400 {
+		t.Fatalf("unexpected edited dto %+v", edited)
+	}
+}
+
+func TestServiceEditActivityWithoutEndMakesItRunning(t *testing.T) {
+	var updatedModel DiaryModel
+	mock := &repoMock{
+		getByIDFn: func(_ *sql.Tx, activityID int) (DiaryModel, error) {
+			return DiaryModel{ID: activityID, EndTime: sql.NullTime{Time: time.Now(), Valid: true}}, nil
+		},
+		updateDiaryFn: func(_ *sql.Tx, activity DiaryModel) (bool, error) {
+			updatedModel = activity
+			return true, nil
+		},
+	}
+
+	edited, err := newServiceForTest(t, mock).EditActivity(1, ActivityEdition{Name: "n", StartTime: time.Now().Add(-time.Minute)})
+
+	if err != nil {
+		t.Fatalf("edit: %v", err)
+	}
+	if updatedModel.EndTime.Valid || edited.EndedAt != nil {
+		t.Fatalf("expected a running activity, got %+v / %+v", updatedModel, edited)
+	}
+}
+
+func TestServiceRenameActivityKeepsDescriptionAndPeriod(t *testing.T) {
+	startedAt := time.Date(2033, 1, 2, 3, 0, 0, 0, time.UTC)
+	endTime := sql.NullTime{Time: startedAt.Add(time.Hour), Valid: true}
+	var updatedModel DiaryModel
+	mock := &repoMock{
+		getByIDFn: func(_ *sql.Tx, activityID int) (DiaryModel, error) {
+			return DiaryModel{ID: activityID, Name: "old", Description: "keep", StartTime: startedAt, EndTime: endTime}, nil
+		},
+		updateDiaryFn: func(_ *sql.Tx, activity DiaryModel) (bool, error) {
+			updatedModel = activity
+			return true, nil
+		},
+	}
+
+	_, err := newServiceForTest(t, mock).RenameActivity(3, "renamed")
+
+	if err != nil {
+		t.Fatalf("rename: %v", err)
+	}
+	if updatedModel.Name != "renamed" || updatedModel.Description != "keep" || !updatedModel.StartTime.Equal(startedAt) || updatedModel.EndTime != endTime {
+		t.Fatalf("unexpected persisted model %+v", updatedModel)
+	}
+}
+
+func TestServiceUpdateActivityReportsNotFoundAndRepositoryFailures(t *testing.T) {
+	repositoryFailure := errors.New("repository failed")
+	cases := map[string]struct {
+		repository    *repoMock
+		expectedError error
+	}{
+		"lock failure":       {&repoMock{lockFn: func(*sql.Tx) error { return repositoryFailure }}, repositoryFailure},
+		"missing activity":   {&repoMock{getByIDFn: func(*sql.Tx, int) (DiaryModel, error) { return DiaryModel{}, ErrDiaryNotFound }}, ErrDiaryNotFound},
+		"read failure":       {&repoMock{getByIDFn: func(*sql.Tx, int) (DiaryModel, error) { return DiaryModel{}, repositoryFailure }}, repositoryFailure},
+		"update failure":     {&repoMock{updateDiaryFn: func(*sql.Tx, DiaryModel) (bool, error) { return false, repositoryFailure }}, repositoryFailure},
+		"no row was updated": {&repoMock{updateDiaryFn: func(*sql.Tx, DiaryModel) (bool, error) { return false, nil }}, ErrDiaryNotFound},
+	}
+	for caseName, testCase := range cases {
+		t.Run(caseName, func(t *testing.T) {
+			_, err := newServiceForTest(t, testCase.repository).RenameActivity(1, "n")
+			if !errors.Is(err, testCase.expectedError) {
+				t.Fatalf("expected %v, got %v", testCase.expectedError, err)
+			}
+		})
+	}
+}
+
+func TestEditActivityStoresTheInstantInTheServerTimeZone(t *testing.T) {
+	originalLocation := time.Local
+	time.Local = time.FixedZone("server", -3*60*60)
+	defer func() { time.Local = originalLocation }()
+
+	var storedActivity DiaryModel
+	repository := &repoMock{
+		getByIDFn: func(transaction *sql.Tx, activityID int) (DiaryModel, error) {
+			return DiaryModel{ID: activityID, Name: "a"}, nil
+		},
+		updateDiaryFn: func(transaction *sql.Tx, activity DiaryModel) (bool, error) {
+			storedActivity = activity
+			return true, nil
+		},
+	}
+	startInUTC := time.Date(2026, 12, 3, 11, 0, 0, 0, time.UTC)
+	endInUTC := time.Date(2026, 12, 3, 12, 30, 0, 0, time.UTC)
+
+	_, err := (&Service{Repository: repository}).EditActivity(7, ActivityEdition{Name: "a", StartTime: startInUTC, EndedAt: &endInUTC})
+
+	if err != nil {
+		t.Fatalf("edit: %v", err)
+	}
+	if storedActivity.StartTime.Hour() != 8 || storedActivity.EndTime.Time.Hour() != 9 {
+		t.Fatalf("expected server wall clock 08:00-09:30, got %v - %v", storedActivity.StartTime, storedActivity.EndTime.Time)
 	}
 }

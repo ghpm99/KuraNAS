@@ -24,8 +24,11 @@ func (m *diaryHandlerServiceMock) CreateDiary(diaryDto DiaryDto) (DiaryDto, erro
 func (m *diaryHandlerServiceMock) GetDiary(filter DiaryFilter, page int, pageSize int) (utils.PaginationResponse[DiaryDto], error) {
 	return utils.PaginationResponse[DiaryDto]{Items: []DiaryDto{{ID: 1, Name: "d"}}}, nil
 }
-func (m *diaryHandlerServiceMock) UpdateDiary(diaryDto DiaryDto) (result bool, err error) {
-	return true, nil
+func (m *diaryHandlerServiceMock) EditActivity(activityID int, edition ActivityEdition) (DiaryDto, error) {
+	return DiaryDto{ID: activityID, Name: edition.Name}, nil
+}
+func (m *diaryHandlerServiceMock) RenameActivity(activityID int, name string) (DiaryDto, error) {
+	return DiaryDto{ID: activityID, Name: name}, nil
 }
 func (m *diaryHandlerServiceMock) GetSummary() (DiarySummary, error) {
 	return DiarySummary{Date: time.Now(), TotalActivities: 1}, nil
@@ -47,11 +50,14 @@ func (m *diaryHandlerErrServiceMock) CreateDiary(diaryDto DiaryDto) (DiaryDto, e
 func (m *diaryHandlerErrServiceMock) GetDiary(filter DiaryFilter, page int, pageSize int) (utils.PaginationResponse[DiaryDto], error) {
 	return utils.PaginationResponse[DiaryDto]{}, errors.New("get failed")
 }
-func (m *diaryHandlerErrServiceMock) UpdateDiary(diaryDto DiaryDto) (result bool, err error) {
-	if diaryDto.Name == "missing" {
-		return false, nil
+func (m *diaryHandlerErrServiceMock) EditActivity(activityID int, edition ActivityEdition) (DiaryDto, error) {
+	return DiaryDto{}, errors.New("edit failed")
+}
+func (m *diaryHandlerErrServiceMock) RenameActivity(activityID int, name string) (DiaryDto, error) {
+	if name == "missing" {
+		return DiaryDto{}, ErrDiaryNotFound
 	}
-	return false, errors.New("update failed")
+	return DiaryDto{}, errors.New("rename failed")
 }
 func (m *diaryHandlerErrServiceMock) GetSummary() (DiarySummary, error) {
 	return DiarySummary{}, errors.New("summary failed")

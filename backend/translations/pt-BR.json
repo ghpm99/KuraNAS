@@ -1276,6 +1276,7 @@
 	"ERROR_DIARY_NAME_REQUIRED": "O nome da atividade é obrigatório",
 	"ERROR_DIARY_NAME_TOO_LONG": "O nome da atividade pode ter no máximo %d caracteres",
 	"ERROR_DIARY_DESCRIPTION_TOO_LONG": "A descrição da atividade pode ter no máximo %d caracteres",
+	"ERROR_DIARY_END_BEFORE_START": "O fim da atividade não pode ser anterior ao início",
 	"ACTIVITY_CREATE_SUCCESS": "Atividade adicionada com sucesso",
 	"ACTIVITY_CREATE_ERROR": "Falha ao adicionar atividade",
 	"ACTIVITY_DUPLICATE_SUCCESS": "Atividade duplicada com sucesso",

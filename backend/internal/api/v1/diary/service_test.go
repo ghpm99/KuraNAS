@@ -53,6 +53,10 @@ func (m *MockRepository) UpdateDiary(tx *sql.Tx, diaryModel diary.DiaryModel) (b
 	return m.ExpectedBool, m.ExpectedError
 }
 
+func (m *MockRepository) GetDiaryByID(tx *sql.Tx, activityID int) (diary.DiaryModel, error) {
+	return m.ExpectedDiary, m.ExpectedError
+}
+
 func (m *MockRepository) LockRunningActivity(tx *sql.Tx) error {
 	if m.LockRunningFunc != nil {
 		return m.LockRunningFunc(tx)
