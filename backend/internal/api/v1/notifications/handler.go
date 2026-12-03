@@ -28,13 +28,20 @@ func (handler *Handler) ListNotificationsHandler(c *gin.Context) {
 
 	filter := NotificationFilter{}
 
-	if notifType := c.Query("type"); notifType != "" {
-		filter.Type.Set(notifType)
-	}
-	if isRead := c.Query("is_read"); isRead != "" {
-		if val, err := strconv.ParseBool(isRead); err == nil {
-			filter.IsRead.Set(val)
+	if notificationType := c.Query("type"); notificationType != "" {
+		if !isValidNotificationType(notificationType) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_INVALID_NOTIFICATION_TYPE")})
+			return
 		}
+		filter.Type.Set(notificationType)
+	}
+	if isReadQuery := c.Query("is_read"); isReadQuery != "" {
+		isRead, parseErr := strconv.ParseBool(isReadQuery)
+		if parseErr != nil {
+			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_INVALID_NOTIFICATION_IS_READ")})
+			return
+		}
+		filter.IsRead.Set(isRead)
 	}
 
 	notifications, err := handler.service.ListNotifications(filter, page, pageSize)

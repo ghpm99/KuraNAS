@@ -15,5 +15,6 @@ FROM notifications
 WHERE
     ($1::boolean OR type = $2)
     AND ($3::boolean OR is_read = $4)
-ORDER BY created_at DESC
+    AND created_at >= NOW() - INTERVAL '30 days'
+ORDER BY created_at DESC, id DESC
 LIMIT $5 OFFSET $6;

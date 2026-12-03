@@ -425,6 +425,8 @@
 	"ERROR_VIDEO_INVALID_CLASSIFICATION": "Invalid video classification",
 	"ERROR_VIDEO_INVALID_EPISODE": "Invalid episode number",
 	"ERROR_INVALID_REQUEST": "Invalid request",
+	"ERROR_INVALID_NOTIFICATION_TYPE": "Invalid notification type",
+	"ERROR_INVALID_NOTIFICATION_IS_READ": "The is_read filter must be true or false",
 	"ERROR_INVALID_PATH": "Invalid path",
 	"ERROR_TARGET_NOT_DIRECTORY": "Target must be a valid directory",
 	"ERROR_NO_FILES_UPLOADED": "No files were uploaded",

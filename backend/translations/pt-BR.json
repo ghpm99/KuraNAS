@@ -425,6 +425,8 @@
 	"ERROR_VIDEO_INVALID_CLASSIFICATION": "Classificação de vídeo inválida",
 	"ERROR_VIDEO_INVALID_EPISODE": "Número de episódio inválido",
 	"ERROR_INVALID_REQUEST": "Requisição inválida",
+	"ERROR_INVALID_NOTIFICATION_TYPE": "Tipo de notificação inválido",
+	"ERROR_INVALID_NOTIFICATION_IS_READ": "O filtro is_read deve ser true ou false",
 	"ERROR_INVALID_PATH": "Caminho inválido",
 	"ERROR_TARGET_NOT_DIRECTORY": "O destino precisa ser uma pasta válida",
 	"ERROR_NO_FILES_UPLOADED": "Nenhum arquivo foi enviado",

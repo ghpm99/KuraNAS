@@ -29,3 +29,11 @@ type NotificationModel struct {
 	TargetType sql.NullString
 	TargetID   sql.NullString
 }
+
+func isValidNotificationType(candidate string) bool {
+	switch NotificationType(candidate) {
+	case NotificationTypeInfo, NotificationTypeSuccess, NotificationTypeWarning, NotificationTypeError, NotificationTypeSystem:
+		return true
+	}
+	return false
+}
