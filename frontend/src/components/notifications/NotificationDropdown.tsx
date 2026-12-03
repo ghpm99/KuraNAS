@@ -4,6 +4,7 @@ import { appRoutes } from '@/app/routes';
 import { useNotifications } from '@/components/providers/notificationProvider/notificationContext';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import type { Notification } from '@/types/notification';
+import InProgressJobsSection from './InProgressJobsSection';
 import NotificationItem from './NotificationItem';
 import { resolveNotificationTargetRoute } from './notificationTargetRoute';
 
@@ -85,6 +86,8 @@ export default function NotificationDropdown({ onClose }: NotificationDropdownPr
                     ))
                 )}
             </Box>
+            <Divider />
+            <InProgressJobsSection onNavigate={onClose} />
             <Divider />
             <Box sx={{ p: 1, textAlign: 'center' }}>
                 <Button

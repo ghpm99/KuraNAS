@@ -69,7 +69,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [x] 26. Detalhe da tarefa com passos, horários, motivo e destino — `RF-09`, `CA-12`. Depende da 22 e 23.
 - [ ] 26.1. Job ganha destino estruturado do resultado (`result_target_type`/`result_target_id`, mesmos valores do destino de notificação: `file`, `capture`, `takeout_import`, `ingest_download`, `screen`…) preenchido pelos tipos que produzem algo — `RF-09`. Contrato só cresce.
 - [ ] 26.2. Detalhe da tarefa mostra "Abrir resultado" pelo destino estruturado, com a mesma resolução de rota das notificações — `RF-09`. Depende da 26.1 e da 30.
-- [ ] 27. Painel do sino mostra as tarefas em andamento com barra e link — `RF-02`. Depende da 22.
+- [x] 27. Painel do sino mostra as tarefas em andamento com barra e link — `RF-02`. Depende da 22.
 - [ ] 28. Download por URL, Takeout, Armazenamento, IA e Analytics linkam o detalhe da tarefa (uma tela por sub-item) — `RF-10`, melhorias/30. Depende da 26.
 - [ ] 29. `service/notifications.ts`: excluir, limpar lidas, marcar como não lida; `target_*` no tipo — `RF-05`. Seam. Depende da 10 e 12.
 - [ ] 30. Clique navega por `target_type`/`target_id`; tipo desconhecido não navega — `RN-04`. Depende da 11 e 29.

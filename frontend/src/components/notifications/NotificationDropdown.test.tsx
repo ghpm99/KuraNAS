@@ -1,5 +1,21 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import NotificationDropdown from './NotificationDropdown';
+
+jest.mock('@/service/jobs', () => ({
+	listJobs: jest.fn().mockResolvedValue({ items: [] }),
+}));
+
+const renderInProviders = (ui: ReactElement) => {
+	const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	return render(
+		<QueryClientProvider client={queryClient}>
+			<MemoryRouter>{ui}</MemoryRouter>
+		</QueryClientProvider>
+	);
+};
 
 const mockNavigate = jest.fn();
 const mockMarkAsRead = jest.fn();
@@ -62,7 +78,7 @@ describe('components/notifications/NotificationDropdown', () => {
 
 	it('renders notifications, marks unread item and keeps read item untouched', async () => {
 		const onClose = jest.fn();
-		render(<NotificationDropdown onClose={onClose} />);
+		renderInProviders(<NotificationDropdown onClose={onClose} />);
 
 		expect(screen.getByText('Unread title')).toBeInTheDocument();
 		expect(screen.getByText('Read title')).toBeInTheDocument();
@@ -87,7 +103,7 @@ describe('components/notifications/NotificationDropdown', () => {
 			markAllAsRead: mockMarkAllAsRead,
 		});
 
-		render(<NotificationDropdown onClose={jest.fn()} />);
+		renderInProviders(<NotificationDropdown onClose={jest.fn()} />);
 
 		expect(screen.getByText('NO_NOTIFICATIONS')).toBeInTheDocument();
 		expect(screen.queryByRole('button', { name: 'MARK_ALL_AS_READ' })).not.toBeInTheDocument();
@@ -95,7 +111,7 @@ describe('components/notifications/NotificationDropdown', () => {
 
 	it('closes dropdown and navigates to notifications page when clicking view-all', () => {
 		const onClose = jest.fn();
-		render(<NotificationDropdown onClose={onClose} />);
+		renderInProviders(<NotificationDropdown onClose={onClose} />);
 
 		fireEvent.click(screen.getByRole('button', { name: 'VIEW_ALL_NOTIFICATIONS' }));
 
@@ -116,7 +132,7 @@ describe('components/notifications/NotificationDropdown', () => {
 			markAsRead: mockMarkAsRead,
 			markAllAsRead: mockMarkAllAsRead,
 		});
-		render(<NotificationDropdown onClose={onClose} />);
+		renderInProviders(<NotificationDropdown onClose={onClose} />);
 
 		fireEvent.click(screen.getByRole('button', { name: /Unread title/ }));
 
@@ -132,7 +148,7 @@ describe('components/notifications/NotificationDropdown', () => {
 			markAsRead: mockMarkAsRead,
 			markAllAsRead: mockMarkAllAsRead,
 		});
-		render(<NotificationDropdown onClose={jest.fn()} />);
+		renderInProviders(<NotificationDropdown onClose={jest.fn()} />);
 
 		fireEvent.click(screen.getByRole('button', { name: /Read title/ }));
 
@@ -141,7 +157,7 @@ describe('components/notifications/NotificationDropdown', () => {
 	});
 
 	it('limits the popover width to the viewport', () => {
-		const { container } = render(<NotificationDropdown onClose={jest.fn()} />);
+		const { container } = renderInProviders(<NotificationDropdown onClose={jest.fn()} />);
 
 		const rootClassName = (container.firstChild as HTMLElement).className.split(' ').find((name) => name.startsWith('css-'));
 		const injectedRules = Array.from(document.styleSheets).flatMap((sheet) =>
