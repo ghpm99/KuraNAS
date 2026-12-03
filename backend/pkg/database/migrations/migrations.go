@@ -257,6 +257,9 @@ var CreateAIUsageCallTableQuery string
 //go:embed queries/0082_add_notification_target.sql
 var AddNotificationTargetQuery string
 
+//go:embed queries/0083_create_notifications_created_at_id_index.sql
+var CreateNotificationsCreatedAtIdIndexQuery string
+
 func defaultMigrationFunc(query string) func(tx *sql.Tx) error {
 	return func(tx *sql.Tx) error {
 		_, err := tx.Exec(query)
@@ -500,6 +503,10 @@ func notificationsMigrationList() {
 	addMigrationRequiring("0082_add_notification_target",
 		[]string{"0021_create_notifications_table"},
 		defaultMigrationFunc(AddNotificationTargetQuery))
+
+	addMigrationRequiring("0083_create_notifications_created_at_id_index",
+		[]string{"0021_create_notifications_table"},
+		defaultMigrationFunc(CreateNotificationsCreatedAtIdIndexQuery))
 }
 
 func systemEventMigrationList() {

@@ -57,6 +57,23 @@ func (s *Service) ListNotifications(filter NotificationFilter, page int, pageSiz
 		return utils.PaginationResponse[NotificationDto]{}, err
 	}
 
+	return toDtoPagination(modelsPagination), nil
+}
+
+func (s *Service) ListNotificationsAfterCursor(filter NotificationFilter, cursor NotificationCursor, pageSize int) (utils.PaginationResponse[NotificationDto], error) {
+	if pageSize <= 0 {
+		pageSize = 20
+	}
+
+	modelsPagination, err := s.Repository.ListNotificationsAfterCursor(filter, cursor, pageSize)
+	if err != nil {
+		return utils.PaginationResponse[NotificationDto]{}, err
+	}
+
+	return toDtoPagination(modelsPagination), nil
+}
+
+func toDtoPagination(modelsPagination utils.PaginationResponse[NotificationModel]) utils.PaginationResponse[NotificationDto] {
 	response := utils.PaginationResponse[NotificationDto]{
 		Items: make([]NotificationDto, 0, len(modelsPagination.Items)),
 		Pagination: utils.Pagination{
@@ -71,7 +88,7 @@ func (s *Service) ListNotifications(filter NotificationFilter, page int, pageSiz
 		response.Items = append(response.Items, toDto(model))
 	}
 
-	return response, nil
+	return response
 }
 
 func (s *Service) MarkAsRead(id int) error {

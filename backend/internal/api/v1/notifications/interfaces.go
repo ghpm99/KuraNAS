@@ -17,6 +17,7 @@ type RepositoryInterface interface {
 	CreateNotification(tx *sql.Tx, model NotificationModel) (NotificationModel, error)
 	GetNotificationByID(id int) (NotificationModel, error)
 	ListNotifications(filter NotificationFilter, page int, pageSize int) (utils.PaginationResponse[NotificationModel], error)
+	ListNotificationsAfterCursor(filter NotificationFilter, cursor NotificationCursor, pageSize int) (utils.PaginationResponse[NotificationModel], error)
 	MarkAsRead(tx *sql.Tx, id int) error
 	MarkAllAsRead(tx *sql.Tx) error
 	MarkAsUnread(tx *sql.Tx, id int) error
@@ -31,6 +32,7 @@ type RepositoryInterface interface {
 type ServiceInterface interface {
 	GetNotificationByID(id int) (NotificationDto, error)
 	ListNotifications(filter NotificationFilter, page int, pageSize int) (utils.PaginationResponse[NotificationDto], error)
+	ListNotificationsAfterCursor(filter NotificationFilter, cursor NotificationCursor, pageSize int) (utils.PaginationResponse[NotificationDto], error)
 	MarkAsRead(id int) error
 	MarkAllAsRead() error
 	MarkAsUnread(id int) error

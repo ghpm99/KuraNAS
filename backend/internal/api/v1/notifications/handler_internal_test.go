@@ -22,6 +22,12 @@ func (m *handlerServiceMock) ListNotifications(filter NotificationFilter, page i
 		Pagination: utils.Pagination{Page: page, PageSize: pageSize},
 	}, nil
 }
+func (m *handlerServiceMock) ListNotificationsAfterCursor(filter NotificationFilter, cursor NotificationCursor, pageSize int) (utils.PaginationResponse[NotificationDto], error) {
+	return utils.PaginationResponse[NotificationDto]{
+		Items:      []NotificationDto{{ID: cursor.ID - 1, Type: "info", Title: "t", CreatedAt: cursor.CreatedAt}},
+		Pagination: utils.Pagination{Page: 1, PageSize: pageSize},
+	}, nil
+}
 func (m *handlerServiceMock) MarkAsRead(id int) error   { return nil }
 func (m *handlerServiceMock) MarkAllAsRead() error      { return nil }
 func (m *handlerServiceMock) MarkAsUnread(id int) error { return nil }

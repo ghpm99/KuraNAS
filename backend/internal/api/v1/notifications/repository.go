@@ -82,14 +82,6 @@ func (r *Repository) GetNotificationByID(id int) (NotificationModel, error) {
 }
 
 func (r *Repository) ListNotifications(filter NotificationFilter, page int, pageSize int) (utils.PaginationResponse[NotificationModel], error) {
-	response := utils.PaginationResponse[NotificationModel]{
-		Items: []NotificationModel{},
-		Pagination: utils.Pagination{
-			Page:     page,
-			PageSize: pageSize,
-		},
-	}
-
 	args := []any{
 		!filter.Type.HasValue,
 		filter.Type.Value,
@@ -99,8 +91,42 @@ func (r *Repository) ListNotifications(filter NotificationFilter, page int, page
 		utils.CalculateOffset(page, pageSize),
 	}
 
+	response, err := r.queryNotificationPage(queries.ListNotificationsQuery, args, page, pageSize)
+	if err != nil {
+		return response, fmt.Errorf("ListNotifications: %w", err)
+	}
+	return response, nil
+}
+
+func (r *Repository) ListNotificationsAfterCursor(filter NotificationFilter, cursor NotificationCursor, pageSize int) (utils.PaginationResponse[NotificationModel], error) {
+	args := []any{
+		!filter.Type.HasValue,
+		filter.Type.Value,
+		!filter.IsRead.HasValue,
+		filter.IsRead.Value,
+		cursor.CreatedAt,
+		cursor.ID,
+		pageSize + 1,
+	}
+
+	response, err := r.queryNotificationPage(queries.ListNotificationsAfterCursorQuery, args, 1, pageSize)
+	if err != nil {
+		return response, fmt.Errorf("ListNotificationsAfterCursor: %w", err)
+	}
+	return response, nil
+}
+
+func (r *Repository) queryNotificationPage(query string, args []any, page int, pageSize int) (utils.PaginationResponse[NotificationModel], error) {
+	response := utils.PaginationResponse[NotificationModel]{
+		Items: []NotificationModel{},
+		Pagination: utils.Pagination{
+			Page:     page,
+			PageSize: pageSize,
+		},
+	}
+
 	err := r.DbContext.QueryTx(func(tx *sql.Tx) error {
-		rows, queryErr := tx.Query(queries.ListNotificationsQuery, args...)
+		rows, queryErr := tx.Query(query, args...)
 		if queryErr != nil {
 			return queryErr
 		}
@@ -129,10 +155,10 @@ func (r *Repository) ListNotifications(filter NotificationFilter, page int, page
 			response.Items = append(response.Items, model)
 		}
 
-		return nil
+		return rows.Err()
 	})
 	if err != nil {
-		return response, fmt.Errorf("ListNotifications: %w", err)
+		return response, err
 	}
 
 	response.UpdatePagination()

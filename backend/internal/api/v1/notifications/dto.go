@@ -3,6 +3,8 @@ package notifications
 import (
 	"encoding/json"
 	"time"
+
+	"nas-go/api/pkg/utils"
 )
 
 type NotificationDto struct {
@@ -18,6 +20,28 @@ type NotificationDto struct {
 	IsGrouped  bool      `json:"is_grouped"`
 	TargetType *string   `json:"target_type"`
 	TargetID   *string   `json:"target_id"`
+}
+
+type NotificationCursor struct {
+	CreatedAt time.Time `json:"created_at"`
+	ID        int       `json:"id"`
+}
+
+type NotificationListDto struct {
+	Items      []NotificationDto   `json:"items"`
+	Pagination utils.Pagination    `json:"pagination"`
+	NextCursor *NotificationCursor `json:"next_cursor"`
+}
+
+func toNotificationListDto(page utils.PaginationResponse[NotificationDto]) NotificationListDto {
+	list := NotificationListDto{Items: page.Items, Pagination: page.Pagination}
+	if !page.Pagination.HasNext || len(page.Items) == 0 {
+		return list
+	}
+
+	lastItem := page.Items[len(page.Items)-1]
+	list.NextCursor = &NotificationCursor{CreatedAt: lastItem.CreatedAt, ID: lastItem.ID}
+	return list
 }
 
 type CreateNotificationDto struct {

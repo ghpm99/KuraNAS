@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/i18n"
@@ -20,9 +21,31 @@ func NewHandler(service ServiceInterface) *Handler {
 	return &Handler{service: service}
 }
 
+func parseNotificationCursor(c *gin.Context) (cursor NotificationCursor, isCursorPresent bool, isCursorValid bool) {
+	rawCreatedAt := c.Query("before_created_at")
+	rawID := c.Query("before_id")
+	if rawCreatedAt == "" && rawID == "" {
+		return cursor, false, true
+	}
+
+	createdAt, createdAtErr := time.Parse(time.RFC3339Nano, rawCreatedAt)
+	id, idErr := strconv.Atoi(rawID)
+	if createdAtErr != nil || idErr != nil || id <= 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_INVALID_NOTIFICATION_CURSOR")})
+		return cursor, true, false
+	}
+
+	return NotificationCursor{CreatedAt: createdAt, ID: id}, true, true
+}
+
 func (handler *Handler) ListNotificationsHandler(c *gin.Context) {
 	page, pageSize, isPaginationValid := utils.ParsePagination(c, 20)
 	if !isPaginationValid {
+		return
+	}
+
+	cursor, isCursorPresent, isCursorValid := parseNotificationCursor(c)
+	if !isCursorValid {
 		return
 	}
 
@@ -44,14 +67,20 @@ func (handler *Handler) ListNotificationsHandler(c *gin.Context) {
 		filter.IsRead.Set(isRead)
 	}
 
-	notifications, err := handler.service.ListNotifications(filter, page, pageSize)
+	var notifications utils.PaginationResponse[NotificationDto]
+	var err error
+	if isCursorPresent {
+		notifications, err = handler.service.ListNotificationsAfterCursor(filter, cursor, pageSize)
+	} else {
+		notifications, err = handler.service.ListNotifications(filter, page, pageSize)
+	}
 	if err != nil {
 		applog.ErrorWithStack("notifications: list failed", err, "ip", c.ClientIP())
 		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_LIST_NOTIFICATIONS")})
 		return
 	}
 
-	c.JSON(http.StatusOK, notifications)
+	c.JSON(http.StatusOK, toNotificationListDto(notifications))
 }
 
 func (handler *Handler) GetNotificationByIDHandler(c *gin.Context) {

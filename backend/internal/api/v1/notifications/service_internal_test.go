@@ -46,6 +46,9 @@ func (r *repoMock) ListNotifications(filter NotificationFilter, page int, pageSi
 	}
 	return utils.PaginationResponse[NotificationModel]{Items: []NotificationModel{}}, nil
 }
+func (r *repoMock) ListNotificationsAfterCursor(filter NotificationFilter, cursor NotificationCursor, pageSize int) (utils.PaginationResponse[NotificationModel], error) {
+	return utils.PaginationResponse[NotificationModel]{Items: []NotificationModel{}}, nil
+}
 func (r *repoMock) MarkAsRead(tx *sql.Tx, id int) error {
 	if r.markAsReadFn != nil {
 		return r.markAsReadFn(tx, id)

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"nas-go/api/pkg/i18n"
 	"nas-go/api/pkg/utils"
 
 	"github.com/gin-gonic/gin"
@@ -139,13 +140,76 @@ func TestNotificationsContractListEnvelopeAndItemKeys(t *testing.T) {
 		t.Fatalf("expected 200, got %d", recorder.Code)
 	}
 	envelope := decodeJSONObject(t, recorder.Body.Bytes())
-	assertObjectShape(t, "list envelope", envelope, map[string]string{"items": "array", "pagination": "object"})
+	assertObjectShape(t, "list envelope", envelope, map[string]string{"items": "array", "pagination": "object", "next_cursor": "null"})
 	assertObjectShape(t, "pagination", envelope["pagination"].(map[string]any), paginationShape)
 	items := envelope["items"].([]any)
 	if len(items) != 1 {
 		t.Fatalf("expected 1 item, got %d", len(items))
 	}
 	assertObjectShape(t, "list item", items[0].(map[string]any), notificationItemShape)
+}
+
+type hasNextNotificationService struct {
+	handlerServiceMock
+}
+
+func (hasNextNotificationService) ListNotifications(NotificationFilter, int, int) (utils.PaginationResponse[NotificationDto], error) {
+	return utils.PaginationResponse[NotificationDto]{
+		Items:      []NotificationDto{populatedNotificationDto(7)},
+		Pagination: utils.Pagination{Page: 1, PageSize: 1, HasNext: true},
+	}, nil
+}
+
+func TestNotificationsContractNextCursorKeysWhenHasNext(t *testing.T) {
+	router := newContractRouter(&hasNextNotificationService{})
+
+	envelope := decodeJSONObject(t, requestContract(router, http.MethodGet, "/notifications").Body.Bytes())
+
+	assertObjectShape(t, "list envelope", envelope, map[string]string{"items": "array", "pagination": "object", "next_cursor": "object"})
+	assertObjectShape(t, "next cursor", envelope["next_cursor"].(map[string]any), map[string]string{"created_at": "string", "id": "number"})
+}
+
+func TestNotificationsContractCursorModeKeepsEnvelopeAndIgnoresPage(t *testing.T) {
+	router := newContractRouter(&handlerServiceMock{})
+
+	recorder := requestContract(router, http.MethodGet, "/notifications?page=9&before_created_at=2026-12-03T10:00:00.123456Z&before_id=10")
+
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", recorder.Code)
+	}
+	envelope := decodeJSONObject(t, recorder.Body.Bytes())
+	assertObjectShape(t, "cursor list envelope", envelope, map[string]string{"items": "array", "pagination": "object", "next_cursor": "null"})
+	if page := envelope["pagination"].(map[string]any)["page"]; page != float64(1) {
+		t.Fatalf("cursor mode must ignore page, got %v", page)
+	}
+	if firstID := envelope["items"].([]any)[0].(map[string]any)["id"]; firstID != float64(9) {
+		t.Fatalf("handler must pass the cursor to the service, got first id %v", firstID)
+	}
+}
+
+func TestNotificationsListRejectsIncompleteOrMalformedCursor(t *testing.T) {
+	router := newContractRouter(&handlerServiceMock{})
+	invalidQueries := map[string]string{
+		"only time":       "before_created_at=2026-12-03T10:00:00Z",
+		"only id":         "before_id=10",
+		"bad time format": "before_created_at=03/12/2026&before_id=10",
+		"bad id":          "before_created_at=2026-12-03T10:00:00Z&before_id=abc",
+		"non positive id": "before_created_at=2026-12-03T10:00:00Z&before_id=0",
+	}
+
+	for name, query := range invalidQueries {
+		t.Run(name, func(t *testing.T) {
+			recorder := requestContract(router, http.MethodGet, "/notifications?"+query)
+
+			if recorder.Code != http.StatusBadRequest {
+				t.Fatalf("expected 400, got %d", recorder.Code)
+			}
+			errorMessage := decodeJSONObject(t, recorder.Body.Bytes())["error"]
+			if errorMessage == "" || errorMessage != i18n.GetMessage("ERROR_INVALID_NOTIFICATION_CURSOR") {
+				t.Fatalf("expected the i18n cursor message, got %v", errorMessage)
+			}
+		})
+	}
 }
 
 func TestNotificationsContractDetailMatchesListItemKeys(t *testing.T) {

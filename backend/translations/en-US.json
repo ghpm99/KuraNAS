@@ -427,6 +427,7 @@
 	"ERROR_INVALID_REQUEST": "Invalid request",
 	"ERROR_INVALID_NOTIFICATION_TYPE": "Invalid notification type",
 	"ERROR_INVALID_NOTIFICATION_IS_READ": "The is_read filter must be true or false",
+	"ERROR_INVALID_NOTIFICATION_CURSOR": "Invalid notifications cursor: provide before_created_at (RFC3339) and before_id together",
 	"ERROR_INVALID_PATH": "Invalid path",
 	"ERROR_TARGET_NOT_DIRECTORY": "Target must be a valid directory",
 	"ERROR_NO_FILES_UPLOADED": "No files were uploaded",

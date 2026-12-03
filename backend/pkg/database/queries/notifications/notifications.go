@@ -13,6 +13,9 @@ var GetNotificationByIDQuery string
 //go:embed list_notifications.sql
 var ListNotificationsQuery string
 
+//go:embed list_notifications_after_cursor.sql
+var ListNotificationsAfterCursorQuery string
+
 //go:embed mark_as_read.sql
 var MarkAsReadQuery string
 
