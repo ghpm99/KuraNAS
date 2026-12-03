@@ -24,10 +24,14 @@ import {
     type JobsFilters,
 } from './jobsFilters';
 import JobListItem from './JobListItem';
-import { buildJobStatusKey, isJobInProgress, JOBS_LIST_QUERY_KEY } from './jobStatus';
+import {
+    buildJobStatusKey,
+    isJobInProgress,
+    JOBS_LIST_QUERY_KEY,
+    JOBS_REFRESH_INTERVAL_MS,
+} from './jobStatus';
 
 export const JOBS_PAGE_SIZE = 50;
-export const JOBS_REFRESH_INTERVAL_MS = 3000;
 
 const dedupeJobsById = (jobs: Job[]): Job[] => {
     const seenIds = new Set<number>();
