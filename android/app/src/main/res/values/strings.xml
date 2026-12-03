@@ -49,6 +49,7 @@
     <string name="diary_edit_activity">Edit activity</string>
     <string name="diary_name_label">Name</string>
     <string name="diary_description_label">Description</string>
+    <string name="diary_empty_state">No activities yet</string>
 
     <!-- Files -->
     <string name="files_root">Root</string>
