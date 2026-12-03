@@ -11,6 +11,7 @@ import ConnectionBanner from '@/components/layout/ConnectionBanner/ConnectionBan
 import RouteErrorBoundary from '@/components/layout/RouteErrorBoundary/RouteErrorBoundary';
 import RouteFallback from '@/components/layout/RouteFallback/RouteFallback';
 import UploadQueueProvider from '@/features/files/upload/uploadQueueProvider';
+import TakeoutUploadQueueProvider from '@/components/takeout/TakeoutUploadQueueProvider';
 
 const HomePage = lazy(() => import('@/pages/home'));
 const FilePage = lazy(() => import('@/pages/files'));
@@ -48,20 +49,22 @@ const VideoPlayerPage = lazy(() => import('@/pages/videoPlayer/videoPlayer'));
 function ShellLayout() {
     return (
         <UploadQueueProvider>
-            <AppShell
-                banner={
-                    <>
-                        <ConnectionBanner />
-                        <AutoShutdownBanner />
-                    </>
-                }
-            >
-                <RouteErrorBoundary>
-                    <Suspense fallback={<RouteFallback />}>
-                        <Outlet />
-                    </Suspense>
-                </RouteErrorBoundary>
-            </AppShell>
+            <TakeoutUploadQueueProvider>
+                <AppShell
+                    banner={
+                        <>
+                            <ConnectionBanner />
+                            <AutoShutdownBanner />
+                        </>
+                    }
+                >
+                    <RouteErrorBoundary>
+                        <Suspense fallback={<RouteFallback />}>
+                            <Outlet />
+                        </Suspense>
+                    </RouteErrorBoundary>
+                </AppShell>
+            </TakeoutUploadQueueProvider>
         </UploadQueueProvider>
     );
 }

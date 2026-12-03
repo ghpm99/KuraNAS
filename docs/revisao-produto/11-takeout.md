@@ -67,7 +67,7 @@ Spec: `docs/especificacao/13-takeout.md`. A seção "Situação em 2026-11-10" e
 - [ ] 32.1. A mesma importação não mostra progresso duas vezes: o histórico omite (ou só resume) a importação que já aparece em andamento na fila de envio — `RF-02`, `RF-05`. Depende da 32.
 - [x] 33. Sair da tela durante o envio pede confirmação ao fechar ou recarregar a aba (`beforeunload`) — `RF-06`.
 - [x] 33.1. Navegação interna durante o envio pede confirmação — `RF-06`. Depende de migrar `AppProviders` de `BrowserRouter` para data router (`createBrowserRouter`), pré-requisito de `useBlocker` no react-router 7; mudança própria em todo o roteamento.
-- [ ] 33.2. A fila de envio do Takeout sobrevive à navegação: sai de `TakeoutImportScreen` para um provider montado no shell (como `UploadQueueProvider` dos Arquivos); ao voltar à tela, os envios em curso aparecem com progresso, "Cancelar" e "Tentar novamente". Hoje o envio segue invisível após sair da tela e a fila volta vazia. Ajustar `TAKEOUT_LEAVE_CONFIRM_MESSAGE` ao novo comportamento — `RF-06`, `CA-06`. Depende da 33.1.
+- [x] 33.2. A fila de envio do Takeout sobrevive à navegação: sai de `TakeoutImportScreen` para um provider montado no shell (como `UploadQueueProvider` dos Arquivos); ao voltar à tela, os envios em curso aparecem com progresso, "Cancelar" e "Tentar novamente". Hoje o envio segue invisível após sair da tela e a fila volta vazia. Ajustar `TAKEOUT_LEAVE_CONFIRM_MESSAGE` ao novo comportamento — `RF-06`, `CA-06`. Depende da 33.1.
 - [x] 34. Notificação de conclusão leva às fotos importadas — `CA-11`. Depende da 09 e 29.
 - [x] 35. Teste de render sem mock de `TakeoutImportScreen` e `TakeoutDropZone` — `00/RN-30`.
 

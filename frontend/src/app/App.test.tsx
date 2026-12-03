@@ -25,6 +25,9 @@ jest.mock('@/components/layout/AppShell/AppShell', () => ({
 jest.mock('@/features/files/upload/uploadQueueProvider', () => ({ children }: any) => (
     <div data-testid="upload-queue-provider">{children}</div>
 ));
+jest.mock('@/components/takeout/TakeoutUploadQueueProvider', () => ({ children }: any) => (
+    <div data-testid="takeout-upload-queue-provider">{children}</div>
+));
 jest.mock('@/components/providers/appProviders', () => ({ children }: any) => (
     <div data-testid="app-providers">{children}</div>
 ));

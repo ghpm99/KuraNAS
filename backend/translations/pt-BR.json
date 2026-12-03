@@ -2639,7 +2639,7 @@
 	"TAKEOUT_HISTORY_STATE_COMPLETED": "Concluída",
 	"TAKEOUT_HISTORY_STATE_FAILED": "Falhou",
 	"TAKEOUT_LEAVE_CONFIRM_TITLE": "Sair da tela de importação?",
-	"TAKEOUT_LEAVE_CONFIRM_MESSAGE": "O envio continua em segundo plano enquanto o KuraNAS permanecer aberto, mas você deixa de acompanhar o progresso e, se ele falhar, não poderá tentar de novo por aqui. Depois que o envio terminar, a importação segue no servidor.",
+	"TAKEOUT_LEAVE_CONFIRM_MESSAGE": "O envio continua mesmo se você sair desta tela, enquanto o KuraNAS permanecer aberto nesta aba, e você pode voltar aqui para acompanhar, cancelar ou tentar de novo. Fechar a aba interrompe o envio. Depois que o envio terminar, a importação segue no servidor.",
 	"TAKEOUT_LEAVE_CONFIRM_STAY": "Ficar na tela",
 	"TAKEOUT_LEAVE_CONFIRM_LEAVE": "Sair da tela",
 	"INGEST_FORM_YTDLP_MISSING": "O yt-dlp não está instalado, então não é possível baixar por endereço.",
