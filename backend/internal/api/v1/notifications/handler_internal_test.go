@@ -23,8 +23,13 @@ func (m *handlerServiceMock) ListNotifications(filter NotificationFilter, page i
 		Pagination: utils.Pagination{Page: page, PageSize: pageSize},
 	}, nil
 }
-func (m *handlerServiceMock) MarkAsRead(id int) error { return nil }
-func (m *handlerServiceMock) MarkAllAsRead() error    { return nil }
+func (m *handlerServiceMock) MarkAsRead(id int) error   { return nil }
+func (m *handlerServiceMock) MarkAllAsRead() error      { return nil }
+func (m *handlerServiceMock) MarkAsUnread(id int) error { return nil }
+func (m *handlerServiceMock) DeleteNotification(id int) error {
+	return nil
+}
+func (m *handlerServiceMock) DeleteReadNotifications() (int, error) { return 0, nil }
 func (m *handlerServiceMock) GetUnreadCount() (UnreadCountDto, error) {
 	return UnreadCountDto{UnreadCount: 3}, nil
 }

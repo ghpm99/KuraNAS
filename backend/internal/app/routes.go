@@ -584,7 +584,10 @@ func RegisterNotificationRoutes(router *gin.RouterGroup, context *AppContext) {
 	notifs.GET("/unread-count", context.Notifications.Handler.GetUnreadCountHandler)
 	notifs.GET("/:id", context.Notifications.Handler.GetNotificationByIDHandler)
 	notifs.PUT("/:id/read", context.Notifications.Handler.MarkAsReadHandler)
+	notifs.PUT("/:id/unread", context.Notifications.Handler.MarkAsUnreadHandler)
 	notifs.PUT("/read-all", context.Notifications.Handler.MarkAllAsReadHandler)
+	notifs.DELETE("/read", context.Notifications.Handler.DeleteReadNotificationsHandler)
+	notifs.DELETE("/:id", context.Notifications.Handler.DeleteNotificationHandler)
 }
 
 func RegisterCapturesRoutes(router *gin.RouterGroup, context *AppContext) {

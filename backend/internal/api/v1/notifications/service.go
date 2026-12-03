@@ -98,6 +98,51 @@ func (s *Service) MarkAllAsRead() error {
 	})
 }
 
+func (s *Service) MarkAsUnread(id int) error {
+	if err := s.requireExistingNotification(id); err != nil {
+		return err
+	}
+
+	return s.withTransaction(func(tx *sql.Tx) error {
+		return s.Repository.MarkAsUnread(tx, id)
+	})
+}
+
+func (s *Service) DeleteNotification(id int) error {
+	if err := s.requireExistingNotification(id); err != nil {
+		return err
+	}
+
+	return s.withTransaction(func(tx *sql.Tx) error {
+		return s.Repository.DeleteNotification(tx, id)
+	})
+}
+
+func (s *Service) DeleteReadNotifications() (int, error) {
+	deletedCount := 0
+	err := s.withTransaction(func(tx *sql.Tx) error {
+		var deleteErr error
+		deletedCount, deleteErr = s.Repository.DeleteReadNotifications(tx)
+		return deleteErr
+	})
+	if err != nil {
+		return 0, err
+	}
+	return deletedCount, nil
+}
+
+func (s *Service) requireExistingNotification(id int) error {
+	if id <= 0 {
+		return ErrInvalidNotificationID
+	}
+
+	_, err := s.Repository.GetNotificationByID(id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotificationNotFound
+	}
+	return err
+}
+
 func (s *Service) GetUnreadCount() (UnreadCountDto, error) {
 	count, err := s.Repository.GetUnreadCount()
 	if err != nil {

@@ -30,3 +30,12 @@ var UpdateGroupCountQuery string
 
 //go:embed delete_old_notifications.sql
 var DeleteOldNotificationsQuery string
+
+//go:embed mark_as_unread.sql
+var MarkAsUnreadQuery string
+
+//go:embed delete_notification.sql
+var DeleteNotificationQuery string
+
+//go:embed delete_read_notifications.sql
+var DeleteReadNotificationsQuery string

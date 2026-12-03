@@ -52,6 +52,13 @@ func (r *repoMock) MarkAsRead(tx *sql.Tx, id int) error {
 	}
 	return nil
 }
+func (r *repoMock) MarkAsUnread(tx *sql.Tx, id int) error { return nil }
+func (r *repoMock) DeleteNotification(tx *sql.Tx, id int) error {
+	return nil
+}
+func (r *repoMock) DeleteReadNotifications(tx *sql.Tx) (int, error) {
+	return 0, nil
+}
 func (r *repoMock) MarkAllAsRead(tx *sql.Tx) error {
 	if r.markAllAsReadFn != nil {
 		return r.markAllAsReadFn(tx)

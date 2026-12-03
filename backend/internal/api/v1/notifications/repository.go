@@ -155,6 +155,34 @@ func (r *Repository) MarkAllAsRead(tx *sql.Tx) error {
 	return nil
 }
 
+func (r *Repository) MarkAsUnread(tx *sql.Tx, id int) error {
+	_, err := tx.Exec(queries.MarkAsUnreadQuery, id)
+	if err != nil {
+		return fmt.Errorf("MarkAsUnread: %w", err)
+	}
+	return nil
+}
+
+func (r *Repository) DeleteNotification(tx *sql.Tx, id int) error {
+	_, err := tx.Exec(queries.DeleteNotificationQuery, id)
+	if err != nil {
+		return fmt.Errorf("DeleteNotification: %w", err)
+	}
+	return nil
+}
+
+func (r *Repository) DeleteReadNotifications(tx *sql.Tx) (int, error) {
+	execResult, err := tx.Exec(queries.DeleteReadNotificationsQuery)
+	if err != nil {
+		return 0, fmt.Errorf("DeleteReadNotifications: %w", err)
+	}
+	deletedCount, err := execResult.RowsAffected()
+	if err != nil {
+		return 0, fmt.Errorf("DeleteReadNotifications rows affected: %w", err)
+	}
+	return int(deletedCount), nil
+}
+
 func (r *Repository) GetUnreadCount() (int, error) {
 	var count int
 

@@ -48,9 +48,8 @@ func (handler *Handler) ListNotificationsHandler(c *gin.Context) {
 }
 
 func (handler *Handler) GetNotificationByIDHandler(c *gin.Context) {
-	id := utils.ParseInt(c.Param("id"), c)
-	if c.IsAborted() {
-		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_INVALID_REQUEST")})
+	id, isIDValid := parseNotificationID(c)
+	if !isIDValid {
 		return
 	}
 
@@ -85,9 +84,8 @@ func (handler *Handler) GetUnreadCountHandler(c *gin.Context) {
 }
 
 func (handler *Handler) MarkAsReadHandler(c *gin.Context) {
-	id := utils.ParseInt(c.Param("id"), c)
-	if c.IsAborted() {
-		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_INVALID_REQUEST")})
+	id, isIDValid := parseNotificationID(c)
+	if !isIDValid {
 		return
 	}
 
@@ -119,4 +117,66 @@ func (handler *Handler) MarkAllAsReadHandler(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"message": "ok"})
+}
+
+func (handler *Handler) MarkAsUnreadHandler(c *gin.Context) {
+	id, isIDValid := parseNotificationID(c)
+	if !isIDValid {
+		return
+	}
+
+	if err := handler.service.MarkAsUnread(id); err != nil {
+		respondNotificationMutationError(c, err, "notifications: mark as unread failed", "ERROR_MARK_NOTIFICATION_UNREAD")
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"message": "ok"})
+}
+
+func (handler *Handler) DeleteNotificationHandler(c *gin.Context) {
+	id, isIDValid := parseNotificationID(c)
+	if !isIDValid {
+		return
+	}
+
+	if err := handler.service.DeleteNotification(id); err != nil {
+		respondNotificationMutationError(c, err, "notifications: delete failed", "ERROR_DELETE_NOTIFICATION")
+		return
+	}
+
+	c.Status(http.StatusNoContent)
+}
+
+func (handler *Handler) DeleteReadNotificationsHandler(c *gin.Context) {
+	deletedCount, err := handler.service.DeleteReadNotifications()
+	if err != nil {
+		applog.ErrorWithStack("notifications: delete read failed", err, "ip", c.ClientIP())
+		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_DELETE_READ_NOTIFICATIONS")})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"deleted": deletedCount})
+}
+
+func parseNotificationID(c *gin.Context) (int, bool) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_INVALID_REQUEST")})
+		return 0, false
+	}
+	return id, true
+}
+
+func respondNotificationMutationError(c *gin.Context, err error, logMessage string, internalErrorKey string) {
+	if errors.Is(err, ErrInvalidNotificationID) {
+		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_INVALID_REQUEST")})
+		return
+	}
+	if errors.Is(err, ErrNotificationNotFound) {
+		c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("ERROR_NOTIFICATION_NOT_FOUND")})
+		return
+	}
+
+	applog.ErrorWithStack(logMessage, err, "ip", c.ClientIP())
+	c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage(internalErrorKey)})
 }

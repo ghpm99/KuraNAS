@@ -48,7 +48,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [x] 11.1. Captura e Takeout passam o destino — `RN-04`. Depende da 10.
 - [x] 11.2. Backup, tier e indexação passam `screen` — `RN-04`, `CA-02`. Depende da 10.
 - [x] 11.3. E-mail, yt-dlp e desligamento automático passam o destino — `RN-04`. Depende da 10.
-- [ ] 12. `DELETE /notifications/:id`, `DELETE /notifications/read`, `PUT /notifications/:id/unread` — `RN-07`, `RF-05`. Seam no handler.
+- [x] 12. `DELETE /notifications/:id`, `DELETE /notifications/read`, `PUT /notifications/:id/unread` — `RN-07`, `RF-05`. Seam no handler.
 - [ ] 13. Lista com desempate por `id`, `is_read`/`type` inválidos com `400`, e filtro de idade ≤ 30 dias — `00/RN-17`, `RN-52`, `RN-07`, `CA-07`.
 - [ ] 14. Agrupamento preserva a mensagem, atualiza a data e volta a não lida a cada evento — `RN-05`, `RN-08`, `CA-03`.
 - [ ] 15. Watcher emite um aviso agrupado por pasta, sem o aviso por arquivo — `RN-02`, `RN-05`, `CA-03`.
