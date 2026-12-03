@@ -160,7 +160,7 @@ func toJobDto(jobModel JobModel, stepModels []StepModel, folderPaths map[int]str
 		StartedAt:       jobModel.StartedAt,
 		EndedAt:         jobModel.EndedAt,
 		CancelRequested: jobModel.CancelRequested,
-		LastError:       jobFailureReason(jobModel.LastError, stepModels),
+		LastError:       JobFailureReason(jobModel.LastError, stepModels),
 	}, nil
 }
 

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"time"
 
+	"nas-go/api/internal/api/v1/jobs"
 	"nas-go/api/internal/api/v1/trash"
 	"nas-go/api/internal/roots"
 	backupengine "nas-go/api/internal/worker/backup"
@@ -92,7 +93,7 @@ func (s *Service) Status() (StatusDto, error) {
 		status.Status = lastRun.Status
 		status.StartedAt = lastRun.StartedAt
 		status.EndedAt = lastRun.EndedAt
-		status.LastError = lastRun.LastError
+		status.LastError = jobs.JobFailureReason(lastRun.LastError, nil)
 	}
 	return status, nil
 }

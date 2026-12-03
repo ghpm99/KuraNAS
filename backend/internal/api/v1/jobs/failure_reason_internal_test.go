@@ -54,18 +54,18 @@ func TestJobFailureReasonPrefersFailedStepReason(t *testing.T) {
 		{Type: "thumbnail", Status: "failed", LastError: rawServerError},
 	}
 	expected := stepFailureReason("thumbnail", rawServerError)
-	if reason := jobFailureReason(rawServerError, steps); reason != expected {
+	if reason := JobFailureReason(rawServerError, steps); reason != expected {
 		t.Fatalf("expected %q, got %q", expected, reason)
 	}
 }
 
 func TestJobFailureReasonFallsBackToGenericKey(t *testing.T) {
 	loadTranslationsForTest(t)
-	reason := jobFailureReason(rawServerError, nil)
+	reason := JobFailureReason(rawServerError, nil)
 	if reason == "" || reason == genericJobFailureKey || strings.Contains(reason, rawServerError) {
 		t.Fatalf("expected generic translated reason, got %q", reason)
 	}
-	if jobFailureReason("", nil) != "" {
+	if JobFailureReason("", nil) != "" {
 		t.Fatalf("expected empty reason without error")
 	}
 }

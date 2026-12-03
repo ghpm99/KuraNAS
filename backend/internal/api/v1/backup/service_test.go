@@ -2,12 +2,14 @@ package backup
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
 	"nas-go/api/internal/api/v1/trash"
 	backupengine "nas-go/api/internal/worker/backup"
 	"nas-go/api/pkg/database"
+	"nas-go/api/pkg/i18n"
 )
 
 type fakeRepo struct {
@@ -190,5 +192,40 @@ func TestNextRunDue(t *testing.T) {
 		if due != testCase.want {
 			t.Fatalf("%s: expected due=%v, got %v", testCase.name, testCase.want, due)
 		}
+	}
+}
+
+func TestStatusTranslatesRawLastError(t *testing.T) {
+	rawError := "open /srv/data: permission denied"
+	repo := &fakeRepo{
+		document:   `{"enabled":true}`,
+		hasDoc:     true,
+		hasLastRun: true,
+		lastRun:    LastRunModel{JobID: 4, Status: "failed", LastError: rawError},
+	}
+
+	status, err := newTestService(repo).Status()
+	if err != nil {
+		t.Fatalf("Status: %v", err)
+	}
+	if status.LastError != i18n.GetMessage("JOB_FAILED_REASON") || strings.Contains(status.LastError, rawError) {
+		t.Fatalf("expected translated reason, got %q", status.LastError)
+	}
+}
+
+func TestStatusKeepsEmptyLastErrorEmpty(t *testing.T) {
+	repo := &fakeRepo{
+		document:   `{"enabled":true}`,
+		hasDoc:     true,
+		hasLastRun: true,
+		lastRun:    LastRunModel{JobID: 5, Status: "completed"},
+	}
+
+	status, err := newTestService(repo).Status()
+	if err != nil {
+		t.Fatalf("Status: %v", err)
+	}
+	if status.LastError != "" {
+		t.Fatalf("expected empty last error, got %q", status.LastError)
 	}
 }

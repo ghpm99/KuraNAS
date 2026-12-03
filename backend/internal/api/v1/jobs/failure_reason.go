@@ -24,7 +24,8 @@ func stepFailureReason(stepType string, rawLastError string) string {
 	return i18n.GetMessage(stepFailureKeyPrefix + strings.ToUpper(stepType))
 }
 
-func jobFailureReason(rawLastError string, stepModels []StepModel) string {
+// JobFailureReason returns the translated reason for a failed job: the reason of the first failed step when steps are given, otherwise the generic failure reason. Empty rawLastError yields an empty string.
+func JobFailureReason(rawLastError string, stepModels []StepModel) string {
 	if rawLastError == "" {
 		return ""
 	}
