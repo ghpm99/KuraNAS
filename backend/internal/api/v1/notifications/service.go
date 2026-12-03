@@ -109,6 +109,10 @@ func (s *Service) GetUnreadCount() (UnreadCountDto, error) {
 func (s *Service) GroupOrCreate(dto CreateNotificationDto) (NotificationDto, error) {
 	var result NotificationDto
 
+	if dto.Target != nil && !dto.Target.isValid() {
+		return NotificationDto{}, ErrInvalidNotificationTarget
+	}
+
 	err := s.withTransaction(func(tx *sql.Tx) error {
 		// Errors are never grouped
 		if dto.GroupKey == "" || dto.Type == string(NotificationTypeError) {
@@ -175,6 +179,11 @@ func (s *Service) createNotification(tx *sql.Tx, dto CreateNotificationDto, isGr
 
 	if dto.GroupKey != "" {
 		model.GroupKey = sql.NullString{String: dto.GroupKey, Valid: true}
+	}
+
+	if dto.Target != nil {
+		model.TargetType = sql.NullString{String: string(dto.Target.targetType), Valid: true}
+		model.TargetID = sql.NullString{String: dto.Target.targetID, Valid: true}
 	}
 
 	if dto.Metadata != nil {

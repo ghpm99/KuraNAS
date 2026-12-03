@@ -32,6 +32,8 @@ func (r *Repository) CreateNotification(tx *sql.Tx, model NotificationModel) (No
 		model.GroupKey,
 		model.GroupCount,
 		model.IsGrouped,
+		model.TargetType,
+		model.TargetID,
 	).Scan(
 		&model.ID,
 		&model.Type,
@@ -43,6 +45,8 @@ func (r *Repository) CreateNotification(tx *sql.Tx, model NotificationModel) (No
 		&model.GroupKey,
 		&model.GroupCount,
 		&model.IsGrouped,
+		&model.TargetType,
+		&model.TargetID,
 	)
 	if err != nil {
 		return model, fmt.Errorf("CreateNotification: %w", err)
@@ -66,6 +70,8 @@ func (r *Repository) GetNotificationByID(id int) (NotificationModel, error) {
 			&model.GroupKey,
 			&model.GroupCount,
 			&model.IsGrouped,
+			&model.TargetType,
+			&model.TargetID,
 		)
 	})
 	if err != nil {
@@ -114,6 +120,8 @@ func (r *Repository) ListNotifications(filter NotificationFilter, page int, page
 				&model.GroupKey,
 				&model.GroupCount,
 				&model.IsGrouped,
+				&model.TargetType,
+				&model.TargetID,
 			); scanErr != nil {
 				return scanErr
 			}
@@ -179,6 +187,8 @@ func (r *Repository) FindActiveGroup(tx *sql.Tx, groupKey string, notifType stri
 		&model.GroupKey,
 		&model.GroupCount,
 		&model.IsGrouped,
+		&model.TargetType,
+		&model.TargetID,
 	)
 	if err != nil {
 		return model, err

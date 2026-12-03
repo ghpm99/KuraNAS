@@ -16,14 +16,17 @@ type NotificationDto struct {
 	GroupKey   string    `json:"group_key,omitempty"`
 	GroupCount int       `json:"group_count"`
 	IsGrouped  bool      `json:"is_grouped"`
+	TargetType *string   `json:"target_type"`
+	TargetID   *string   `json:"target_id"`
 }
 
 type CreateNotificationDto struct {
-	Type     string `json:"type"`
-	Title    string `json:"title"`
-	Message  string `json:"message"`
-	Metadata any    `json:"metadata,omitempty"`
-	GroupKey string `json:"group_key,omitempty"`
+	Type     string              `json:"type"`
+	Title    string              `json:"title"`
+	Message  string              `json:"message"`
+	Metadata any                 `json:"metadata,omitempty"`
+	GroupKey string              `json:"group_key,omitempty"`
+	Target   *NotificationTarget `json:"-"`
 }
 
 type UnreadCountDto struct {
@@ -40,6 +43,11 @@ func toDto(model NotificationModel) NotificationDto {
 		CreatedAt:  model.CreatedAt,
 		GroupCount: model.GroupCount,
 		IsGrouped:  model.IsGrouped,
+	}
+
+	if model.TargetType.Valid && model.TargetID.Valid {
+		dto.TargetType = &model.TargetType.String
+		dto.TargetID = &model.TargetID.String
 	}
 
 	if model.GroupKey.Valid {

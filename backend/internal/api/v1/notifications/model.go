@@ -26,4 +26,6 @@ type NotificationModel struct {
 	GroupKey   sql.NullString
 	GroupCount int
 	IsGrouped  bool
+	TargetType sql.NullString
+	TargetID   sql.NullString
 }

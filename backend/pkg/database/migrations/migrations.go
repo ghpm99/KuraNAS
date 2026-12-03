@@ -254,6 +254,9 @@ var CreateIngestDownloadTableQuery string
 //go:embed queries/0081_create_ai_usage_call_table.sql
 var CreateAIUsageCallTableQuery string
 
+//go:embed queries/0082_add_notification_target.sql
+var AddNotificationTargetQuery string
+
 func defaultMigrationFunc(query string) func(tx *sql.Tx) error {
 	return func(tx *sql.Tx) error {
 		_, err := tx.Exec(query)
@@ -493,6 +496,10 @@ func configurationMigrationList() {
 func notificationsMigrationList() {
 	addMigration("0021_create_notifications_table",
 		defaultMigrationFunc(CreateNotificationsTableQuery))
+
+	addMigrationRequiring("0082_add_notification_target",
+		[]string{"0021_create_notifications_table"},
+		defaultMigrationFunc(AddNotificationTargetQuery))
 }
 
 func systemEventMigrationList() {

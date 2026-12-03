@@ -1,0 +1,3 @@
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS target_type VARCHAR NULL;
+
+ALTER TABLE notifications ADD COLUMN IF NOT EXISTS target_id VARCHAR NULL;

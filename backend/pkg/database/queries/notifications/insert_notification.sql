@@ -6,7 +6,9 @@ INSERT INTO notifications (
     is_read,
     group_key,
     group_count,
-    is_grouped
+    is_grouped,
+    target_type,
+    target_id
 ) VALUES (
     $1,
     $2,
@@ -15,6 +17,8 @@ INSERT INTO notifications (
     $5,
     $6,
     $7,
-    $8
+    $8,
+    $9,
+    $10
 )
-RETURNING id, type, title, message, metadata, is_read, created_at, group_key, group_count, is_grouped;
+RETURNING id, type, title, message, metadata, is_read, created_at, group_key, group_count, is_grouped, target_type, target_id;

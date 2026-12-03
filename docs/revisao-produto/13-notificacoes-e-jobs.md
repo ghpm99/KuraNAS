@@ -43,7 +43,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [x] 09. Retenção de 30 dias de jobs terminados e seus steps — `RN-15`. Teste `_Postgres`.
 
 ### Backend — notificações
-- [ ] 10. `target_type` e `target_id` (migração com colunas nulas, DTO, `INSERT`, valores de §8) — `RN-04`, §8.
+- [x] 10. `target_type` e `target_id` (migração com colunas nulas, DTO, `INSERT`, valores de §8) — `RN-04`, §8.
 - [ ] 11. Download por URL concluído leva `target_type: file` e o id do arquivo, com `event` — `RN-04`, `CA-01`. Depende da 10. Destrava 09/lacuna 35.
 - [ ] 11.1. Captura e Takeout passam o destino — `RN-04`. Depende da 10.
 - [ ] 11.2. Backup, tier e indexação passam `screen` — `RN-04`, `CA-02`. Depende da 10.

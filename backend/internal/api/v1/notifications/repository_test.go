@@ -37,7 +37,9 @@ func notificationColumns() []string {
 		"is_read",
 		"created_at",
 		"group_key",
-		"group_count",
+		"is_grouped",
+		"target_type",
+		"target_id",
 		"is_grouped",
 	}
 }
@@ -66,9 +68,9 @@ func TestRepositoryCreateNotificationAndErrors(t *testing.T) {
 	mock.ExpectBegin()
 	tx, _ := db.Begin()
 	mock.ExpectQuery(regexp.QuoteMeta(queries.InsertNotificationQuery)).
-		WithArgs(model.Type, model.Title, model.Message, model.Metadata, model.IsRead, model.GroupKey, model.GroupCount, model.IsGrouped).
+		WithArgs(model.Type, model.Title, model.Message, model.Metadata, model.IsRead, model.GroupKey, model.GroupCount, model.IsGrouped, model.TargetType, model.TargetID).
 		WillReturnRows(sqlmock.NewRows(notificationColumns()).
-			AddRow(1, model.Type, model.Title, model.Message, model.Metadata, model.IsRead, now, model.GroupKey, model.GroupCount, model.IsGrouped))
+			AddRow(1, model.Type, model.Title, model.Message, model.Metadata, model.IsRead, now, model.GroupKey, model.GroupCount, model.IsGrouped, model.TargetType, model.TargetID))
 
 	created, err := repo.CreateNotification(tx, model)
 	if err != nil {
@@ -103,7 +105,7 @@ func TestRepositoryGetNotificationByIDAndErrors(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(queries.GetNotificationByIDQuery)).
 		WithArgs(2).
 		WillReturnRows(sqlmock.NewRows(notificationColumns()).
-			AddRow(2, "success", "A", "B", sql.NullString{}, false, now, sql.NullString{}, 1, false))
+			AddRow(2, "success", "A", "B", sql.NullString{}, false, now, sql.NullString{}, 1, false, sql.NullString{}, sql.NullString{}))
 	mock.ExpectRollback()
 
 	model, err := repo.GetNotificationByID(2)
@@ -142,9 +144,9 @@ func TestRepositoryListNotificationsAndErrors(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(queries.ListNotificationsQuery)).
 		WithArgs(false, "info", false, false, 3, 0).
 		WillReturnRows(sqlmock.NewRows(notificationColumns()).
-			AddRow(1, "info", "one", "m1", sql.NullString{}, false, now, sql.NullString{}, 1, false).
-			AddRow(2, "info", "two", "m2", sql.NullString{}, false, now, sql.NullString{}, 1, false).
-			AddRow(3, "info", "three", "m3", sql.NullString{}, false, now, sql.NullString{}, 1, false))
+			AddRow(1, "info", "one", "m1", sql.NullString{}, false, now, sql.NullString{}, 1, false, sql.NullString{}, sql.NullString{}).
+			AddRow(2, "info", "two", "m2", sql.NullString{}, false, now, sql.NullString{}, 1, false, sql.NullString{}, sql.NullString{}).
+			AddRow(3, "info", "three", "m3", sql.NullString{}, false, now, sql.NullString{}, 1, false, sql.NullString{}, sql.NullString{}))
 	mock.ExpectRollback()
 
 	result, err := repo.ListNotifications(filter, 1, 2)
@@ -209,7 +211,7 @@ func TestRepositoryMutationMethods(t *testing.T) {
 	mock.ExpectQuery(regexp.QuoteMeta(queries.FindActiveGroupQuery)).
 		WithArgs("group_A", "info", "60").
 		WillReturnRows(sqlmock.NewRows(notificationColumns()).
-			AddRow(10, "info", "Grouped", "msg", sql.NullString{}, false, now, groupKey, 2, true))
+			AddRow(10, "info", "Grouped", "msg", sql.NullString{}, false, now, groupKey, 2, true, sql.NullString{}, sql.NullString{}))
 	active, err := repo.FindActiveGroup(txFindGroup, "group_A", "info", 60)
 	if err != nil || active.ID != 10 {
 		t.Fatalf("expected active group id 10, got %+v (err=%v)", active, err)
