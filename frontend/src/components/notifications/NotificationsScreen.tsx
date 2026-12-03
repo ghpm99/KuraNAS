@@ -14,7 +14,7 @@ import useReloadInfiniteListFromStart from '@/shared/hooks/useReloadInfiniteList
 import useRetryFailedPage from '@/shared/hooks/useRetryFailedPage';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 import { getNotifications, getUnreadCount } from '@/service/notifications';
-import type { Notification } from '@/types/notification';
+import type { Notification, NotificationCursor } from '@/types/notification';
 import NotificationItem from './NotificationItem';
 import {
     buildNotificationsFilterParams,
@@ -43,13 +43,12 @@ export default function NotificationsScreen() {
         queryKey: notificationsQueryKey,
         queryFn: ({ pageParam }) =>
             getNotifications({
-                page: pageParam,
+                cursor: pageParam,
                 pageSize: PAGE_SIZE,
                 ...buildNotificationsFilterParams(activeFilter),
             }),
-        initialPageParam: 1,
-        getNextPageParam: (lastPage) =>
-            lastPage?.pagination?.has_next ? lastPage.pagination.page + 1 : undefined,
+        initialPageParam: undefined as NotificationCursor | undefined,
+        getNextPageParam: (lastPage) => lastPage?.next_cursor ?? undefined,
     });
 
     const unreadCountQuery = useQuery({

@@ -1,12 +1,11 @@
 import type { InfiniteData, QueryClient, QueryKey } from '@tanstack/react-query';
-import type { Notification, UnreadCount } from '@/types/notification';
-import type { Pagination } from '@/types/pagination';
+import type { Notification, NotificationsPage as ServerNotificationsPage, UnreadCount } from '@/types/notification';
 
 export const NOTIFICATIONS_PAGE_KEY = ['notifications-page'] as const;
 export const NOTIFICATIONS_DROPDOWN_KEY = ['notifications'] as const;
 export const NOTIFICATIONS_UNREAD_COUNT_KEY = ['notifications-unread-count'] as const;
 
-type NotificationsPage = Pagination<Notification> | undefined;
+type NotificationsPage = ServerNotificationsPage | undefined;
 type NotificationPages = InfiniteData<NotificationsPage>;
 
 export interface NotificationCachesSnapshot {
@@ -33,7 +32,9 @@ const markItemsAsRead = (items: Notification[]) =>
     );
 
 const closePagination = (page: NotificationsPage): NotificationsPage =>
-    page ? { ...page, pagination: { ...page.pagination, has_next: false } } : page;
+    page
+        ? { ...page, pagination: { ...page.pagination, has_next: false }, next_cursor: null }
+        : page;
 
 export const snapshotNotificationCaches = (queryClient: QueryClient): NotificationCachesSnapshot => ({
     pageEntries: queryClient.getQueriesData<NotificationPages>({ queryKey: NOTIFICATIONS_PAGE_KEY }),

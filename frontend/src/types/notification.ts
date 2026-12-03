@@ -1,3 +1,5 @@
+import type { Pagination } from '@/types/pagination';
+
 export type NotificationType = 'info' | 'success' | 'warning' | 'error' | 'system';
 
 export type NotificationTargetType =
@@ -25,10 +27,19 @@ export interface Notification {
     target_id: string | null;
 }
 
+export interface NotificationCursor {
+    created_at: string;
+    id: number;
+}
+
 export interface UnreadCount {
     unread_count: number;
 }
 
 export interface DeletedNotificationsCount {
     deleted: number;
+}
+
+export interface NotificationsPage extends Pagination<Notification> {
+    next_cursor?: NotificationCursor | null;
 }

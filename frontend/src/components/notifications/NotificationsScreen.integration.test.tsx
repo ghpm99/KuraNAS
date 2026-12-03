@@ -26,8 +26,12 @@ const buildNotification = (id: number, overrides: Record<string, unknown> = {}) 
     ...overrides,
 });
 
-const buildPage = (items: unknown[], page = 1, hasNext = false) =>
-    buildServerPage(items, { page, pageSize: 50, hasNext });
+const NEXT_CURSOR = { created_at: '2026-06-01T00:00:00Z', id: 1 };
+
+const buildPage = (items: unknown[], page = 1, hasNext = false) => ({
+    ...buildServerPage(items, { page, pageSize: 50, hasNext }),
+    next_cursor: hasNext ? NEXT_CURSOR : null,
+});
 
 const LocationProbe = () => {
     const location = useLocation();
@@ -141,18 +145,17 @@ describe('components/notifications/NotificationsScreen (seam)', () => {
     });
 
     it('loads the next page through the shared load-more sentinel', async () => {
-        mockedApi.get.mockImplementation((_url: string, config: { params: { page: number } }) =>
-            Promise.resolve({
-                data: buildPage(
-                    [
-                        buildNotification(config.params.page, {
-                            title: `Pagina ${config.params.page}`,
-                        }),
-                    ],
-                    config.params.page,
-                    config.params.page === 1
-                ),
-            })
+        mockedApi.get.mockImplementation(
+            (_url: string, config: { params: { before_id?: number } }) => {
+                const requestedPage = config.params.before_id ? 2 : 1;
+                return Promise.resolve({
+                    data: buildPage(
+                        [buildNotification(requestedPage, { title: `Pagina ${requestedPage}` })],
+                        requestedPage,
+                        requestedPage === 1
+                    ),
+                });
+            }
         );
 
         renderScreen();
@@ -162,8 +165,13 @@ describe('components/notifications/NotificationsScreen (seam)', () => {
 
         expect(await screen.findByText('Pagina 2')).toBeInTheDocument();
         expect(mockedApi.get).toHaveBeenCalledWith('/notifications', {
-            params: expect.objectContaining({ page: 2, page_size: 50 }),
+            params: expect.objectContaining({
+                before_created_at: NEXT_CURSOR.created_at,
+                before_id: NEXT_CURSOR.id,
+                page_size: 50,
+            }),
         });
+        expect(listCalls()[1][1].params.page).toBeUndefined();
     });
 
     it('requests only unread notifications when the unread filter is selected', async () => {
@@ -181,8 +189,8 @@ describe('components/notifications/NotificationsScreen (seam)', () => {
 
     it('keeps page one and shows the error below when page two fails, then retries only page two', async () => {
         let hasPageTwoFailed = false;
-        mockedApi.get.mockImplementation((_url: string, config: { params: { page: number } }) => {
-            const requestedPage = config.params.page;
+        mockedApi.get.mockImplementation((_url: string, config: { params: { before_id?: number } }) => {
+            const requestedPage = config.params.before_id ? 2 : 1;
             if (requestedPage === 2 && !hasPageTwoFailed) {
                 hasPageTwoFailed = true;
                 return Promise.reject({ response: { data: { error: 'falha na pagina 2' } } });
@@ -212,7 +220,7 @@ describe('components/notifications/NotificationsScreen (seam)', () => {
         expect(screen.getByText('Pagina 1')).toBeInTheDocument();
         expect(mockedApi.get).toHaveBeenCalledTimes(1);
         expect(mockedApi.get).toHaveBeenCalledWith('/notifications', {
-            params: expect.objectContaining({ page: 2 }),
+            params: expect.objectContaining({ before_id: NEXT_CURSOR.id }),
         });
     });
 
@@ -278,7 +286,7 @@ describe('components/notifications/NotificationsScreen (seam)', () => {
         renderScreen();
         await screen.findByText('Backup terminou');
         fireEvent.click(screen.getByRole('button', { name: 'LOAD_MORE' }));
-        await waitFor(() => expect(lastListParams()).toMatchObject({ page: 2 }));
+        await waitFor(() => expect(lastListParams()).toMatchObject({ before_id: NEXT_CURSOR.id }));
 
         fireEvent.click(screen.getByRole('tab', { name: 'NOTIFICATION_TYPE_WARNING' }));
 
@@ -336,10 +344,10 @@ describe('components/notifications/NotificationsScreen (seam)', () => {
     });
 
     it('shows the total only when there is no next page', async () => {
-        mockedApi.get.mockImplementation((url: string, config?: { params: { page: number } }) => {
+        mockedApi.get.mockImplementation((url: string, config?: { params: { before_id?: number } }) => {
             if (url === '/notifications/unread-count')
                 return Promise.resolve({ data: { unread_count: 1 } });
-            const page = config?.params.page ?? 1;
+            const page = config?.params.before_id ? 2 : 1;
             return Promise.resolve({
                 data: buildPage(
                     [buildNotification(page, { title: `Pagina ${page}` })],
@@ -355,6 +363,7 @@ describe('components/notifications/NotificationsScreen (seam)', () => {
         fireEvent.click(screen.getByRole('button', { name: 'LOAD_MORE' }));
 
         expect(await screen.findByText(/NOTIFICATIONS_TOTAL/)).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'LOAD_MORE' })).not.toBeInTheDocument();
     });
 
     it('shows the filtered-empty state with a clear action, distinct from the empty state', async () => {

@@ -1,5 +1,9 @@
-import type { Pagination } from '@/types/pagination';
-import type { DeletedNotificationsCount, Notification, UnreadCount } from '@/types/notification';
+import type {
+    DeletedNotificationsCount,
+    NotificationCursor,
+    NotificationsPage,
+    UnreadCount,
+} from '@/types/notification';
 import { apiBase } from './index';
 
 interface ListNotificationsParams {
@@ -7,6 +11,7 @@ interface ListNotificationsParams {
     pageSize?: number;
     type?: string;
     is_read?: boolean;
+    cursor?: NotificationCursor;
 }
 
 export const getNotifications = async ({
@@ -14,13 +19,16 @@ export const getNotifications = async ({
     pageSize = 20,
     type: notifType,
     is_read,
+    cursor,
 }: ListNotificationsParams = {}) => {
-    const response = await apiBase.get<Pagination<Notification>>('/notifications', {
+    const response = await apiBase.get<NotificationsPage>('/notifications', {
         params: {
-            page,
+            page: cursor ? undefined : page,
             page_size: pageSize,
             type: notifType,
             is_read,
+            before_created_at: cursor?.created_at,
+            before_id: cursor?.id,
         },
     });
     if (!Array.isArray(response.data?.items)) {

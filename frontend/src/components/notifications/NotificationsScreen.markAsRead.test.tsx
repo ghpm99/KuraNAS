@@ -36,24 +36,34 @@ const buildNotification = (id: number, overrides: Record<string, unknown> = {}) 
 
 let serverUnreadIds: number[] = [];
 let unreadCountOnServer = 0;
-let pageFourOverride: number[] | undefined;
 
-const serveNotifications = (page: number) => {
-    const ids =
-        page === 4 && pageFourOverride
-            ? pageFourOverride
-            : serverUnreadIds.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-    const hasNext = serverUnreadIds.length > page * PAGE_SIZE;
-    return buildServerPage(
-        ids.map((id) => buildNotification(id)),
-        { page, pageSize: PAGE_SIZE, hasNext }
-    );
+interface ListParams {
+    before_created_at?: string;
+    before_id?: number;
+}
+
+const createdAtOf = (id: number) => new Date(Date.UTC(2026, 5, 1, 0, 0, 100 - id)).toISOString();
+
+const serveNotifications = ({ before_id: beforeId }: ListParams) => {
+    const remainingIds = beforeId
+        ? serverUnreadIds.filter((id) => id > beforeId)
+        : serverUnreadIds;
+    const pageIds = remainingIds.slice(0, PAGE_SIZE);
+    const hasNext = remainingIds.length > PAGE_SIZE;
+    const lastId = pageIds[pageIds.length - 1] ?? 0;
+    return {
+        ...buildServerPage(
+            pageIds.map((id) => buildNotification(id, { created_at: createdAtOf(id) })),
+            { page: 1, pageSize: PAGE_SIZE, hasNext }
+        ),
+        next_cursor: hasNext ? { created_at: createdAtOf(lastId), id: lastId } : null,
+    };
 };
 
-const pageRequests = (page: number) =>
-    mockedApi.get.mock.calls.filter(
-        ([url, config]) => url === '/notifications' && config?.params?.page === page
-    );
+const listRequests = () =>
+    mockedApi.get.mock.calls.filter(([url]) => url === '/notifications');
+
+const cursorRequests = () => listRequests().filter(([, config]) => config?.params?.before_id);
 
 const renderWithClient = (ui: React.ReactNode, initialEntry = '/') => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -80,13 +90,12 @@ describe('mark notifications as read (optimistic cache update)', () => {
         jest.clearAllMocks();
         serverUnreadIds = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
         unreadCountOnServer = 12;
-        pageFourOverride = undefined;
-        mockedApi.get.mockImplementation((url: string, config?: { params?: { page: number } }) =>
+        mockedApi.get.mockImplementation((url: string, config?: { params?: ListParams }) =>
             Promise.resolve({
                 data:
                     url === '/notifications/unread-count'
                         ? { unread_count: unreadCountOnServer }
-                        : serveNotifications(config?.params?.page ?? 1),
+                        : serveNotifications(config?.params ?? {}),
             })
         );
         mockedApi.put.mockImplementation((url: string) => {
@@ -106,7 +115,6 @@ describe('mark notifications as read (optimistic cache update)', () => {
         renderWithClient(<NotificationsScreen />, '/?is_read=false');
         await loadAllUnreadPages();
         const requestsBefore = mockedApi.get.mock.calls.length;
-        pageFourOverride = [9, 10, 11, 12];
 
         fireEvent.click(screen.getByText('Notificacao 1'));
 
@@ -125,17 +133,20 @@ describe('mark notifications as read (optimistic cache update)', () => {
                 .slice(requestsBefore)
                 .filter(([url]) => url === '/notifications')
         ).toHaveLength(0);
-        expect(pageRequests(1)).toHaveLength(1);
-        expect(pageRequests(2)).toHaveLength(1);
-        expect(pageRequests(3)).toHaveLength(1);
+        expect(listRequests()).toHaveLength(3);
+        expect(cursorRequests()).toHaveLength(2);
+        expect(cursorRequests().map(([, config]) => config.params.before_id)).toEqual([3, 6]);
 
         fireEvent.click(screen.getByRole('button', { name: 'LOAD_MORE' }));
 
         await screen.findByText('Notificacao 12');
         expect(screen.getAllByText('Notificacao 9')).toHaveLength(1);
         expect(screen.getAllByText(/^Notificacao \d+$/)).toHaveLength(11);
-        expect(pageRequests(2)).toHaveLength(1);
-        expect(pageRequests(3)).toHaveLength(1);
+        expect(cursorRequests().map(([, config]) => config.params.before_id)).toEqual([3, 6, 9]);
+        expect(screen.getAllByText(/^Notificacao \d+$/).map((node) => node.textContent)).toEqual(
+            [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((id) => `Notificacao ${id}`)
+        );
+        expect(screen.queryByRole('button', { name: 'LOAD_MORE' })).not.toBeInTheDocument();
     });
 
     it('restores the item and shows the server message when marking one as read fails', async () => {
