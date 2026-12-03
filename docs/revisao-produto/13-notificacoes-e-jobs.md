@@ -1,0 +1,87 @@
+# 13 — Notificações e jobs
+
+Escopo: `backend/internal/api/v1/notifications/`, `backend/internal/api/v1/jobs/`, queries em `backend/pkg/database/queries/{notifications,jobs}/`, pontos que emitem notificação no worker (`backend/internal/worker/engine/`), no watcher e nos domínios (captura, Takeout, download por URL, backup, tier, e-mail, yt-dlp), rotas em `backend/internal/app/routes.go:564-587`; `frontend/src/components/notifications/`, `frontend/src/components/providers/notificationProvider/`, `frontend/src/service/{notifications,jobs}.ts`, `frontend/src/types/{jobs,notification}.ts`; Android `feature/{notifications,jobs}`. Kiosk (`mobile/`) só lê `GET /notifications` e não muda. O plugin lê `GET /jobs/:id`: o contrato só cresce.
+
+## Diagnóstico (2026-12-03)
+
+Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a tela de Tarefas do Android já é alcançável (task 39, `711457f8`).
+
+**Backend — já cumpre**: envelope paginado com teto e `items` nunca nulo; notificações em `created_at DESC`, contador e `read-all` com índices; erros 404/500 por chave i18n; retenção de 30 dias de notificações (laço de hora em hora); erros nunca agrupados; `event` em captura, Takeout e pasta monitorada; `GET /jobs/:id`, `/steps` e `POST /jobs/:id/cancel`; cancelar job terminado não é erro; cancelamento interrompe o step (polling de 2 s) e cancela os steps na fila; job e step `running` voltam à fila no reinício (`RN-16`); filtros `status`, `type`, `priority`.
+
+**Backend — lacunas**
+- `/jobs` em `COALESCE(next_attempt_at, created_at) ASC`, sem desempate (`list_jobs.sql:17`) — `RN-14`, `CA-10`, `00/RN-17`; filtros não validados — `00/RN-52`.
+- Faltam `target_type`/`target_id` (`notifications/dto.go:9-20`) — `RN-04`, §8; faltam `DELETE /notifications/:id`, `DELETE /notifications/read`, `PUT /notifications/:id/unread` — `RN-07`, `RF-04`, `RF-05`; falta `POST /jobs/:id/retry` e `retryable` — `RN-13`; falta `type_label`/`target_label` — `RN-11`.
+- Progresso ignora `step.progress` (`jobs/service.go:226-227`): job de um step fica em 0% — `RN-11`, `CA-08`. `CancelJob` sobrescreve `partial_fail` com `canceled` (`jobs/service.go:130`) — `RN-12`. `ListJobs` faz N+1 (`jobs/service.go:70-82`). Sem retenção de jobs — `RN-15`.
+- `last_error` cru de job e step e `payload` inteiro no step (`jobs/dto.go:30,42,44`) — `RN-11`, `CA-12`, `00/RN-40`.
+- Notificações sem desempate por `id` (`list_notifications.sql:16`); `is_read`/`type` inválidos ignorados (`handler.go:34-38`); lista não filtra por idade (limpeza de hora em hora) — `00/RN-17`, `RN-52`, `RN-07`, `CA-07`.
+- Agrupamento troca a mensagem por "N título" (`service.go:141`), não volta a não lida nem atualiza a data ao receber evento (`update_group_count.sql`) — `RN-05`, `RN-08`, `CA-03`. Watcher emite uma notificação por arquivo além da agrupada (`watcher/processor.go:40,54-72`) — `RN-02`, `CA-03`.
+- Texto cru e erro interno nas mensagens (`err.Error()` em `worker.go:258,~428`; "Falha ao varrer %s: %v"; `jobType` cru; "veja o log" em backup, tier, Takeout; download por URL sem motivo) — `RN-03`, `CA-02`, `CA-06`. Faltam fontes de `RN-01` (atualização do sistema, falha da limpeza da lixeira). Download por URL concluído sem `event` nem arquivo (`step_remote_fetch.go:150-172`) — `CA-01`, 09/lacuna 35.
+- Textos pt-BR sem acento nas chaves de job e notificação; `log.Printf` no worker — `00/RN-43`, `RN-42`.
+
+**Frontend — lacunas**: data relativa própria até 30 dias (`notificationRelativeTime.ts`) em vez de `formatRelativeDate` — `00/RN-44`; não há tela `/jobs` nem `/jobs/:id` — `RF-07`, `RF-08`, `RF-09`; `service/jobs.ts` só tem `getJob`/`cancelJob`; `isJobFinished` ignora `partial_fail` e o polling nunca para; painel do sino sem tarefas em andamento — `RF-02`; tela de notificações sem "Recarregar", "Limpar lidas", menu do item, aba na URL; "Marcar todas" sempre ativo; marcar como lida refaz todas as páginas, sem otimista nem dedupe, erro silencioso — `RF-06`, `CA-05`, `00/RN-33`, `RN-36`; destino deduzido por prefixo de `event`/`group_key` — `RN-04`; telas que iniciam job sem link para o detalhe — `RF-10`; `NotificationDropdown`/`NotificationProvider` sem render sem mock — `00/RN-30`.
+
+**Android — lacunas**: lista de jobs e de notificações sem `page`/`page_size` (só a 1ª página) — `CA-13`; "pending" em vez de "queued", sem `partial_fail`; tipo e erro crus, data ISO crua; sem detalhe do job; cancelar e marcar como lida ignoram falha; contador zera em erro e não acompanha o servidor — `RF-11`, `RN-08`.
+
+**Não verificado**: `CA-01` a `CA-13` no sistema rodando; se cancelar desfaz o parcial em cada tipo de job (`RN-12`); quais tipos são repetíveis frente à lista da spec (`processing_retry`, `reindex_folder` fora dela); quais operações demoradas não viram job (`RN-10`); decode do Android e do kiosk com campos novos; ordem real com `next_attempt_at`.
+
+## Lacunas (uma alteração cada)
+
+### Spec
+- [ ] 01. Spec 15 §9 atualizada (Tarefas do Android alcançável pela task 39) e referência "spec 21" do `12-analytics.md` corrigida para 15. Commit próprio, antes do código.
+
+### Backend — jobs
+- [ ] 02. `GET /jobs` na ordem `RN-14` (`running`, `queued`, depois `created_at DESC, id DESC`), `sort`/`order` de §8 e `status`/`type`/`priority` inválidos com `400` i18n — `RN-14`, `CA-10`, `00/RN-16`, `RN-17`, `RN-52`.
+- [ ] 03. Progresso do job considera o `progress` do step em execução — `RN-11`, `RF-08`, `CA-08`.
+- [ ] 04. `CancelJob` trata `partial_fail` como terminal — `RN-12`.
+- [ ] 05. Item de job ganha `type_label` (chaves `JOB_TYPE_*`), `target_label` e `retryable` — `RN-11`, `RF-08`, §8. Depende da 02.
+- [ ] 06. `last_error` de job e step traduzido; step sem `payload` cru — `RN-11`, `CA-12`, `00/RN-40`. Depende da 05.
+- [ ] 07. `ListJobs` busca os steps em lote (fim do N+1) — só refatoração.
+- [ ] 08. `POST /jobs/:id/retry` → `201` com o job novo, `404`, `409` — `RN-13`, §8. Depende da 05.
+- [ ] 09. Retenção de 30 dias de jobs terminados e seus steps — `RN-15`. Teste `_Postgres`.
+
+### Backend — notificações
+- [ ] 10. `target_type` e `target_id` (migração com colunas nulas, DTO, `INSERT`, valores de §8) — `RN-04`, §8.
+- [ ] 11. Download por URL concluído leva `target_type: file` e o id do arquivo, com `event` — `RN-04`, `CA-01`. Depende da 10. Destrava 09/lacuna 35.
+- [ ] 11.1. Captura e Takeout passam o destino — `RN-04`. Depende da 10.
+- [ ] 11.2. Backup, tier e indexação passam `screen` — `RN-04`, `CA-02`. Depende da 10.
+- [ ] 11.3. E-mail, yt-dlp e desligamento automático passam o destino — `RN-04`. Depende da 10.
+- [ ] 12. `DELETE /notifications/:id`, `DELETE /notifications/read`, `PUT /notifications/:id/unread` — `RN-07`, `RF-05`. Seam no handler.
+- [ ] 13. Lista com desempate por `id`, `is_read`/`type` inválidos com `400`, e filtro de idade ≤ 30 dias — `00/RN-17`, `RN-52`, `RN-07`, `CA-07`.
+- [ ] 14. Agrupamento preserva a mensagem, atualiza a data e volta a não lida a cada evento — `RN-05`, `RN-08`, `CA-03`.
+- [ ] 15. Watcher emite um aviso agrupado por pasta, sem o aviso por arquivo — `RN-02`, `RN-05`, `CA-03`.
+- [ ] 16. Mensagens de falha com motivo traduzido, sem `err.Error()`, caminho nem "veja o log" — `RN-03`, `CA-02`, `CA-06`.
+- [ ] 17. Fontes de `RN-01` que faltam: atualização do sistema disponível e falha da limpeza automática da lixeira — `RN-01`. Depende da 10.
+- [ ] 18. Acentuação pt-BR nas chaves de job e notificação; `applog` no lugar de `log.Printf` no worker — `00/RN-43`, `RN-42`.
+- [ ] 19. Testes de handler fixam os campos de `/notifications` e `/jobs` — `00/CA-16`. Só teste.
+
+### Frontend
+- [ ] 20. Data relativa das notificações por `shared/utils/formatRelativeDate`; apaga `notificationRelativeTime` — `00/RN-44`.
+- [ ] 21. `JobStatus` e `isJobFinished` com `partial_fail` (polling para) — `RN-12`.
+- [ ] 22. `service/jobs.ts` e `types/jobs.ts`: lista, passos, retry e campos novos; formato inválido é erro — `00/RN-11`, §8. Depende da 02, 05, 06, 08. Seam do retry.
+- [ ] 23. Rotas `/jobs` e `/jobs/:id`, item no menu — `RF-07`, `RF-09`.
+- [ ] 24. Lista de tarefas: scroll infinito, filtros de estado e tipo na URL, em andamento no topo atualizando sozinhas — `RF-07`, `CA-10`. Depende da 22 e 23.
+- [ ] 25. Item da lista: tipo, alvo, estado, barra, tempo, Cancelar e Tentar de novo — `RF-08`, `CA-08`, `CA-09`. Seam. Depende da 24.
+- [ ] 26. Detalhe da tarefa com passos, horários, motivo e destino — `RF-09`, `CA-12`. Depende da 22 e 23.
+- [ ] 27. Painel do sino mostra as tarefas em andamento com barra e link — `RF-02`. Depende da 22.
+- [ ] 28. Download por URL, Takeout, Armazenamento, IA e Analytics linkam o detalhe da tarefa (uma tela por sub-item) — `RF-10`, melhorias/30. Depende da 26.
+- [ ] 29. `service/notifications.ts`: excluir, limpar lidas, marcar como não lida; `target_*` no tipo — `RF-05`. Seam. Depende da 10 e 12.
+- [ ] 30. Clique navega por `target_type`/`target_id`; tipo desconhecido não navega — `RN-04`. Depende da 11 e 29.
+- [ ] 31. Tela de notificações: aba na URL, "Marcar todas" só com não lidas, "Recarregar", total no fim — `RN-06`, `00/RN-06`, `RN-12`, `RN-21`.
+- [ ] 32. Marcar como lida otimista com reversão, dedupe por `id`, sem refazer páginas, erro visível e sem clique duplo — `RF-06`, `CA-05`, `00/RN-07`, `RN-33`, `RN-36`, `RN-38`.
+- [ ] 33. Menu do item (lida/não lida, excluir) e "Limpar lidas" com confirmação — `RF-04`, `RF-05`. Depende da 29.
+- [ ] 34. Render sem mock de `NotificationDropdown` e `NotificationProvider` — `00/RN-30`.
+
+### Android
+- [ ] 35. Notificações com `page`/`page_size`, scroll infinito, filtros e aba "Não lidas" — `RF-11`, `CA-13`.
+- [ ] 36. Marcar como lida e marcar todas revertem e avisam em falha — `RF-11`, `00/RN-36`.
+- [ ] 37. Contador acompanha o servidor (não zera em erro, atualiza ao voltar) — `RF-11`, `RN-08`.
+- [ ] 38. Tarefas: paginação, `queued`, `partial_fail`, `type_label` e erro traduzido, data formatada, cancelar com falha visível — `RF-11`, `CA-13`. Depende da 05 e 06.
+- [ ] 39. Detalhe da tarefa com passos (rota `JOB_DETAIL` já existe) — `RF-11`. Depende da 06.
+
+Ordem: 01 → backend 02–19 (10 antes de 11.x e 17; 05 antes de 06 e 08) → frontend (20 e 21 independentes; 22 depois de 02, 05, 06, 08; 29 depois de 10 e 12) → Android (38 e 39 depois de 05 e 06).
+
+### Decisões do dono
+- 🚫 D1. Tipo `system` de notificação (existe no banco e no DTO, fora da spec): manter ou migrar para `info`.
+- 🚫 D2. Notificações informativas fora de `RN-01` (varredura iniciada/concluída, trabalhos retomados após reinício, classificação de imagens, sincronização de e-mail concluída, backup e tier concluídos sem falhas): remover ou manter.
+- 🚫 D3. `/jobs` aceitar lista em `status` (ex.: `running,queued`) — a ordem `RN-14` já põe os em andamento no topo.
+- 🚫 D4. Spec `D-01` (push no Android) e `D-02` (silenciar tipos) seguem com a resposta provisória (fora de escopo).

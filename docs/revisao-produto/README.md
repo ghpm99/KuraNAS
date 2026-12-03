@@ -34,7 +34,7 @@ Regras invariantes: contrato HTTP só cresce (campos/params novos, nunca remover
 | 10 | [Capturas (plugin)](10-capturas.md) | ✅ concluída (2026-11-25) | 35 lacunas + sub-itens 21.1, 23.1 (`GET /captures/platforms`), 23.2; D1–D5 🚫; `make ci` verde |
 | 11 | [Takeout](11-takeout.md) | ✅ concluída (2026-12-03) | 35 lacunas + 13.1, 13.2, 32.1, 33.1 (data router), 33.2 (fila no shell); D1–D2 🚫; `make ci` verde |
 | 12 | [Analytics](12-analytics.md) | ✅ concluída (2026-12-03) | 36 lacunas + 03.1, 07.1, 24.1, 30.1, 31.1; `AnalyticsProvider` removido, um bloco por consulta; D1–D2 🚫; `make ci` verde |
-| 13 | Notificações e jobs | pendente | data relativa das notificações vai até 30 dias; trocar por `shared/utils/formatRelativeDate` (7 dias, `00/RN-44`) |
+| 13 | [Notificações e jobs](13-notificacoes-e-jobs.md) | em execução | 39 lacunas + sub-itens 11.1–11.3; D1–D4 🚫 |
 | 14 | Diário de atividades | pendente | |
 | 15 | Assistente | pendente | |
 | 16 | Configurações — raízes, tiering, backup, watch folders, bibliotecas, acesso, desligamento, atualizador, IA | pendente | |
