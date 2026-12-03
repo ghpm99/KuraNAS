@@ -54,6 +54,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [x] 15. Watcher emite um aviso agrupado por pasta, sem o aviso por arquivo — `RN-02`, `RN-05`, `CA-03`.
 - [x] 16. Mensagens de falha com motivo traduzido, sem `err.Error()`, caminho nem "veja o log" (inclui `watch_path` absoluto no metadata do aviso de pasta monitorada) — `RN-03`, `CA-02`, `CA-06`.
 - [x] 17. Fontes de `RN-01` que faltam: atualização do sistema disponível e falha da limpeza automática da lixeira — `RN-01`. Depende da 10.
+- [ ] 17.1. Checagem periódica de atualização do sistema (hoje só sob demanda, quando a tela de status abre — e aí o dono já está vendo, `RN-02`), para a notificação de versão nova chegar sem abrir a tela — `RN-01`. Depende da 17.
 - [ ] 18. Acentuação pt-BR nas chaves de job e notificação; `applog` no lugar de `log.Printf` no worker — `00/RN-43`, `RN-42`.
 - [ ] 19. Testes de handler fixam os campos de `/notifications` e `/jobs` — `00/CA-16`. Só teste.
 
