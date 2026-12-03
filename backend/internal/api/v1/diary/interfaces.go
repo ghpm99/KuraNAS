@@ -13,7 +13,7 @@ type RepositoryInterface interface {
 	GetDiary(filter DiaryFilter, page int, pageSize int) (utils.PaginationResponse[DiaryModel], error)
 	GetDiaryByID(transaction *sql.Tx, activityID int) (DiaryModel, error)
 	UpdateDiary(transaction *sql.Tx, diary DiaryModel) (bool, error)
-	GetSummary(dateReference time.Time) (DiarySummary, error)
+	GetSummary(window SummaryWindow) (DiarySummary, error)
 	LockRunningActivity(transaction *sql.Tx) error
 	EndRunningActivities(transaction *sql.Tx, endTime time.Time) ([]DiaryModel, error)
 	FindOverlappingActivity(transaction *sql.Tx, period ActivityPeriod) (DiaryModel, bool, error)
@@ -25,7 +25,7 @@ type ServiceInterface interface {
 	GetDiary(filter DiaryFilter, page int, pageSize int) (utils.PaginationResponse[DiaryDto], error)
 	EditActivity(activityID int, edition ActivityEdition) (DiaryDto, error)
 	RenameActivity(activityID int, name string) (DiaryDto, error)
-	GetSummary() (DiarySummary, error)
+	GetSummary(day time.Time) (DiarySummary, error)
 	DuplicateDiary(id int) (DiaryDto, error)
 	StopRunningActivity() (DiaryDto, error)
 	DeleteActivity(activityID int) error

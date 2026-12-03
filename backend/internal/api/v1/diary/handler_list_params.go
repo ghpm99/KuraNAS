@@ -16,6 +16,14 @@ func parseDiaryDay(rawDay string) (time.Time, bool) {
 	return parsedDay, err == nil
 }
 
+func parseSummaryDay(rawDay string) (time.Time, bool) {
+	if rawDay == "" {
+		now := time.Now()
+		return time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.Local), true
+	}
+	return parseDiaryDay(rawDay)
+}
+
 func startOfFollowingDay(day time.Time) time.Time {
 	return time.Date(day.Year(), day.Month(), day.Day()+1, 0, 0, 0, 0, time.Local)
 }

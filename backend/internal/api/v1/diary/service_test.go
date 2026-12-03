@@ -107,7 +107,7 @@ func (m *MockRepository) Rollback() error {
 	return m.ExpectedError
 }
 
-func (m *MockRepository) GetSummary(dateReference time.Time) (diary.DiarySummary, error) {
+func (m *MockRepository) GetSummary(window diary.SummaryWindow) (diary.DiarySummary, error) {
 	return m.ExpectedSummary, m.ExpectedError
 }
 

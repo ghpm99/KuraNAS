@@ -30,8 +30,8 @@ func (m *diaryHandlerServiceMock) EditActivity(activityID int, edition ActivityE
 func (m *diaryHandlerServiceMock) RenameActivity(activityID int, name string) (DiaryDto, error) {
 	return DiaryDto{ID: activityID, Name: name}, nil
 }
-func (m *diaryHandlerServiceMock) GetSummary() (DiarySummary, error) {
-	return DiarySummary{Date: time.Now(), TotalActivities: 1}, nil
+func (m *diaryHandlerServiceMock) GetSummary(day time.Time) (DiarySummary, error) {
+	return DiarySummary{Date: day, TotalActivities: 1}, nil
 }
 func (m *diaryHandlerServiceMock) DuplicateDiary(id int) (DiaryDto, error) {
 	return DiaryDto{ID: id, Name: "copy"}, nil
@@ -62,7 +62,7 @@ func (m *diaryHandlerErrServiceMock) RenameActivity(activityID int, name string)
 	}
 	return DiaryDto{}, errors.New("rename failed")
 }
-func (m *diaryHandlerErrServiceMock) GetSummary() (DiarySummary, error) {
+func (m *diaryHandlerErrServiceMock) GetSummary(day time.Time) (DiarySummary, error) {
 	return DiarySummary{}, errors.New("summary failed")
 }
 func (m *diaryHandlerErrServiceMock) DuplicateDiary(id int) (DiaryDto, error) {
@@ -251,5 +251,66 @@ func TestDuplicateDiaryHandlerRejectsNonPositiveId(t *testing.T) {
 	}
 	if capturingService.capturedID != 0 {
 		t.Fatalf("service must not be called for invalid ids")
+	}
+}
+
+type diarySummaryCapturingMock struct {
+	diaryHandlerServiceMock
+	capturedDay time.Time
+}
+
+func (m *diarySummaryCapturingMock) GetSummary(day time.Time) (DiarySummary, error) {
+	m.capturedDay = day
+	return DiarySummary{Date: day, Activities: []ActivityTimeSpent{}}, nil
+}
+
+func requestSummary(t *testing.T, service ServiceInterface, path string) *httptest.ResponseRecorder {
+	t.Helper()
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	router.GET("/diary/summary", NewHandler(service, &diaryLoggerMock{}).GetSummaryHandler)
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, path, nil))
+	return recorder
+}
+
+func TestGetSummaryHandlerDefaultsToTodayAtLocalMidnight(t *testing.T) {
+	service := &diarySummaryCapturingMock{}
+	recorder := requestSummary(t, service, "/diary/summary")
+
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", recorder.Code, recorder.Body.String())
+	}
+	now := time.Now()
+	expectedDay := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.Local)
+	if !service.capturedDay.Equal(expectedDay) {
+		t.Fatalf("expected %v, got %v", expectedDay, service.capturedDay)
+	}
+	if !strings.Contains(recorder.Body.String(), `"activities":[]`) {
+		t.Fatalf("expected empty activities array, got %s", recorder.Body.String())
+	}
+}
+
+func TestGetSummaryHandlerUsesRequestedDate(t *testing.T) {
+	service := &diarySummaryCapturingMock{}
+	recorder := requestSummary(t, service, "/diary/summary?date=2034-03-05")
+
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", recorder.Code, recorder.Body.String())
+	}
+	if !service.capturedDay.Equal(time.Date(2034, 3, 5, 0, 0, 0, 0, time.Local)) {
+		t.Fatalf("unexpected day %v", service.capturedDay)
+	}
+}
+
+func TestGetSummaryHandlerRejectsInvalidDateWithTranslatedMessage(t *testing.T) {
+	loadDiaryTranslations(t)
+	recorder := requestSummary(t, &diarySummaryCapturingMock{}, "/diary/summary?date=05-03-2034")
+
+	if recorder.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400, got %d: %s", recorder.Code, recorder.Body.String())
+	}
+	if strings.Contains(recorder.Body.String(), "ERROR_") {
+		t.Fatalf("expected translated message, got %s", recorder.Body.String())
 	}
 }

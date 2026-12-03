@@ -265,7 +265,14 @@ func (handler *Handler) GetSummaryHandler(c *gin.Context) {
 		IPAddress:   c.ClientIP(),
 	}, nil)
 
-	summary, err := handler.service.GetSummary()
+	day, isValidDay := parseSummaryDay(c.Query("date"))
+	if !isValidDay {
+		handler.logService.CompleteWithErrorLog(loggerModel, errors.New("invalid summary date"))
+		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_DIARY_INVALID_DATE")})
+		return
+	}
+
+	summary, err := handler.service.GetSummary(day)
 	if err != nil {
 		handler.logService.CompleteWithErrorLog(loggerModel, err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_INTERNAL")})

@@ -195,46 +195,37 @@ func (repository *Repository) UpdateDiary(transaction *sql.Tx, diary DiaryModel)
 	return rowsAffected == 1, nil
 }
 
-func (repository *Repository) GetSummary(dateReference time.Time) (DiarySummary, error) {
-	summary := DiarySummary{}
-
-	args := []any{
-		dateReference,
-	}
+func (repository *Repository) GetSummary(window SummaryWindow) (DiarySummary, error) {
+	summary := DiarySummary{Activities: []ActivityTimeSpent{}}
 
 	err := repository.DbContext.QueryTx(func(tx *sql.Tx) error {
-		row := tx.QueryRow(queries.GetDiarySummaryQuery, args...)
-
-		var longestActivityName sql.NullString
-		var longestActivityDurationSeconds sql.NullInt64
-
-		err := row.Scan(
-			&summary.Date,
-			&summary.TotalActivities,
-			&summary.TotalTimeSpentSeconds,
-			&longestActivityName,
-			&longestActivityDurationSeconds,
-		)
-
+		rows, err := tx.Query(queries.GetDaySummaryQuery, window.DayStart, window.NextDayStart, window.Now)
 		if err != nil {
 			return err
 		}
+		defer rows.Close()
 
-		if longestActivityName.Valid && longestActivityDurationSeconds.Valid {
-			summary.LongestActivity = &LongestActivity{
-				Name:              longestActivityName.String,
-				DurationSeconds:   int(longestActivityDurationSeconds.Int64),
-				DurationFormatted: "",
+		for rows.Next() {
+			var activity ActivityTimeSpent
+			var longestActivity LongestActivity
+			if err := rows.Scan(
+				&activity.Name,
+				&activity.DurationSeconds,
+				&activity.Occurrences,
+				&summary.TotalActivities,
+				&summary.TotalTimeSpentSeconds,
+				&longestActivity.Name,
+				&longestActivity.DurationSeconds,
+			); err != nil {
+				return err
 			}
-		} else {
-			summary.LongestActivity = nil
+			summary.Activities = append(summary.Activities, activity)
+			summary.LongestActivity = &longestActivity
 		}
-
-		return nil
+		return rows.Err()
 	})
-
 	if err != nil {
-		return summary, fmt.Errorf("GetSummary: %v", err)
+		return DiarySummary{}, fmt.Errorf("GetSummary: %v", err)
 	}
 
 	return summary, nil

@@ -165,88 +165,18 @@ func toServerTime(instant time.Time) time.Time {
 	return instant.In(time.Local)
 }
 
-func (service *Service) GetSummary() (DiarySummary, error) {
-	filter := DiaryFilter{
-		DateRange: utils.Optional[DateRange]{
-			HasValue: true,
-			Value: DateRange{
-				Start: time.Now().Add(time.Hour * -1),
-				End:   time.Now(),
-			},
-		},
-	}
-
-	diaryModelPagination, err := service.Repository.GetDiary(filter, 1, 200)
-
+func (service *Service) GetSummary(day time.Time) (DiarySummary, error) {
+	summary, err := service.Repository.GetSummary(SummaryWindow{
+		DayStart:     day,
+		NextDayStart: startOfFollowingDay(day),
+		Now:          time.Now(),
+	})
 	if err != nil {
 		return DiarySummary{}, err
 	}
 
-	diaryDtoPagination, err := ParsePaginationToDto(&diaryModelPagination)
-
-	if err != nil {
-		return DiarySummary{}, err
-	}
-
-	totalActivities := len(diaryDtoPagination.Items)
-	TotalTimeSpentSeconds, err := calculateDailyDuration(diaryDtoPagination.Items)
-	if err != nil {
-		return DiarySummary{}, err
-	}
-
-	longestActivity, err := getLongestActivity(diaryDtoPagination.Items)
-	if err != nil {
-		return DiarySummary{}, err
-	}
-
-	return DiarySummary{
-		Date:                  time.Now(),
-		TotalActivities:       totalActivities,
-		TotalTimeSpentSeconds: TotalTimeSpentSeconds,
-		LongestActivity:       &longestActivity,
-	}, nil
-}
-
-func calculateDailyDuration(diaryDtos []DiaryDto) (int, error) {
-	totalDuration := 0
-
-	for _, diaryDto := range diaryDtos {
-		if diaryDto.EndTime.HasValue {
-			duration := int(diaryDto.EndTime.Value.Sub(diaryDto.StartTime).Seconds())
-			totalDuration += duration
-		} else {
-			duration := int(time.Since(diaryDto.StartTime).Seconds())
-			totalDuration += duration
-		}
-	}
-
-	return totalDuration, nil
-}
-
-func getLongestActivity(diaryDtos []DiaryDto) (LongestActivity, error) {
-	longestActivity := LongestActivity{
-		Name:              "",
-		DurationSeconds:   0,
-		DurationFormatted: "",
-	}
-
-	for _, diaryDto := range diaryDtos {
-		if diaryDto.EndTime.HasValue {
-			duration := int(diaryDto.EndTime.Value.Sub(diaryDto.StartTime).Seconds())
-			if duration > longestActivity.DurationSeconds {
-				longestActivity.DurationSeconds = duration
-				longestActivity.Name = diaryDto.Name
-			}
-		} else {
-			duration := int(time.Since(diaryDto.StartTime).Seconds())
-			if duration > longestActivity.DurationSeconds {
-				longestActivity.DurationSeconds = duration
-				longestActivity.Name = diaryDto.Name
-			}
-		}
-	}
-
-	return longestActivity, nil
+	summary.Date = day
+	return summary, nil
 }
 
 func (service *Service) DuplicateDiary(id int) (DiaryDto, error) {

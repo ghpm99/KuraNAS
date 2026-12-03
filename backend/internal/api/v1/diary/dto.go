@@ -48,11 +48,24 @@ type LongestActivity struct {
 	DurationFormatted string `json:"duration_formatted"`
 }
 
+type ActivityTimeSpent struct {
+	Name            string `json:"name"`
+	DurationSeconds int    `json:"duration_seconds"`
+	Occurrences     int    `json:"occurrences"`
+}
+
+type SummaryWindow struct {
+	DayStart     time.Time
+	NextDayStart time.Time
+	Now          time.Time
+}
+
 type DiarySummary struct {
-	Date                  time.Time        `json:"date"`
-	TotalActivities       int              `json:"total_activities"`
-	TotalTimeSpentSeconds int              `json:"total_time_spent_seconds"`
-	LongestActivity       *LongestActivity `json:"longest_activity,omitempty"`
+	Date                  time.Time           `json:"date"`
+	TotalActivities       int                 `json:"total_activities"`
+	TotalTimeSpentSeconds int                 `json:"total_time_spent_seconds"`
+	LongestActivity       *LongestActivity    `json:"longest_activity,omitempty"`
+	Activities            []ActivityTimeSpent `json:"activities"`
 }
 
 func (diaryModel *DiaryModel) ToDto() (DiaryDto, error) {

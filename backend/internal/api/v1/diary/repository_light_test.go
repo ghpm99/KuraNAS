@@ -42,16 +42,6 @@ func TestDiaryRepositoryBasics(t *testing.T) {
 		t.Fatalf("GetDiary failed len=%d err=%v", len(out.Items), err)
 	}
 
-	mock.ExpectBegin()
-	mock.ExpectQuery(regexp.QuoteMeta(queries.GetDiarySummaryQuery)).
-		WillReturnRows(sqlmock.NewRows([]string{"date", "total_activities", "total_time_spent_seconds", "longest_name", "longest_seconds"}).
-			AddRow(now, 2, 3600, "work", 1800))
-	mock.ExpectRollback()
-	summary, err := repo.GetSummary(now)
-	if err != nil || summary.TotalActivities != 2 {
-		t.Fatalf("GetSummary failed summary=%+v err=%v", summary, err)
-	}
-
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatalf("unmet sqlmock expectations: %v", err)
 	}
@@ -135,31 +125,82 @@ func TestDiaryRepositoryUpdateDiaryErrorBranches(t *testing.T) {
 	}
 }
 
-func TestDiaryRepositoryGetSummaryAndGetDiaryErrorBranches(t *testing.T) {
+var summaryColumns = []string{
+	"name", "duration_seconds", "occurrences", "total_activities",
+	"total_time_spent_seconds", "longest_activity_name", "longest_activity_duration_seconds",
+}
+
+func TestDiaryRepositoryGetSummaryScansActivitiesAndTotals(t *testing.T) {
 	repo, mock, db := newDiaryRepoWithMock(t)
 	defer db.Close()
-	now := time.Now()
+	dayStart := time.Date(2034, 3, 5, 0, 0, 0, 0, time.Local)
+	window := SummaryWindow{DayStart: dayStart, NextDayStart: dayStart.AddDate(0, 0, 1), Now: dayStart.Add(18 * time.Hour)}
 
 	mock.ExpectBegin()
-	mock.ExpectQuery(regexp.QuoteMeta(queries.GetDiarySummaryQuery)).
-		WillReturnRows(sqlmock.NewRows([]string{"date", "total_activities", "total_time_spent_seconds", "longest_name", "longest_seconds"}).
-			AddRow(now, 0, 0, nil, nil))
+	mock.ExpectQuery(regexp.QuoteMeta(queries.GetDaySummaryQuery)).
+		WithArgs(window.DayStart, window.NextDayStart, window.Now).
+		WillReturnRows(sqlmock.NewRows(summaryColumns).
+			AddRow("Estudo", 7200, 2, 3, 10800, "Estudo", 3600).
+			AddRow("Leitura", 3600, 1, 3, 10800, "Estudo", 3600))
 	mock.ExpectRollback()
 
-	summary, err := repo.GetSummary(now)
+	summary, err := repo.GetSummary(window)
 	if err != nil {
-		t.Fatalf("expected GetSummary success with null longest activity, got %v", err)
+		t.Fatalf("GetSummary failed: %v", err)
 	}
-	if summary.LongestActivity != nil {
-		t.Fatalf("expected nil longest activity when database returns null values")
+	if summary.TotalActivities != 3 || summary.TotalTimeSpentSeconds != 10800 {
+		t.Fatalf("unexpected totals %+v", summary)
 	}
+	if len(summary.Activities) != 2 || summary.Activities[0] != (ActivityTimeSpent{Name: "Estudo", DurationSeconds: 7200, Occurrences: 2}) {
+		t.Fatalf("unexpected activities %+v", summary.Activities)
+	}
+	if summary.LongestActivity == nil || summary.LongestActivity.Name != "Estudo" || summary.LongestActivity.DurationSeconds != 3600 {
+		t.Fatalf("unexpected longest activity %+v", summary.LongestActivity)
+	}
+}
+
+func TestDiaryRepositoryGetSummaryWithoutRowsReturnsEmptyDay(t *testing.T) {
+	repo, mock, db := newDiaryRepoWithMock(t)
+	defer db.Close()
+
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(queries.GetDaySummaryQuery)).
+		WillReturnRows(sqlmock.NewRows(summaryColumns))
+	mock.ExpectRollback()
+
+	summary, err := repo.GetSummary(SummaryWindow{})
+	if err != nil {
+		t.Fatalf("expected empty day to succeed, got %v", err)
+	}
+	if summary.Activities == nil || len(summary.Activities) != 0 || summary.TotalActivities != 0 ||
+		summary.TotalTimeSpentSeconds != 0 || summary.LongestActivity != nil {
+		t.Fatalf("unexpected summary for empty day %+v", summary)
+	}
+}
+
+func TestDiaryRepositoryGetSummaryQueryError(t *testing.T) {
+	repo, mock, db := newDiaryRepoWithMock(t)
+	defer db.Close()
+
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(queries.GetDaySummaryQuery)).WillReturnError(errors.New("query failed"))
+	mock.ExpectRollback()
+
+	if _, err := repo.GetSummary(SummaryWindow{}); err == nil {
+		t.Fatalf("expected query error")
+	}
+}
+
+func TestDiaryRepositoryGetDiaryErrorBranch(t *testing.T) {
+	repo, mock, db := newDiaryRepoWithMock(t)
+	defer db.Close()
 
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(queries.GetDiaryQuery)).
 		WillReturnError(errors.New("query failed"))
 	mock.ExpectRollback()
 
-	_, err = repo.GetDiary(DiaryFilter{}, 1, 10)
+	_, err := repo.GetDiary(DiaryFilter{}, 1, 10)
 	if err == nil || !strings.Contains(err.Error(), "falha ao obter diário") {
 		t.Fatalf("expected wrapped get diary error, got %v", err)
 	}

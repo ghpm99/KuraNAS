@@ -15,7 +15,7 @@ type repoMock struct {
 	createDiaryFn func(transaction *sql.Tx, diary DiaryModel) (DiaryModel, error)
 	updateDiaryFn func(transaction *sql.Tx, diary DiaryModel) (bool, error)
 	getByIDFn     func(transaction *sql.Tx, activityID int) (DiaryModel, error)
-	summaryFn     func(dateReference time.Time) (DiarySummary, error)
+	summaryFn     func(window SummaryWindow) (DiarySummary, error)
 	lockFn        func(transaction *sql.Tx) error
 	endRunningFn  func(transaction *sql.Tx, endTime time.Time) ([]DiaryModel, error)
 	overlapFn     func(transaction *sql.Tx, period ActivityPeriod) (DiaryModel, bool, error)
@@ -48,9 +48,9 @@ func (r *repoMock) UpdateDiary(transaction *sql.Tx, diary DiaryModel) (bool, err
 	}
 	return true, nil
 }
-func (r *repoMock) GetSummary(dateReference time.Time) (DiarySummary, error) {
+func (r *repoMock) GetSummary(window SummaryWindow) (DiarySummary, error) {
 	if r.summaryFn != nil {
-		return r.summaryFn(dateReference)
+		return r.summaryFn(window)
 	}
 	return DiarySummary{}, nil
 }
@@ -194,32 +194,13 @@ func TestServiceGetDiaryAndUpdate(t *testing.T) {
 	}
 }
 
-func TestServiceGetSummaryAndDuplicate(t *testing.T) {
+func TestServiceDuplicateDiary(t *testing.T) {
 	now := time.Now()
 	mock := &repoMock{
 		getDiaryFn: func(filter DiaryFilter, page int, pageSize int) (utils.PaginationResponse[DiaryModel], error) {
-			// Duplicate path asks id filter with one item.
-			if filter.ID.HasValue {
-				return utils.PaginationResponse[DiaryModel]{
-					Items: []DiaryModel{
-						{ID: filter.ID.Value, Name: "copy-me", Description: "d", StartTime: now.Add(-30 * time.Minute)},
-					},
-				}, nil
-			}
-
-			// Summary path asks date range and expects at least one entry.
 			return utils.PaginationResponse[DiaryModel]{
 				Items: []DiaryModel{
-					{
-						ID:          1,
-						Name:        "activity",
-						Description: "desc",
-						StartTime:   now.Add(-1 * time.Hour),
-						EndTime: sql.NullTime{
-							Valid: true,
-							Time:  now,
-						},
-					},
+					{ID: filter.ID.Value, Name: "copy-me", Description: "d", StartTime: now.Add(-30 * time.Minute)},
 				},
 			}, nil
 		},
@@ -230,20 +211,37 @@ func TestServiceGetSummaryAndDuplicate(t *testing.T) {
 	}
 	service := newServiceForTest(t, mock)
 
-	summary, err := service.GetSummary()
-	if err != nil {
-		t.Fatalf("expected no error, got %v", err)
-	}
-	if summary.TotalActivities < 1 {
-		t.Fatalf("expected at least one activity in summary")
-	}
-
 	duplicated, err := service.DuplicateDiary(7)
 	if err != nil {
 		t.Fatalf("expected duplicate to succeed, got %v", err)
 	}
 	if duplicated.Name != "copy-me" {
 		t.Fatalf("expected duplicated name copy-me, got %s", duplicated.Name)
+	}
+}
+
+func TestServiceGetSummaryBuildsDayWindowAndStampsRequestedDay(t *testing.T) {
+	requestedDay := time.Date(2034, 3, 5, 0, 0, 0, 0, time.Local)
+	var receivedWindow SummaryWindow
+	mock := &repoMock{
+		summaryFn: func(window SummaryWindow) (DiarySummary, error) {
+			receivedWindow = window
+			return DiarySummary{TotalActivities: 2, Activities: []ActivityTimeSpent{}}, nil
+		},
+	}
+	service := newServiceForTest(t, mock)
+
+	summary, err := service.GetSummary(requestedDay)
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	if !summary.Date.Equal(requestedDay) || summary.TotalActivities != 2 {
+		t.Fatalf("unexpected summary %+v", summary)
+	}
+	if !receivedWindow.DayStart.Equal(requestedDay) ||
+		!receivedWindow.NextDayStart.Equal(time.Date(2034, 3, 6, 0, 0, 0, 0, time.Local)) ||
+		receivedWindow.Now.IsZero() {
+		t.Fatalf("unexpected window %+v", receivedWindow)
 	}
 }
 
@@ -258,7 +256,12 @@ func TestServiceErrorPaths(t *testing.T) {
 	if _, err := service.GetDiary(DiaryFilter{}, 1, 10); err == nil {
 		t.Fatalf("expected get diary error")
 	}
-	if _, err := service.GetSummary(); err == nil {
+	service = newServiceForTest(t, &repoMock{
+		summaryFn: func(window SummaryWindow) (DiarySummary, error) {
+			return DiarySummary{}, errors.New("repo error")
+		},
+	})
+	if _, err := service.GetSummary(time.Now()); err == nil {
 		t.Fatalf("expected summary error")
 	}
 }
@@ -299,38 +302,6 @@ func TestServiceDuplicateDiaryErrorPaths(t *testing.T) {
 			t.Fatalf("expected duplicate create error")
 		}
 	})
-}
-
-func TestCalculateDailyDurationAndLongestActivity(t *testing.T) {
-	now := time.Now()
-	entries := []DiaryDto{
-		{
-			Name:      "closed",
-			StartTime: now.Add(-2 * time.Hour),
-			EndTime:   utils.Optional[time.Time]{HasValue: true, Value: now.Add(-1 * time.Hour)},
-		},
-		{
-			Name:      "open",
-			StartTime: now.Add(-30 * time.Minute),
-			EndTime:   utils.Optional[time.Time]{HasValue: false},
-		},
-	}
-
-	duration, err := calculateDailyDuration(entries)
-	if err != nil {
-		t.Fatalf("expected no error, got %v", err)
-	}
-	if duration <= 0 {
-		t.Fatalf("expected positive total duration")
-	}
-
-	longest, err := getLongestActivity(entries)
-	if err != nil {
-		t.Fatalf("expected no error, got %v", err)
-	}
-	if longest.Name == "" {
-		t.Fatalf("expected longest activity name")
-	}
 }
 
 func TestWithTransactionUsesDbContext(t *testing.T) {
