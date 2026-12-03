@@ -1,5 +1,11 @@
 import { render } from '@testing-library/react';
+import { createQueryClientWrapper } from '@/shared/test/queryClientWrapper';
 import TakeoutImportScreen from './TakeoutImportScreen';
+
+jest.mock('./TakeoutImportHistory', () => ({
+    __esModule: true,
+    default: () => null,
+}));
 
 jest.mock('@/components/i18n/provider/i18nContext', () => ({
     __esModule: true,
@@ -35,19 +41,19 @@ const dispatchBeforeUnload = (): BeforeUnloadEvent => {
 describe('TakeoutImportScreen leave guard', () => {
     it('asks for confirmation before leaving while the queue is busy', () => {
         isQueueBusy = true;
-        render(<TakeoutImportScreen />);
+        render(<TakeoutImportScreen />, { wrapper: createQueryClientWrapper() });
         expect(dispatchBeforeUnload().defaultPrevented).toBe(true);
     });
 
     it('does not block leaving while the queue is idle', () => {
         isQueueBusy = false;
-        render(<TakeoutImportScreen />);
+        render(<TakeoutImportScreen />, { wrapper: createQueryClientWrapper() });
         expect(dispatchBeforeUnload().defaultPrevented).toBe(false);
     });
 
     it('removes the guard when the screen unmounts', () => {
         isQueueBusy = true;
-        const { unmount } = render(<TakeoutImportScreen />);
+        const { unmount } = render(<TakeoutImportScreen />, { wrapper: createQueryClientWrapper() });
         unmount();
         expect(dispatchBeforeUnload().defaultPrevented).toBe(false);
     });

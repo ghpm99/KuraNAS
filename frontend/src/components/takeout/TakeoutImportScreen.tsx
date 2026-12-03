@@ -1,12 +1,16 @@
 import useI18n from '@/components/i18n/provider/i18nContext';
 import PageContainer from '@/components/layout/PageContainer';
 import PageHeader from '@/components/layout/PageHeader';
+import { useEffect } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import Button from '@mui/material/Button';
 import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
 import useConfirmLeaveWhileUploading from '@/features/files/upload/useConfirmLeaveWhileUploading';
 import TakeoutQueueItem from './TakeoutQueueItem';
 import TakeoutDropZone from './TakeoutDropZone';
+import TakeoutImportHistory from './TakeoutImportHistory';
+import { takeoutImportHistoryQueryKey } from './useTakeoutImportHistory';
 import useTakeoutUploadQueue from './useTakeoutUploadQueue';
 import styles from './TakeoutImportScreen.module.css';
 
@@ -23,7 +27,15 @@ const TakeoutImportScreen = () => {
         hasQueuedEntries,
     } = useTakeoutUploadQueue();
 
+    const queryClient = useQueryClient();
+    const createdImportsCount = entries.filter((entry) => entry.importId !== null).length;
+
     useConfirmLeaveWhileUploading(isBusy);
+
+    useEffect(() => {
+        if (createdImportsCount === 0) return;
+        void queryClient.invalidateQueries({ queryKey: takeoutImportHistoryQueryKey });
+    }, [createdImportsCount, queryClient]);
 
     return (
         <PageContainer className={styles.content}>
@@ -85,6 +97,8 @@ const TakeoutImportScreen = () => {
                     {t('TAKEOUT_CLEAR')}
                 </Button>
             </div>
+
+            <TakeoutImportHistory />
         </PageContainer>
     );
 };

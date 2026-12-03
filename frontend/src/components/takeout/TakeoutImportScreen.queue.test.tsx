@@ -1,6 +1,12 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { apiBase } from '@/service';
+import { createQueryClientWrapper } from '@/shared/test/queryClientWrapper';
 import TakeoutImportScreen from './TakeoutImportScreen';
+
+jest.mock('./TakeoutImportHistory', () => ({
+    __esModule: true,
+    default: () => null,
+}));
 
 jest.mock('@/service', () => ({
     apiBase: { post: jest.fn() },
@@ -36,7 +42,7 @@ describe('TakeoutImportScreen queue', () => {
     });
 
     it('lists both added files and sends both, each one finishing as complete', async () => {
-        const { container } = render(<TakeoutImportScreen />);
+        const { container } = render(<TakeoutImportScreen />, { wrapper: createQueryClientWrapper() });
         selectFile(container, new File(['a'], 'first.zip'));
         selectFile(container, new File(['b'], 'second.zip'));
 
@@ -51,7 +57,7 @@ describe('TakeoutImportScreen queue', () => {
     });
 
     it('shows the type error for a non zip file and keeps the start button disabled', () => {
-        const { container } = render(<TakeoutImportScreen />);
+        const { container } = render(<TakeoutImportScreen />, { wrapper: createQueryClientWrapper() });
         selectFile(container, new File(['a'], 'backup.rar'));
 
         expect(screen.getByText('TAKEOUT_FILE_TYPE_ERROR')).toBeInTheDocument();
@@ -59,7 +65,7 @@ describe('TakeoutImportScreen queue', () => {
     });
 
     it('removes settled entries on clear', async () => {
-        const { container } = render(<TakeoutImportScreen />);
+        const { container } = render(<TakeoutImportScreen />, { wrapper: createQueryClientWrapper() });
         selectFile(container, new File(['a'], 'backup.rar'));
 
         fireEvent.click(screen.getByRole('button', { name: 'TAKEOUT_CLEAR' }));
