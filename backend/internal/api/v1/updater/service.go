@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"io"
 	"nas-go/api/api"
+	"nas-go/api/internal/api/v1/notifications"
 	"nas-go/api/pkg/applog"
+	"nas-go/api/pkg/i18n"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -16,6 +18,8 @@ import (
 	"strings"
 	"time"
 )
+
+const systemUpdateGroupKeyPrefix = "system-update-"
 
 const githubReleaseURL = "https://api.github.com/repos/ghpm99/KuraNAS/releases/latest"
 
@@ -41,8 +45,13 @@ var (
 	downloadHTTPClient = &http.Client{Timeout: 10 * time.Minute}
 )
 
+type Notifier interface {
+	GroupOrCreate(dto notifications.CreateNotificationDto) (notifications.NotificationDto, error)
+}
+
 type Service struct {
 	shutdownFn func()
+	notifier   Notifier
 }
 
 func NewService() *Service {
@@ -51,6 +60,26 @@ func NewService() *Service {
 
 func (s *Service) SetShutdownFn(fn func()) {
 	s.shutdownFn = fn
+}
+
+func (s *Service) SetNotifier(notifier Notifier) {
+	s.notifier = notifier
+}
+
+func (s *Service) notifyUpdateAvailable(latestVersion string) {
+	if s.notifier == nil {
+		return
+	}
+	_, err := s.notifier.GroupOrCreate(notifications.CreateNotificationDto{
+		Type:     string(notifications.NotificationTypeInfo),
+		Title:    i18n.GetMessage("SYSTEM_UPDATE_NOTIF_TITLE"),
+		Message:  i18n.Translate("SYSTEM_UPDATE_NOTIF_MESSAGE", latestVersion),
+		GroupKey: systemUpdateGroupKeyPrefix + latestVersion,
+		Target:   notifications.ScreenTargetOrNil(notifications.NotificationScreenUpdate),
+	})
+	if err != nil {
+		applog.Warn("updater: could not raise update notification", "version", latestVersion, "error", err.Error())
+	}
 }
 
 func (s *Service) CheckForUpdate() (UpdateStatusDto, error) {
@@ -77,6 +106,10 @@ func (s *Service) CheckForUpdate() (UpdateStatusDto, error) {
 			assetSize = asset.Size
 			break
 		}
+	}
+
+	if updateAvailable {
+		s.notifyUpdateAvailable(latestVersion)
 	}
 
 	return UpdateStatusDto{

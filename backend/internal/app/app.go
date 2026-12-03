@@ -193,6 +193,9 @@ func InitializeApp() (*Application, error) {
 	var trashPurger *trash.Purger
 	if appContext.Trash != nil && appContext.Trash.Service != nil {
 		trashPurger = trash.NewPurger(appContext.Trash.Service, trash.DefaultPurgeInterval)
+		if appContext.Notifications != nil && appContext.Notifications.Service != nil {
+			trashPurger.SetNotifier(appContext.Notifications.Service)
+		}
 		trashPurger.Start()
 	}
 

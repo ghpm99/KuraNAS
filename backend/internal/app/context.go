@@ -358,6 +358,7 @@ func NewContext(db *sql.DB) *AppContext {
 	distributionContext := newDistributionContext()
 	ingestContext := newIngestContext(jobsContext.Repository, ingest.NewDownloadRepository(dbContext), notificationContext.Service)
 	updateService := updater.NewService()
+	updateService.SetNotifier(notificationContext.Service)
 	updateHandler := updater.NewHandler(updateService, loggerService)
 	assistantAgent := buildAssistantAgent(aiService, searchContext.Service)
 	assistantContext := newAssistantContext(dbContext, aiService, assistantAgent)

@@ -5,6 +5,8 @@ import (
 	"bytes"
 	"errors"
 	"io"
+	"nas-go/api/api"
+	"nas-go/api/internal/api/v1/notifications"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -506,5 +508,72 @@ func TestDownloadAndApply_NoShutdownFn(t *testing.T) {
 
 	if err := service.DownloadAndApply(); err != nil {
 		t.Fatalf("expected no error without shutdownFn, got %v", err)
+	}
+}
+
+type recordingNotifier struct {
+	received []notifications.CreateNotificationDto
+}
+
+func (notifier *recordingNotifier) GroupOrCreate(dto notifications.CreateNotificationDto) (notifications.NotificationDto, error) {
+	notifier.received = append(notifier.received, dto)
+	return notifications.NotificationDto{}, nil
+}
+
+func stubLatestRelease(t *testing.T, tagName string) {
+	t.Helper()
+	resetServiceFns()
+	t.Cleanup(resetServiceFns)
+	fetchLatestReleaseFunc = func() (GitHubRelease, error) {
+		return GitHubRelease{TagName: tagName}, nil
+	}
+}
+
+func TestCheckForUpdateRaisesGroupedNotificationForNewVersion(t *testing.T) {
+	stubLatestRelease(t, "v999.0.0")
+	notifier := &recordingNotifier{}
+	service := NewService()
+	service.SetNotifier(notifier)
+
+	for range 2 {
+		if _, err := service.CheckForUpdate(); err != nil {
+			t.Fatalf("CheckForUpdate: %v", err)
+		}
+	}
+
+	if len(notifier.received) != 2 {
+		t.Fatalf("expected one grouped call per check, got %d", len(notifier.received))
+	}
+	first, second := notifier.received[0], notifier.received[1]
+	if first.GroupKey != "system-update-999.0.0" || first.GroupKey != second.GroupKey {
+		t.Fatalf("expected stable per-version group key, got %q and %q", first.GroupKey, second.GroupKey)
+	}
+	if first.Type != string(notifications.NotificationTypeInfo) {
+		t.Fatalf("expected info type, got %s", first.Type)
+	}
+	if !strings.Contains(first.Message, "999.0.0") {
+		t.Fatalf("message must carry the version, got %q", first.Message)
+	}
+	expectedTarget := notifications.ScreenTargetOrNil(notifications.NotificationScreenUpdate)
+	if first.Target == nil || *first.Target != *expectedTarget {
+		t.Fatalf("expected update screen target, got %+v", first.Target)
+	}
+}
+
+func TestCheckForUpdateRaisesNoNotificationWhenUpToDate(t *testing.T) {
+	stubLatestRelease(t, "v1.0.0")
+	originalVersion := api.Version
+	t.Cleanup(func() { api.Version = originalVersion })
+	api.Version = "v1.0.0"
+	notifier := &recordingNotifier{}
+	service := NewService()
+	service.SetNotifier(notifier)
+
+	if _, err := service.CheckForUpdate(); err != nil {
+		t.Fatalf("CheckForUpdate: %v", err)
+	}
+
+	if len(notifier.received) != 0 {
+		t.Fatalf("expected no notification, got %d", len(notifier.received))
 	}
 }

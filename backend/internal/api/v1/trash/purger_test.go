@@ -1,8 +1,11 @@
 package trash
 
 import (
+	"errors"
+	"nas-go/api/internal/api/v1/notifications"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -59,5 +62,59 @@ func TestPurgerStopTerminatesLoop(t *testing.T) {
 	case <-done:
 	case <-time.After(2 * time.Second):
 		t.Fatalf("Stop did not return")
+	}
+}
+
+type purgeServiceStub struct {
+	ServiceInterface
+	outcome PurgeOutcome
+	err     error
+}
+
+func (stub purgeServiceStub) PurgeExpired() (PurgeOutcome, error) {
+	return stub.outcome, stub.err
+}
+
+type recordingNotifier struct {
+	received []notifications.CreateNotificationDto
+}
+
+func (notifier *recordingNotifier) GroupOrCreate(dto notifications.CreateNotificationDto) (notifications.NotificationDto, error) {
+	notifier.received = append(notifier.received, dto)
+	return notifications.NotificationDto{}, nil
+}
+
+func TestPurgerFailureRaisesErrorNotificationWithTrashTargetAndNoRawError(t *testing.T) {
+	notifier := &recordingNotifier{}
+	purger := NewPurger(purgeServiceStub{err: errors.New("disk /srv/secret/path exploded")}, time.Hour)
+	purger.SetNotifier(notifier)
+
+	purger.purge()
+
+	if len(notifier.received) != 1 {
+		t.Fatalf("expected one notification, got %d", len(notifier.received))
+	}
+	raised := notifier.received[0]
+	if raised.Type != string(notifications.NotificationTypeError) {
+		t.Fatalf("expected error type, got %s", raised.Type)
+	}
+	if strings.Contains(raised.Message, "exploded") || strings.Contains(raised.Message, "/srv") {
+		t.Fatalf("message leaked raw error: %s", raised.Message)
+	}
+	expectedTarget := notifications.ScreenTargetOrNil(notifications.NotificationScreenTrash)
+	if raised.Target == nil || *raised.Target != *expectedTarget {
+		t.Fatalf("expected trash screen target, got %+v", raised.Target)
+	}
+}
+
+func TestPurgerSuccessRaisesNoNotification(t *testing.T) {
+	notifier := &recordingNotifier{}
+	purger := NewPurger(purgeServiceStub{outcome: PurgeOutcome{Purged: 2}}, time.Hour)
+	purger.SetNotifier(notifier)
+
+	purger.purge()
+
+	if len(notifier.received) != 0 {
+		t.Fatalf("expected no notification, got %d", len(notifier.received))
 	}
 }
