@@ -2,8 +2,8 @@ import CssBaseline from '@mui/material/CssBaseline';
 import useMediaQuery from '@mui/material/useMediaQuery';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SnackbarProvider } from 'notistack';
-import { StrictMode } from 'react';
-import { BrowserRouter } from 'react-router-dom';
+import { createContext, StrictMode, useContext, useState } from 'react';
+import { createBrowserRouter, RouterProvider } from 'react-router-dom';
 import I18nProvider from '../i18n/provider';
 import { GlobalMusicProvider } from '@/features/music/providers/GlobalMusicProvider';
 import GlobalSearchProvider from '../search/GlobalSearchProvider';
@@ -28,8 +28,27 @@ const queryClient = new QueryClient({
     },
 });
 
+const AppChildrenContext = createContext<React.ReactNode>(null);
+
+const RoutedProviders = () => {
+    const children = useContext(AppChildrenContext);
+
+    return (
+        <NotificationProvider>
+            <GlobalMusicProvider>
+                <GlobalSearchProvider>
+                    <GlobalShortcutsProvider>{children}</GlobalShortcutsProvider>
+                </GlobalSearchProvider>
+            </GlobalMusicProvider>
+        </NotificationProvider>
+    );
+};
+
+const createAppRouter = () => createBrowserRouter([{ path: '*', element: <RoutedProviders /> }]);
+
 const AppProviders = ({ children }: { children: React.ReactNode }) => {
     const isCompactViewport = useMediaQuery(viewportMediaQueries.belowTablet);
+    const [appRouter] = useState(createAppRouter);
     const toastHorizontalAnchor = isCompactViewport ? 'center' : 'right';
 
     return (
@@ -45,17 +64,9 @@ const AppProviders = ({ children }: { children: React.ReactNode }) => {
                                 <CssBaseline />
                                 <DocumentLanguageSync />
                                 <ListRefreshFailureNotice />
-                                <BrowserRouter>
-                                    <NotificationProvider>
-                                        <GlobalMusicProvider>
-                                            <GlobalSearchProvider>
-                                                <GlobalShortcutsProvider>
-                                                    {children}
-                                                </GlobalShortcutsProvider>
-                                            </GlobalSearchProvider>
-                                        </GlobalMusicProvider>
-                                    </NotificationProvider>
-                                </BrowserRouter>
+                                <AppChildrenContext.Provider value={children}>
+                                    <RouterProvider router={appRouter} />
+                                </AppChildrenContext.Provider>
                             </ColorSchemeProvider>
                         </SnackbarProvider>
                     </SettingsProvider>

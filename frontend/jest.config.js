@@ -1,6 +1,6 @@
 export default {
     preset: 'ts-jest',
-    testEnvironment: 'jsdom',
+    testEnvironment: '<rootDir>/jest.environment.jsdomWithFetchApi.cjs',
     setupFilesAfterEnv: ['<rootDir>/jest.setup.ts'],
     collectCoverage: true,
     collectCoverageFrom: [
