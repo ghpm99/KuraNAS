@@ -34,8 +34,8 @@ Regras invariantes: contrato HTTP só cresce (campos/params novos, nunca remover
 | 10 | [Capturas (plugin)](10-capturas.md) | ✅ concluída (2026-11-25) | 35 lacunas + sub-itens 21.1, 23.1 (`GET /captures/platforms`), 23.2; D1–D5 🚫; `make ci` verde |
 | 11 | [Takeout](11-takeout.md) | ✅ concluída (2026-12-03) | 35 lacunas + 13.1, 13.2, 32.1, 33.1 (data router), 33.2 (fila no shell); D1–D2 🚫; `make ci` verde |
 | 12 | [Analytics](12-analytics.md) | ✅ concluída (2026-12-03) | 36 lacunas + 03.1, 07.1, 24.1, 30.1, 31.1; `AnalyticsProvider` removido, um bloco por consulta; D1–D2 🚫; `make ci` verde |
-| 13 | [Notificações e jobs](13-notificacoes-e-jobs.md) | em execução | 39 lacunas + sub-itens 11.1–11.3; D1–D4 🚫 |
-| 14 | Diário de atividades | pendente | |
+| 13 | [Notificações e jobs](13-notificacoes-e-jobs.md) | ✅ concluída (2026-12-03) | 39 lacunas + sub-itens (11.1–11.3, 26.1, 26.2, 32.1, 32.2, 39.1); Android validado por testes unitários e contrato no backend local; D1–D4 🚫; `make ci` verde |
+| 14 | [Diário de atividades](14-diario-de-atividades.md) | em execução | 28 lacunas (backend, web, Android); escolhas E1–E7 provisórias; D1–D4 🚫 |
 | 15 | Assistente | pendente | |
 | 16 | Configurações — raízes, tiering, backup, watch folders, bibliotecas, acesso, desligamento, atualizador, IA | pendente | |
 | 17 | E-mail | pendente | `email/dto.go` expõe `LastError` cru da conta (achado na revisão 13, lacuna 06) |
