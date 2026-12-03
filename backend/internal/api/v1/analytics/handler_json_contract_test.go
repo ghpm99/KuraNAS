@@ -83,8 +83,12 @@ func (populatedService) GetHealth() (HealthDto, error) {
 	}, nil
 }
 
-func (populatedService) GetAIUsage() (AIUsageDto, error) {
-	return AIUsageDto{Total: 3, Success: 2, Failure: 1, TotalTokens: 400, AvgLatencyMs: 120}, nil
+func (populatedService) GetAIUsage(string) (AIUsageDto, error) {
+	group := AIUsageGroupDto{Name: "ollama", Total: 3, Success: 2, Failure: 1, TotalTokens: 400, AvgLatencyMs: 120}
+	return AIUsageDto{
+		Total: 3, Success: 2, Failure: 1, TotalTokens: 400, AvgLatencyMs: 120,
+		ByProvider: []AIUsageGroupDto{group}, ByFunction: []AIUsageGroupDto{group},
+	}, nil
 }
 
 func requestPopulatedJSON(t *testing.T, route string, url string, registerRoute func(*gin.Engine, *Handler)) any {
@@ -190,7 +194,7 @@ func TestAnalyticsJSONContractObjects(t *testing.T) {
 			register: func(router *gin.Engine, handler *Handler) {
 				router.GET("/analytics/ai-usage", handler.GetAIUsageHandler)
 			},
-			expectedKeys: []string{"avg_latency_ms", "failure", "success", "total", "total_tokens"},
+			expectedKeys: []string{"avg_latency_ms", "by_function", "by_provider", "failure", "success", "total", "total_tokens"},
 		},
 	}
 

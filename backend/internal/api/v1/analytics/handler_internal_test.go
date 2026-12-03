@@ -85,7 +85,10 @@ func (s *serviceStub) GetHealth() (HealthDto, error)         { return HealthDto{
 func (s *serviceStub) GetTrash() (TrashDto, error) {
 	return TrashDto{ItemCount: 3, SizeBytes: 2048}, s.err
 }
-func (s *serviceStub) GetAIUsage() (AIUsageDto, error) { return AIUsageDto{}, s.err }
+func (s *serviceStub) GetAIUsage(period string) (AIUsageDto, error) {
+	s.capturedPeriod = period
+	return AIUsageDto{}, s.err
+}
 func (s *serviceStub) GetInsights(period string) ([]string, error) {
 	s.capturedPeriod = period
 	return []string{}, s.err
@@ -236,4 +239,24 @@ func (s *serviceStub) GetProcessingFailuresPage(stage ProcessingStage, page int,
 	s.capturedPage = page
 	s.capturedPageSize = pageSize
 	return s.failuresToReturn, s.err
+}
+
+func TestHandlerAIUsageDefaultsPeriodAndRejectsInvalid(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	stub := &serviceStub{}
+	router := gin.New()
+	router.GET("/analytics/ai-usage", NewHandler(stub).GetAIUsageHandler)
+
+	defaultResponse := httptest.NewRecorder()
+	router.ServeHTTP(defaultResponse, httptest.NewRequest(http.MethodGet, "/analytics/ai-usage", nil))
+	if defaultResponse.Code != http.StatusOK || stub.capturedPeriod != "7d" {
+		t.Fatalf("expected 200 and default 7d, got %d / %s", defaultResponse.Code, stub.capturedPeriod)
+	}
+
+	stub.err = ErrInvalidPeriod
+	invalidResponse := httptest.NewRecorder()
+	router.ServeHTTP(invalidResponse, httptest.NewRequest(http.MethodGet, "/analytics/ai-usage?period=bad", nil))
+	if invalidResponse.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400, got %d", invalidResponse.Code)
+	}
 }

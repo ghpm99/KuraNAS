@@ -238,8 +238,20 @@ func (s *Service) GetHealth() (HealthDto, error) {
 	return toHealthDto(model), nil
 }
 
-func (s *Service) GetAIUsage() (AIUsageDto, error) {
-	usage, err := s.Repository.GetAIUsageSummary()
+func (s *Service) GetAIUsage(period string) (AIUsageDto, error) {
+	periodConfig, err := resolvePeriod(period)
+	if err != nil {
+		return AIUsageDto{}, err
+	}
+	usage, err := s.Repository.GetAIUsageSummary(periodConfig)
+	if err != nil {
+		return AIUsageDto{}, err
+	}
+	byProvider, err := s.Repository.GetAIUsageByProvider(periodConfig)
+	if err != nil {
+		return AIUsageDto{}, err
+	}
+	byFunction, err := s.Repository.GetAIUsageByFunction(periodConfig)
 	if err != nil {
 		return AIUsageDto{}, err
 	}
@@ -249,7 +261,24 @@ func (s *Service) GetAIUsage() (AIUsageDto, error) {
 		Failure:      usage.Failure,
 		TotalTokens:  usage.TotalTokens,
 		AvgLatencyMs: usage.AvgLatencyMs,
+		ByProvider:   toAIUsageGroupDtos(byProvider),
+		ByFunction:   toAIUsageGroupDtos(byFunction),
 	}, nil
+}
+
+func toAIUsageGroupDtos(models []AIUsageGroupModel) []AIUsageGroupDto {
+	groups := make([]AIUsageGroupDto, 0, len(models))
+	for _, model := range models {
+		groups = append(groups, AIUsageGroupDto{
+			Name:         model.Name,
+			Total:        model.Total,
+			Success:      model.Success,
+			Failure:      model.Failure,
+			TotalTokens:  model.TotalTokens,
+			AvgLatencyMs: model.AvgLatencyMs,
+		})
+	}
+	return groups
 }
 
 func (s *Service) GetInsights(period string) ([]string, error) {

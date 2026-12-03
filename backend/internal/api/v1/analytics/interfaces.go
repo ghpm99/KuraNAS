@@ -26,7 +26,9 @@ type RepositoryInterface interface {
 	GetProcessingFailuresPage(stage ProcessingStage, page int, pageSize int) (utils.PaginationResponse[ProcessingFailureModel], error)
 	GetFailedFileStages(stage ProcessingStage) ([]FailedFileStageModel, error)
 	GetHealth() (HealthModel, error)
-	GetAIUsageSummary() (AIUsageModel, error)
+	GetAIUsageSummary(period PeriodConfig) (AIUsageModel, error)
+	GetAIUsageByProvider(period PeriodConfig) ([]AIUsageGroupModel, error)
+	GetAIUsageByFunction(period PeriodConfig) ([]AIUsageGroupModel, error)
 }
 
 type TrashSummaryReader interface {
@@ -51,7 +53,7 @@ type ServiceInterface interface {
 	GetProcessingFailuresPage(stage ProcessingStage, page int, pageSize int) (utils.PaginationResponse[ProcessingFailureDto], error)
 	RetryFailedProcessing(stage ProcessingStage) (ProcessingRetryDto, error)
 	GetHealth() (HealthDto, error)
-	GetAIUsage() (AIUsageDto, error)
+	GetAIUsage(period string) (AIUsageDto, error)
 	GetTrash() (TrashDto, error)
 	GetInsights(period string) ([]string, error)
 }

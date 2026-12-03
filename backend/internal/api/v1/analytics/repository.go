@@ -414,10 +414,10 @@ func (r *Repository) GetHealth() (HealthModel, error) {
 	return result, nil
 }
 
-func (r *Repository) GetAIUsageSummary() (AIUsageModel, error) {
+func (r *Repository) GetAIUsageSummary(period PeriodConfig) (AIUsageModel, error) {
 	var usage AIUsageModel
 	err := r.DbContext.QueryTx(func(tx *sql.Tx) error {
-		return tx.QueryRow(queries.AIUsageSummaryQuery).Scan(
+		return tx.QueryRow(queries.AIUsageSummaryQuery, period.Interval).Scan(
 			&usage.Total,
 			&usage.Success,
 			&usage.Failure,
@@ -429,4 +429,35 @@ func (r *Repository) GetAIUsageSummary() (AIUsageModel, error) {
 		return usage, fmt.Errorf("analytics ai usage summary failed: %w", err)
 	}
 	return usage, nil
+}
+
+func (r *Repository) GetAIUsageByProvider(period PeriodConfig) ([]AIUsageGroupModel, error) {
+	return r.queryAIUsageGroups(queries.AIUsageByProviderQuery, period, "provider")
+}
+
+func (r *Repository) GetAIUsageByFunction(period PeriodConfig) ([]AIUsageGroupModel, error) {
+	return r.queryAIUsageGroups(queries.AIUsageByFunctionQuery, period, "function")
+}
+
+func (r *Repository) queryAIUsageGroups(query string, period PeriodConfig, groupLabel string) ([]AIUsageGroupModel, error) {
+	groups := []AIUsageGroupModel{}
+	err := r.DbContext.QueryTx(func(tx *sql.Tx) error {
+		rows, err := tx.Query(query, period.Interval)
+		if err != nil {
+			return err
+		}
+		defer rows.Close()
+		for rows.Next() {
+			var group AIUsageGroupModel
+			if err := rows.Scan(&group.Name, &group.Total, &group.Success, &group.Failure, &group.TotalTokens, &group.AvgLatencyMs); err != nil {
+				return err
+			}
+			groups = append(groups, group)
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		return nil, fmt.Errorf("analytics ai usage by %s failed: %w", groupLabel, err)
+	}
+	return groups, nil
 }

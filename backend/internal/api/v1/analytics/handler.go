@@ -152,7 +152,7 @@ func (handler *Handler) GetHealthHandler(c *gin.Context) {
 }
 
 func (handler *Handler) GetAIUsageHandler(c *gin.Context) {
-	result, err := handler.service.GetAIUsage()
+	result, err := handler.service.GetAIUsage(c.DefaultQuery("period", "7d"))
 	handler.respond(c, result, err)
 }
 

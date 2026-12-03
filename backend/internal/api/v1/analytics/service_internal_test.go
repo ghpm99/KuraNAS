@@ -8,6 +8,7 @@ import (
 	"nas-go/api/pkg/database"
 	"nas-go/api/pkg/i18n"
 	"nas-go/api/pkg/utils"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -15,6 +16,9 @@ import (
 
 type repositoryStub struct {
 	aiUsage            AIUsageModel
+	aiUsageByProvider  []AIUsageGroupModel
+	aiUsageByFunction  []AIUsageGroupModel
+	capturedAIPeriod   PeriodConfig
 	failedFileStages   []FailedFileStageModel
 	capturedRetryStage ProcessingStage
 	storageKpis        StorageKpisModel
@@ -44,8 +48,17 @@ func (stub *repositoryStub) GetStorageKpis(period PeriodConfig) (StorageKpisMode
 	return stub.storageKpis, stub.err
 }
 
-func (stub *repositoryStub) GetAIUsageSummary() (AIUsageModel, error) {
+func (stub *repositoryStub) GetAIUsageSummary(period PeriodConfig) (AIUsageModel, error) {
+	stub.capturedAIPeriod = period
 	return stub.aiUsage, stub.err
+}
+
+func (stub *repositoryStub) GetAIUsageByProvider(PeriodConfig) ([]AIUsageGroupModel, error) {
+	return stub.aiUsageByProvider, stub.err
+}
+
+func (stub *repositoryStub) GetAIUsageByFunction(PeriodConfig) ([]AIUsageGroupModel, error) {
+	return stub.aiUsageByFunction, stub.err
 }
 
 func (stub *repositoryStub) GetStorageTiers() (StorageTiersModel, error) {
@@ -499,21 +512,51 @@ func TestResolvePeriodAllBranches(t *testing.T) {
 	}
 }
 
-func TestServiceGetAIUsageMapsPersistedSummary(t *testing.T) {
-	service := NewService(&repositoryStub{aiUsage: AIUsageModel{Total: 3, Success: 2, Failure: 1, TotalTokens: 400, AvgLatencyMs: 120}}, nil, nil)
-	result, err := service.GetAIUsage()
+func TestServiceGetAIUsageMapsSummaryAndGroups(t *testing.T) {
+	stub := &repositoryStub{
+		aiUsage:           AIUsageModel{Total: 3, Success: 2, Failure: 1, TotalTokens: 400, AvgLatencyMs: 120},
+		aiUsageByProvider: []AIUsageGroupModel{{Name: "ollama", AIUsageModel: AIUsageModel{Total: 2, Success: 2, TotalTokens: 300, AvgLatencyMs: 100}}},
+		aiUsageByFunction: []AIUsageGroupModel{{Name: "assistant_chat", AIUsageModel: AIUsageModel{Total: 3, Success: 2, Failure: 1, TotalTokens: 400, AvgLatencyMs: 120}}},
+	}
+	result, err := NewService(stub, nil, nil).GetAIUsage("30d")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	expected := AIUsageDto{Total: 3, Success: 2, Failure: 1, TotalTokens: 400, AvgLatencyMs: 120}
-	if result != expected {
+	expected := AIUsageDto{
+		Total: 3, Success: 2, Failure: 1, TotalTokens: 400, AvgLatencyMs: 120,
+		ByProvider: []AIUsageGroupDto{{Name: "ollama", Total: 2, Success: 2, TotalTokens: 300, AvgLatencyMs: 100}},
+		ByFunction: []AIUsageGroupDto{{Name: "assistant_chat", Total: 3, Success: 2, Failure: 1, TotalTokens: 400, AvgLatencyMs: 120}},
+	}
+	if !reflect.DeepEqual(result, expected) {
 		t.Fatalf("expected %+v, got %+v", expected, result)
+	}
+	if stub.capturedAIPeriod.Label != "30d" {
+		t.Fatalf("expected period 30d, got %+v", stub.capturedAIPeriod)
+	}
+}
+
+func TestServiceGetAIUsageWithoutGroupsReturnsEmptyLists(t *testing.T) {
+	result, err := NewService(&repositoryStub{}, nil, nil).GetAIUsage("")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if result.ByProvider == nil || result.ByFunction == nil || len(result.ByProvider) != 0 || len(result.ByFunction) != 0 {
+		t.Fatalf("expected empty non-nil lists, got %+v", result)
+	}
+	if result.TotalTokens != 0 {
+		t.Fatalf("expected zero usage, got %+v", result)
+	}
+}
+
+func TestServiceGetAIUsageRejectsInvalidPeriod(t *testing.T) {
+	if _, err := NewService(&repositoryStub{}, nil, nil).GetAIUsage("bad"); !errors.Is(err, ErrInvalidPeriod) {
+		t.Fatalf("expected ErrInvalidPeriod, got %v", err)
 	}
 }
 
 func TestServiceGetAIUsagePropagatesRepositoryError(t *testing.T) {
 	service := NewService(&repositoryStub{err: errors.New("boom")}, nil, nil)
-	if _, err := service.GetAIUsage(); err == nil {
+	if _, err := service.GetAIUsage("7d"); err == nil {
 		t.Fatalf("expected repository error")
 	}
 }

@@ -131,6 +131,11 @@ type HealthModel struct {
 	RecentErrors  []LogErrorModel
 }
 
+type AIUsageGroupModel struct {
+	Name string
+	AIUsageModel
+}
+
 type AIUsageModel struct {
 	Total        uint64
 	Success      uint64

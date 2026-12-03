@@ -70,3 +70,9 @@ var ProcessingFailedFileStagesQuery string
 
 //go:embed ai_usage_summary.sql
 var AIUsageSummaryQuery string
+
+//go:embed ai_usage_by_provider.sql
+var AIUsageByProviderQuery string
+
+//go:embed ai_usage_by_function.sql
+var AIUsageByFunctionQuery string

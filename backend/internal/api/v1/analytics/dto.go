@@ -126,9 +126,21 @@ type HealthDto struct {
 	RecentErrors    []string `json:"recent_errors"`
 }
 
-// AIUsageDto summarizes the persisted AI provider calls: how many were made,
-// how many succeeded/failed, tokens consumed and average latency.
+// AIUsageDto summarizes the persisted AI provider calls within a period: how
+// many were made, how many succeeded/failed, tokens consumed and average
+// latency, overall and grouped by provider and by function.
 type AIUsageDto struct {
+	Total        uint64            `json:"total"`
+	Success      uint64            `json:"success"`
+	Failure      uint64            `json:"failure"`
+	TotalTokens  uint64            `json:"total_tokens"`
+	AvgLatencyMs int64             `json:"avg_latency_ms"`
+	ByProvider   []AIUsageGroupDto `json:"by_provider"`
+	ByFunction   []AIUsageGroupDto `json:"by_function"`
+}
+
+type AIUsageGroupDto struct {
+	Name         string `json:"name"`
 	Total        uint64 `json:"total"`
 	Success      uint64 `json:"success"`
 	Failure      uint64 `json:"failure"`
