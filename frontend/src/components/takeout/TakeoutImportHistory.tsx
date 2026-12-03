@@ -7,7 +7,9 @@ import { formatSize } from '@/shared/utils/formatSize';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
 import { History } from 'lucide-react';
+import TakeoutImportProgress from './TakeoutImportProgress';
 import useTakeoutImportHistory from './useTakeoutImportHistory';
+import { isTakeoutImportActive } from './useTakeoutImportProgress';
 import styles from './TakeoutImportHistory.module.css';
 
 const stateLabelKeys: Record<string, string> = {
@@ -34,6 +36,9 @@ const TakeoutImportHistoryRow = ({ takeoutImport }: { takeoutImport: TakeoutImpo
 			<Typography variant="caption" color="text.secondary">
 				{formatDateTime(takeoutImport.created_at)} · {formatSize(takeoutImport.size)}
 			</Typography>
+			{isTakeoutImportActive(takeoutImport) ? (
+				<TakeoutImportProgress importId={takeoutImport.id} />
+			) : null}
 			{isCompletedImport(takeoutImport) ? (
 				<div className={styles.summary}>
 					<Typography variant="caption">
