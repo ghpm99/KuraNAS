@@ -15,6 +15,7 @@ jest.mock('@tanstack/react-query', () => ({
     useQuery: (...args: any[]) => mockUseQuery(...args),
     useInfiniteQuery: (...args: any[]) => mockUseInfiniteQuery(...args),
     useMutation: (...args: any[]) => mockUseMutation(...args),
+    useQueryClient: () => ({ invalidateQueries: jest.fn() }),
 }));
 
 jest.mock('@/service/activityDiary', () => ({
@@ -22,6 +23,7 @@ jest.mock('@/service/activityDiary', () => ({
     getActivityDiaryEntries: (...args: any[]) => mockGetActivityDiaryEntries(...args),
     createActivityDiaryEntry: (...args: any[]) => mockCreateActivityDiaryEntry(...args),
     duplicateActivityDiaryEntry: (...args: any[]) => mockDuplicateActivityDiaryEntry(...args),
+    stopActivityDiaryEntry: jest.fn(),
 }));
 
 jest.mock('notistack', () => ({

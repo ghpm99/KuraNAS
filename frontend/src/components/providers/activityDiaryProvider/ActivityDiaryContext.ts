@@ -61,6 +61,9 @@ export type ActivityDiaryType = {
     getCurrentDuration: (dateString: string) => number;
     currentTime: Date;
     copyActivity: (activity: ActivityDiaryData) => void;
+    runningActivity?: ActivityDiaryData;
+    stopRunningActivity?: () => void;
+    isStoppingActivity?: boolean;
     isEntriesLoading?: boolean;
     hasEntriesError?: boolean;
     entriesErrorMessage?: string;

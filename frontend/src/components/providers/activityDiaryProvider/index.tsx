@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
     ChangeEvent,
     FormEvent,
@@ -16,6 +16,7 @@ import {
     duplicateActivityDiaryEntry,
     getActivityDiaryEntries,
     getActivityDiarySummary,
+    stopActivityDiaryEntry,
 } from '@/service/activityDiary';
 import {
     ActivityDiaryContextProvider,
@@ -28,6 +29,16 @@ import { findActivityFormErrorKey } from './activityFormValidation';
 import { useSnackbar } from 'notistack';
 
 const DIARY_PAGE_SIZE = 20;
+const RUNNING_ACTIVITY_QUERY_KEY = ['activity-diary-running'];
+const LIST_QUERY_KEY = ['activity-diary-list'];
+const SUMMARY_QUERY_KEY = ['activity-diary-summary'];
+
+type RunningActivityPage = Awaited<ReturnType<typeof getActivityDiaryEntries>> | undefined;
+
+const findRunningActivity = (page: RunningActivityPage): ActivityDiaryData | undefined => {
+    const latestEntry = page?.items?.[0];
+    return latestEntry && latestEntry.ended_at === null ? latestEntry : undefined;
+};
 
 const initialFormState: ActivityDiaryFormData = {
     name: '',
@@ -63,13 +74,14 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
     );
     const { enqueueSnackbar } = useSnackbar();
     const { t } = useI18n();
+    const queryClient = useQueryClient();
 
     const {
         data: summaryData,
         error: summaryError,
         refetch: refetchSummary,
     } = useQuery({
-        queryKey: ['activity-diary-summary'],
+        queryKey: SUMMARY_QUERY_KEY,
         queryFn: () => getActivityDiarySummary(),
     });
 
@@ -83,13 +95,20 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
         fetchNextPage,
         refetch: refetchList,
     } = useInfiniteQuery({
-        queryKey: ['activity-diary-list'],
+        queryKey: LIST_QUERY_KEY,
         queryFn: ({ pageParam }) =>
             getActivityDiaryEntries({ page: pageParam, pageSize: DIARY_PAGE_SIZE }),
         initialPageParam: 1,
         getNextPageParam: (lastPage) =>
             lastPage?.pagination?.has_next ? lastPage.pagination.page + 1 : undefined,
     });
+
+    const { data: runningPage } = useQuery({
+        queryKey: RUNNING_ACTIVITY_QUERY_KEY,
+        queryFn: () => getActivityDiaryEntries({ page: 1, pageSize: 1 }),
+    });
+
+    const runningActivity = useMemo(() => findRunningActivity(runningPage), [runningPage]);
 
     const diaryData = useMemo(() => {
         const loadedPages = diaryPages?.pages ?? [];
@@ -118,6 +137,7 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
             enqueueSnackbar(t('ACTIVITY_CREATE_SUCCESS'), { variant: 'success' });
             refetchList();
             refetchSummary();
+            void queryClient.invalidateQueries({ queryKey: RUNNING_ACTIVITY_QUERY_KEY });
         },
         onError: () => {
             enqueueSnackbar(t('ACTIVITY_CREATE_ERROR'), { variant: 'error' });
@@ -131,11 +151,48 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
             enqueueSnackbar(t('ACTIVITY_DUPLICATE_SUCCESS'), { variant: 'success' });
             refetchList();
             refetchSummary();
+            void queryClient.invalidateQueries({ queryKey: RUNNING_ACTIVITY_QUERY_KEY });
         },
         onError: () => {
             enqueueSnackbar(t('ACTIVITY_DUPLICATE_ERROR'), { variant: 'error' });
         },
     });
+
+    const stopDiaryMutation = useMutation({
+        mutationFn: (): Promise<ActivityDiaryData> => stopActivityDiaryEntry(),
+        onMutate: async () => {
+            await queryClient.cancelQueries({ queryKey: RUNNING_ACTIVITY_QUERY_KEY });
+            const previousRunningPage = queryClient.getQueryData<RunningActivityPage>(
+                RUNNING_ACTIVITY_QUERY_KEY
+            );
+            queryClient.setQueryData<RunningActivityPage>(RUNNING_ACTIVITY_QUERY_KEY, undefined);
+            return { previousRunningPage };
+        },
+        onError: (stopError, _variables, mutationContext) => {
+            queryClient.setQueryData<RunningActivityPage>(
+                RUNNING_ACTIVITY_QUERY_KEY,
+                mutationContext?.previousRunningPage
+            );
+            enqueueSnackbar(extractBackendErrorMessage(stopError) ?? t('ACTIVITY_STOP_ERROR'), {
+                variant: 'error',
+            });
+        },
+        onSuccess: () => {
+            enqueueSnackbar(t('ACTIVITY_STOP_SUCCESS'), { variant: 'success' });
+        },
+        onSettled: () => {
+            void queryClient.invalidateQueries({ queryKey: RUNNING_ACTIVITY_QUERY_KEY });
+            void queryClient.invalidateQueries({ queryKey: LIST_QUERY_KEY });
+            void queryClient.invalidateQueries({ queryKey: SUMMARY_QUERY_KEY });
+        },
+    });
+
+    const { mutate: stopMutation, isPending: isStoppingActivity } = stopDiaryMutation;
+
+    const stopRunningActivity = useCallback(() => {
+        if (isStoppingActivity) return;
+        stopMutation();
+    }, [isStoppingActivity, stopMutation]);
 
     useEffect(() => {
         const timer = setInterval(() => {
@@ -223,6 +280,9 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
             reloadEntries,
             currentTime,
             copyActivity,
+            runningActivity,
+            stopRunningActivity,
+            isStoppingActivity,
         }),
         [
             summaryError?.message,
@@ -243,6 +303,9 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
             reloadEntries,
             createDiaryMutation.isPending,
             duplicateDiaryMutation.isPending,
+            runningActivity,
+            stopRunningActivity,
+            isStoppingActivity,
         ]
     );
 

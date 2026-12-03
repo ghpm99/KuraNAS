@@ -1,4 +1,4 @@
-.formAndSummary {
+.runningAndForm {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--app-spacing-4);
@@ -6,7 +6,7 @@
 }
 
 @media (max-width: 899.95px) {
-    .formAndSummary {
+    .runningAndForm {
         grid-template-columns: minmax(0, 1fr);
     }
 }
