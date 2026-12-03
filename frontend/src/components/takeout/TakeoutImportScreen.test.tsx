@@ -1,5 +1,5 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { createQueryClientWrapper } from '@/shared/test/queryClientWrapper';
+import { createQueryClientDataRouterWrapper } from '@/shared/test/queryClientDataRouterWrapper';
 import TakeoutImportScreen from './TakeoutImportScreen';
 import { createQueueEntry, type TakeoutQueueEntry } from './takeoutUploadQueue';
 
@@ -53,13 +53,13 @@ describe('TakeoutImportScreen', () => {
     });
 
     it('renders title and description', () => {
-        render(<TakeoutImportScreen />, { wrapper: createQueryClientWrapper() });
+        render(<TakeoutImportScreen />, { wrapper: createQueryClientDataRouterWrapper() });
         expect(screen.getByText('TAKEOUT_PAGE_TITLE')).toBeInTheDocument();
         expect(screen.getByText('TAKEOUT_PAGE_DESCRIPTION')).toBeInTheDocument();
     });
 
     it('renders the Google export guide with a safe external link', () => {
-        render(<TakeoutImportScreen />, { wrapper: createQueryClientWrapper() });
+        render(<TakeoutImportScreen />, { wrapper: createQueryClientDataRouterWrapper() });
         expect(screen.getByText('TAKEOUT_GUIDE_TITLE')).toBeInTheDocument();
         expect(screen.getByText('TAKEOUT_GUIDE_STEP_SELECT')).toBeInTheDocument();
         expect(screen.getByText('TAKEOUT_GUIDE_STEP_FORMAT')).toBeInTheDocument();
@@ -71,7 +71,7 @@ describe('TakeoutImportScreen', () => {
     });
 
     it('renders drop zone in idle state', () => {
-        render(<TakeoutImportScreen />, { wrapper: createQueryClientWrapper() });
+        render(<TakeoutImportScreen />, { wrapper: createQueryClientDataRouterWrapper() });
         expect(screen.getByTestId('drop-zone')).toBeInTheDocument();
     });
 
@@ -80,39 +80,39 @@ describe('TakeoutImportScreen', () => {
             entryWith({ id: 'a' }),
             entryWith({ id: 'b', file: new File(['x'], 'other.zip') }),
         ];
-        render(<TakeoutImportScreen />, { wrapper: createQueryClientWrapper() });
+        render(<TakeoutImportScreen />, { wrapper: createQueryClientDataRouterWrapper() });
         expect(screen.getByText(/takeout\.zip/)).toBeInTheDocument();
         expect(screen.getByText(/other\.zip/)).toBeInTheDocument();
     });
 
     it('forwards the selected file to the queue', () => {
-        render(<TakeoutImportScreen />, { wrapper: createQueryClientWrapper() });
+        render(<TakeoutImportScreen />, { wrapper: createQueryClientDataRouterWrapper() });
         fireEvent.click(screen.getByTestId('drop-zone'));
         expect(mockAddFile).toHaveBeenCalledWith(expect.objectContaining({ name: 'test.zip' }));
     });
 
     it('shows progress for an entry being uploaded', () => {
         hookState.entries = [entryWith({ state: 'uploading', uploadedBytes: 1 })];
-        render(<TakeoutImportScreen />, { wrapper: createQueryClientWrapper() });
+        render(<TakeoutImportScreen />, { wrapper: createQueryClientDataRouterWrapper() });
         expect(screen.getByRole('progressbar')).toBeInTheDocument();
         expect(screen.getByText('TAKEOUT_UPLOAD_PROGRESS')).toBeInTheDocument();
     });
 
     it('shows the error message of a failed entry', () => {
         hookState.entries = [entryWith({ state: 'error', errorMessage: 'Something went wrong' })];
-        render(<TakeoutImportScreen />, { wrapper: createQueryClientWrapper() });
+        render(<TakeoutImportScreen />, { wrapper: createQueryClientDataRouterWrapper() });
         expect(screen.getByText('Something went wrong')).toBeInTheDocument();
     });
 
     it('disables the start button without queued entries', () => {
-        render(<TakeoutImportScreen />, { wrapper: createQueryClientWrapper() });
+        render(<TakeoutImportScreen />, { wrapper: createQueryClientDataRouterWrapper() });
         expect(screen.getByText('TAKEOUT_START_UPLOAD').closest('button')).toBeDisabled();
     });
 
     it('enables the start button with queued entries and starts the queue', () => {
         hookState.entries = [entryWith({})];
         hookState.hasQueuedEntries = true;
-        render(<TakeoutImportScreen />, { wrapper: createQueryClientWrapper() });
+        render(<TakeoutImportScreen />, { wrapper: createQueryClientDataRouterWrapper() });
         const startButton = screen
             .getByText('TAKEOUT_START_UPLOAD')
             .closest('button') as HTMLElement;
@@ -124,12 +124,12 @@ describe('TakeoutImportScreen', () => {
     it('disables the start button while the queue is busy', () => {
         hookState.hasQueuedEntries = true;
         hookState.isBusy = true;
-        render(<TakeoutImportScreen />, { wrapper: createQueryClientWrapper() });
+        render(<TakeoutImportScreen />, { wrapper: createQueryClientDataRouterWrapper() });
         expect(screen.getByText('TAKEOUT_START_UPLOAD').closest('button')).toBeDisabled();
     });
 
     it('clears settled entries on the clear button click', () => {
-        render(<TakeoutImportScreen />, { wrapper: createQueryClientWrapper() });
+        render(<TakeoutImportScreen />, { wrapper: createQueryClientDataRouterWrapper() });
         fireEvent.click(screen.getByText('TAKEOUT_CLEAR'));
         expect(mockClearSettled).toHaveBeenCalled();
     });

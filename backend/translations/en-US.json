@@ -2638,6 +2638,10 @@
 	"TAKEOUT_HISTORY_STATE_RUNNING": "Importing",
 	"TAKEOUT_HISTORY_STATE_COMPLETED": "Completed",
 	"TAKEOUT_HISTORY_STATE_FAILED": "Failed",
+	"TAKEOUT_LEAVE_CONFIRM_TITLE": "Leave the import screen?",
+	"TAKEOUT_LEAVE_CONFIRM_MESSAGE": "The upload keeps running in the background while KuraNAS stays open, but you stop seeing its progress and, if it fails, you cannot retry from here. Once the upload finishes, the import continues on the server.",
+	"TAKEOUT_LEAVE_CONFIRM_STAY": "Stay on this screen",
+	"TAKEOUT_LEAVE_CONFIRM_LEAVE": "Leave this screen",
 	"INGEST_FORM_YTDLP_MISSING": "yt-dlp is not installed, so downloading by URL is not possible.",
 	"INGEST_FORM_YTDLP_MISSING_LINK": "Open yt-dlp settings",
 	"ANALYTICS_KPI_FOLDERS_TOTAL": "Total folders"

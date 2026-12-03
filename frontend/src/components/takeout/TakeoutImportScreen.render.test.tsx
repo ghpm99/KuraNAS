@@ -1,10 +1,12 @@
 import { screen } from '@testing-library/react';
-import { renderWithoutBackend } from '@/shared/test/renderWithoutBackend';
+import { renderWithoutBackendInDataRouter } from '@/shared/test/renderWithoutBackend';
 import TakeoutImportScreen from './TakeoutImportScreen';
 
 describe('TakeoutImportScreen without mocks', () => {
 	it('mounts against an absent backend with the drop zone and start control present', () => {
-		const { container } = renderWithoutBackend(<TakeoutImportScreen />);
+		const { container } = renderWithoutBackendInDataRouter([
+			{ path: '*', element: <TakeoutImportScreen /> },
+		]);
 
 		expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
 		expect(screen.getByText('TAKEOUT_DRAG_DROP')).toBeInTheDocument();

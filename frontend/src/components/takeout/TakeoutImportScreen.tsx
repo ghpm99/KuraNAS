@@ -7,6 +7,8 @@ import Button from '@mui/material/Button';
 import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
 import useConfirmLeaveWhileUploading from '@/features/files/upload/useConfirmLeaveWhileUploading';
+import TakeoutLeaveConfirmDialog from './TakeoutLeaveConfirmDialog';
+import useConfirmTakeoutNavigationWhileUploading from './useConfirmTakeoutNavigationWhileUploading';
 import TakeoutQueueItem from './TakeoutQueueItem';
 import TakeoutDropZone from './TakeoutDropZone';
 import TakeoutImportHistory from './TakeoutImportHistory';
@@ -31,6 +33,7 @@ const TakeoutImportScreen = () => {
     const createdImportsCount = entries.filter((entry) => entry.importId !== null).length;
 
     useConfirmLeaveWhileUploading(isBusy);
+    const navigationBlocker = useConfirmTakeoutNavigationWhileUploading(isBusy);
 
     useEffect(() => {
         if (createdImportsCount === 0) return;
@@ -99,6 +102,12 @@ const TakeoutImportScreen = () => {
             </div>
 
             <TakeoutImportHistory />
+
+            <TakeoutLeaveConfirmDialog
+                isOpen={navigationBlocker.state === 'blocked'}
+                onStay={() => navigationBlocker.reset?.()}
+                onLeave={() => navigationBlocker.proceed?.()}
+            />
         </PageContainer>
     );
 };
