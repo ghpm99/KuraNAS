@@ -4,6 +4,7 @@ export type JobStatus =
 	| 'completed'
 	| 'failed'
 	| 'canceled'
+	| 'partial_fail'
 	| string;
 
 export type JobProgress = {
@@ -24,5 +25,7 @@ export type Job = {
 	last_error?: string;
 };
 
+const TERMINAL_JOB_STATUSES: readonly JobStatus[] = ['completed', 'failed', 'canceled', 'partial_fail'];
+
 export const isJobFinished = (status: JobStatus): boolean =>
-	status === 'completed' || status === 'failed' || status === 'canceled';
+	TERMINAL_JOB_STATUSES.includes(status);

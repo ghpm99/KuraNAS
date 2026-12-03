@@ -68,6 +68,22 @@ describe('useReindexJob polling', () => {
         expect(mockedGetJob.mock.calls.length).toBe(2);
     });
 
+    it('stops polling when the job finishes with failures', async () => {
+        const onFinished = jest.fn();
+        mockedGetJob
+            .mockResolvedValueOnce(buildJob('running', 50))
+            .mockResolvedValue(buildJob('partial_fail', 80));
+        const { result } = renderHook(() => useReindexJob({ onFinished }), { wrapper });
+
+        await act(async () => {
+            await result.current.start({ scope: 'all' });
+        });
+
+        await waitFor(() => expect(onFinished).toHaveBeenCalledTimes(1), { timeout: 5000 });
+        expect(result.current.isRunning).toBe(false);
+        expect(mockedGetJob.mock.calls.length).toBe(2);
+    });
+
     it('follows the job already running reported by the server', async () => {
         mockedRequestReindex.mockResolvedValue({ jobId: 3, isAlreadyRunning: true });
         mockedGetJob.mockResolvedValue(buildJob('running', 10));

@@ -303,4 +303,19 @@ describe('components/settings/useAIProvidersSettings', () => {
 
 		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('AI_OLLAMA_PULL_ERROR', { variant: 'error' });
 	});
+
+	it('stops polling and warns when the pull job finishes with failures', async () => {
+		jobData = { id: 99, type: 'ollama_pull', status: 'partial_fail', progress: { progress: 40 } };
+		const { result } = renderHook(() => useAIProvidersSettings());
+
+		act(() => {
+			result.current.setPullModelName('llama3.1');
+		});
+		await act(async () => {
+			await result.current.handlePull();
+		});
+
+		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('AI_OLLAMA_PULL_ERROR', { variant: 'warning' });
+		expect(result.current.isPulling).toBe(false);
+	});
 });

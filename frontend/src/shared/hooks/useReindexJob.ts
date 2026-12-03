@@ -44,7 +44,9 @@ const useReindexJob = ({ onFinished }: UseReindexJobOptions = {}) => {
         if (job.status === 'completed') {
             enqueueSnackbar(t('REINDEX_FINISHED'), { variant: 'success' });
         } else {
-            enqueueSnackbar(job.last_error || t('REINDEX_FAILED'), { variant: 'error' });
+            enqueueSnackbar(job.last_error || t('REINDEX_FAILED'), {
+                variant: job.status === 'partial_fail' ? 'warning' : 'error',
+            });
         }
         onFinishedRef.current?.(job);
     }, [job, hasFinished, enqueueSnackbar, t]);

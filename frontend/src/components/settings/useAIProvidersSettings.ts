@@ -175,7 +175,9 @@ const useAIProvidersSettings = () => {
 		if (job.status === 'completed') {
 			enqueueSnackbar(t('AI_OLLAMA_PULL_COMPLETED'), { variant: 'success' });
 		} else {
-			enqueueSnackbar(t('AI_OLLAMA_PULL_ERROR'), { variant: 'error' });
+			enqueueSnackbar(t('AI_OLLAMA_PULL_ERROR'), {
+				variant: job.status === 'partial_fail' ? 'warning' : 'error',
+			});
 		}
 	}, [jobQuery.data, pullJobId, queryClient, enqueueSnackbar, t]);
 

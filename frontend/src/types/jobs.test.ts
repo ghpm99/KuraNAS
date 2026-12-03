@@ -5,6 +5,7 @@ describe('types/jobs isJobFinished', () => {
 		expect(isJobFinished('completed')).toBe(true);
 		expect(isJobFinished('failed')).toBe(true);
 		expect(isJobFinished('canceled')).toBe(true);
+		expect(isJobFinished('partial_fail')).toBe(true);
 	});
 
 	it('treats in-flight statuses as not finished', () => {
