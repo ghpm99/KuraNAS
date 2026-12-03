@@ -35,4 +35,7 @@ type JobFilter struct {
 	Status   utils.Optional[string]
 	Type     utils.Optional[string]
 	Priority utils.Optional[string]
+
+	IsChronological bool
+	IsAscending     bool
 }

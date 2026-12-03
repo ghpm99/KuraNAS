@@ -82,3 +82,51 @@ func TestCreateStepWithoutPayload_Postgres(t *testing.T) {
 		t.Fatalf("expected depends_on to persist as NULL, got %q", dependsOn.String)
 	}
 }
+
+func TestListJobsOrdering_Postgres(t *testing.T) {
+	dbCtx := testutil.NewPostgresDB(t, "kuranas_jobs_it")
+	truncateWorkerTables(t, dbCtx)
+	repo := jobs.NewRepository(dbCtx)
+
+	seededStatuses := []string{"completed", "queued", "running", "failed", "queued", "running", "completed"}
+	err := dbCtx.ExecTx(func(tx *sql.Tx) error {
+		for _, status := range seededStatuses {
+			if _, jobErr := repo.CreateJob(tx, jobs.JobModel{Type: "startup_scan", Priority: "low", Scope: []byte("{}"), Status: status}); jobErr != nil {
+				return jobErr
+			}
+		}
+		_, updateErr := tx.Exec("UPDATE worker_job SET created_at = '2026-01-01T00:00:00Z'")
+		return updateErr
+	})
+	if err != nil {
+		t.Fatalf("seed jobs: %v", err)
+	}
+
+	listIDs := func(filter jobs.JobFilter) []int {
+		page, listErr := repo.ListJobs(filter, 1, 20)
+		if listErr != nil {
+			t.Fatalf("ListJobs: %v", listErr)
+		}
+		ids := make([]int, 0, len(page.Items))
+		for _, job := range page.Items {
+			ids = append(ids, job.ID)
+		}
+		return ids
+	}
+
+	assertIDs := func(label string, actual []int, expected []int) {
+		t.Helper()
+		if len(actual) != len(expected) {
+			t.Fatalf("%s: expected %v, got %v", label, expected, actual)
+		}
+		for index := range expected {
+			if actual[index] != expected[index] {
+				t.Fatalf("%s: expected %v, got %v", label, expected, actual)
+			}
+		}
+	}
+
+	assertIDs("default order", listIDs(jobs.JobFilter{}), []int{6, 3, 5, 2, 7, 4, 1})
+	assertIDs("created_at desc", listIDs(jobs.JobFilter{IsChronological: true}), []int{7, 6, 5, 4, 3, 2, 1})
+	assertIDs("created_at asc", listIDs(jobs.JobFilter{IsChronological: true, IsAscending: true}), []int{1, 2, 3, 4, 5, 6, 7})
+}

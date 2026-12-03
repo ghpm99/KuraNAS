@@ -4,8 +4,10 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
+	"nas-go/api/pkg/i18n"
 	"nas-go/api/pkg/utils"
 
 	"github.com/gin-gonic/gin"
@@ -207,7 +209,7 @@ func TestJobsHandler(t *testing.T) {
 			t.Fatalf("expected 500 for get job error, got %d", w.Code)
 		}
 
-		req = httptest.NewRequest(http.MethodGet, "/jobs?page=1&page_size=10&type=scan&priority=high", nil)
+		req = httptest.NewRequest(http.MethodGet, "/jobs?page=1&page_size=10&type=startup_scan&priority=high", nil)
 		w = httptest.NewRecorder()
 		router.ServeHTTP(w, req)
 		if w.Code != http.StatusInternalServerError {
@@ -228,4 +230,62 @@ func TestJobsHandler(t *testing.T) {
 			t.Fatalf("expected 404 for missing cancel job, got %d", w.Code)
 		}
 	})
+}
+
+func TestListJobsHandlerRejectsInvalidParams(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	invalidQueries := map[string]string{
+		"status":   "status=bogus",
+		"type":     "type=bogus",
+		"priority": "priority=bogus",
+		"sort":     "sort=name",
+		"order":    "sort=created_at&order=sideways",
+	}
+
+	for name, rawQuery := range invalidQueries {
+		t.Run(name, func(t *testing.T) {
+			isServiceCalled := false
+			handler := NewHandler(&jobsHandlerServiceStub{listJobsFn: func(JobFilter, int, int) (utils.PaginationResponse[JobDto], error) {
+				isServiceCalled = true
+				return utils.PaginationResponse[JobDto]{}, nil
+			}})
+			router := gin.New()
+			router.GET("/jobs", handler.ListJobsHandler)
+
+			recorder := httptest.NewRecorder()
+			router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/jobs?"+rawQuery, nil))
+
+			if recorder.Code != http.StatusBadRequest {
+				t.Fatalf("expected 400, got %d", recorder.Code)
+			}
+			expectedMessageKey := "ERROR_JOB_INVALID_" + strings.ToUpper(name)
+			if !strings.Contains(recorder.Body.String(), i18n.GetMessage(expectedMessageKey)) {
+				t.Fatalf("expected message for %s, got %s", expectedMessageKey, recorder.Body.String())
+			}
+			if isServiceCalled {
+				t.Fatalf("service must not be called on invalid params")
+			}
+		})
+	}
+}
+
+func TestListJobsHandlerPassesSortToFilter(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	var receivedFilter JobFilter
+	handler := NewHandler(&jobsHandlerServiceStub{listJobsFn: func(filter JobFilter, page int, pageSize int) (utils.PaginationResponse[JobDto], error) {
+		receivedFilter = filter
+		return utils.PaginationResponse[JobDto]{}, nil
+	}})
+	router := gin.New()
+	router.GET("/jobs", handler.ListJobsHandler)
+
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/jobs?sort=created_at&order=asc", nil))
+
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", recorder.Code)
+	}
+	if !receivedFilter.IsChronological || !receivedFilter.IsAscending {
+		t.Fatalf("expected chronological ascending filter, got %+v", receivedFilter)
+	}
 }

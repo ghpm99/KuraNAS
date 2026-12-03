@@ -202,6 +202,8 @@ func (r *Repository) ListJobs(filter JobFilter, page int, pageSize int) (utils.P
 		filter.Priority.Value,
 		pageSize + 1,
 		utils.CalculateOffset(page, pageSize),
+		!filter.IsChronological,
+		filter.IsAscending,
 	}
 
 	err := r.DbContext.QueryTx(func(tx *sql.Tx) error {

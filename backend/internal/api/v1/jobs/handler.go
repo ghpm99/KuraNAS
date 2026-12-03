@@ -51,16 +51,10 @@ func (handler *Handler) ListJobsHandler(c *gin.Context) {
 		return
 	}
 
-	filter := JobFilter{}
-
-	if status := c.Query("status"); status != "" {
-		filter.Status.Set(status)
-	}
-	if jobType := c.Query("type"); jobType != "" {
-		filter.Type.Set(jobType)
-	}
-	if priority := c.Query("priority"); priority != "" {
-		filter.Priority.Set(priority)
+	filter, invalidMessageKey := parseJobListFilter(c)
+	if invalidMessageKey != "" {
+		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage(invalidMessageKey)})
+		return
 	}
 
 	jobs, err := handler.service.ListJobs(filter, page, pageSize)
