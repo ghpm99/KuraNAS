@@ -160,7 +160,7 @@ func toJobDto(jobModel JobModel, stepModels []StepModel, folderPaths map[int]str
 		StartedAt:       jobModel.StartedAt,
 		EndedAt:         jobModel.EndedAt,
 		CancelRequested: jobModel.CancelRequested,
-		LastError:       jobModel.LastError,
+		LastError:       jobFailureReason(jobModel.LastError, stepModels),
 	}, nil
 }
 
@@ -172,11 +172,6 @@ func toStepDto(stepModel StepModel) (StepDto, error) {
 		}
 	}
 
-	payload, err := decodeJSONAny(stepModel.Payload)
-	if err != nil {
-		return StepDto{}, fmt.Errorf("decode step payload: %w", err)
-	}
-
 	return StepDto{
 		ID:          stepModel.ID,
 		JobID:       stepModel.JobID,
@@ -185,9 +180,9 @@ func toStepDto(stepModel StepModel) (StepDto, error) {
 		DependsOn:   dependsOn,
 		Attempts:    stepModel.Attempts,
 		MaxAttempts: stepModel.MaxAttempts,
-		LastError:   stepModel.LastError,
+		LastError:   stepFailureReason(stepModel.Type, stepModel.LastError),
 		Progress:    stepModel.Progress,
-		Payload:     payload,
+		Payload:     map[string]any{},
 		CreatedAt:   stepModel.CreatedAt,
 		StartedAt:   stepModel.StartedAt,
 		EndedAt:     stepModel.EndedAt,
@@ -235,19 +230,6 @@ func decodeJSONMap(payload []byte) (JobScopeDto, error) {
 	}
 
 	result := JobScopeDto{}
-	if err := json.Unmarshal(payload, &result); err != nil {
-		return nil, err
-	}
-
-	return result, nil
-}
-
-func decodeJSONAny(payload []byte) (any, error) {
-	if len(payload) == 0 {
-		return nil, nil
-	}
-
-	var result any
 	if err := json.Unmarshal(payload, &result); err != nil {
 		return nil, err
 	}

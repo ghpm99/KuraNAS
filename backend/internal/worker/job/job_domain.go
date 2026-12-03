@@ -66,6 +66,10 @@ const (
 	StepTypeFillMissingStages      StepType = "fill_missing_stages"
 )
 
+func AllStepTypes() []StepType {
+	return []StepType{StepTypeScanFilesystem, StepTypeDiffAgainstDB, StepTypeMetadata, StepTypeChecksum, StepTypePersist, StepTypeThumbnail, StepTypePlaylistIndex, StepTypeMarkDeleted, StepTypeTakeoutExtract, StepTypeOllamaPull, StepTypeAIPlaylistCluster, StepTypeBackupRun, StepTypeTierMigration, StepTypeEmailFetch, StepTypeEmailPrefilter, StepTypeEmailAnalyze, StepTypeRemoteFetch, StepTypeCapturePromote, StepTypeImageClassifyEnumerate, StepTypeImageClassifyBatch, StepTypeImageMetadataReconcile, StepTypeAudioMetadataReconcile, StepTypeDocumentTextIndex, StepTypeVideoMetadataReconcile, StepTypeVideoPlaylistRebuild, StepTypeFillMissingStages}
+}
+
 func (t StepType) IsValid() bool {
 	switch t {
 	case StepTypeScanFilesystem, StepTypeDiffAgainstDB, StepTypeMetadata, StepTypeChecksum, StepTypePersist, StepTypeThumbnail, StepTypePlaylistIndex, StepTypeMarkDeleted, StepTypeTakeoutExtract, StepTypeOllamaPull, StepTypeAIPlaylistCluster, StepTypeBackupRun, StepTypeTierMigration, StepTypeEmailFetch, StepTypeEmailPrefilter, StepTypeEmailAnalyze, StepTypeRemoteFetch, StepTypeCapturePromote, StepTypeImageClassifyEnumerate, StepTypeImageClassifyBatch, StepTypeImageMetadataReconcile, StepTypeAudioMetadataReconcile, StepTypeDocumentTextIndex, StepTypeVideoMetadataReconcile, StepTypeVideoPlaylistRebuild, StepTypeFillMissingStages:

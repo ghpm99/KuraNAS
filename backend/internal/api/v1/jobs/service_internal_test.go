@@ -303,14 +303,8 @@ func TestJobsServiceAdditionalBranches(t *testing.T) {
 		if scope, err := decodeJSONMap(nil); err != nil || len(scope) != 0 {
 			t.Fatalf("expected empty scope without error, got %#v / %v", scope, err)
 		}
-		if payload, err := decodeJSONAny(nil); err != nil || payload != nil {
-			t.Fatalf("expected nil empty payload without error, got %#v / %v", payload, err)
-		}
 		if _, err := decodeJSONMap([]byte(`{`)); err == nil {
 			t.Fatalf("expected invalid scope json error")
-		}
-		if _, err := decodeJSONAny([]byte(`{`)); err == nil {
-			t.Fatalf("expected invalid payload json error")
 		}
 
 		progress := calculateProgress([]StepModel{
