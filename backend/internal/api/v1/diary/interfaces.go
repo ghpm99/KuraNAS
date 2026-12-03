@@ -23,4 +23,5 @@ type ServiceInterface interface {
 	UpdateDiary(diaryDto DiaryDto) (result bool, err error)
 	GetSummary() (DiarySummary, error)
 	DuplicateDiary(id int) (DiaryDto, error)
+	StopRunningActivity() (DiaryDto, error)
 }

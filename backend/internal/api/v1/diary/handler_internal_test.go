@@ -33,6 +33,9 @@ func (m *diaryHandlerServiceMock) GetSummary() (DiarySummary, error) {
 func (m *diaryHandlerServiceMock) DuplicateDiary(id int) (DiaryDto, error) {
 	return DiaryDto{ID: id, Name: "copy"}, nil
 }
+func (m *diaryHandlerServiceMock) StopRunningActivity() (DiaryDto, error) {
+	return DiaryDto{ID: 3, Name: "stopped"}, nil
+}
 
 type diaryHandlerErrServiceMock struct {
 	diaryHandlerServiceMock
@@ -55,6 +58,9 @@ func (m *diaryHandlerErrServiceMock) GetSummary() (DiarySummary, error) {
 }
 func (m *diaryHandlerErrServiceMock) DuplicateDiary(id int) (DiaryDto, error) {
 	return DiaryDto{}, errors.New("duplicate failed")
+}
+func (m *diaryHandlerErrServiceMock) StopRunningActivity() (DiaryDto, error) {
+	return DiaryDto{}, errors.New("stop failed")
 }
 
 type diaryLoggerMock struct{ logger.LoggerServiceInterface }

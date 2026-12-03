@@ -208,3 +208,29 @@ func (handler *Handler) GetSummaryHandler(c *gin.Context) {
 	handler.logService.CompleteWithSuccessLog(loggerModel)
 	c.JSON(http.StatusOK, summary)
 }
+
+func (handler *Handler) StopDiaryHandler(c *gin.Context) {
+
+	loggerModel, _ := handler.logService.CreateLog(logger.LoggerModel{
+		Name:        "StopDiary",
+		Description: "Stopping the running diary activity",
+		Level:       logger.LogLevelInfo,
+		Status:      logger.LogStatusPending,
+		IPAddress:   c.ClientIP(),
+	}, nil)
+
+	stoppedActivity, err := handler.service.StopRunningActivity()
+	if errors.Is(err, ErrNoRunningActivity) {
+		handler.logService.CompleteWithErrorLog(loggerModel, err)
+		c.JSON(http.StatusConflict, gin.H{"error": i18n.GetMessage("ERROR_DIARY_NO_RUNNING_ACTIVITY")})
+		return
+	}
+	if err != nil {
+		handler.logService.CompleteWithErrorLog(loggerModel, err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_INTERNAL")})
+		return
+	}
+
+	handler.logService.CompleteWithSuccessLog(loggerModel)
+	c.JSON(http.StatusOK, stoppedActivity)
+}

@@ -10,6 +10,8 @@ import (
 
 var ErrDiaryNotFound = errors.New("diary not found")
 
+var ErrNoRunningActivity = errors.New("no running diary activity")
+
 type Service struct {
 	Repository RepositoryInterface
 	Tasks      chan utils.Task
@@ -199,4 +201,37 @@ func (service *Service) DuplicateDiary(id int) (DiaryDto, error) {
 	}
 
 	return diaryDtoNew, nil
+}
+
+func (service *Service) StopRunningActivity() (stoppedActivity DiaryDto, err error) {
+	err = service.withTransaction(func(tx *sql.Tx) error {
+		if err := service.Repository.LockRunningActivity(tx); err != nil {
+			return err
+		}
+
+		endedActivities, err := service.Repository.EndRunningActivities(tx, time.Now())
+		if err != nil {
+			return err
+		}
+		if len(endedActivities) == 0 {
+			return ErrNoRunningActivity
+		}
+
+		stoppedModel := latestStartedActivity(endedActivities)
+		stoppedActivity, err = stoppedModel.ToDto()
+		stoppedActivity.CalculateDuration()
+		return err
+	})
+
+	return
+}
+
+func latestStartedActivity(activities []DiaryModel) DiaryModel {
+	latestActivity := activities[0]
+	for _, activity := range activities[1:] {
+		if activity.StartTime.After(latestActivity.StartTime) {
+			latestActivity = activity
+		}
+	}
+	return latestActivity
 }
