@@ -14,6 +14,7 @@ import (
 )
 
 type repositoryStub struct {
+	aiUsage            AIUsageModel
 	failedFileStages   []FailedFileStageModel
 	capturedRetryStage ProcessingStage
 	storageKpis        StorageKpisModel
@@ -41,6 +42,10 @@ func (stub *repositoryStub) GetDbContext() *database.DbContext { return nil }
 func (stub *repositoryStub) GetStorageKpis(period PeriodConfig) (StorageKpisModel, error) {
 	stub.capturedPeriod = period
 	return stub.storageKpis, stub.err
+}
+
+func (stub *repositoryStub) GetAIUsageSummary() (AIUsageModel, error) {
+	return stub.aiUsage, stub.err
 }
 
 func (stub *repositoryStub) GetStorageTiers() (StorageTiersModel, error) {
@@ -494,17 +499,22 @@ func TestResolvePeriodAllBranches(t *testing.T) {
 	}
 }
 
-func TestServiceGetAIUsageMapsSnapshot(t *testing.T) {
-	ai.ResetUsageMetrics()
-	t.Cleanup(ai.ResetUsageMetrics)
-
-	service := NewService(&repositoryStub{}, nil, nil)
+func TestServiceGetAIUsageMapsPersistedSummary(t *testing.T) {
+	service := NewService(&repositoryStub{aiUsage: AIUsageModel{Total: 3, Success: 2, Failure: 1, TotalTokens: 400, AvgLatencyMs: 120}}, nil, nil)
 	result, err := service.GetAIUsage()
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if result.Total != 0 || result.Success != 0 || result.Failure != 0 || result.AvgLatencyMs != 0 {
-		t.Fatalf("expected zeroed usage after reset, got %+v", result)
+	expected := AIUsageDto{Total: 3, Success: 2, Failure: 1, TotalTokens: 400, AvgLatencyMs: 120}
+	if result != expected {
+		t.Fatalf("expected %+v, got %+v", expected, result)
+	}
+}
+
+func TestServiceGetAIUsagePropagatesRepositoryError(t *testing.T) {
+	service := NewService(&repositoryStub{err: errors.New("boom")}, nil, nil)
+	if _, err := service.GetAIUsage(); err == nil {
+		t.Fatalf("expected repository error")
 	}
 }
 

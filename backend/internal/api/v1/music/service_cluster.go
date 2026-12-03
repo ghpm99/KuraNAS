@@ -103,6 +103,7 @@ func (s *Service) clusterBatch(ctx context.Context, batch []artistClusterInput, 
 
 	resp, err := s.AIService.Execute(ctx, ai.Request{
 		TaskType:     ai.TaskClassification,
+		Function:     ai.FunctionMusicArtistClusters,
 		SystemPrompt: prompts.MusicArtistClustersSystemPrompt(),
 		Prompt:       prompt,
 		MaxTokens:    800,

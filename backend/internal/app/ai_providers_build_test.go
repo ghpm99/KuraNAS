@@ -15,7 +15,7 @@ func TestBuildProvidersFromModelsNamedMap(t *testing.T) {
 		{Name: aiproviders.ProviderAnthropic, Enabled: true, Model: "claude"}, // no key -> skipped
 	}
 
-	providers, named := buildProvidersFromModels(models, cfg)
+	providers, named := buildProvidersFromModels(models, cfg, nil)
 
 	// ollama + openai enabled; anthropic skipped for the missing key.
 	if len(providers) != 2 {
@@ -43,7 +43,7 @@ func TestBuildProvidersFromModelsSkipsDisabled(t *testing.T) {
 	models := []aiproviders.ProviderModel{
 		{Name: aiproviders.ProviderOllama, Enabled: false, Model: "llama3", BaseURL: "http://localhost:11434"},
 	}
-	providers, named := buildProvidersFromModels(models, cfg)
+	providers, named := buildProvidersFromModels(models, cfg, nil)
 	if len(providers) != 0 || len(named) != 0 {
 		t.Fatalf("disabled provider must be excluded, got %d providers / %d named", len(providers), len(named))
 	}

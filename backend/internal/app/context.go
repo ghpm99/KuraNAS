@@ -12,6 +12,7 @@ import (
 
 	"nas-go/api/internal/api/v1/accesscontrol"
 	"nas-go/api/internal/api/v1/aiproviders"
+	"nas-go/api/internal/api/v1/aiusage"
 	"nas-go/api/internal/api/v1/analytics"
 	"nas-go/api/internal/api/v1/assistant"
 	"nas-go/api/internal/api/v1/autoshutdown"
@@ -876,6 +877,10 @@ func newAIStack(dbContext *database.DbContext) (ai.ServiceInterface, *AIProvider
 	service := aiproviders.NewService(repository, cfg)
 
 	manager := ai.NewManager(nil)
+	var usageRecorder ai.UsageRecorder
+	if dbContext != nil && dbContext.GetDatabase() != nil {
+		usageRecorder = aiusage.NewRepository(dbContext)
+	}
 
 	if dbContext != nil && dbContext.GetDatabase() != nil {
 		if err := service.EnsureDefaults(); err != nil {
@@ -889,7 +894,7 @@ func newAIStack(dbContext *database.DbContext) (ai.ServiceInterface, *AIProvider
 			log.Printf("AI providers: failed to load configuration: %v\n", err)
 			return
 		}
-		providers, named := buildProvidersFromModels(models, cfg)
+		providers, named := buildProvidersFromModels(models, cfg, usageRecorder)
 		manager.Swap(buildServiceFromProviders(providers))
 		// Repopulate the by-name registry so the e-mail analysis sees a provider
 		// toggle without a restart (hot-swap).
@@ -1013,7 +1018,7 @@ func buildServiceFromProviders(providers []ai.Provider) ai.ServiceInterface {
 // the priority-ordered chain (for the router) and a by-name map (for the
 // Manager's Named lookup, used by the e-mail analysis to pin a provider). A cloud
 // provider with no API key is skipped from both.
-func buildProvidersFromModels(models []aiproviders.ProviderModel, cfg ai.Config) ([]ai.Provider, map[string]ai.Provider) {
+func buildProvidersFromModels(models []aiproviders.ProviderModel, cfg ai.Config, usageRecorder ai.UsageRecorder) ([]ai.Provider, map[string]ai.Provider) {
 	var providers []ai.Provider
 	named := make(map[string]ai.Provider)
 
@@ -1029,7 +1034,7 @@ func buildProvidersFromModels(models []aiproviders.ProviderModel, cfg ai.Config)
 				keepAlive = cfg.OllamaKeepAlive
 			}
 			base := ollama.NewProvider(model.BaseURL, model.Model, keepAlive, providerTimeout(model, cfg))
-			provider := withProviderRetry(base, model)
+			provider := ai.WithUsageRecording(withProviderRetry(base, model), usageRecorder)
 			providers = append(providers, provider)
 			named[string(aiproviders.ProviderOllama)] = provider
 			log.Printf("AI provider enabled: ollama (%s @ %s)\n", model.Model, model.BaseURL)
@@ -1039,7 +1044,7 @@ func buildProvidersFromModels(models []aiproviders.ProviderModel, cfg ai.Config)
 				continue
 			}
 			base := openai.NewProvider(cfg.OpenAIAPIKey, model.Model, model.BaseURL, providerTimeout(model, cfg))
-			provider := withProviderRetry(base, model)
+			provider := ai.WithUsageRecording(withProviderRetry(base, model), usageRecorder)
 			providers = append(providers, provider)
 			named[string(aiproviders.ProviderOpenAI)] = provider
 			log.Printf("AI provider enabled: openai (%s)\n", model.Model)
@@ -1049,7 +1054,7 @@ func buildProvidersFromModels(models []aiproviders.ProviderModel, cfg ai.Config)
 				continue
 			}
 			base := anthropic.NewProvider(cfg.AnthropicAPIKey, model.Model, providerTimeout(model, cfg))
-			provider := withProviderRetry(base, model)
+			provider := ai.WithUsageRecording(withProviderRetry(base, model), usageRecorder)
 			providers = append(providers, provider)
 			named[string(aiproviders.ProviderAnthropic)] = provider
 			log.Printf("AI provider enabled: anthropic (%s)\n", model.Model)

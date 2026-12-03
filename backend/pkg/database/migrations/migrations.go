@@ -251,6 +251,9 @@ var AddCaptureFailureReasonQuery string
 //go:embed queries/0080_create_ingest_download_table.sql
 var CreateIngestDownloadTableQuery string
 
+//go:embed queries/0081_create_ai_usage_call_table.sql
+var CreateAIUsageCallTableQuery string
+
 func defaultMigrationFunc(query string) func(tx *sql.Tx) error {
 	return func(tx *sql.Tx) error {
 		_, err := tx.Exec(query)
@@ -589,4 +592,9 @@ func ingestMigrationList() {
 	addMigrationRequiring("0080_create_ingest_download_table",
 		[]string{"0016_create_worker_job_tables"},
 		defaultMigrationFunc(CreateIngestDownloadTableQuery))
+}
+
+func aiUsageMigrationList() {
+	addMigration("0081_create_ai_usage_call_table",
+		defaultMigrationFunc(CreateAIUsageCallTableQuery))
 }

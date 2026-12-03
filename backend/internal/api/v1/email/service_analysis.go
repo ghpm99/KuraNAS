@@ -138,6 +138,7 @@ func (s *Service) analyzeMessage(message MessageModel, pref string) (AnalysisMod
 
 	resp, err := s.complete(context.Background(), pref, ai.Request{
 		TaskType:     ai.TaskClassification,
+		Function:     ai.FunctionEmailClassification,
 		SystemPrompt: prompts.EmailClassificationSystemPrompt(),
 		Prompt:       userPrompt,
 		MaxTokens:    500,
@@ -172,6 +173,7 @@ func (s *Service) summarize(message MessageModel, pref string) string {
 	prompt := prompts.EmailSummaryUserPrompt(nonce, message.Subject, truncateBody(message.SanitizedBody))
 	resp, err := s.complete(context.Background(), pref, ai.Request{
 		TaskType:     ai.TaskSummarization,
+		Function:     ai.FunctionEmailSummary,
 		SystemPrompt: prompts.EmailSummarySystemPrompt(),
 		Prompt:       prompt,
 		MaxTokens:    300,

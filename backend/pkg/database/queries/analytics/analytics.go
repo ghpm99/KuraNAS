@@ -67,3 +67,6 @@ var ProcessingFailuresPageQuery string
 
 //go:embed processing_failed_file_stages.sql
 var ProcessingFailedFileStagesQuery string
+
+//go:embed ai_usage_summary.sql
+var AIUsageSummaryQuery string

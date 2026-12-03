@@ -136,6 +136,7 @@ func ClassifyImageByAI(ctx context.Context, file files.FileDto, metadata Metadat
 
 	response, err := aiService.Execute(ctx, ai.Request{
 		TaskType:     ai.TaskClassification,
+		Function:     ai.FunctionImageClassification,
 		SystemPrompt: prompts.ImageClassificationSystemPrompt(),
 		Prompt:       buildClassificationPrompt(file, metadata),
 		MaxTokens:    1200,

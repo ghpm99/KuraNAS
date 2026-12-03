@@ -126,9 +126,8 @@ type HealthDto struct {
 	RecentErrors    []string `json:"recent_errors"`
 }
 
-// AIUsageDto is a live pulse of AI activity since the process started: how many
-// requests were made, how many succeeded/failed, tokens consumed and average
-// latency. Counters are in-memory and reset on restart.
+// AIUsageDto summarizes the persisted AI provider calls: how many were made,
+// how many succeeded/failed, tokens consumed and average latency.
 type AIUsageDto struct {
 	Total        uint64 `json:"total"`
 	Success      uint64 `json:"success"`

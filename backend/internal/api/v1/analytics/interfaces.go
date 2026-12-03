@@ -26,6 +26,7 @@ type RepositoryInterface interface {
 	GetProcessingFailuresPage(stage ProcessingStage, page int, pageSize int) (utils.PaginationResponse[ProcessingFailureModel], error)
 	GetFailedFileStages(stage ProcessingStage) ([]FailedFileStageModel, error)
 	GetHealth() (HealthModel, error)
+	GetAIUsageSummary() (AIUsageModel, error)
 }
 
 type TrashSummaryReader interface {

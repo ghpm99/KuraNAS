@@ -90,6 +90,7 @@ func (a *Agent) Generate(ctx context.Context, systemPrompt, prompt, message stri
 
 	resp, err := a.ai.Execute(ctx, ai.Request{
 		TaskType:     ai.TaskGeneration,
+		Function:     ai.FunctionAssistantAgent,
 		SystemPrompt: systemPrompt,
 		Prompt:       prompt,
 		Tools:        defs,
@@ -116,6 +117,7 @@ func (a *Agent) Generate(ctx context.Context, systemPrompt, prompt, message stri
 
 	return a.executeFinal(ctx, ai.Request{
 		TaskType:     ai.TaskGeneration,
+		Function:     ai.FunctionAssistantAgent,
 		SystemPrompt: systemPrompt,
 		Prompt:       finalPrompt,
 		MaxTokens:    maxResponseTokens,

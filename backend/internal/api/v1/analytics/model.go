@@ -130,3 +130,11 @@ type HealthModel struct {
 	ErrorsLast24h int64
 	RecentErrors  []LogErrorModel
 }
+
+type AIUsageModel struct {
+	Total        uint64
+	Success      uint64
+	Failure      uint64
+	TotalTokens  uint64
+	AvgLatencyMs int64
+}

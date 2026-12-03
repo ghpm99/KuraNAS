@@ -21,6 +21,7 @@ const (
 // independent of the underlying provider.
 type Request struct {
 	TaskType     TaskType
+	Function     string
 	Prompt       string
 	SystemPrompt string
 	MaxTokens    int

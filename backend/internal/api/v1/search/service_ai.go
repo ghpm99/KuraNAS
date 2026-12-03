@@ -63,6 +63,7 @@ func (s *Service) requestAIExpansion(query string) (aiSearchExpansion, error) {
 
 	aiResponse, err := s.AIService.Execute(ctx, ai.Request{
 		TaskType:     ai.TaskExtraction,
+		Function:     ai.FunctionSearchExpansion,
 		SystemPrompt: prompts.SearchExtractionSystemPrompt(),
 		Prompt:       prompts.SearchExtractionUserPrompt(query),
 		MaxTokens:    150,

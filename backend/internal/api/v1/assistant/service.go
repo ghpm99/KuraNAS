@@ -83,6 +83,7 @@ func (s *Service) generate(ctx context.Context, gen generationInput, onDelta ai.
 
 	req := ai.Request{
 		TaskType:     ai.TaskGeneration,
+		Function:     ai.FunctionAssistantChat,
 		SystemPrompt: gen.systemPrompt,
 		Prompt:       gen.prompt,
 		MaxTokens:    maxResponseTokens,

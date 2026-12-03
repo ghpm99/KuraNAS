@@ -238,16 +238,17 @@ func (s *Service) GetHealth() (HealthDto, error) {
 	return toHealthDto(model), nil
 }
 
-// GetAIUsage returns the live AI usage counters. They are process-level
-// in-memory metrics from pkg/ai, not a DB query, so there is no repository call.
 func (s *Service) GetAIUsage() (AIUsageDto, error) {
-	m := ai.UsageMetrics()
+	usage, err := s.Repository.GetAIUsageSummary()
+	if err != nil {
+		return AIUsageDto{}, err
+	}
 	return AIUsageDto{
-		Total:        m.Total,
-		Success:      m.Success,
-		Failure:      m.Failure,
-		TotalTokens:  m.TotalTokens,
-		AvgLatencyMs: m.AvgLatencyMs,
+		Total:        usage.Total,
+		Success:      usage.Success,
+		Failure:      usage.Failure,
+		TotalTokens:  usage.TotalTokens,
+		AvgLatencyMs: usage.AvgLatencyMs,
 	}, nil
 }
 
@@ -297,6 +298,7 @@ func (s *Service) generateInsights(summary string) []string {
 
 	resp, err := s.AIService.Execute(ctx, ai.Request{
 		TaskType:     ai.TaskSummarization,
+		Function:     ai.FunctionAnalyticsInsights,
 		SystemPrompt: prompts.AnalyticsInsightsSystemPrompt(),
 		Prompt:       prompts.AnalyticsInsightsUserPrompt(summary),
 		MaxTokens:    500,

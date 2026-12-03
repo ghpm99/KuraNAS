@@ -413,3 +413,20 @@ func (r *Repository) GetHealth() (HealthModel, error) {
 	}
 	return result, nil
 }
+
+func (r *Repository) GetAIUsageSummary() (AIUsageModel, error) {
+	var usage AIUsageModel
+	err := r.DbContext.QueryTx(func(tx *sql.Tx) error {
+		return tx.QueryRow(queries.AIUsageSummaryQuery).Scan(
+			&usage.Total,
+			&usage.Success,
+			&usage.Failure,
+			&usage.TotalTokens,
+			&usage.AvgLatencyMs,
+		)
+	})
+	if err != nil {
+		return usage, fmt.Errorf("analytics ai usage summary failed: %w", err)
+	}
+	return usage, nil
+}

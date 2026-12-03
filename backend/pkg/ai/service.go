@@ -38,7 +38,6 @@ func (s *Service) Execute(ctx context.Context, req Request) (Response, error) {
 			"task", string(req.TaskType), "provider", route.Primary.Name(),
 			"model", resp.Model, "tokens", resp.TokensUsed.TotalTokens,
 			"latency_ms", time.Since(started).Milliseconds())
-		recordUsage(true, time.Since(started), resp.TokensUsed.TotalTokens)
 		return resp, nil
 	}
 	applog.Warn("ai provider failed, trying fallbacks",
@@ -53,7 +52,6 @@ func (s *Service) Execute(ctx context.Context, req Request) (Response, error) {
 				"task", string(req.TaskType), "provider", fallback.Name(),
 				"model", resp.Model, "tokens", resp.TokensUsed.TotalTokens,
 				"latency_ms", time.Since(started).Milliseconds())
-			recordUsage(true, time.Since(started), resp.TokensUsed.TotalTokens)
 			return resp, nil
 		}
 		applog.Warn("ai fallback provider failed",
@@ -63,7 +61,6 @@ func (s *Service) Execute(ctx context.Context, req Request) (Response, error) {
 
 	applog.Error("ai request failed on all providers",
 		"task", string(req.TaskType), "error", lastErr.Error())
-	recordUsage(false, time.Since(started), 0)
 	return Response{}, lastErr
 }
 
