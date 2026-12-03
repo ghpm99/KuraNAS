@@ -369,10 +369,11 @@ func (service *recordingNotificationService) GroupOrCreate(dto notifications.Cre
 func remoteFetchStepRunning(t *testing.T, fakeYtDlpScript string) (jobs.StepModel, *recordingNotificationService) {
 	t.Helper()
 	rawPayload, _ := json.Marshal(ingestapi.RemoteFetchStepPayload{
-		URL:       "https://x.test/clip",
-		Preset:    "audio_mp3",
-		OutputDir: t.TempDir(),
-		Binary:    writeFakeYtDlp(t, fakeYtDlpScript),
+		DownloadID: 42,
+		URL:        "https://x.test/clip",
+		Preset:     "audio_mp3",
+		OutputDir:  t.TempDir(),
+		Binary:     writeFakeYtDlp(t, fakeYtDlpScript),
 	})
 	return jobs.StepModel{Payload: rawPayload}, &recordingNotificationService{}
 }
@@ -533,5 +534,44 @@ func TestExecuteRemoteFetchStepNeverOverwritesAnExistingLibraryFile(t *testing.T
 	numberedContent, _ := os.ReadFile(filepath.Join(libraryDir, "clip (2).mp3"))
 	if string(keptContent) != "already here" || string(numberedContent) != "new download" {
 		t.Fatalf("expected the original kept and the new file numbered, got %q and %q", keptContent, numberedContent)
+	}
+}
+
+func assertIngestDownloadNotification(t *testing.T, raised notifications.CreateNotificationDto, expectedEvent string) {
+	t.Helper()
+	if raised.Target == nil {
+		t.Fatal("the download notification must carry a target")
+	}
+	expectedTarget, _ := notifications.NewEntityTarget(notifications.NotificationTargetIngestDownload, "42")
+	if *raised.Target != expectedTarget {
+		t.Fatalf("expected target %+v, got %+v", expectedTarget, *raised.Target)
+	}
+	metadata, ok := raised.Metadata.(map[string]any)
+	if !ok || metadata["event"] != expectedEvent || metadata["download_id"] != 42 {
+		t.Fatalf("expected event %q with download_id 42, got %+v", expectedEvent, raised.Metadata)
+	}
+}
+
+func TestExecuteRemoteFetchStepCompletionNotificationLeadsToTheDownload(t *testing.T) {
+	fetchStep, notifier := remoteFetchStepRunning(t, fakeYtDlpReadsOutputDir+"echo audio > \"$output_dir/clip.mp3\"\n")
+
+	if err := executeRemoteFetchStep(&WorkerContext{NotificationService: notifier}, fetchStep); err != nil {
+		t.Fatalf("download failed: %v", err)
+	}
+
+	assertIngestDownloadNotification(t, notifier.raised[0], "ingest_download_completed")
+}
+
+func TestExecuteRemoteFetchStepFailureNotificationLeadsToTheDownload(t *testing.T) {
+	fetchStep, notifier := remoteFetchStepRunning(t, "echo boom >&2\nexit 1\n")
+
+	_ = executeRemoteFetchStep(&WorkerContext{NotificationService: notifier}, fetchStep)
+
+	assertIngestDownloadNotification(t, notifier.raised[0], "ingest_download_failed")
+}
+
+func TestIngestDownloadTargetIsAbsentWithoutADownloadRecord(t *testing.T) {
+	if ingestDownloadTarget(0) != nil {
+		t.Fatal("a download without a record must not produce a target")
 	}
 }

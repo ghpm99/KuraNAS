@@ -44,7 +44,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 
 ### Backend — notificações
 - [x] 10. `target_type` e `target_id` (migração com colunas nulas, DTO, `INSERT`, valores de §8) — `RN-04`, §8.
-- [ ] 11. Download por URL concluído leva `target_type: file` e o id do arquivo, com `event` — `RN-04`, `CA-01`. Depende da 10. Destrava 09/lacuna 35.
+- [x] 11. Download por URL concluído leva `target_type: ingest_download` e o id do download, com `event` (o arquivo ainda não está indexado na hora da notificação; abrir o arquivo fica na 30.1) — `RN-04`, `CA-01`. Depende da 10. Destrava 09/lacuna 35.
 - [ ] 11.1. Captura e Takeout passam o destino — `RN-04`. Depende da 10.
 - [ ] 11.2. Backup, tier e indexação passam `screen` — `RN-04`, `CA-02`. Depende da 10.
 - [ ] 11.3. E-mail, yt-dlp e desligamento automático passam o destino — `RN-04`. Depende da 10.
@@ -69,6 +69,7 @@ Spec: `docs/especificacao/15-notificacoes-e-jobs.md`. A §9 está defasada: a te
 - [ ] 28. Download por URL, Takeout, Armazenamento, IA e Analytics linkam o detalhe da tarefa (uma tela por sub-item) — `RF-10`, melhorias/30. Depende da 26.
 - [ ] 29. `service/notifications.ts`: excluir, limpar lidas, marcar como não lida; `target_*` no tipo — `RF-05`. Seam. Depende da 10 e 12.
 - [ ] 30. Clique navega por `target_type`/`target_id`; tipo desconhecido não navega — `RN-04`. Depende da 11 e 29.
+- [ ] 30.1. Clique em download por URL concluído abre o arquivo: rota de redirecionamento que lê o registro do download (caminho final) e resolve o arquivo indexado, caindo em "Baixar de URL" se ainda não indexado — `CA-01`, 09/lacuna 35, 11/`CA-07`. Depende da 30.
 - [ ] 31. Tela de notificações: aba na URL, "Marcar todas" só com não lidas, "Recarregar", total no fim — `RN-06`, `00/RN-06`, `RN-12`, `RN-21`.
 - [ ] 32. Marcar como lida otimista com reversão, dedupe por `id`, sem refazer páginas, erro visível e sem clique duplo — `RF-06`, `CA-05`, `00/RN-07`, `RN-33`, `RN-36`, `RN-38`.
 - [ ] 33. Menu do item (lida/não lida, excluir) e "Limpar lidas" com confirmação — `RF-04`, `RF-05`. Depende da 29.

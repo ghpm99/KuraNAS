@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -157,18 +158,41 @@ func notifyRemoteFetchOutcome(workerContext *WorkerContext, step jobs.StepModel,
 		return
 	}
 	outcomeNotification := notifications.CreateNotificationDto{
-		Type:    string(notifications.NotificationTypeSuccess),
-		Title:   i18n.GetMessage("NOTIFICATION_REMOTE_FETCH_COMPLETED_TITLE"),
-		Message: i18n.Translate("NOTIFICATION_REMOTE_FETCH_COMPLETED_MESSAGE", payload.URL),
+		Type:     string(notifications.NotificationTypeSuccess),
+		Title:    i18n.GetMessage("NOTIFICATION_REMOTE_FETCH_COMPLETED_TITLE"),
+		Message:  i18n.Translate("NOTIFICATION_REMOTE_FETCH_COMPLETED_MESSAGE", payload.URL),
+		Metadata: remoteFetchEventMetadata("ingest_download_completed", payload.DownloadID, step.JobID),
+		Target:   ingestDownloadTarget(payload.DownloadID),
 	}
 	if fetchErr != nil {
 		outcomeNotification = notifications.CreateNotificationDto{
-			Type:    string(notifications.NotificationTypeError),
-			Title:   i18n.GetMessage("NOTIFICATION_REMOTE_FETCH_FAILED_TITLE"),
-			Message: i18n.Translate("NOTIFICATION_REMOTE_FETCH_FAILED_MESSAGE", payload.URL),
+			Type:     string(notifications.NotificationTypeError),
+			Title:    i18n.GetMessage("NOTIFICATION_REMOTE_FETCH_FAILED_TITLE"),
+			Message:  i18n.Translate("NOTIFICATION_REMOTE_FETCH_FAILED_MESSAGE", payload.URL),
+			Metadata: remoteFetchEventMetadata("ingest_download_failed", payload.DownloadID, step.JobID),
+			Target:   ingestDownloadTarget(payload.DownloadID),
 		}
 	}
 	_, _ = workerContext.NotificationService.GroupOrCreate(outcomeNotification)
+}
+
+func remoteFetchEventMetadata(event string, downloadID int, jobID int) map[string]any {
+	return map[string]any{
+		"event":       event,
+		"download_id": downloadID,
+		"job_id":      jobID,
+	}
+}
+
+func ingestDownloadTarget(downloadID int) *notifications.NotificationTarget {
+	if downloadID <= 0 {
+		return nil
+	}
+	target, err := notifications.NewEntityTarget(notifications.NotificationTargetIngestDownload, strconv.Itoa(downloadID))
+	if err != nil {
+		return nil
+	}
+	return &target
 }
 
 func decodeRemoteFetchPayload(raw []byte) (ingestapi.RemoteFetchStepPayload, error) {
