@@ -15,3 +15,9 @@ var UpdateDiaryQuery string
 
 //go:embed daily_summary.sql
 var GetDiarySummaryQuery string
+
+//go:embed lock_running_activity.sql
+var LockRunningActivityQuery string
+
+//go:embed end_running_activities.sql
+var EndRunningActivitiesQuery string

@@ -8,6 +8,8 @@ import (
 	"time"
 )
 
+var ErrDiaryNotFound = errors.New("diary not found")
+
 type Service struct {
 	Repository RepositoryInterface
 	Tasks      chan utils.Task
@@ -22,43 +24,34 @@ func (s *Service) withTransaction(fn func(tx *sql.Tx) error) (err error) {
 }
 
 func (service *Service) CreateDiary(diaryDto DiaryDto) (diaryDtoResult DiaryDto, err error) {
-	err = service.withTransaction(func(tx *sql.Tx) (err error) {
+	err = service.withTransaction(func(tx *sql.Tx) error {
+		if err := service.Repository.LockRunningActivity(tx); err != nil {
+			return err
+		}
 
-		diaryDto.StartTime = time.Now()
+		startedAt := time.Now()
+		if _, err := service.Repository.EndRunningActivities(tx, startedAt); err != nil {
+			return err
+		}
+
+		diaryDto.StartTime = startedAt
 		diaryDto.EndTime = utils.Optional[time.Time]{HasValue: false}
-
-		currentDiaryPagination, err := service.Repository.GetDiary(DiaryFilter{}, 1, 1)
-		if err != nil {
-			return
-		}
-
-		if len(currentDiaryPagination.Items) > 0 {
-			currentDiaryPagination.Items[0].EndTime = sql.NullTime{
-				Time:  diaryDto.StartTime,
-				Valid: true,
-			}
-			_, err = service.Repository.UpdateDiary(tx, currentDiaryPagination.Items[0])
-			if err != nil {
-				return
-			}
-		}
 
 		diaryModel, err := diaryDto.ToModel()
 		if err != nil {
-			return
+			return err
 		}
 
-		result, err := service.Repository.CreateDiary(tx, diaryModel)
+		createdModel, err := service.Repository.CreateDiary(tx, diaryModel)
 		if err != nil {
-			return
+			return err
 		}
 
-		diaryDtoResult, err = result.ToDto()
-		return
+		diaryDtoResult, err = createdModel.ToDto()
+		return err
 	})
 
 	return
-
 }
 
 func (service *Service) GetDiary(filter DiaryFilter, page int, pageSize int) (utils.PaginationResponse[DiaryDto], error) {
@@ -191,7 +184,7 @@ func (service *Service) DuplicateDiary(id int) (DiaryDto, error) {
 	}
 
 	if len(diaryModelPagination.Items) == 0 {
-		return DiaryDto{}, errors.New("diary not found")
+		return DiaryDto{}, ErrDiaryNotFound
 	}
 
 	diaryDtoCurrent, err := diaryModelPagination.Items[0].ToDto()

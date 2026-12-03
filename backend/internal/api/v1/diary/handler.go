@@ -1,6 +1,7 @@
 package diary
 
 import (
+	"errors"
 	"fmt"
 	"nas-go/api/pkg/i18n"
 	"nas-go/api/pkg/logger"
@@ -86,10 +87,22 @@ func (handler *Handler) DuplicateDiaryHandler(c *gin.Context) {
 		return
 	}
 
+	if diaryId.ID <= 0 {
+		handler.logService.CompleteWithErrorLog(loggerModel, fmt.Errorf("invalid diary id"))
+		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_INVALID_REQUEST")})
+		return
+	}
+
 	loggerModel.SetExtraData(logger.LogExtraData{
 		Data: diaryId,
 	})
 	diaryDto, err := handler.service.DuplicateDiary(diaryId.ID)
+
+	if errors.Is(err, ErrDiaryNotFound) {
+		handler.logService.CompleteWithErrorLog(loggerModel, err)
+		c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("ERROR_DIARY_NOT_FOUND")})
+		return
+	}
 
 	if err != nil {
 		handler.logService.CompleteWithErrorLog(loggerModel, err)

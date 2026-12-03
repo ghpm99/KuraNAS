@@ -5,6 +5,7 @@ import (
 	"errors"
 	"nas-go/api/pkg/database"
 	"nas-go/api/pkg/utils"
+	"strings"
 	"testing"
 	"time"
 )
@@ -14,6 +15,8 @@ type repoMock struct {
 	createDiaryFn func(transaction *sql.Tx, diary DiaryModel) (DiaryModel, error)
 	updateDiaryFn func(transaction *sql.Tx, diary DiaryModel) (bool, error)
 	summaryFn     func(dateReference time.Time) (DiarySummary, error)
+	lockFn        func(transaction *sql.Tx) error
+	endRunningFn  func(transaction *sql.Tx, endTime time.Time) ([]DiaryModel, error)
 	dbContext     *database.DbContext
 }
 
@@ -43,36 +46,95 @@ func (r *repoMock) GetSummary(dateReference time.Time) (DiarySummary, error) {
 	return DiarySummary{}, nil
 }
 
+func (r *repoMock) LockRunningActivity(transaction *sql.Tx) error {
+	if r.lockFn != nil {
+		return r.lockFn(transaction)
+	}
+	return nil
+}
+func (r *repoMock) EndRunningActivities(transaction *sql.Tx, endTime time.Time) ([]DiaryModel, error) {
+	if r.endRunningFn != nil {
+		return r.endRunningFn(transaction, endTime)
+	}
+	return nil, nil
+}
+
 func newServiceForTest(t *testing.T, mock *repoMock) *Service {
 	t.Helper()
 	mock.dbContext = database.NewDbContext(nil)
 	return &Service{Repository: mock}
 }
 
-func TestServiceCreateDiary(t *testing.T) {
-	start := time.Now().Add(-1 * time.Hour)
+func TestServiceCreateDiaryLocksEndsRunningAndStartsAtSameInstant(t *testing.T) {
+	callOrder := []string{}
+	var endedAt time.Time
+	var insertedStart time.Time
 	mock := &repoMock{
-		getDiaryFn: func(filter DiaryFilter, page int, pageSize int) (utils.PaginationResponse[DiaryModel], error) {
-			return utils.PaginationResponse[DiaryModel]{
-				Items: []DiaryModel{{ID: 1, Name: "previous", StartTime: start}},
-			}, nil
+		lockFn: func(transaction *sql.Tx) error {
+			callOrder = append(callOrder, "lock")
+			return nil
+		},
+		endRunningFn: func(transaction *sql.Tx, endTime time.Time) ([]DiaryModel, error) {
+			callOrder = append(callOrder, "end")
+			endedAt = endTime
+			return []DiaryModel{{ID: 1}}, nil
 		},
 		createDiaryFn: func(transaction *sql.Tx, diary DiaryModel) (DiaryModel, error) {
+			callOrder = append(callOrder, "insert")
+			insertedStart = diary.StartTime
 			diary.ID = 2
 			return diary, nil
 		},
-		updateDiaryFn: func(transaction *sql.Tx, diary DiaryModel) (bool, error) {
-			return true, nil
+		getDiaryFn: func(filter DiaryFilter, page int, pageSize int) (utils.PaginationResponse[DiaryModel], error) {
+			t.Fatalf("CreateDiary must not read the diary outside the transaction")
+			return utils.PaginationResponse[DiaryModel]{}, nil
 		},
 	}
 	service := newServiceForTest(t, mock)
 
-	result, err := service.CreateDiary(DiaryDto{Name: "new", Description: "desc"})
+	created, err := service.CreateDiary(DiaryDto{Name: "new", Description: "desc"})
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
-	if result.Name != "new" {
-		t.Fatalf("expected created diary name new, got %s", result.Name)
+	if created.Name != "new" {
+		t.Fatalf("expected created diary name new, got %s", created.Name)
+	}
+	if strings.Join(callOrder, ",") != "lock,end,insert" {
+		t.Fatalf("unexpected call order %v", callOrder)
+	}
+	if endedAt.IsZero() || !insertedStart.Equal(endedAt) {
+		t.Fatalf("expected insert start %v to equal end instant %v", insertedStart, endedAt)
+	}
+}
+
+func TestServiceCreateDiaryStopsOnLockOrEndFailure(t *testing.T) {
+	lockFailure := errors.New("lock failed")
+	endFailure := errors.New("end failed")
+	inserted := false
+	createDiaryFn := func(transaction *sql.Tx, diary DiaryModel) (DiaryModel, error) {
+		inserted = true
+		return diary, nil
+	}
+
+	lockMock := &repoMock{
+		lockFn:        func(transaction *sql.Tx) error { return lockFailure },
+		createDiaryFn: createDiaryFn,
+	}
+	if _, err := newServiceForTest(t, lockMock).CreateDiary(DiaryDto{Name: "n"}); !errors.Is(err, lockFailure) {
+		t.Fatalf("expected lock failure, got %v", err)
+	}
+
+	endMock := &repoMock{
+		endRunningFn: func(transaction *sql.Tx, endTime time.Time) ([]DiaryModel, error) {
+			return nil, endFailure
+		},
+		createDiaryFn: createDiaryFn,
+	}
+	if _, err := newServiceForTest(t, endMock).CreateDiary(DiaryDto{Name: "n"}); !errors.Is(err, endFailure) {
+		t.Fatalf("expected end failure, got %v", err)
+	}
+	if inserted {
+		t.Fatalf("insert must not run after a lock or end failure")
 	}
 }
 
@@ -195,8 +257,8 @@ func TestServiceDuplicateDiaryErrorPaths(t *testing.T) {
 			},
 		}
 		service := newServiceForTest(t, mock)
-		if _, err := service.DuplicateDiary(10); err == nil {
-			t.Fatalf("expected duplicate diary not found error")
+		if _, err := service.DuplicateDiary(10); !errors.Is(err, ErrDiaryNotFound) {
+			t.Fatalf("expected ErrDiaryNotFound, got %v", err)
 		}
 	})
 

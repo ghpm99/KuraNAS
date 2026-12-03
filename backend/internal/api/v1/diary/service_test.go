@@ -18,6 +18,8 @@ type MockRepository struct {
 	CreateDiaryFunc   func(tx *sql.Tx, diaryModel diary.DiaryModel) (diary.DiaryModel, error)
 	UpdateDiaryFunc   func(tx *sql.Tx, diaryModel diary.DiaryModel) (bool, error)
 	GetDbContextFunc  func() *database.DbContext
+	LockRunningFunc   func(tx *sql.Tx) error
+	EndRunningFunc    func(tx *sql.Tx, endTime time.Time) ([]diary.DiaryModel, error)
 	BeginTxFunc       func(ctx context.Context, opts *sql.TxOptions) (*sql.Tx, error)
 	CommitFunc        func() error
 	RollbackFunc      func() error
@@ -49,6 +51,20 @@ func (m *MockRepository) UpdateDiary(tx *sql.Tx, diaryModel diary.DiaryModel) (b
 		return m.UpdateDiaryFunc(tx, diaryModel)
 	}
 	return m.ExpectedBool, m.ExpectedError
+}
+
+func (m *MockRepository) LockRunningActivity(tx *sql.Tx) error {
+	if m.LockRunningFunc != nil {
+		return m.LockRunningFunc(tx)
+	}
+	return nil
+}
+
+func (m *MockRepository) EndRunningActivities(tx *sql.Tx, endTime time.Time) ([]diary.DiaryModel, error) {
+	if m.EndRunningFunc != nil {
+		return m.EndRunningFunc(tx, endTime)
+	}
+	return nil, nil
 }
 
 func (m *MockRepository) GetDbContext() *database.DbContext {
@@ -163,8 +179,8 @@ func TestCreateDiary(t *testing.T) {
 			name:     "Error getting current diary",
 			diaryDto: diaryDto,
 			mockRepository: &MockRepository{
-				GetDiaryFunc: func(filter diary.DiaryFilter, page int, pageSize int) (utils.PaginationResponse[diary.DiaryModel], error) {
-					return utils.PaginationResponse[diary.DiaryModel]{}, errors.New("get diary error")
+				LockRunningFunc: func(tx *sql.Tx) error {
+					return errors.New("get diary error")
 				},
 				CreateDiaryFunc: func(tx *sql.Tx, diaryModel diary.DiaryModel) (diary.DiaryModel, error) {
 					return diaryModel, nil
@@ -184,14 +200,11 @@ func TestCreateDiary(t *testing.T) {
 			name:     "Error updating current diary",
 			diaryDto: diaryDto,
 			mockRepository: &MockRepository{
-				GetDiaryFunc: func(filter diary.DiaryFilter, page int, pageSize int) (utils.PaginationResponse[diary.DiaryModel], error) {
-					return utils.PaginationResponse[diary.DiaryModel]{Items: []diary.DiaryModel{{}}}, nil
+				EndRunningFunc: func(tx *sql.Tx, endTime time.Time) ([]diary.DiaryModel, error) {
+					return nil, errors.New("update diary error")
 				},
 				CreateDiaryFunc: func(tx *sql.Tx, diaryModel diary.DiaryModel) (diary.DiaryModel, error) {
 					return diaryModel, nil
-				},
-				UpdateDiaryFunc: func(tx *sql.Tx, diaryModel diary.DiaryModel) (bool, error) {
-					return false, errors.New("update diary error")
 				},
 				ExpectedDiary: diaryModel,
 				ExpectedError: errors.New("update diary error"),

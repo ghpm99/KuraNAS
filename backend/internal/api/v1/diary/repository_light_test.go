@@ -168,3 +168,71 @@ func TestDiaryRepositoryGetSummaryAndGetDiaryErrorBranches(t *testing.T) {
 		t.Fatalf("unmet sqlmock expectations: %v", err)
 	}
 }
+
+func TestDiaryRepositoryLockRunningActivity(t *testing.T) {
+	repo, mock, db := newDiaryRepoWithMock(t)
+	defer db.Close()
+
+	mock.ExpectBegin()
+	mock.ExpectExec(regexp.QuoteMeta(queries.LockRunningActivityQuery)).
+		WithArgs(diaryRunningActivityLockKey).
+		WillReturnResult(sqlmock.NewResult(0, 0))
+	mock.ExpectRollback()
+
+	err := repo.GetDbContext().QueryTx(func(tx *sql.Tx) error {
+		return repo.LockRunningActivity(tx)
+	})
+	if err != nil {
+		t.Fatalf("expected lock to succeed, got %v", err)
+	}
+
+	mock.ExpectBegin()
+	mock.ExpectExec(regexp.QuoteMeta(queries.LockRunningActivityQuery)).
+		WillReturnError(errors.New("lock boom"))
+	mock.ExpectRollback()
+	err = repo.GetDbContext().QueryTx(func(tx *sql.Tx) error {
+		return repo.LockRunningActivity(tx)
+	})
+	if err == nil {
+		t.Fatalf("expected lock error")
+	}
+}
+
+func TestDiaryRepositoryEndRunningActivities(t *testing.T) {
+	repo, mock, db := newDiaryRepoWithMock(t)
+	defer db.Close()
+	endTime := time.Now()
+	startTime := endTime.Add(-time.Hour)
+
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(queries.EndRunningActivitiesQuery)).
+		WithArgs(endTime).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "name", "description", "start_time", "end_time"}).
+			AddRow(4, "open", "desc", startTime, endTime))
+	mock.ExpectRollback()
+
+	var endedActivities []DiaryModel
+	err := repo.GetDbContext().QueryTx(func(tx *sql.Tx) error {
+		var endErr error
+		endedActivities, endErr = repo.EndRunningActivities(tx, endTime)
+		return endErr
+	})
+	if err != nil {
+		t.Fatalf("expected end running to succeed, got %v", err)
+	}
+	if len(endedActivities) != 1 || endedActivities[0].ID != 4 || !endedActivities[0].EndTime.Valid || !endedActivities[0].EndTime.Time.Equal(endTime) {
+		t.Fatalf("unexpected ended activities %+v", endedActivities)
+	}
+
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(queries.EndRunningActivitiesQuery)).
+		WillReturnError(errors.New("end boom"))
+	mock.ExpectRollback()
+	err = repo.GetDbContext().QueryTx(func(tx *sql.Tx) error {
+		_, endErr := repo.EndRunningActivities(tx, endTime)
+		return endErr
+	})
+	if err == nil {
+		t.Fatalf("expected end running error")
+	}
+}

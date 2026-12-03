@@ -10,6 +10,8 @@ import (
 	"time"
 )
 
+const diaryRunningActivityLockKey int64 = 7301904820011
+
 type Repository struct {
 	DbContext *database.DbContext
 }
@@ -190,4 +192,39 @@ func (repository *Repository) GetSummary(dateReference time.Time) (DiarySummary,
 	}
 
 	return summary, nil
+}
+
+func (repository *Repository) LockRunningActivity(transaction *sql.Tx) error {
+	if _, err := transaction.Exec(queries.LockRunningActivityQuery, diaryRunningActivityLockKey); err != nil {
+		return fmt.Errorf("LockRunningActivity: %w", err)
+	}
+	return nil
+}
+
+func (repository *Repository) EndRunningActivities(transaction *sql.Tx, endTime time.Time) ([]DiaryModel, error) {
+	rows, err := transaction.Query(queries.EndRunningActivitiesQuery, endTime)
+	if err != nil {
+		return nil, fmt.Errorf("EndRunningActivities: %w", err)
+	}
+	defer rows.Close()
+
+	endedActivities := []DiaryModel{}
+	for rows.Next() {
+		var endedActivity DiaryModel
+		if err := rows.Scan(
+			&endedActivity.ID,
+			&endedActivity.Name,
+			&endedActivity.Description,
+			&endedActivity.StartTime,
+			&endedActivity.EndTime,
+		); err != nil {
+			return nil, fmt.Errorf("EndRunningActivities: %w", err)
+		}
+		endedActivities = append(endedActivities, endedActivity)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("EndRunningActivities: %w", err)
+	}
+
+	return endedActivities, nil
 }

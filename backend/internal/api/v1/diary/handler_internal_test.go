@@ -2,6 +2,7 @@ package diary
 
 import (
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -125,7 +126,7 @@ func TestDiaryHandlerEndpoints(t *testing.T) {
 		{http.MethodPut, "/diary/1", "data=hello", "application/x-www-form-urlencoded", http.StatusOK},
 		{http.MethodGet, "/diary/summary", "", "", http.StatusOK},
 		{http.MethodPost, "/diary", `{}`, "application/json", http.StatusBadRequest},
-		{http.MethodPost, "/diary/copy", `{}`, "application/json", http.StatusOK},
+		{http.MethodPost, "/diary/copy", `{}`, "application/json", http.StatusBadRequest},
 		{http.MethodPut, "/diary/1", "", "", http.StatusBadRequest},
 	}
 
@@ -183,5 +184,54 @@ func TestDiaryHandlerErrorResponses(t *testing.T) {
 				t.Fatalf("expected %d, got %d, body=%s", tc.code, w.Code, w.Body.String())
 			}
 		})
+	}
+}
+
+type diaryDuplicateNotFoundMock struct {
+	diaryHandlerServiceMock
+}
+
+func (m *diaryDuplicateNotFoundMock) DuplicateDiary(id int) (DiaryDto, error) {
+	return DiaryDto{}, fmt.Errorf("duplicate: %w", ErrDiaryNotFound)
+}
+
+func TestDuplicateDiaryHandlerMapsMissingDiaryToTranslatedNotFound(t *testing.T) {
+	loadDiaryTranslations(t)
+	gin.SetMode(gin.TestMode)
+	handler := NewHandler(&diaryDuplicateNotFoundMock{}, &diaryLoggerMock{})
+	router := gin.New()
+	router.POST("/diary/copy", handler.DuplicateDiaryHandler)
+
+	req := httptest.NewRequest(http.MethodPost, "/diary/copy", strings.NewReader(`{"id":99}`))
+	req.Header.Set("Content-Type", "application/json")
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, req)
+
+	if recorder.Code != http.StatusNotFound {
+		t.Fatalf("expected 404, got %d: %s", recorder.Code, recorder.Body.String())
+	}
+	if strings.Contains(recorder.Body.String(), "ERROR_DIARY_NOT_FOUND") {
+		t.Fatalf("expected translated message, got %s", recorder.Body.String())
+	}
+}
+
+func TestDuplicateDiaryHandlerRejectsNonPositiveId(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	capturingService := &diaryDuplicateCapturingMock{}
+	handler := NewHandler(capturingService, &diaryLoggerMock{})
+	router := gin.New()
+	router.POST("/diary/copy", handler.DuplicateDiaryHandler)
+
+	for _, body := range []string{`{"id":0}`, `{"id":-3}`} {
+		req := httptest.NewRequest(http.MethodPost, "/diary/copy", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		recorder := httptest.NewRecorder()
+		router.ServeHTTP(recorder, req)
+		if recorder.Code != http.StatusBadRequest {
+			t.Fatalf("body %s: expected 400, got %d", body, recorder.Code)
+		}
+	}
+	if capturingService.capturedID != 0 {
+		t.Fatalf("service must not be called for invalid ids")
 	}
 }
