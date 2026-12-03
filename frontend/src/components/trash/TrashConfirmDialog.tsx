@@ -1,12 +1,4 @@
-import {
-    Button,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogTitle,
-    Typography,
-} from '@mui/material';
-import useI18n from '@/components/i18n/provider/i18nContext';
+import ConfirmDialog from '@/components/confirmDialog/ConfirmDialog';
 
 type TrashConfirmDialogProps = {
     isOpen: boolean;
@@ -22,23 +14,16 @@ const TrashConfirmDialog = ({
     message,
     onCancel,
     onConfirm,
-}: TrashConfirmDialogProps) => {
-    const { t } = useI18n();
-
-    return (
-        <Dialog open={isOpen} onClose={onCancel} maxWidth="xs" fullWidth>
-            <DialogTitle>{title}</DialogTitle>
-            <DialogContent>
-                <Typography variant="body2">{message}</Typography>
-            </DialogContent>
-            <DialogActions>
-                <Button onClick={onCancel}>{t('ACTION_CANCEL')}</Button>
-                <Button onClick={onConfirm} variant="contained" color="error">
-                    {title}
-                </Button>
-            </DialogActions>
-        </Dialog>
-    );
-};
+}: TrashConfirmDialogProps) => (
+    <ConfirmDialog
+        isOpen={isOpen}
+        title={title}
+        message={message}
+        confirmLabel={title}
+        isDestructive
+        onCancel={onCancel}
+        onConfirm={onConfirm}
+    />
+);
 
 export default TrashConfirmDialog;

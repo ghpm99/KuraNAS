@@ -17,7 +17,7 @@ import {
 import { buildFilesUrl } from '@/app/routes';
 import EmptyState from '@/components/emptyState/emptyState';
 import useI18n from '@/components/i18n/provider/i18nContext';
-import TrashConfirmDialog from '@/components/trash/TrashConfirmDialog';
+import ConfirmDialog from '@/components/confirmDialog/ConfirmDialog';
 import ListFeedback from '@/components/listFeedback/ListFeedback';
 import AnalyticsSection from '@/components/analytics/AnalyticsSection';
 import {
@@ -183,10 +183,12 @@ const AnalyticsProcessingFailures = () => {
                         {t('ANALYTICS_FAILURES_RETRY_ACTION')}
                     </Button>
                 </div>
-                <TrashConfirmDialog
+                <ConfirmDialog
                     isOpen={isConfirmingRetry}
                     title={t('ANALYTICS_FAILURES_RETRY_ACTION')}
                     message={retryConfirmationMessage}
+                    confirmLabel={t('ANALYTICS_FAILURES_RETRY_ACTION')}
+                    isDestructive={false}
                     onCancel={() => setIsConfirmingRetry(false)}
                     onConfirm={confirmRetry}
                 />
