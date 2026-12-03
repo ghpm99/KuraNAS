@@ -2,19 +2,21 @@ import Button from '@/components/ui/Button/Button';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { useAnalyticsPeriod } from '@/components/analytics/useAnalyticsPeriod';
 import { useRefreshAnalytics } from '@/components/analytics/useRefreshAnalytics';
-import { useCurrentTime } from '@/components/analytics/useCurrentTime';
+import useCurrentTimeMs from '@/shared/hooks/useCurrentTimeMs';
 import { useOldestAnalyticsUpdate } from '@/components/analytics/useOldestAnalyticsUpdate';
 import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
 import { AnalyticsPeriod } from '@/types/analytics';
 import { FormControl, InputLabel, MenuItem, Select } from '@mui/material';
 import styles from './AnalyticsToolbar.module.css';
 
+const FRESHNESS_TICK_MS = 30_000;
+
 const AnalyticsToolbar = () => {
     const { t } = useI18n();
     const { period, setPeriod } = useAnalyticsPeriod();
     const { refresh, isRefreshing } = useRefreshAnalytics();
     const oldestUpdate = useOldestAnalyticsUpdate();
-    const currentTime = useCurrentTime();
+    const currentTime = new Date(useCurrentTimeMs({ tickMs: FRESHNESS_TICK_MS }));
 
     return (
         <div className={styles.toolbar}>

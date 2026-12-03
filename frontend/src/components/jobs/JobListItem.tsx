@@ -35,7 +35,7 @@ export default function JobListItem({ job }: JobListItemProps) {
 
     const isInProgress = isJobInProgress(job);
     const isRunning = job.status === 'running';
-    const currentTimeMs = useCurrentTimeMs(isRunning);
+    const currentTimeMs = useCurrentTimeMs({ isTicking: isRunning });
 
     const refreshJobsList = () =>
         queryClient.invalidateQueries({ queryKey: [JOBS_LIST_QUERY_KEY] });
