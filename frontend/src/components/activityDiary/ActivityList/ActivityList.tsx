@@ -13,12 +13,13 @@ import {
     Tooltip,
     Typography,
 } from '@mui/material';
-import { Copy, Trash2 } from 'lucide-react';
+import { Copy, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import ListFeedback from '@/components/listFeedback/ListFeedback';
 import ConfirmDialog from '@/components/confirmDialog/ConfirmDialog';
 import { ActivityDiaryData } from '@/components/providers/activityDiaryProvider/ActivityDiaryContext';
+import ActivityEditDialog from '../ActivityEditDialog';
 import { isActivityInProgress } from './isActivityInProgress';
 
 const noop = () => undefined;
@@ -43,6 +44,12 @@ const ActivityList = () => {
     const [activityPendingDeletion, setActivityPendingDeletion] = useState<
         ActivityDiaryData | undefined
     >(undefined);
+
+    const [activityBeingEdited, setActivityBeingEdited] = useState<ActivityDiaryData | undefined>(
+        undefined
+    );
+
+    const closeEditDialog = () => setActivityBeingEdited(undefined);
 
     const cancelDeletion = () => setActivityPendingDeletion(undefined);
 
@@ -117,12 +124,23 @@ const ActivityList = () => {
                                                     <Copy size={16} />
                                                 </IconButton>
                                             </Tooltip>
+                                            <Tooltip title={t('ACTIVITY_EDIT')}>
+                                                <IconButton
+                                                    size="small"
+                                                    aria-label={t('ACTIVITY_EDIT')}
+                                                    onClick={() => setActivityBeingEdited(activity)}
+                                                >
+                                                    <Pencil size={16} />
+                                                </IconButton>
+                                            </Tooltip>
                                             <Tooltip title={t('ACTIVITY_DELETE')}>
                                                 <span>
                                                     <IconButton
                                                         size="small"
                                                         aria-label={t('ACTIVITY_DELETE')}
-                                                        disabled={deletingActivityId === activity.id}
+                                                        disabled={
+                                                            deletingActivityId === activity.id
+                                                        }
                                                         onClick={() =>
                                                             setActivityPendingDeletion(activity)
                                                         }
@@ -145,6 +163,13 @@ const ActivityList = () => {
     return (
         <Card title={t('REGISTERED_ACTIVITIES_TITLE')}>
             {renderBody()}
+            {activityBeingEdited && (
+                <ActivityEditDialog
+                    key={activityBeingEdited.id}
+                    activity={activityBeingEdited}
+                    onClose={closeEditDialog}
+                />
+            )}
             <ConfirmDialog
                 isOpen={Boolean(activityPendingDeletion)}
                 title={t('ACTIVITY_DELETE_CONFIRM_TITLE')}

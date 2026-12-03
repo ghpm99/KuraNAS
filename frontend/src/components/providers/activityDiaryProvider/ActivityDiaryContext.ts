@@ -63,6 +63,8 @@ export type ActivityDiaryType = {
     copyActivity: (activity: ActivityDiaryData) => void;
     deleteActivity?: (activity: ActivityDiaryData) => void;
     deletingActivityId?: number;
+    editActivity?: (activityId: number, edition: ActivityDiaryEdition) => Promise<void>;
+    isEditingActivity?: boolean;
     runningActivity?: ActivityDiaryData;
     stopRunningActivity?: () => void;
     isStoppingActivity?: boolean;

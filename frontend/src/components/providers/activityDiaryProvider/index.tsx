@@ -24,10 +24,12 @@ import {
     getActivityDiaryEntries,
     getActivityDiarySummary,
     stopActivityDiaryEntry,
+    updateActivityDiaryEntry,
 } from '@/service/activityDiary';
 import {
     ActivityDiaryContextProvider,
     ActivityDiaryData,
+    ActivityDiaryEdition,
     ActivityDiaryFormData,
     ActivityDiaryType,
     messageType,
@@ -272,6 +274,29 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
         },
     });
 
+    const editDiaryMutation = useMutation({
+        mutationFn: (variables: {
+            activityId: number;
+            edition: ActivityDiaryEdition;
+        }): Promise<ActivityDiaryData> =>
+            updateActivityDiaryEntry(variables.activityId, variables.edition),
+        onSuccess: () => {
+            enqueueSnackbar(t('ACTIVITY_EDIT_SUCCESS'), { variant: 'success' });
+            void queryClient.invalidateQueries({ queryKey: LIST_QUERY_KEY });
+            void queryClient.invalidateQueries({ queryKey: SUMMARY_QUERY_KEY });
+            void queryClient.invalidateQueries({ queryKey: RUNNING_ACTIVITY_QUERY_KEY });
+        },
+    });
+
+    const { mutateAsync: editMutation, isPending: isEditingActivity } = editDiaryMutation;
+
+    const editActivity = useCallback(
+        async (activityId: number, edition: ActivityDiaryEdition): Promise<void> => {
+            await editMutation({ activityId, edition });
+        },
+        [editMutation]
+    );
+
     const { mutate: deleteMutation, isPending: isDeletingActivity } = deleteDiaryMutation;
     const deletingActivityId = isDeletingActivity ? deleteDiaryMutation.variables?.id : undefined;
 
@@ -376,6 +401,8 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
             copyActivity,
             deleteActivity,
             deletingActivityId,
+            editActivity,
+            isEditingActivity,
             runningActivity,
             stopRunningActivity,
             isStoppingActivity,
@@ -397,6 +424,8 @@ const ActivityDiaryProvider = ({ children }: { children: React.ReactNode }) => {
             copyActivity,
             deleteActivity,
             deletingActivityId,
+            editActivity,
+            isEditingActivity,
             error,
             isEntriesLoading,
             hasMoreEntries,
