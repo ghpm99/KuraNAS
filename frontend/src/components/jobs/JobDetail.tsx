@@ -1,4 +1,4 @@
-import { Box, Button as MuiButton, Skeleton, Typography } from '@mui/material';
+import { Box, Button as MuiButton, Link as MuiLink, Skeleton, Typography } from '@mui/material';
 import { useQuery } from '@tanstack/react-query';
 import { Link, useParams } from 'react-router-dom';
 import { appRoutes } from '@/app/routes';
@@ -7,6 +7,7 @@ import ErrorState from '@/components/errorState/errorState';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { useAppLanguageTag } from '@/components/layout/documentMetadata/documentLanguage';
 import { getJob, getJobSteps } from '@/service/jobs';
+import { resolveTargetRoute } from '@/shared/navigation/targetRoute';
 import useCurrentTimeMs from '@/shared/hooks/useCurrentTimeMs';
 import { formatRemainingTime } from '@/shared/transfer/formatRemainingTime';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
@@ -60,6 +61,7 @@ function JobSummary({ job }: { job: Job }) {
         ? calculateElapsedSeconds(job.started_at, currentTimeMs)
         : calculateDurationSeconds(job.started_at, job.ended_at);
     const durationKey = isRunning ? 'JOBS_ELAPSED' : 'JOBS_DURATION';
+    const resultRoute = resolveTargetRoute(job.result_target_type, job.result_target_id);
 
     const timeLines = [
         { key: 'JOB_DETAIL_CREATED_AT', text: formatDateTime(job.created_at, languageTag) },
@@ -76,6 +78,11 @@ function JobSummary({ job }: { job: Job }) {
                 {job.target_label}
             </Typography>
             <Typography variant="body1">{t(buildJobStatusKey(job.status))}</Typography>
+            {resultRoute ? (
+                <MuiLink component={Link} to={resultRoute} sx={{ alignSelf: 'flex-start' }}>
+                    {t('JOB_DETAIL_OPEN_RESULT')}
+                </MuiLink>
+            ) : null}
             {isJobInProgress(job) ? <JobProgressBar progress={job.progress} /> : null}
             {timeLines.map((timeLine) => (
                 <Typography key={timeLine.key} variant="caption" color="text.secondary">

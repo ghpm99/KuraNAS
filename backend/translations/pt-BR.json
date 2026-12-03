@@ -2806,6 +2806,7 @@
 	"JOBS_VIEW_TASK": "Ver tarefa",
 	"JOB_STATUS_SKIPPED": "Ignorada",
 	"JOB_DETAIL_BACK": "Voltar para as tarefas",
+	"JOB_DETAIL_OPEN_RESULT": "Abrir resultado",
 	"JOB_DETAIL_NOT_FOUND": "Tarefa não encontrada.",
 	"JOB_DETAIL_LOAD_ERROR": "Não foi possível carregar a tarefa.",
 	"JOB_DETAIL_CREATED_AT": "Criada em {{time}}",

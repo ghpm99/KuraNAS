@@ -22,6 +22,8 @@ const buildJob = (id: number, status: string) => ({
     progress: { total_steps: 4, completed_steps: 1, progress: 25 },
     created_at: '2026-06-01T00:00:00Z',
     cancel_requested: false,
+    result_target_type: null,
+    result_target_id: null,
 });
 
 const renderSection = (onNavigate = jest.fn()) => {

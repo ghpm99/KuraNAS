@@ -1,3 +1,5 @@
+import type { NotificationTargetType } from './notification';
+
 export type JobStatus =
 	| 'queued'
 	| 'running'
@@ -34,6 +36,8 @@ export type Job = {
 	ended_at?: string;
 	cancel_requested: boolean;
 	last_error?: string;
+	result_target_type: NotificationTargetType | null;
+	result_target_id: string | null;
 };
 
 export type JobStep = {

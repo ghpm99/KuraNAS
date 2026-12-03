@@ -25,6 +25,8 @@ const buildJob = (overrides: Record<string, unknown> = {}) => ({
     started_at: '2026-06-01T00:00:10Z',
     ended_at: '2026-06-01T00:02:10Z',
     cancel_requested: false,
+    result_target_type: null,
+    result_target_id: null,
     ...overrides,
 });
 
@@ -198,5 +200,35 @@ describe('components/jobs/JobDetail', () => {
 
         await waitFor(() => expect(mockedApi.post).toHaveBeenCalledWith('/jobs/7/retry'));
         await waitFor(() => expect(screen.getByTestId('pathname')).toHaveTextContent('/jobs/9'));
+    });
+
+    it.each([
+        ['takeout_import', '1', '/takeout'],
+        ['ingest_download', '15', '/open-download/15'],
+        ['screen', 'backup', '/settings#backup'],
+        ['capture', '3', '/captures'],
+    ] as const)('links to the result of a %s target', async (targetType, targetId, expectedHref) => {
+        answerApi(
+            buildJob({
+                status: 'completed',
+                result_target_type: targetType,
+                result_target_id: targetId,
+            }),
+            [buildStep()],
+        );
+        renderDetail();
+
+        const resultLink = await screen.findByRole('link', { name: 'JOB_DETAIL_OPEN_RESULT' });
+
+        expect(resultLink).toHaveAttribute('href', expectedHref);
+    });
+
+    it('hides the result link when the job has no result target', async () => {
+        answerApi(buildJob({ status: 'completed' }), [buildStep()]);
+        renderDetail();
+
+        await screen.findByText('JOBS_DURATION');
+
+        expect(screen.queryByRole('link', { name: 'JOB_DETAIL_OPEN_RESULT' })).toBeNull();
     });
 });

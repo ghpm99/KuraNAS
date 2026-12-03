@@ -32,6 +32,8 @@ const buildJob = (overrides: Partial<Job> = {}): Job => ({
     },
     created_at: '2026-06-01T00:00:00Z',
     cancel_requested: false,
+    result_target_type: null,
+    result_target_id: null,
     ...overrides,
 });
 

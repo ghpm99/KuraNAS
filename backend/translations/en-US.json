@@ -2806,6 +2806,7 @@
 	"JOBS_VIEW_TASK": "View task",
 	"JOB_STATUS_SKIPPED": "Skipped",
 	"JOB_DETAIL_BACK": "Back to tasks",
+	"JOB_DETAIL_OPEN_RESULT": "Open result",
 	"JOB_DETAIL_NOT_FOUND": "Task not found.",
 	"JOB_DETAIL_LOAD_ERROR": "Could not load the task.",
 	"JOB_DETAIL_CREATED_AT": "Created at {{time}}",
