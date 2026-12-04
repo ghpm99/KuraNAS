@@ -37,7 +37,7 @@ O item junta quatro specs; a análise é feita por spec, em sequência, e cada u
 - [x] 07. Validação de caminho com motivo próprio (vazio, relativo, inexistente, não é pasta, sem leitura/escrita) e sobreposição cruzada raiz × frio × backup nos dois sentidos, citando o conflito; conflito `409` — `RN-02`, `RN-03`, `RN-09`, `RN-15`, `00/RN-40`.
 - [x] 08. Testar caminho acessível da LAN para as telas de armazenamento, com o mesmo motivo da 07 — `RF-02`, `RF-04`, `RF-07`.
 - [x] 09. Situação (ativa, desabilitada, indisponível), itens indexados e espaço usado/livre do volume por raiz, em endpoints pequenos — `RF-01`.
-- [ ] 10. Mutações de raízes logam com `applog.ErrorWithStack`; sai o comentário do corpo — `00/RN-42`.
+- [x] 10. Mutações de raízes logam com `applog.ErrorWithStack`; sai o comentário do corpo — `00/RN-42`.
 
 ### Backend — tiering e backup
 - [ ] 11. Configuração com valores inválidos (`<= 0`, fora de faixa) responde `400` com o campo, sem cair no padrão — `00/RN-52`.
