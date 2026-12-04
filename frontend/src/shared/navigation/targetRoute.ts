@@ -11,7 +11,7 @@ const settingsSectionByScreenId: Readonly<Record<string, string>> = {
 
 const plainSettingsScreenIds: ReadonlySet<string> = new Set(['trash', 'update']);
 
-const buildSettingsSectionUrl = (sectionId: string): string => `${appRoutes.settings}#${sectionId}`;
+export const buildSettingsSectionUrl = (sectionId: string): string => `${appRoutes.settings}#${sectionId}`;
 
 const resolveScreenRoute = (screenId: string): string | undefined => {
     const sectionId = settingsSectionByScreenId[screenId];

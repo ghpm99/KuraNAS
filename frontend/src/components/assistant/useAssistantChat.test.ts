@@ -100,8 +100,55 @@ describe('components/assistant/useAssistantChat', () => {
             await result.current.send();
         });
 
-        expect(result.current.hasError).toBe(true);
+        expect(result.current.chatFailure).toEqual({});
         expect(result.current.messages).toEqual([{ role: 'user', content: 'oi' }]);
+    });
+
+    it('keeps the server failure and flags the AI as unavailable only for 503', async () => {
+        mockedStream.mockImplementationOnce(async (_request, callbacks: ChatStreamCallbacks) => {
+            callbacks.onError({ message: 'sem IA', status: 503 });
+        });
+        const { result } = renderHook(() => useAssistantChat());
+        await waitFor(() => expect(mockedList).toHaveBeenCalled());
+
+        act(() => result.current.setInput('oi'));
+        await act(async () => {
+            await result.current.send();
+        });
+
+        expect(result.current.chatFailure).toEqual({ message: 'sem IA', status: 503 });
+        expect(result.current.isAIUnavailable).toBe(true);
+
+        mockedStream.mockImplementationOnce(async (_request, callbacks: ChatStreamCallbacks) => {
+            callbacks.onError({ message: 'quebrou', status: 500 });
+        });
+        act(() => result.current.setInput('de novo'));
+        await act(async () => {
+            await result.current.send();
+        });
+
+        expect(result.current.chatFailure).toEqual({ message: 'quebrou', status: 500 });
+        expect(result.current.isAIUnavailable).toBe(false);
+    });
+
+    it('clears the failure when sending again', async () => {
+        mockedStream.mockImplementationOnce(async (_request, callbacks: ChatStreamCallbacks) => {
+            callbacks.onError({ message: 'sem IA', status: 503 });
+        });
+        const { result } = renderHook(() => useAssistantChat());
+        await waitFor(() => expect(mockedList).toHaveBeenCalled());
+        act(() => result.current.setInput('oi'));
+        await act(async () => {
+            await result.current.send();
+        });
+
+        mockedStream.mockImplementationOnce(async () => {});
+        act(() => result.current.setInput('outra'));
+        await act(async () => {
+            await result.current.send();
+        });
+
+        expect(result.current.chatFailure).toBeNull();
     });
 
     it('keeps partial content when an error arrives mid-stream', async () => {
@@ -151,7 +198,7 @@ describe('components/assistant/useAssistantChat', () => {
             await result.current.selectConversation(5);
         });
 
-        expect(result.current.hasError).toBe(true);
+        expect(result.current.chatFailure).toEqual({});
     });
 
     it('starts a new conversation', async () => {
@@ -192,7 +239,7 @@ describe('components/assistant/useAssistantChat', () => {
             await result.current.removeConversation(9);
         });
 
-        expect(result.current.hasError).toBe(true);
+        expect(result.current.chatFailure).toEqual({});
     });
 
     it('does not send while a previous request is in flight', async () => {

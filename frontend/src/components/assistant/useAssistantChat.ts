@@ -5,8 +5,11 @@ import {
     listConversations,
     streamChatMessage,
     type ChatMessage,
+    type ChatFailure,
     type Conversation,
 } from '@/service/assistant';
+
+const AI_UNAVAILABLE_STATUS = 503;
 
 export interface AssistantChatState {
     conversations: Conversation[];
@@ -14,7 +17,8 @@ export interface AssistantChatState {
     messages: ChatMessage[];
     input: string;
     isLoading: boolean;
-    hasError: boolean;
+    chatFailure: ChatFailure | null;
+    isAIUnavailable: boolean;
     setInput: (value: string) => void;
     send: () => Promise<void>;
     selectConversation: (id: number) => Promise<void>;
@@ -33,7 +37,7 @@ export const useAssistantChat = (): AssistantChatState => {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
-    const [hasError, setHasError] = useState(false);
+    const [chatFailure, setChatFailure] = useState<ChatFailure | null>(null);
 
     const refreshConversations = useCallback(async () => {
         try {
@@ -48,20 +52,20 @@ export const useAssistantChat = (): AssistantChatState => {
     }, [refreshConversations]);
 
     const selectConversation = useCallback(async (id: number) => {
-        setHasError(false);
+        setChatFailure(null);
         try {
             const stored = await getConversationMessages(id);
             setConversationId(id);
             setMessages(stored.map(({ role, content }) => ({ role, content })));
         } catch {
-            setHasError(true);
+            setChatFailure({});
         }
     }, []);
 
     const newConversation = useCallback(() => {
         setConversationId(null);
         setMessages([]);
-        setHasError(false);
+        setChatFailure(null);
     }, []);
 
     const removeConversation = useCallback(
@@ -69,7 +73,7 @@ export const useAssistantChat = (): AssistantChatState => {
             try {
                 await deleteConversationRequest(id);
             } catch {
-                setHasError(true);
+                setChatFailure({});
                 return;
             }
             if (id === conversationId) {
@@ -91,7 +95,7 @@ export const useAssistantChat = (): AssistantChatState => {
         setMessages((current) => [...current, userMessage, { role: 'assistant', content: '' }]);
         setInput('');
         setIsLoading(true);
-        setHasError(false);
+        setChatFailure(null);
 
         let streamed = '';
         const replaceLast = (message: ChatMessage) => {
@@ -116,7 +120,7 @@ export const useAssistantChat = (): AssistantChatState => {
                     void refreshConversations();
                 }
             },
-            onError: () => {
+            onError: (failure) => {
                 setMessages((current) => {
                     const last = current[current.length - 1];
                     if (last && last.role === 'assistant' && last.content === '') {
@@ -124,7 +128,7 @@ export const useAssistantChat = (): AssistantChatState => {
                     }
                     return current;
                 });
-                setHasError(true);
+                setChatFailure(failure);
                 setIsLoading(false);
             },
         });
@@ -136,7 +140,8 @@ export const useAssistantChat = (): AssistantChatState => {
         messages,
         input,
         isLoading,
-        hasError,
+        chatFailure,
+        isAIUnavailable: chatFailure?.status === AI_UNAVAILABLE_STATUS,
         setInput,
         send,
         selectConversation,

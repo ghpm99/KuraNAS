@@ -1,4 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 import ChatScreen from './ChatScreen';
 import { apiBase } from '@/service';
 import { sendChatMessage, streamChatMessage } from '@/service/assistant';
@@ -15,6 +17,8 @@ jest.mock('@/components/i18n/provider/i18nContext', () => ({
 	__esModule: true,
 	default: () => ({ t: (key: string) => key }),
 }));
+
+const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
 
 const mockedApi = apiBase as unknown as { get: jest.Mock; post: jest.Mock; delete: jest.Mock };
 
@@ -79,6 +83,24 @@ describe('components/assistant/ChatScreen (seam)', () => {
 
 		await waitFor(() =>
 			expect(mockedApi.delete).toHaveBeenCalledWith('/assistant/conversations/3')
+		);
+	});
+
+	it('a 503 from the stream shows the server message and the link to the AI settings', async () => {
+		global.fetch = jest.fn().mockResolvedValue({
+			ok: false,
+			status: 503,
+			text: () => Promise.resolve(JSON.stringify({ error: 'Nenhum provedor de IA configurado' })),
+		}) as unknown as typeof fetch;
+		render(<ChatScreen />);
+
+		fireEvent.change(screen.getByLabelText('ASSISTANT_PLACEHOLDER'), { target: { value: 'Olá' } });
+		fireEvent.click(screen.getByLabelText('ASSISTANT_SEND'));
+
+		expect(await screen.findByText('Nenhum provedor de IA configurado')).toBeInTheDocument();
+		expect(screen.getByRole('link', { name: 'ASSISTANT_OPEN_AI_SETTINGS' })).toHaveAttribute(
+			'href',
+			'/settings#ai-providers'
 		);
 	});
 });

@@ -416,6 +416,7 @@
 	"ASSISTANT_SEND": "Send",
 	"ASSISTANT_THINKING": "Thinking...",
 	"ASSISTANT_ERROR": "I couldn't respond right now. Please try again.",
+	"ASSISTANT_OPEN_AI_SETTINGS": "Open AI settings",
 	"ASSISTANT_NEW_CONVERSATION": "New conversation",
 	"ASSISTANT_NO_CONVERSATIONS": "No conversations yet.",
 	"ASSISTANT_UNTITLED": "Untitled",

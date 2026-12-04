@@ -1,4 +1,6 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render as rtlRender, screen } from '@testing-library/react';
+import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router-dom';
 
 jest.mock('@/components/i18n/provider/i18nContext', () => ({
     __esModule: true,
@@ -20,13 +22,16 @@ jest.mock('./ConversationSidebar', () => ({
 
 import ChatScreen from './ChatScreen';
 
+const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
+
 const baseState = {
     conversations: [],
     conversationId: null,
     messages: [],
     input: '',
     isLoading: false,
-    hasError: false,
+    chatFailure: null,
+    isAIUnavailable: false,
     setInput: jest.fn(),
     send: jest.fn(),
     selectConversation: jest.fn(),
@@ -92,12 +97,41 @@ describe('components/assistant/ChatScreen', () => {
         expect(screen.getByText('ASSISTANT_THINKING')).toBeInTheDocument();
     });
 
-    it('shows an error message when hasError is set', () => {
-        mockUseAssistantChat.mockReturnValue({ ...baseState, hasError: true });
+    it('shows the generic error when the failure has no server message', () => {
+        mockUseAssistantChat.mockReturnValue({ ...baseState, chatFailure: {} });
 
         render(<ChatScreen />);
 
         expect(screen.getByRole('alert')).toHaveTextContent('ASSISTANT_ERROR');
+        expect(screen.queryByText('ASSISTANT_OPEN_AI_SETTINGS')).not.toBeInTheDocument();
+    });
+
+    it('shows the server message verbatim when the failure has one', () => {
+        mockUseAssistantChat.mockReturnValue({
+            ...baseState,
+            chatFailure: { message: 'Mensagem do servidor', status: 500 },
+        });
+
+        render(<ChatScreen />);
+
+        expect(screen.getByRole('alert')).toHaveTextContent('Mensagem do servidor');
+        expect(screen.queryByText('ASSISTANT_OPEN_AI_SETTINGS')).not.toBeInTheDocument();
+    });
+
+    it('links to the AI settings section when the AI is unavailable', () => {
+        mockUseAssistantChat.mockReturnValue({
+            ...baseState,
+            chatFailure: { message: 'IA indisponível', status: 503 },
+            isAIUnavailable: true,
+        });
+
+        render(<ChatScreen />);
+
+        expect(screen.getByRole('alert')).toHaveTextContent('IA indisponível');
+        expect(screen.getByRole('link', { name: 'ASSISTANT_OPEN_AI_SETTINGS' })).toHaveAttribute(
+            'href',
+            '/settings#ai-providers'
+        );
     });
 
     it('updates the input on change', () => {

@@ -1,9 +1,11 @@
 import type { KeyboardEvent } from 'react';
-import { Box, CircularProgress, IconButton, TextField, Typography } from '@mui/material';
+import { Link as RouterLink } from 'react-router-dom';
+import { Box, Button, CircularProgress, IconButton, TextField, Typography } from '@mui/material';
 import PageContainer from '@/components/layout/PageContainer';
 import PageHeader from '@/components/layout/PageHeader';
 import { Send } from 'lucide-react';
 import useI18n from '@/components/i18n/provider/i18nContext';
+import { buildSettingsSectionUrl } from '@/shared/navigation/targetRoute';
 import useAssistantChat from './useAssistantChat';
 import ConversationSidebar from './ConversationSidebar';
 import styles from './ChatScreen.module.css';
@@ -16,7 +18,8 @@ const ChatScreen = () => {
         messages,
         input,
         isLoading,
-        hasError,
+        chatFailure,
+        isAIUnavailable,
         setInput,
         send,
         selectConversation,
@@ -77,10 +80,21 @@ const ChatScreen = () => {
                         )}
                     </Box>
 
-                    {hasError && (
-                        <Typography role="alert" className={styles.error}>
-                            {t('ASSISTANT_ERROR')}
-                        </Typography>
+                    {chatFailure && (
+                        <Box>
+                            <Typography role="alert" className={styles.error}>
+                                {chatFailure.message || t('ASSISTANT_ERROR')}
+                            </Typography>
+                            {isAIUnavailable && (
+                                <Button
+                                    component={RouterLink}
+                                    to={buildSettingsSectionUrl('ai-providers')}
+                                    size="small"
+                                >
+                                    {t('ASSISTANT_OPEN_AI_SETTINGS')}
+                                </Button>
+                            )}
+                        </Box>
                     )}
 
                     <Box className={styles.inputRow}>
