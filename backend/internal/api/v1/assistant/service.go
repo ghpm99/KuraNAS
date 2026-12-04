@@ -4,6 +4,7 @@ import (
 	"context"
 	"nas-go/api/pkg/ai"
 	"nas-go/api/pkg/ai/prompts"
+	"nas-go/api/pkg/servertime"
 	"strings"
 	"time"
 )
@@ -337,8 +338,8 @@ func toConversationDto(model ConversationModel) ConversationDto {
 	return ConversationDto{
 		ID:        model.ID,
 		Title:     model.Title,
-		CreatedAt: model.CreatedAt.Format(time.RFC3339),
-		UpdatedAt: model.UpdatedAt.Format(time.RFC3339),
+		CreatedAt: servertime.AsServerWallClock(model.CreatedAt).Format(time.RFC3339),
+		UpdatedAt: servertime.AsServerWallClock(model.UpdatedAt).Format(time.RFC3339),
 	}
 }
 
@@ -348,6 +349,6 @@ func toMessageDto(model MessageModel) MessageDto {
 		Role:      model.Role,
 		Content:   model.Content,
 		Status:    model.Status,
-		CreatedAt: model.CreatedAt.Format(time.RFC3339),
+		CreatedAt: servertime.AsServerWallClock(model.CreatedAt).Format(time.RFC3339),
 	}
 }

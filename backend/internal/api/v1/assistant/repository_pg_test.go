@@ -2,6 +2,7 @@ package assistant
 
 import (
 	"testing"
+	"time"
 
 	"nas-go/api/internal/testutil"
 )
@@ -85,5 +86,23 @@ func TestGetMessageInConversationScopesByConversation_Postgres(t *testing.T) {
 	_, isFound, err = repository.GetMessageInConversation(otherConversation.ID, question.ID)
 	if err != nil || isFound {
 		t.Fatalf("message must not be visible from another conversation, found=%v err=%v", isFound, err)
+	}
+}
+
+func TestStoredMessageCreatedAtDoesNotDriftFromServerWallClock_Postgres(t *testing.T) {
+	repository, conversationID := newPostgresConversation(t)
+
+	message, err := repository.AddMessage(conversationID, RoleUser, "hora", MessageStatusOK)
+	if err != nil {
+		t.Fatalf("add message: %v", err)
+	}
+
+	createdAt, err := time.Parse(time.RFC3339, toMessageDto(message).CreatedAt)
+	if err != nil {
+		t.Fatalf("parse created_at: %v", err)
+	}
+	drift := time.Since(createdAt)
+	if drift < -time.Minute || drift > time.Minute {
+		t.Fatalf("created_at %v drifts %v from now", createdAt, drift)
 	}
 }
