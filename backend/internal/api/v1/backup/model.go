@@ -8,6 +8,8 @@ import (
 const (
 	defaultRetentionDays = 30
 	defaultIntervalHours = 24
+	maxRetentionDays     = 3650
+	maxIntervalHours     = 720
 )
 
 // SettingsModel is the persisted backup configuration (one JSON document under

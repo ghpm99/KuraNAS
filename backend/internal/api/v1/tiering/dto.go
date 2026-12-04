@@ -1,6 +1,10 @@
 package tiering
 
-import "time"
+import (
+	"time"
+
+	"nas-go/api/internal/settingrange"
+)
 
 // SettingsDto is both the response of GET /tiering/settings and the body of
 // PUT /tiering/settings.
@@ -49,7 +53,15 @@ func (d SettingsDto) toModel() SettingsModel {
 		MinAgeDays:    d.MinAgeDays,
 		MinSizeBytes:  d.MinSizeBytes,
 		IntervalHours: d.IntervalHours,
-	}.withDefaults()
+	}
+}
+
+func (d SettingsDto) checkRanges() error {
+	return settingrange.FirstViolation(
+		settingrange.Bounds{Field: "min_age_days", Value: int64(d.MinAgeDays), Minimum: 1, Maximum: maxMinAgeDays},
+		settingrange.Bounds{Field: "min_size_bytes", Value: d.MinSizeBytes, Minimum: 1, Maximum: maxMinSizeBytes},
+		settingrange.Bounds{Field: "interval_hours", Value: int64(d.IntervalHours), Minimum: 1, Maximum: maxIntervalHours},
+	)
 }
 
 func (m TierCountsModel) toDto() TierUsageDto {

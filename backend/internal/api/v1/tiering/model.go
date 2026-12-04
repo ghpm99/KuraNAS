@@ -10,6 +10,9 @@ const (
 	defaultMinAgeDays    = 90
 	defaultMinSizeBytes  = 1 << 20 // 1 MiB — not worth tiering tiny files
 	defaultIntervalHours = 24
+	maxMinAgeDays        = 3650
+	maxMinSizeBytes      = 1 << 40
+	maxIntervalHours     = 720
 )
 
 // SettingsModel is the persisted tiering configuration (one JSON document under

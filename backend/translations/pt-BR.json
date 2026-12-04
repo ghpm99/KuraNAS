@@ -2915,5 +2915,6 @@
 	"STORAGE_PATH_OVERLAPS_COLD_TIER": "O caminho se sobrepõe ao tier frio configurado.",
 	"STORAGE_PATH_OVERLAPS_BACKUP_DESTINATION": "O caminho se sobrepõe ao destino de backup configurado.",
 	"STORAGE_PATH_USABLE": "O caminho pode ser usado.",
-	"STORAGE_PATH_CHECK_FAILED": "Não foi possível verificar o caminho agora."
+	"STORAGE_PATH_CHECK_FAILED": "Não foi possível verificar o caminho agora.",
+	"SETTING_OUT_OF_RANGE": "O valor deve estar entre %d e %d."
 }

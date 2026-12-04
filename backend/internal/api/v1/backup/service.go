@@ -69,6 +69,9 @@ func (s *Service) GetSettings() (SettingsDto, error) {
 }
 
 func (s *Service) UpdateSettings(dto SettingsDto) (SettingsDto, error) {
+	if err := dto.checkRanges(); err != nil {
+		return SettingsDto{}, err
+	}
 	settings := dto.toModel()
 
 	if settings.Enabled || settings.DestinationPath != "" {

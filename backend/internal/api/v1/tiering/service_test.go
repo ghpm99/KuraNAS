@@ -2,6 +2,7 @@ package tiering
 
 import (
 	"errors"
+	"nas-go/api/internal/settingrange"
 	"os"
 	"path/filepath"
 	"strings"
@@ -93,12 +94,12 @@ func TestUpdateSettingsRejectsInvalidPathWithSpecificReason(t *testing.T) {
 		dto      SettingsDto
 		expected error
 	}{
-		{"empty", SettingsDto{Enabled: true, ColdDirPath: ""}, storagepath.ErrPathEmpty},
-		{"relative", SettingsDto{Enabled: true, ColdDirPath: "relativo"}, storagepath.ErrPathRelative},
-		{"missing", SettingsDto{Enabled: true, ColdDirPath: "/mnt/dados/inexistente"}, storagepath.ErrPathMissing},
-		{"not a directory", SettingsDto{Enabled: true, ColdDirPath: regularFile}, storagepath.ErrPathNotDirectory},
-		{"relative while disabled", SettingsDto{Enabled: false, ColdDirPath: "relativo"}, storagepath.ErrPathRelative},
-		{"inside an indexed root while disabled", SettingsDto{Enabled: false, ColdDirPath: "/mnt/dados/pasta"}, ErrInvalidColdDir},
+		{"empty", SettingsDto{MinAgeDays: 90, MinSizeBytes: 1048576, IntervalHours: 24, Enabled: true, ColdDirPath: ""}, storagepath.ErrPathEmpty},
+		{"relative", SettingsDto{MinAgeDays: 90, MinSizeBytes: 1048576, IntervalHours: 24, Enabled: true, ColdDirPath: "relativo"}, storagepath.ErrPathRelative},
+		{"missing", SettingsDto{MinAgeDays: 90, MinSizeBytes: 1048576, IntervalHours: 24, Enabled: true, ColdDirPath: "/mnt/dados/inexistente"}, storagepath.ErrPathMissing},
+		{"not a directory", SettingsDto{MinAgeDays: 90, MinSizeBytes: 1048576, IntervalHours: 24, Enabled: true, ColdDirPath: regularFile}, storagepath.ErrPathNotDirectory},
+		{"relative while disabled", SettingsDto{MinAgeDays: 90, MinSizeBytes: 1048576, IntervalHours: 24, Enabled: false, ColdDirPath: "relativo"}, storagepath.ErrPathRelative},
+		{"inside an indexed root while disabled", SettingsDto{MinAgeDays: 90, MinSizeBytes: 1048576, IntervalHours: 24, Enabled: false, ColdDirPath: "/mnt/dados/pasta"}, ErrInvalidColdDir},
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -144,7 +145,7 @@ func TestUpdateSettingsRejectsOverlapWithOtherAreasInBothDirections(t *testing.T
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, err := service.UpdateSettings(SettingsDto{Enabled: true, ColdDirPath: testCase.candidate})
+			_, err := service.UpdateSettings(SettingsDto{MinAgeDays: 90, MinSizeBytes: 1048576, IntervalHours: 24, Enabled: true, ColdDirPath: testCase.candidate})
 
 			var overlap *storagepath.OverlapError
 			if !errors.As(err, &overlap) || overlap.Area.Kind != testCase.expectedKind {
@@ -156,7 +157,7 @@ func TestUpdateSettingsRejectsOverlapWithOtherAreasInBothDirections(t *testing.T
 		t.Fatal("conflicting settings must not be persisted")
 	}
 
-	if _, err := service.UpdateSettings(SettingsDto{Enabled: true, ColdDirPath: ownPath}); err != nil {
+	if _, err := service.UpdateSettings(SettingsDto{MinAgeDays: 90, MinSizeBytes: 1048576, IntervalHours: 24, Enabled: true, ColdDirPath: ownPath}); err != nil {
 		t.Fatalf("the feature's own previous path must not conflict with itself: %v", err)
 	}
 }
@@ -166,12 +167,12 @@ func TestUpdateSettingsPersistsValidConfig(t *testing.T) {
 	service := newTestService(repo)
 
 	coldDir := t.TempDir()
-	settings, err := service.UpdateSettings(SettingsDto{Enabled: true, ColdDirPath: coldDir})
+	settings, err := service.UpdateSettings(SettingsDto{MinAgeDays: 90, MinSizeBytes: 1048576, IntervalHours: 24, Enabled: true, ColdDirPath: coldDir})
 	if err != nil {
 		t.Fatalf("UpdateSettings: %v", err)
 	}
 	if settings.MinAgeDays != 90 || settings.IntervalHours != 24 {
-		t.Fatalf("defaults not applied: %+v", settings)
+		t.Fatalf("submitted values not persisted: %+v", settings)
 	}
 	if len(repo.upserted) != 1 {
 		t.Fatalf("expected 1 upsert, got %d", len(repo.upserted))
@@ -179,7 +180,7 @@ func TestUpdateSettingsPersistsValidConfig(t *testing.T) {
 	if !storagevolume.IsPresent(coldDir) {
 		t.Fatal("saving enabled settings must write the volume marker")
 	}
-	if _, err := service.UpdateSettings(SettingsDto{Enabled: false}); err != nil {
+	if _, err := service.UpdateSettings(SettingsDto{MinAgeDays: 90, MinSizeBytes: 1048576, IntervalHours: 24, Enabled: false}); err != nil {
 		t.Fatalf("disable: %v", err)
 	}
 }
@@ -189,7 +190,7 @@ func TestUpdateSettingsRejectsMissingColdDirWithoutCreatingIt(t *testing.T) {
 	service := newTestService(repo)
 	missingColdDir := filepath.Join(t.TempDir(), "unmounted")
 
-	_, err := service.UpdateSettings(SettingsDto{Enabled: true, ColdDirPath: missingColdDir})
+	_, err := service.UpdateSettings(SettingsDto{MinAgeDays: 90, MinSizeBytes: 1048576, IntervalHours: 24, Enabled: true, ColdDirPath: missingColdDir})
 
 	if !errors.Is(err, storagepath.ErrPathMissing) {
 		t.Fatalf("expected storagepath.ErrPathMissing, got %v", err)
@@ -376,5 +377,35 @@ func TestStatusKeepsEmptyLastErrorEmpty(t *testing.T) {
 	}
 	if status.LastError != "" {
 		t.Fatalf("expected empty last error, got %q", status.LastError)
+	}
+}
+
+func TestUpdateSettingsRejectsOutOfRangeNumbersNamingTheField(t *testing.T) {
+	repo := &fakeRepo{}
+	service := newTestService(repo)
+	valid := SettingsDto{MinAgeDays: 90, MinSizeBytes: 1048576, IntervalHours: 24}
+
+	testCases := []struct {
+		label         string
+		mutate        func(dto *SettingsDto)
+		expectedField string
+	}{
+		{"zero age", func(dto *SettingsDto) { dto.MinAgeDays = 0 }, "min_age_days"},
+		{"negative size", func(dto *SettingsDto) { dto.MinSizeBytes = -1 }, "min_size_bytes"},
+		{"interval above a month", func(dto *SettingsDto) { dto.IntervalHours = 721 }, "interval_hours"},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.label, func(t *testing.T) {
+			candidate := valid
+			testCase.mutate(&candidate)
+			_, err := service.UpdateSettings(candidate)
+			var rangeError *settingrange.RangeError
+			if !errors.As(err, &rangeError) || rangeError.Field != testCase.expectedField {
+				t.Fatalf("expected range error on %s, got %v", testCase.expectedField, err)
+			}
+		})
+	}
+	if len(repo.upserted) != 0 {
+		t.Fatalf("invalid settings must not be persisted, got %d upserts", len(repo.upserted))
 	}
 }

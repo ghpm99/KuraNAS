@@ -2915,5 +2915,6 @@
 	"STORAGE_PATH_OVERLAPS_COLD_TIER": "The path overlaps the configured cold tier.",
 	"STORAGE_PATH_OVERLAPS_BACKUP_DESTINATION": "The path overlaps the configured backup destination.",
 	"STORAGE_PATH_USABLE": "The path can be used.",
-	"STORAGE_PATH_CHECK_FAILED": "The path could not be checked right now."
+	"STORAGE_PATH_CHECK_FAILED": "The path could not be checked right now.",
+	"SETTING_OUT_OF_RANGE": "The value must be between %d and %d."
 }

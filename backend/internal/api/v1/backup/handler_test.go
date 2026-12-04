@@ -2,6 +2,7 @@ package backup
 
 import (
 	"errors"
+	"nas-go/api/internal/settingrange"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -234,5 +235,18 @@ func TestUpdateSettingsHandlerMissingPathIsBadRequest(t *testing.T) {
 	response := performRequest(router, http.MethodPut, "/backup/settings", `{"enabled":true,"destination_path":"/nope"}`)
 	if response.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d", response.Code)
+	}
+}
+
+func TestUpdateSettingsHandlerOutOfRangeIsBadRequestNamingTheField(t *testing.T) {
+	router := newTestRouter(&mockService{
+		updateFn: func(dto SettingsDto) (SettingsDto, error) {
+			return SettingsDto{}, &settingrange.RangeError{Field: "retention_days", Minimum: 1, Maximum: 720}
+		},
+	})
+
+	response := performRequest(router, http.MethodPut, "/backup/settings", `{"enabled":false}`)
+	if response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), `"field":"retention_days"`) {
+		t.Fatalf("expected 400 naming retention_days, got %d %s", response.Code, response.Body.String())
 	}
 }

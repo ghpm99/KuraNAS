@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"nas-go/api/internal/settingrange"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -317,5 +318,18 @@ func TestUpdateSettingsHandlerMissingPathIsBadRequest(t *testing.T) {
 	response := performRequest(router, http.MethodPut, "/tiering/settings", `{"enabled":true,"cold_dir_path":"/nope"}`)
 	if response.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d", response.Code)
+	}
+}
+
+func TestUpdateSettingsHandlerOutOfRangeIsBadRequestNamingTheField(t *testing.T) {
+	router := newTestRouter(&mockService{
+		updateFn: func(dto SettingsDto) (SettingsDto, error) {
+			return SettingsDto{}, &settingrange.RangeError{Field: "interval_hours", Minimum: 1, Maximum: 720}
+		},
+	})
+
+	response := performRequest(router, http.MethodPut, "/tiering/settings", `{"enabled":false}`)
+	if response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), `"field":"interval_hours"`) {
+		t.Fatalf("expected 400 naming interval_hours, got %d %s", response.Code, response.Body.String())
 	}
 }

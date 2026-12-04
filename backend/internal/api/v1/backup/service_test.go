@@ -2,6 +2,7 @@ package backup
 
 import (
 	"errors"
+	"nas-go/api/internal/settingrange"
 	"os"
 	"path/filepath"
 	"strings"
@@ -82,12 +83,12 @@ func TestUpdateSettingsRejectsInvalidPathWithSpecificReason(t *testing.T) {
 		dto      SettingsDto
 		expected error
 	}{
-		{"empty", SettingsDto{Enabled: true, DestinationPath: ""}, storagepath.ErrPathEmpty},
-		{"relative", SettingsDto{Enabled: true, DestinationPath: "relativo"}, storagepath.ErrPathRelative},
-		{"missing", SettingsDto{Enabled: true, DestinationPath: "/mnt/dados/inexistente"}, storagepath.ErrPathMissing},
-		{"not a directory", SettingsDto{Enabled: true, DestinationPath: regularFile}, storagepath.ErrPathNotDirectory},
-		{"relative while disabled", SettingsDto{Enabled: false, DestinationPath: "relativo"}, storagepath.ErrPathRelative},
-		{"inside an indexed root while disabled", SettingsDto{Enabled: false, DestinationPath: "/mnt/dados/pasta"}, ErrInvalidDestination},
+		{"empty", SettingsDto{RetentionDays: 30, IntervalHours: 24, Enabled: true, DestinationPath: ""}, storagepath.ErrPathEmpty},
+		{"relative", SettingsDto{RetentionDays: 30, IntervalHours: 24, Enabled: true, DestinationPath: "relativo"}, storagepath.ErrPathRelative},
+		{"missing", SettingsDto{RetentionDays: 30, IntervalHours: 24, Enabled: true, DestinationPath: "/mnt/dados/inexistente"}, storagepath.ErrPathMissing},
+		{"not a directory", SettingsDto{RetentionDays: 30, IntervalHours: 24, Enabled: true, DestinationPath: regularFile}, storagepath.ErrPathNotDirectory},
+		{"relative while disabled", SettingsDto{RetentionDays: 30, IntervalHours: 24, Enabled: false, DestinationPath: "relativo"}, storagepath.ErrPathRelative},
+		{"inside an indexed root while disabled", SettingsDto{RetentionDays: 30, IntervalHours: 24, Enabled: false, DestinationPath: "/mnt/dados/pasta"}, ErrInvalidDestination},
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -133,7 +134,7 @@ func TestUpdateSettingsRejectsOverlapWithOtherAreasInBothDirections(t *testing.T
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
-			_, err := service.UpdateSettings(SettingsDto{Enabled: true, DestinationPath: testCase.candidate})
+			_, err := service.UpdateSettings(SettingsDto{RetentionDays: 30, IntervalHours: 24, Enabled: true, DestinationPath: testCase.candidate})
 
 			var overlap *storagepath.OverlapError
 			if !errors.As(err, &overlap) || overlap.Area.Kind != testCase.expectedKind {
@@ -145,7 +146,7 @@ func TestUpdateSettingsRejectsOverlapWithOtherAreasInBothDirections(t *testing.T
 		t.Fatal("conflicting settings must not be persisted")
 	}
 
-	if _, err := service.UpdateSettings(SettingsDto{Enabled: true, DestinationPath: ownPath}); err != nil {
+	if _, err := service.UpdateSettings(SettingsDto{RetentionDays: 30, IntervalHours: 24, Enabled: true, DestinationPath: ownPath}); err != nil {
 		t.Fatalf("the feature's own previous path must not conflict with itself: %v", err)
 	}
 }
@@ -158,12 +159,14 @@ func TestUpdateSettingsPersistsValidConfig(t *testing.T) {
 	settings, err := service.UpdateSettings(SettingsDto{
 		Enabled:         true,
 		DestinationPath: destination,
+		RetentionDays:   30,
+		IntervalHours:   24,
 	})
 	if err != nil {
 		t.Fatalf("UpdateSettings: %v", err)
 	}
 	if settings.RetentionDays != 30 || settings.IntervalHours != 24 {
-		t.Fatalf("defaults not applied: %+v", settings)
+		t.Fatalf("submitted values not persisted: %+v", settings)
 	}
 	if len(repo.upserted) != 1 {
 		t.Fatalf("expected 1 upsert, got %d", len(repo.upserted))
@@ -172,7 +175,7 @@ func TestUpdateSettingsPersistsValidConfig(t *testing.T) {
 	if !storagevolume.IsPresent(destination) {
 		t.Fatal("saving enabled settings must write the volume marker")
 	}
-	if _, err := service.UpdateSettings(SettingsDto{Enabled: false}); err != nil {
+	if _, err := service.UpdateSettings(SettingsDto{RetentionDays: 30, IntervalHours: 24, Enabled: false}); err != nil {
 		t.Fatalf("disable: %v", err)
 	}
 }
@@ -182,7 +185,7 @@ func TestUpdateSettingsRejectsMissingDestinationWithoutCreatingIt(t *testing.T) 
 	service := newTestService(repo)
 	missingDestination := filepath.Join(t.TempDir(), "unmounted")
 
-	_, err := service.UpdateSettings(SettingsDto{Enabled: true, DestinationPath: missingDestination})
+	_, err := service.UpdateSettings(SettingsDto{RetentionDays: 30, IntervalHours: 24, Enabled: true, DestinationPath: missingDestination})
 
 	if !errors.Is(err, storagepath.ErrPathMissing) {
 		t.Fatalf("expected storagepath.ErrPathMissing, got %v", err)
@@ -335,5 +338,24 @@ func TestStatusKeepsEmptyLastErrorEmpty(t *testing.T) {
 	}
 	if status.LastError != "" {
 		t.Fatalf("expected empty last error, got %q", status.LastError)
+	}
+}
+
+func TestUpdateSettingsRejectsOutOfRangeNumbersNamingTheField(t *testing.T) {
+	repo := &fakeRepo{}
+	service := newTestService(repo)
+
+	_, retentionErr := service.UpdateSettings(SettingsDto{RetentionDays: 0, IntervalHours: 24})
+	_, intervalErr := service.UpdateSettings(SettingsDto{RetentionDays: 30, IntervalHours: -3})
+
+	var rangeError *settingrange.RangeError
+	if !errors.As(retentionErr, &rangeError) || rangeError.Field != "retention_days" {
+		t.Fatalf("expected retention_days range error, got %v", retentionErr)
+	}
+	if !errors.As(intervalErr, &rangeError) || rangeError.Field != "interval_hours" {
+		t.Fatalf("expected interval_hours range error, got %v", intervalErr)
+	}
+	if len(repo.upserted) != 0 {
+		t.Fatalf("invalid settings must not be persisted, got %d upserts", len(repo.upserted))
 	}
 }

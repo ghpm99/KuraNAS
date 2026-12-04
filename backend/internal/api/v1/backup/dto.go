@@ -1,6 +1,10 @@
 package backup
 
-import "time"
+import (
+	"time"
+
+	"nas-go/api/internal/settingrange"
+)
 
 // SettingsDto is both the response of GET /backup/settings and the body of
 // PUT /backup/settings.
@@ -43,5 +47,12 @@ func (d SettingsDto) toModel() SettingsModel {
 		DestinationPath: d.DestinationPath,
 		RetentionDays:   d.RetentionDays,
 		IntervalHours:   d.IntervalHours,
-	}.withDefaults()
+	}
+}
+
+func (d SettingsDto) checkRanges() error {
+	return settingrange.FirstViolation(
+		settingrange.Bounds{Field: "retention_days", Value: int64(d.RetentionDays), Minimum: 1, Maximum: maxRetentionDays},
+		settingrange.Bounds{Field: "interval_hours", Value: int64(d.IntervalHours), Minimum: 1, Maximum: maxIntervalHours},
+	)
 }

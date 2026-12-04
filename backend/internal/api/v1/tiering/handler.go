@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"nas-go/api/internal/settingrange"
 	"nas-go/api/internal/storagepath"
 	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/i18n"
@@ -39,6 +40,10 @@ func (h *Handler) UpdateSettingsHandler(c *gin.Context) {
 
 	settings, err := h.service.UpdateSettings(request)
 	if err != nil {
+		if status, body, isRangeError := settingrange.ResponseFor(err); isRangeError {
+			c.JSON(status, body)
+			return
+		}
 		if status, message, isStoragePathError := storagepath.ResponseFor(err); isStoragePathError {
 			c.JSON(status, gin.H{"error": message})
 			return
