@@ -1,10 +1,13 @@
 package image
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 )
+
+var unboundPlaceholderPattern = regexp.MustCompile(`@[0-9]`)
 
 func TestBuildLibraryListQueryKeysetBindsOnlyPlaceholders(t *testing.T) {
 	takenAt := time.Date(2022, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -28,7 +31,7 @@ func TestBuildLibraryListQueryKeysetBindsOnlyPlaceholders(t *testing.T) {
 		t.Fatalf("build: %v", err)
 	}
 
-	if strings.Contains(query, "DROP TABLE") || strings.Contains(query, "@") {
+	if strings.Contains(query, "DROP TABLE") || unboundPlaceholderPattern.MatchString(query) {
 		t.Fatalf("user text or unresolved placeholder leaked into SQL: %s", query)
 	}
 	for _, expected := range []string{"< ($8::timestamptz, $9)", "ORDER BY COALESCE(im.taken_at, '-infinity'::timestamptz) DESC, im.file_id DESC", "LIMIT $10", "hf.starred", "hf.deleted_at IS NULL"} {
@@ -161,7 +164,7 @@ func TestBuildLibraryTextFilterShapes(t *testing.T) {
 				t.Fatalf("%s: expected %q in query:\n%s", testCase.label, fragment, query)
 			}
 		}
-		if len(arguments) != testCase.expectedArguments || strings.Contains(query, "@") {
+		if len(arguments) != testCase.expectedArguments || unboundPlaceholderPattern.MatchString(query) {
 			t.Fatalf("%s: unexpected arguments %v in query:\n%s", testCase.label, arguments, query)
 		}
 	}

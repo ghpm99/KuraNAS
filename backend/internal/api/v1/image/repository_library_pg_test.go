@@ -32,7 +32,7 @@ func seedLibraryImages(t *testing.T, repository *LibraryRepository, images []see
 	t.Helper()
 	idsByName := map[string]int{}
 	seedErr := repository.Db.ExecTx(func(tx *sql.Tx) error {
-		if _, err := tx.Exec(`TRUNCATE image_metadata, home_file RESTART IDENTITY CASCADE`); err != nil {
+		if _, err := tx.Exec(`TRUNCATE image_metadata, home_file, storage_root RESTART IDENTITY CASCADE`); err != nil {
 			return err
 		}
 		for _, seed := range images {
