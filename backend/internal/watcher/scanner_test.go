@@ -83,6 +83,11 @@ func TestScanWatchFolderWithoutThresholdRecursesAndSorts(t *testing.T) {
 	if len(files) != 3 {
 		t.Fatalf("expected 3 files (recursive), got %d", len(files))
 	}
+	for _, file := range files {
+		if filepath.Join(root, file.RelativePath) != file.SourcePath {
+			t.Fatalf("relative path %q does not resolve to %q", file.RelativePath, file.SourcePath)
+		}
+	}
 	for i := 1; i < len(files); i++ {
 		if files[i-1].SourcePath > files[i].SourcePath {
 			t.Fatalf("expected sorted by path, got %s before %s", files[i-1].SourcePath, files[i].SourcePath)

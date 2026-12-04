@@ -94,7 +94,7 @@ Ordem: 01–03 → 04–14 → 15–28.
 - [x] 30. Sai o filtro `ModTime > last_scan_at`: todo arquivo presente é candidato (cópia com data antiga e importação que falhou voltam a ser tentadas) — `RN-19`, `RN-08`, `CA-13`.
 - [x] 31. Mover para a biblioteca não cria o destino em volume desconectado (raiz da biblioteca indisponível → arquivo fica na pasta monitorada) — `RN-05`, `CA-07`.
 - [x] 32. Mover entre volumes copia para nome temporário, confere o tamanho e só então renomeia e apaga a origem; erro apaga o parcial — `RN-08`, `RN-20`.
-- [ ] 33. Subpastas da pasta monitorada preservadas no destino — `RN-21`.
+- [x] 33. Subpastas da pasta monitorada preservadas no destino — `RN-21`.
 - [ ] 34. Watcher de raiz criado/fechado ao cadastrar, habilitar, desabilitar, remover e quando o volume volta — `RN-01`, `RN-03`, `CA-07`.
 - [ ] 35. Falha ao criar o watcher enfileira varredura da raiz e nova tentativa — `RN-03`.
 - [ ] 36. `GET /libraries` não grava: caminho salvo ausente (volume offline) não re-aponta a biblioteca — `RN-17`, `20/RN-07`.

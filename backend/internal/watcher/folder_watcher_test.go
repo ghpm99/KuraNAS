@@ -256,3 +256,29 @@ func TestFolderWatcherNeverImportsPartialDownloads(t *testing.T) {
 		t.Fatalf("partial downloads must never be imported, got %d jobs", len(filesService.jobs))
 	}
 }
+
+func TestFolderWatcherPreservesSubfoldersInTheLibrary(t *testing.T) {
+	watchDir := t.TempDir()
+	libBase := registerAvailableRoot(t)
+	tripFolder := filepath.Join(watchDir, "Viagem 2026", "Praia")
+	if err := os.MkdirAll(tripFolder, 0755); err != nil {
+		t.Fatalf("mkdir trip folder: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(tripFolder, "sunset.jpg"), []byte("payload"), 0644); err != nil {
+		t.Fatalf("write photo: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(watchDir, "loose.jpg"), []byte("payload"), 0644); err != nil {
+		t.Fatalf("write loose photo: %v", err)
+	}
+
+	fw := NewFolderWatcher(&fakeWatchFolderSvc{folders: []watchfolders.WatchFolderModel{{ID: 1, Path: watchDir, Enabled: true}}}, &fakeLibrariesSvc{base: libBase}, &fakeFilesSvc{}, &fakeNotifSvc{}, time.Minute)
+	scanAcrossStabilityWindow(fw)
+
+	imagesLibrary := filepath.Join(libBase, string(libraries.LibraryCategoryImages))
+	if _, err := os.Stat(filepath.Join(imagesLibrary, "Viagem 2026", "Praia", "sunset.jpg")); err != nil {
+		t.Fatalf("expected the subfolder structure kept in the library: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(imagesLibrary, "loose.jpg")); err != nil {
+		t.Fatalf("expected a top-level file at the library root: %v", err)
+	}
+}

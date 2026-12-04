@@ -16,12 +16,12 @@ func MoveToLibrary(file ScannedFile, libraryPath string) (string, error) {
 	if _, isAvailable := roots.AvailableOwnerOf(libraryPath); !isAvailable {
 		return "", fmt.Errorf("%w: %s", errLibraryRootUnavailable, libraryPath)
 	}
-	if err := os.MkdirAll(libraryPath, 0755); err != nil {
+	targetDir := filepath.Join(libraryPath, filepath.Dir(file.RelativePath))
+	if err := os.MkdirAll(targetDir, 0755); err != nil {
 		return "", fmt.Errorf("create library path: %w", err)
 	}
 
-	baseName := filepath.Base(file.SourcePath)
-	targetPath, err := resolveFileConflict(filepath.Join(libraryPath, baseName))
+	targetPath, err := resolveFileConflict(filepath.Join(targetDir, filepath.Base(file.SourcePath)))
 	if err != nil {
 		return "", err
 	}
