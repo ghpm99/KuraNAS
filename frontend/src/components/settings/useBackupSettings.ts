@@ -1,9 +1,9 @@
 import useI18n from '@/components/i18n/provider/i18nContext';
 import {
-	getBackupPending,
-	getBackupSettings,
-	getBackupStatus,
-	updateBackupSettings,
+    getBackupPending,
+    getBackupSettings,
+    getBackupStatus,
+    updateBackupSettings,
 } from '@/service/backup';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 import type { BackupPending, BackupSettings, BackupStatus } from '@/types/backup';
@@ -14,132 +14,132 @@ import { settingsStaleTimeMs } from '@/components/providers/queryFreshness';
 import { runStatusRefetchInterval, useRefreshWhenRunFinishes } from './runStatusPolling';
 
 const isFiniteNumber = (candidate: unknown): candidate is number =>
-	typeof candidate === 'number' && Number.isFinite(candidate);
+    typeof candidate === 'number' && Number.isFinite(candidate);
 
 export const isBackupSettings = (settings: unknown): settings is BackupSettings => {
-	const candidate = settings as Partial<BackupSettings> | null | undefined;
-	return (
-		typeof candidate?.enabled === 'boolean' &&
-		typeof candidate.destination_path === 'string' &&
-		isFiniteNumber(candidate.retention_days) &&
-		isFiniteNumber(candidate.interval_hours)
-	);
+    const candidate = settings as Partial<BackupSettings> | null | undefined;
+    return (
+        typeof candidate?.enabled === 'boolean' &&
+        typeof candidate.destination_path === 'string' &&
+        isFiniteNumber(candidate.retention_days) &&
+        isFiniteNumber(candidate.interval_hours)
+    );
 };
 
 export const isBackupStatus = (status: unknown): status is BackupStatus => {
-	const candidate = status as Partial<BackupStatus> | null | undefined;
-	return (
-		typeof candidate?.has_run === 'boolean' &&
-		typeof candidate.status === 'string' &&
-		typeof candidate.last_error === 'string'
-	);
+    const candidate = status as Partial<BackupStatus> | null | undefined;
+    return (
+        typeof candidate?.has_run === 'boolean' &&
+        typeof candidate.status === 'string' &&
+        typeof candidate.last_error === 'string'
+    );
 };
 
 export const isBackupPending = (pending: unknown): pending is BackupPending =>
-	isFiniteNumber((pending as Partial<BackupPending> | null | undefined)?.pending_files);
+    isFiniteNumber((pending as Partial<BackupPending> | null | undefined)?.pending_files);
 
 const statusKeyByValue: Record<string, string> = {
-	queued: 'SETTINGS_BACKUP_STATUS_QUEUED',
-	running: 'SETTINGS_BACKUP_STATUS_RUNNING',
-	completed: 'SETTINGS_BACKUP_STATUS_COMPLETED',
-	failed: 'SETTINGS_BACKUP_STATUS_FAILED',
-	partial_fail: 'SETTINGS_BACKUP_STATUS_PARTIAL_FAIL',
-	canceled: 'SETTINGS_BACKUP_STATUS_CANCELED',
+    queued: 'SETTINGS_BACKUP_STATUS_QUEUED',
+    running: 'SETTINGS_BACKUP_STATUS_RUNNING',
+    completed: 'SETTINGS_BACKUP_STATUS_COMPLETED',
+    failed: 'SETTINGS_BACKUP_STATUS_FAILED',
+    partial_fail: 'SETTINGS_BACKUP_STATUS_PARTIAL_FAIL',
+    canceled: 'SETTINGS_BACKUP_STATUS_CANCELED',
 };
 
 export const backupStatusKey = (status: string): string =>
-	statusKeyByValue[status] ?? 'SETTINGS_BACKUP_STATUS_QUEUED';
+    statusKeyByValue[status] ?? 'SETTINGS_BACKUP_STATUS_QUEUED';
 
 const extractBackendError = (error: unknown): string | undefined => {
-	if (typeof error === 'object' && error !== null && 'response' in error) {
-		const response = (error as { response?: { data?: { error?: string } } }).response;
-		return response?.data?.error;
-	}
-	return undefined;
+    if (typeof error === 'object' && error !== null && 'response' in error) {
+        const response = (error as { response?: { data?: { error?: string } } }).response;
+        return response?.data?.error;
+    }
+    return undefined;
 };
 
 const useBackupSettings = () => {
-	const { t } = useI18n();
-	const { enqueueSnackbar } = useSnackbar();
-	const queryClient = useQueryClient();
-	const [draft, setDraft] = useState<BackupSettings | null>(null);
+    const { t } = useI18n();
+    const { enqueueSnackbar } = useSnackbar();
+    const queryClient = useQueryClient();
+    const [draft, setDraft] = useState<BackupSettings | null>(null);
 
-	const settingsQuery = useQuery({
-		queryKey: ['backup-settings'],
-		staleTime: settingsStaleTimeMs,
-		refetchOnWindowFocus: false,
-		queryFn: getBackupSettings,
-		retry: false,
-	});
-	const statusQuery = useQuery({
-		queryKey: ['backup-status'],
-		queryFn: getBackupStatus,
-		refetchInterval: runStatusRefetchInterval,
-		retry: false,
-	});
-	const pendingQuery = useQuery({
-		queryKey: ['backup-pending'],
-		queryFn: getBackupPending,
-		retry: false,
-	});
+    const settingsQuery = useQuery({
+        queryKey: ['backup-settings'],
+        staleTime: settingsStaleTimeMs,
+        refetchOnWindowFocus: false,
+        queryFn: getBackupSettings,
+        retry: false,
+    });
+    const statusQuery = useQuery({
+        queryKey: ['backup-status'],
+        queryFn: getBackupStatus,
+        refetchInterval: runStatusRefetchInterval,
+        retry: false,
+    });
+    const pendingQuery = useQuery({
+        queryKey: ['backup-pending'],
+        queryFn: getBackupPending,
+        retry: false,
+    });
 
-	const refreshPending = useCallback(() => {
-		void queryClient.invalidateQueries({ queryKey: ['backup-pending'] });
-	}, [queryClient]);
-	useRefreshWhenRunFinishes(
-		isBackupStatus(statusQuery.data) ? statusQuery.data.status : undefined,
-		refreshPending
-	);
+    const refreshPending = useCallback(() => {
+        void queryClient.invalidateQueries({ queryKey: ['backup-pending'] });
+    }, [queryClient]);
+    useRefreshWhenRunFinishes(
+        isBackupStatus(statusQuery.data) ? statusQuery.data.status : undefined,
+        refreshPending
+    );
 
-	const persistedSettings = isBackupSettings(settingsQuery.data) ? settingsQuery.data : null;
-	const form = draft ?? persistedSettings;
-	const hasLoadError = settingsQuery.isError || (!settingsQuery.isLoading && form === null);
+    const persistedSettings = isBackupSettings(settingsQuery.data) ? settingsQuery.data : null;
+    const form = draft ?? persistedSettings;
+    const hasLoadError = settingsQuery.isError || (!settingsQuery.isLoading && form === null);
 
-	const setField = useCallback(
-		<K extends keyof BackupSettings>(field: K, value: BackupSettings[K]) => {
-			if (form === null) return;
-			setDraft({ ...form, [field]: value });
-		},
-		[form]
-	);
+    const setField = useCallback(
+        <K extends keyof BackupSettings>(field: K, value: BackupSettings[K]) => {
+            if (form === null) return;
+            setDraft({ ...form, [field]: value });
+        },
+        [form]
+    );
 
-	const saveMutation = useMutation({
-		mutationFn: updateBackupSettings,
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: ['backup-settings'] });
-			void queryClient.invalidateQueries({ queryKey: ['backup-status'] });
-			void queryClient.invalidateQueries({ queryKey: ['backup-pending'] });
-		},
-	});
+    const saveMutation = useMutation({
+        mutationFn: updateBackupSettings,
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: ['backup-settings'] });
+            void queryClient.invalidateQueries({ queryKey: ['backup-status'] });
+            void queryClient.invalidateQueries({ queryKey: ['backup-pending'] });
+        },
+    });
 
-	const handleSave = useCallback(async () => {
-		if (form === null) return;
-		try {
-			await saveMutation.mutateAsync(form);
-			setDraft(null);
-			enqueueSnackbar(t('SETTINGS_BACKUP_SAVED'), { variant: 'success' });
-		} catch (error) {
-			const backendMessage = extractBackendError(error);
-			enqueueSnackbar(backendMessage ?? t('SETTINGS_BACKUP_SAVE_ERROR'), {
-				variant: 'error',
-			});
-		}
-	}, [enqueueSnackbar, form, saveMutation, t]);
+    const handleSave = useCallback(async () => {
+        if (form === null) return;
+        try {
+            await saveMutation.mutateAsync(form);
+            setDraft(null);
+            enqueueSnackbar(t('SETTINGS_BACKUP_SAVED'), { variant: 'success' });
+        } catch (error) {
+            const backendMessage = extractBackendError(error);
+            enqueueSnackbar(backendMessage ?? t('SETTINGS_BACKUP_SAVE_ERROR'), {
+                variant: 'error',
+            });
+        }
+    }, [enqueueSnackbar, form, saveMutation, t]);
 
-	return {
-		t,
-		form,
-		statusQuery,
-		pendingQuery,
-		isLoading: settingsQuery.isLoading,
-		isSaving: saveMutation.isPending,
-		hasLoadError,
-		loadErrorMessage: extractBackendErrorMessage(settingsQuery.error),
-		refetchSettings: settingsQuery.refetch,
-		hasUnsavedChanges: draft !== null,
-		setField,
-		handleSave,
-	};
+    return {
+        t,
+        form,
+        statusQuery,
+        pendingQuery,
+        isLoading: settingsQuery.isLoading,
+        isSaving: saveMutation.isPending,
+        hasLoadError,
+        loadErrorMessage: extractBackendErrorMessage(settingsQuery.error),
+        refetchSettings: settingsQuery.refetch,
+        hasUnsavedChanges: draft !== null,
+        setField,
+        handleSave,
+    };
 };
 
 export default useBackupSettings;
