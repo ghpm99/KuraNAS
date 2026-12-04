@@ -121,17 +121,83 @@ class DiaryViewModelTest {
     }
 
     @Test
-    fun `editing an activity reloads from the first page`() {
-        firstPage(reading, hasNext = false)
-        coEvery { repository.editActivity(any(), any(), any(), any(), any()) } returns AppResult.Success(reading)
+    fun `a successful edit swaps the item for the returned one without reloading`() {
+        firstPage(reading, running)
+        val edited = reading.copy(name = "Leitura noturna", description = "capítulo 3")
+        coEvery { repository.editActivity(any(), any(), any(), any(), any()) } returns AppResult.Success(edited)
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities(); it.setEditingEntry(reading) }
+
+        viewModel.updateEntry(reading, "Leitura noturna", "capítulo 3")
+
+        assertEquals(edited, viewModel.state.value.entries.first { it.id == reading.id })
+        assertEquals(listOf(1, 2), viewModel.listedIds())
+        assertNull(viewModel.state.value.editingEntry)
+        assertNull(viewModel.state.value.editError)
+        assertFalse(viewModel.state.value.isSavingEdit)
+        coVerify(exactly = 1) { repository.getActivities(1) }
+    }
+
+    @Test
+    fun `an edit sends the new name and description with the item start and end`() {
+        firstPage(finishedReading)
+        coEvery { repository.editActivity(any(), any(), any(), any(), any()) } returns AppResult.Success(finishedReading)
         val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
 
-        firstPage(reading.copy(name = "Leitura noturna"), hasNext = false)
-        viewModel.updateEntry(reading, "Leitura noturna", "")
+        viewModel.updateEntry(finishedReading, "Novo nome", "Nova descrição")
 
-        assertEquals("Leitura noturna", viewModel.state.value.entries.single().name)
-        assertNull(viewModel.state.value.editingEntry)
-        coVerify(exactly = 2) { repository.getActivities(1) }
+        coVerify {
+            repository.editActivity(
+                id = finishedReading.id,
+                name = "Novo nome",
+                description = "Nova descrição",
+                startTime = finishedReading.startTime,
+                endedAt = finishedReading.endedAt,
+            )
+        }
+    }
+
+    @Test
+    fun `a failed edit keeps the dialog open with the server message and leaves the list intact`() {
+        firstPage(reading, running)
+        coEvery { repository.editActivity(any(), any(), any(), any(), any()) } returns AppResult.Error("conflito com Corrida")
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities(); it.setEditingEntry(reading) }
+
+        viewModel.updateEntry(reading, "Outro", "texto")
+
+        assertEquals(reading, viewModel.state.value.editingEntry)
+        assertEquals("conflito com Corrida", viewModel.state.value.editError)
+        assertFalse(viewModel.state.value.isSavingEdit)
+        assertEquals(listOf(reading, running), viewModel.state.value.entries)
+        coVerify(exactly = 1) { repository.getActivities(1) }
+    }
+
+    @Test
+    fun `saving an edit is true while the request is in flight`() {
+        firstPage(reading)
+        val pendingEdition = CompletableDeferred<AppResult<DiaryEntryDto>>()
+        coEvery { repository.editActivity(any(), any(), any(), any(), any()) } coAnswers { pendingEdition.await() }
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities(); it.setEditingEntry(reading) }
+
+        viewModel.updateEntry(reading, "Novo", "texto")
+
+        assertTrue(viewModel.state.value.isSavingEdit)
+
+        pendingEdition.complete(AppResult.Success(reading.copy(name = "Novo")))
+
+        assertFalse(viewModel.state.value.isSavingEdit)
+    }
+
+    @Test
+    fun `reopening the edit dialog clears the edit error`() {
+        firstPage(reading)
+        coEvery { repository.editActivity(any(), any(), any(), any(), any()) } returns AppResult.Error("inválido")
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities(); it.setEditingEntry(reading) }
+        viewModel.updateEntry(reading, "", "")
+
+        viewModel.setEditingEntry(null)
+        viewModel.setEditingEntry(reading)
+
+        assertNull(viewModel.state.value.editError)
     }
 
     @Test

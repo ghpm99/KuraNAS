@@ -161,19 +161,22 @@ fun DiaryScreen(onNavigateBack: () -> Unit, viewModel: DiaryViewModel = hiltView
     }
 
     state.editingEntry?.let { entry ->
-        var editTitle by remember(entry.id) { mutableStateOf(entry.name) }
-        var editContent by remember(entry.id) { mutableStateOf(entry.description) }
+        var editedName by remember(entry.id) { mutableStateOf(entry.name) }
+        var editedDescription by remember(entry.id) { mutableStateOf(entry.description) }
         AlertDialog(
             onDismissRequest = { viewModel.setEditingEntry(null) },
             title = { Text(stringResource(R.string.diary_edit_activity)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = editTitle, onValueChange = { editTitle = it }, label = { Text(stringResource(R.string.diary_name_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(value = editContent, onValueChange = { editContent = it }, label = { Text(stringResource(R.string.diary_description_label)) }, minLines = 4, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = editedName, onValueChange = { editedName = it }, label = { Text(stringResource(R.string.diary_name_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = editedDescription, onValueChange = { editedDescription = it }, label = { Text(stringResource(R.string.diary_description_label)) }, minLines = 4, modifier = Modifier.fillMaxWidth())
+                    state.editError?.let { message ->
+                        Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.updateEntry(entry, editTitle, editContent) }) { Text(stringResource(R.string.action_save)) }
+                TextButton(onClick = { viewModel.updateEntry(entry, editedName, editedDescription) }, enabled = !state.isSavingEdit) { Text(stringResource(R.string.action_save)) }
             },
             dismissButton = { TextButton(onClick = { viewModel.setEditingEntry(null) }) { Text(stringResource(R.string.action_cancel)) } },
         )

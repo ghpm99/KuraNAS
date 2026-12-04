@@ -28,6 +28,8 @@ data class DiaryUiState(
     val isCreating: Boolean = false,
     val createError: String? = null,
     val editingEntry: DiaryEntryDto? = null,
+    val isSavingEdit: Boolean = false,
+    val editError: String? = null,
     val runningActivity: DiaryEntryDto? = null,
     val isStopping: Boolean = false,
     val repeatingActivityId: Int? = null,
@@ -53,6 +55,8 @@ class DiaryViewModel @Inject constructor(private val repository: DiaryRepository
             isCreating = currentInteraction.isCreating,
             createError = currentInteraction.createError,
             editingEntry = currentInteraction.editingEntry,
+            isSavingEdit = currentInteraction.isSavingEdit,
+            editError = currentInteraction.editError,
             runningActivity = activities.items.firstOrNull { it.isRunning },
             isStopping = currentInteraction.isStopping,
             repeatingActivityId = currentInteraction.repeatingActivityId,
@@ -83,16 +87,23 @@ class DiaryViewModel @Inject constructor(private val repository: DiaryRepository
     }
 
     fun updateEntry(entry: DiaryEntryDto, name: String, description: String) {
+        if (interaction.value.isSavingEdit) return
+        interaction.update { it.copy(isSavingEdit = true, editError = null) }
         viewModelScope.launch {
-            repository.editActivity(
+            val edition = repository.editActivity(
                 id = entry.id,
                 name = name,
                 description = description,
                 startTime = entry.startTime,
                 endedAt = entry.endedAt,
             )
-            interaction.update { it.copy(editingEntry = null) }
-            refresh()
+            when (edition) {
+                is AppResult.Success -> {
+                    activitiesLoader.replaceItem(edition.data)
+                    interaction.update { it.copy(editingEntry = null, isSavingEdit = false) }
+                }
+                is AppResult.Error -> interaction.update { it.copy(isSavingEdit = false, editError = edition.message) }
+            }
         }
     }
 
@@ -127,7 +138,7 @@ class DiaryViewModel @Inject constructor(private val repository: DiaryRepository
     fun dismissActionError() { interaction.update { it.copy(actionErrorMessage = null) } }
 
     fun toggleCreateDialog(show: Boolean) { interaction.update { it.copy(showCreateDialog = show, createError = null) } }
-    fun setEditingEntry(entry: DiaryEntryDto?) { interaction.update { it.copy(editingEntry = entry) } }
+    fun setEditingEntry(entry: DiaryEntryDto?) { interaction.update { it.copy(editingEntry = entry, editError = null) } }
 }
 
 private data class DiaryInteraction(
@@ -135,6 +146,8 @@ private data class DiaryInteraction(
     val isCreating: Boolean = false,
     val createError: String? = null,
     val editingEntry: DiaryEntryDto? = null,
+    val isSavingEdit: Boolean = false,
+    val editError: String? = null,
     val isStopping: Boolean = false,
     val repeatingActivityId: Int? = null,
     val actionErrorMessage: String? = null,
