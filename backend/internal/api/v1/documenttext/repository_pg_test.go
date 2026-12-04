@@ -14,7 +14,7 @@ func newDocumentTextPostgres(t *testing.T) (*Repository, *Service, *database.DbC
 	t.Helper()
 	dbContext := testutil.NewPostgresDB(t, "kuranas_documenttext_it")
 	err := dbContext.ExecTx(func(tx *sql.Tx) error {
-		_, err := tx.Exec(`TRUNCATE document_text, home_file RESTART IDENTITY CASCADE`)
+		_, err := tx.Exec(`TRUNCATE document_text, home_file, storage_root RESTART IDENTITY CASCADE`)
 		return err
 	})
 	if err != nil {
