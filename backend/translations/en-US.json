@@ -1802,6 +1802,7 @@
 	"SETTINGS_TIERING_INTERVAL_HOURS": "Interval between runs (hours)",
 	"SETTINGS_TIERING_SAVE": "Save tiering",
 	"SETTINGS_TIERING_SAVED": "Tiered-storage settings saved",
+	"SETTINGS_NUMBER_OUT_OF_RANGE": "Enter a whole number between {{min}} and {{max}}.",
 	"SETTINGS_TIERING_SAVE_ERROR": "Could not save the tiered-storage settings",
 	"SETTINGS_TIERING_LOAD_ERROR": "Could not load the tiered-storage settings",
 	"SETTINGS_TIERING_STATUS_ERROR": "Last run unavailable",

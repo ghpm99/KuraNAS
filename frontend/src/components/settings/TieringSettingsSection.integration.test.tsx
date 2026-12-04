@@ -86,4 +86,20 @@ describe('components/settings/TieringSettingsSection (seam)', () => {
             interval_hours: 24,
         });
     });
+
+    it('sends the edited MiB size as bytes in the PUT body', async () => {
+        renderSection();
+
+        const minSize = (await screen.findByLabelText(
+            'SETTINGS_TIERING_MIN_SIZE_MIB'
+        )) as HTMLInputElement;
+        fireEvent.change(minSize, { target: { value: '512' } });
+        fireEvent.click(screen.getByText('SETTINGS_TIERING_SAVE'));
+
+        await waitFor(() => expect(mockedApi.put).toHaveBeenCalledTimes(1));
+        expect(mockedApi.put).toHaveBeenCalledWith('/tiering/settings', {
+            ...serverSettings,
+            min_size_bytes: 512 * 1048576,
+        });
+    });
 });

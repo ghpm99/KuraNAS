@@ -15,6 +15,15 @@ import useBackupSettings, {
 import SettingsFactSlot from './SettingsFactSlot';
 import styles from './BackupSettingsSection.module.css';
 import TestPathAction from './TestPathAction';
+import {
+    isIntervalHoursValid,
+    isRetentionDaysValid,
+    maxIntervalHours,
+    maxRetentionDays,
+    minIntervalHours,
+    minRetentionDays,
+} from './backupSettingsRanges';
+import { inputTextFromNumber, numberFromInput } from './wholeNumberRange';
 
 type BackupSettingsSectionProps = {
     className?: string;
@@ -32,11 +41,28 @@ const BackupSettingsSection = ({ className = '' }: BackupSettingsSectionProps) =
         loadErrorMessage,
         refetchSettings,
         hasUnsavedChanges,
+        isFormValid,
+        serverFieldErrors,
         setField,
         handleSave,
     } = useBackupSettings();
 
     const sectionClassName = `${className} ${styles.section}`.trim();
+
+    const rangeFieldProps = (
+        isValid: boolean,
+        serverMessage: string | undefined,
+        min: number,
+        max: number
+    ) => ({
+        error: !isValid || serverMessage !== undefined,
+        helperText:
+            serverMessage ??
+            (isValid
+                ? undefined
+                : t('SETTINGS_NUMBER_OUT_OF_RANGE', { min: String(min), max: String(max) })),
+        slotProps: { htmlInput: { min, max } },
+    });
 
     const renderSettingsForm = () => {
         if (isLoading) {
@@ -81,24 +107,40 @@ const BackupSettingsSection = ({ className = '' }: BackupSettingsSectionProps) =
                         size="small"
                         type="number"
                         label={t('SETTINGS_BACKUP_RETENTION_DAYS')}
-                        value={String(form.retention_days)}
-                        onChange={(event) => setField('retention_days', Number(event.target.value))}
+                        value={inputTextFromNumber(form.retention_days)}
+                        onChange={(event) =>
+                            setField('retention_days', numberFromInput(event.target.value))
+                        }
                         disabled={isSaving}
+                        {...rangeFieldProps(
+                            isRetentionDaysValid(form.retention_days),
+                            serverFieldErrors.retention_days,
+                            minRetentionDays,
+                            maxRetentionDays
+                        )}
                     />
                     <TextField
                         size="small"
                         type="number"
                         label={t('SETTINGS_BACKUP_INTERVAL_HOURS')}
-                        value={String(form.interval_hours)}
-                        onChange={(event) => setField('interval_hours', Number(event.target.value))}
+                        value={inputTextFromNumber(form.interval_hours)}
+                        onChange={(event) =>
+                            setField('interval_hours', numberFromInput(event.target.value))
+                        }
                         disabled={isSaving}
+                        {...rangeFieldProps(
+                            isIntervalHoursValid(form.interval_hours),
+                            serverFieldErrors.interval_hours,
+                            minIntervalHours,
+                            maxIntervalHours
+                        )}
                     />
                 </div>
                 <div className={styles.actions}>
                     <Button
                         variant="contained"
                         onClick={() => void handleSave()}
-                        disabled={isSaving || !hasUnsavedChanges}
+                        disabled={isSaving || !hasUnsavedChanges || !isFormValid}
                     >
                         {t('SETTINGS_BACKUP_SAVE')}
                     </Button>

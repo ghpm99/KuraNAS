@@ -5,12 +5,19 @@ import {
     getBackupStatus,
     updateBackupSettings,
 } from '@/service/backup';
+import { extractBackendErrorField } from '@/shared/utils/extractBackendErrorField';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 import type { BackupPending, BackupSettings, BackupStatus } from '@/types/backup';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSnackbar } from 'notistack';
 import { useCallback, useState } from 'react';
 import { settingsStaleTimeMs } from '@/components/providers/queryFreshness';
+import {
+    isBackupNumericField,
+    isBackupNumbersValid,
+    type BackupNumericField,
+} from './backupSettingsRanges';
+import { withoutFieldError } from './withoutFieldError';
 import { runStatusRefetchInterval, useRefreshWhenRunFinishes } from './runStatusPolling';
 
 const isFiniteNumber = (candidate: unknown): candidate is number =>
@@ -63,6 +70,9 @@ const useBackupSettings = () => {
     const { enqueueSnackbar } = useSnackbar();
     const queryClient = useQueryClient();
     const [draft, setDraft] = useState<BackupSettings | null>(null);
+    const [serverFieldErrors, setServerFieldErrors] = useState<
+        Partial<Record<BackupNumericField, string>>
+    >({});
 
     const settingsQuery = useQuery({
         queryKey: ['backup-settings'],
@@ -99,6 +109,7 @@ const useBackupSettings = () => {
         <K extends keyof BackupSettings>(field: K, value: BackupSettings[K]) => {
             if (form === null) return;
             setDraft({ ...form, [field]: value });
+            setServerFieldErrors((currentErrors) => withoutFieldError(currentErrors, field));
         },
         [form]
     );
@@ -117,9 +128,19 @@ const useBackupSettings = () => {
         try {
             await saveMutation.mutateAsync(form);
             setDraft(null);
+            setServerFieldErrors({});
             enqueueSnackbar(t('SETTINGS_BACKUP_SAVED'), { variant: 'success' });
         } catch (error) {
             const backendMessage = extractBackendError(error);
+            const rejectedField = extractBackendErrorField(error);
+            if (
+                backendMessage !== undefined &&
+                rejectedField !== undefined &&
+                isBackupNumericField(rejectedField)
+            ) {
+                setServerFieldErrors({ [rejectedField]: backendMessage });
+                return;
+            }
             enqueueSnackbar(backendMessage ?? t('SETTINGS_BACKUP_SAVE_ERROR'), {
                 variant: 'error',
             });
@@ -137,6 +158,8 @@ const useBackupSettings = () => {
         loadErrorMessage: extractBackendErrorMessage(settingsQuery.error),
         refetchSettings: settingsQuery.refetch,
         hasUnsavedChanges: draft !== null,
+        isFormValid: form !== null && isBackupNumbersValid(form),
+        serverFieldErrors,
         setField,
         handleSave,
     };

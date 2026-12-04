@@ -5,12 +5,19 @@ import {
     getTieringUsage,
     updateTieringSettings,
 } from '@/service/tiering';
+import { extractBackendErrorField } from '@/shared/utils/extractBackendErrorField';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 import type { TieringSettings, TieringStatus, TieringUsage } from '@/types/tiering';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSnackbar } from 'notistack';
 import { useCallback, useState } from 'react';
 import { settingsStaleTimeMs } from '@/components/providers/queryFreshness';
+import {
+    isTieringNumericField,
+    isTieringNumbersValid,
+    type TieringNumericField,
+} from './tieringSettingsRanges';
+import { withoutFieldError } from './withoutFieldError';
 import { runStatusRefetchInterval, useRefreshWhenRunFinishes } from './runStatusPolling';
 
 const isFiniteNumber = (candidate: unknown): candidate is number =>
@@ -71,6 +78,9 @@ const useTieringSettings = () => {
     const { enqueueSnackbar } = useSnackbar();
     const queryClient = useQueryClient();
     const [draft, setDraft] = useState<TieringSettings | null>(null);
+    const [serverFieldErrors, setServerFieldErrors] = useState<
+        Partial<Record<TieringNumericField, string>>
+    >({});
 
     const settingsQuery = useQuery({
         queryKey: ['tiering-settings'],
@@ -107,6 +117,7 @@ const useTieringSettings = () => {
         <K extends keyof TieringSettings>(field: K, value: TieringSettings[K]) => {
             if (form === null) return;
             setDraft({ ...form, [field]: value });
+            setServerFieldErrors((currentErrors) => withoutFieldError(currentErrors, field));
         },
         [form]
     );
@@ -125,9 +136,19 @@ const useTieringSettings = () => {
         try {
             await saveMutation.mutateAsync(form);
             setDraft(null);
+            setServerFieldErrors({});
             enqueueSnackbar(t('SETTINGS_TIERING_SAVED'), { variant: 'success' });
         } catch (error) {
             const backendMessage = extractBackendError(error);
+            const rejectedField = extractBackendErrorField(error);
+            if (
+                backendMessage !== undefined &&
+                rejectedField !== undefined &&
+                isTieringNumericField(rejectedField)
+            ) {
+                setServerFieldErrors({ [rejectedField]: backendMessage });
+                return;
+            }
             enqueueSnackbar(backendMessage ?? t('SETTINGS_TIERING_SAVE_ERROR'), {
                 variant: 'error',
             });
@@ -145,6 +166,8 @@ const useTieringSettings = () => {
         loadErrorMessage: extractBackendErrorMessage(settingsQuery.error),
         refetchSettings: settingsQuery.refetch,
         hasUnsavedChanges: draft !== null,
+        isFormValid: form !== null && isTieringNumbersValid(form),
+        serverFieldErrors,
         setField,
         handleSave,
     };

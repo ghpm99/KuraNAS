@@ -16,12 +16,24 @@ import useTieringSettings, {
 import SettingsFactSlot from './SettingsFactSlot';
 import styles from './TieringSettingsSection.module.css';
 import TestPathAction from './TestPathAction';
+import {
+    BYTES_PER_MIB,
+    bytesToMib,
+    isIntervalHoursValid,
+    isMinAgeDaysValid,
+    isMinSizeMibValid,
+    maxIntervalHours,
+    maxMinAgeDays,
+    maxMinSizeMib,
+    minIntervalHours,
+    minMinAgeDays,
+    minMinSizeMib,
+} from './tieringSettingsRanges';
+import { inputTextFromNumber, numberFromInput } from './wholeNumberRange';
 
 type TieringSettingsSectionProps = {
     className?: string;
 };
-
-const BYTES_PER_MIB = 1024 * 1024;
 
 const TieringSettingsSection = ({ className = '' }: TieringSettingsSectionProps) => {
     const {
@@ -35,11 +47,28 @@ const TieringSettingsSection = ({ className = '' }: TieringSettingsSectionProps)
         loadErrorMessage,
         refetchSettings,
         hasUnsavedChanges,
+        isFormValid,
+        serverFieldErrors,
         setField,
         handleSave,
     } = useTieringSettings();
 
     const sectionClassName = `${className} ${styles.section}`.trim();
+
+    const rangeFieldProps = (
+        isValid: boolean,
+        serverMessage: string | undefined,
+        min: number,
+        max: number
+    ) => ({
+        error: !isValid || serverMessage !== undefined,
+        helperText:
+            serverMessage ??
+            (isValid
+                ? undefined
+                : t('SETTINGS_NUMBER_OUT_OF_RANGE', { min: String(min), max: String(max) })),
+        slotProps: { htmlInput: { min, max } },
+    });
 
     const renderSettingsForm = () => {
         if (isLoading) {
@@ -54,6 +83,7 @@ const TieringSettingsSection = ({ className = '' }: TieringSettingsSectionProps)
                 />
             );
         }
+        const minSizeMib = bytesToMib(form.min_size_bytes);
         return (
             <>
                 <FormControlLabel
@@ -80,34 +110,59 @@ const TieringSettingsSection = ({ className = '' }: TieringSettingsSectionProps)
                         size="small"
                         type="number"
                         label={t('SETTINGS_TIERING_MIN_AGE_DAYS')}
-                        value={String(form.min_age_days)}
-                        onChange={(event) => setField('min_age_days', Number(event.target.value))}
+                        value={inputTextFromNumber(form.min_age_days)}
+                        onChange={(event) =>
+                            setField('min_age_days', numberFromInput(event.target.value))
+                        }
                         disabled={isSaving}
+                        {...rangeFieldProps(
+                            isMinAgeDaysValid(form.min_age_days),
+                            serverFieldErrors.min_age_days,
+                            minMinAgeDays,
+                            maxMinAgeDays
+                        )}
                     />
                     <TextField
                         size="small"
                         type="number"
                         label={t('SETTINGS_TIERING_MIN_SIZE_MIB')}
-                        value={String(Math.round(form.min_size_bytes / BYTES_PER_MIB))}
+                        value={inputTextFromNumber(minSizeMib)}
                         onChange={(event) =>
-                            setField('min_size_bytes', Number(event.target.value) * BYTES_PER_MIB)
+                            setField(
+                                'min_size_bytes',
+                                numberFromInput(event.target.value) * BYTES_PER_MIB
+                            )
                         }
                         disabled={isSaving}
+                        {...rangeFieldProps(
+                            isMinSizeMibValid(minSizeMib),
+                            serverFieldErrors.min_size_bytes,
+                            minMinSizeMib,
+                            maxMinSizeMib
+                        )}
                     />
                     <TextField
                         size="small"
                         type="number"
                         label={t('SETTINGS_TIERING_INTERVAL_HOURS')}
-                        value={String(form.interval_hours)}
-                        onChange={(event) => setField('interval_hours', Number(event.target.value))}
+                        value={inputTextFromNumber(form.interval_hours)}
+                        onChange={(event) =>
+                            setField('interval_hours', numberFromInput(event.target.value))
+                        }
                         disabled={isSaving}
+                        {...rangeFieldProps(
+                            isIntervalHoursValid(form.interval_hours),
+                            serverFieldErrors.interval_hours,
+                            minIntervalHours,
+                            maxIntervalHours
+                        )}
                     />
                 </div>
                 <div className={styles.actions}>
                     <Button
                         variant="contained"
                         onClick={() => void handleSave()}
-                        disabled={isSaving || !hasUnsavedChanges}
+                        disabled={isSaving || !hasUnsavedChanges || !isFormValid}
                     >
                         {t('SETTINGS_TIERING_SAVE')}
                     </Button>
