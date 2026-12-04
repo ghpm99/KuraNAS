@@ -63,6 +63,8 @@ func (handler *Handler) respondServiceError(c *gin.Context, err error) {
 		c.JSON(http.StatusConflict, gin.H{"error": i18n.GetMessage("STORAGE_ROOT_DUPLICATE")})
 	case errors.Is(err, ErrPrimaryRootImmutable):
 		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("STORAGE_ROOT_PRIMARY_IMMUTABLE")})
+	case errors.Is(err, ErrRootUnavailable):
+		c.JSON(http.StatusConflict, gin.H{"error": i18n.GetMessage("STORAGE_ROOT_UNAVAILABLE")})
 	default:
 		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("STORAGE_ROOT_OPERATION_FAILED")})
 	}
@@ -171,4 +173,40 @@ func (handler *Handler) DeleteStorageRootHandler(c *gin.Context) {
 
 	handler.completeSuccess(logModel)
 	c.Status(http.StatusNoContent)
+}
+
+func (handler *Handler) respondRootReading(c *gin.Context, operation string, read func(id int) (any, error)) {
+	id, ok := parseRootID(c)
+	if !ok {
+		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_INVALID_REQUEST")})
+		return
+	}
+
+	body, err := read(id)
+	if err != nil {
+		if !errors.Is(err, ErrRootNotFound) && !errors.Is(err, ErrRootUnavailable) {
+			applog.ErrorWithStack("storageroots: "+operation+" failed", err, "root_id", id, "ip", c.ClientIP())
+		}
+		handler.respondServiceError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, body)
+}
+
+func (handler *Handler) GetStorageRootSituationHandler(c *gin.Context) {
+	handler.respondRootReading(c, "read situation", func(id int) (any, error) {
+		return handler.service.GetRootSituation(id)
+	})
+}
+
+func (handler *Handler) GetStorageRootIndexedItemsHandler(c *gin.Context) {
+	handler.respondRootReading(c, "count indexed items", func(id int) (any, error) {
+		return handler.service.GetRootIndexedItems(id)
+	})
+}
+
+func (handler *Handler) GetStorageRootVolumeSpaceHandler(c *gin.Context) {
+	handler.respondRootReading(c, "read volume space", func(id int) (any, error) {
+		return handler.service.GetRootVolumeSpace(id)
+	})
 }

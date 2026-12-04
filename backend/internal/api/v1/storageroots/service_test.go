@@ -14,6 +14,7 @@ import (
 	"nas-go/api/internal/storagepath"
 	"nas-go/api/internal/storagevolume"
 	"nas-go/api/pkg/database"
+	"nas-go/api/pkg/diskspace"
 )
 
 // rootsRepoMock is an in-memory registry implementing RepositoryInterface.
@@ -24,6 +25,10 @@ type rootsRepoMock struct {
 
 	getErr    error
 	createErr error
+
+	indexedItems     StorageRootIndexedItemsDto
+	indexedItemsErr  error
+	countedRootPaths []string
 }
 
 func newRootsRepoMock() *rootsRepoMock {
@@ -49,6 +54,11 @@ func (m *rootsRepoMock) GetAll() ([]StorageRootModel, error) {
 		return nil, m.getErr
 	}
 	return m.sorted(), nil
+}
+
+func (m *rootsRepoMock) CountIndexedItems(rootPath string) (StorageRootIndexedItemsDto, error) {
+	m.countedRootPaths = append(m.countedRootPaths, rootPath)
+	return m.indexedItems, m.indexedItemsErr
 }
 
 func (m *rootsRepoMock) GetByID(id int) (StorageRootModel, bool, error) {
@@ -576,5 +586,106 @@ func TestReenablingRootTriggersIndexingButRenamingDoesNot(t *testing.T) {
 	newScans := trigger.scanned()[scansBeforeUpdates:]
 	if len(newScans) != 1 || newScans[0] != secondary.Path {
 		t.Fatalf("expected exactly one scan of the re-enabled root, got %v", newScans)
+	}
+}
+
+func newReadingService(t *testing.T, enabled bool, isAvailable bool) (*Service, *rootsRepoMock, int) {
+	t.Helper()
+	repo := newRootsRepoMock()
+	repo.models[1] = StorageRootModel{ID: 1, Path: "/data/a", Label: "a", Enabled: enabled}
+	repo.nextID = 2
+	service := NewService(repo, nil, nil)
+	service.isRootAvailable = func(string) bool { return isAvailable }
+	return service, repo, 1
+}
+
+func TestGetRootSituation(t *testing.T) {
+	cases := []struct {
+		name        string
+		isEnabled   bool
+		isAvailable bool
+		want        StorageRootSituation
+	}{
+		{"disabled wins over availability", false, true, StorageRootSituationDisabled},
+		{"disabled and unavailable", false, false, StorageRootSituationDisabled},
+		{"unavailable", true, false, StorageRootSituationUnavailable},
+		{"active", true, true, StorageRootSituationActive},
+	}
+	for _, testCase := range cases {
+		service, _, id := newReadingService(t, testCase.isEnabled, testCase.isAvailable)
+		got, err := service.GetRootSituation(id)
+		if err != nil || got.Situation != testCase.want {
+			t.Fatalf("%s: got %+v, %v, want %s", testCase.name, got, err, testCase.want)
+		}
+	}
+}
+
+func TestRootReadingReturnsNotFoundForUnknownID(t *testing.T) {
+	service, _, _ := newReadingService(t, true, true)
+	if _, err := service.GetRootSituation(99); !errors.Is(err, ErrRootNotFound) {
+		t.Fatalf("situation: %v", err)
+	}
+	if _, err := service.GetRootIndexedItems(99); !errors.Is(err, ErrRootNotFound) {
+		t.Fatalf("indexed items: %v", err)
+	}
+	if _, err := service.GetRootVolumeSpace(99); !errors.Is(err, ErrRootNotFound) {
+		t.Fatalf("volume space: %v", err)
+	}
+}
+
+func TestGetRootIndexedItemsDelegatesToRepositoryEvenWhenDisabled(t *testing.T) {
+	service, repo, id := newReadingService(t, false, false)
+	repo.indexedItems = StorageRootIndexedItemsDto{Files: 5, Folders: 2}
+
+	got, err := service.GetRootIndexedItems(id)
+	if err != nil || got != repo.indexedItems {
+		t.Fatalf("got %+v, %v", got, err)
+	}
+	if len(repo.countedRootPaths) != 1 || repo.countedRootPaths[0] != "/data/a" {
+		t.Fatalf("counted paths = %v", repo.countedRootPaths)
+	}
+}
+
+func TestGetRootIndexedItemsPropagatesRepositoryError(t *testing.T) {
+	service, repo, id := newReadingService(t, true, true)
+	repo.indexedItemsErr = errors.New("db down")
+	if _, err := service.GetRootIndexedItems(id); !errors.Is(err, repo.indexedItemsErr) {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestGetRootVolumeSpaceComputesUsedBytes(t *testing.T) {
+	service, _, id := newReadingService(t, false, true)
+	var queriedPath string
+	service.readVolumeUsage = func(path string) (diskspace.VolumeUsage, error) {
+		queriedPath = path
+		return diskspace.VolumeUsage{TotalBytes: 1000, AvailableBytes: 300}, nil
+	}
+
+	got, err := service.GetRootVolumeSpace(id)
+	want := StorageRootVolumeSpaceDto{TotalBytes: 1000, AvailableBytes: 300, UsedBytes: 700}
+	if err != nil || got != want || queriedPath != "/data/a" {
+		t.Fatalf("got %+v, %v, path %q", got, err, queriedPath)
+	}
+}
+
+func TestGetRootVolumeSpaceUnavailableRoot(t *testing.T) {
+	service, _, id := newReadingService(t, true, false)
+	service.readVolumeUsage = func(string) (diskspace.VolumeUsage, error) {
+		t.Fatal("volume must not be read for an unavailable root")
+		return diskspace.VolumeUsage{}, nil
+	}
+	if _, err := service.GetRootVolumeSpace(id); !errors.Is(err, ErrRootUnavailable) {
+		t.Fatalf("got %v", err)
+	}
+}
+
+func TestGetRootVolumeSpaceStatfsFailureIsUnavailable(t *testing.T) {
+	service, _, id := newReadingService(t, true, true)
+	service.readVolumeUsage = func(string) (diskspace.VolumeUsage, error) {
+		return diskspace.VolumeUsage{}, errors.New("statfs failed")
+	}
+	if _, err := service.GetRootVolumeSpace(id); !errors.Is(err, ErrRootUnavailable) {
+		t.Fatalf("got %v", err)
 	}
 }

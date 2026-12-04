@@ -22,3 +22,26 @@ type UpdateStorageRootDto struct {
 	Label   string `json:"label"`
 	Enabled *bool  `json:"enabled"`
 }
+
+type StorageRootSituation string
+
+const (
+	StorageRootSituationActive      StorageRootSituation = "active"
+	StorageRootSituationDisabled    StorageRootSituation = "disabled"
+	StorageRootSituationUnavailable StorageRootSituation = "unavailable"
+)
+
+type StorageRootSituationDto struct {
+	Situation StorageRootSituation `json:"situation"`
+}
+
+type StorageRootIndexedItemsDto struct {
+	Files   int64 `json:"files"`
+	Folders int64 `json:"folders"`
+}
+
+type StorageRootVolumeSpaceDto struct {
+	TotalBytes     int64 `json:"total_bytes"`
+	AvailableBytes int64 `json:"available_bytes"`
+	UsedBytes      int64 `json:"used_bytes"`
+}

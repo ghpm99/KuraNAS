@@ -1749,6 +1749,7 @@
 	"TRASH_BULK_RESTORED_TOAST": "{{count}} items restored",
 	"TRASH_BULK_DELETED_TOAST": "{{count}} items permanently deleted",
 	"STORAGE_ROOT_NOT_FOUND": "Storage root not found",
+	"STORAGE_ROOT_UNAVAILABLE": "The root is unavailable: the disk is not connected or the folder does not exist.",
 	"STORAGE_ROOT_INVALID_PATH": "Invalid storage root path: it must be an absolute path to an existing directory",
 	"STORAGE_ROOT_INVALID_LABEL": "Invalid storage root label",
 	"STORAGE_ROOT_OVERLAP": "The path overlaps a registered storage root",

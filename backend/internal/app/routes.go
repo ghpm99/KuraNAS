@@ -104,6 +104,9 @@ func RegisterStorageRootsRoutes(router *gin.RouterGroup, context *AppContext) {
 	group.POST("", context.StorageRoots.Handler.CreateStorageRootHandler)
 	group.PUT("/:id", context.StorageRoots.Handler.UpdateStorageRootHandler)
 	group.DELETE("/:id", context.StorageRoots.Handler.DeleteStorageRootHandler)
+	group.GET("/:id/situation", context.StorageRoots.Handler.GetStorageRootSituationHandler)
+	group.GET("/:id/indexed-items", context.StorageRoots.Handler.GetStorageRootIndexedItemsHandler)
+	group.GET("/:id/volume-space", context.StorageRoots.Handler.GetStorageRootVolumeSpaceHandler)
 }
 
 func RegisterStoragePathsRoutes(router *gin.RouterGroup, context *AppContext) {

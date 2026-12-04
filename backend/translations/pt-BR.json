@@ -1749,6 +1749,7 @@
 	"TRASH_BULK_RESTORED_TOAST": "{{count}} itens restaurados",
 	"TRASH_BULK_DELETED_TOAST": "{{count}} itens excluídos definitivamente",
 	"STORAGE_ROOT_NOT_FOUND": "Raiz de armazenamento não encontrada",
+	"STORAGE_ROOT_UNAVAILABLE": "A raiz está indisponível: o disco não está conectado ou a pasta não existe.",
 	"STORAGE_ROOT_INVALID_PATH": "Caminho de raiz inválido: precisa ser um caminho absoluto para um diretório existente",
 	"STORAGE_ROOT_INVALID_LABEL": "Nome de raiz inválido",
 	"STORAGE_ROOT_OVERLAP": "O caminho sobrepõe uma raiz de armazenamento já cadastrada",

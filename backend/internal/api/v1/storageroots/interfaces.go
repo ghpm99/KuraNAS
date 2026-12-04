@@ -13,6 +13,7 @@ type RepositoryInterface interface {
 	Create(tx *sql.Tx, model StorageRootModel) (StorageRootModel, error)
 	Update(tx *sql.Tx, model StorageRootModel) (StorageRootModel, error)
 	Delete(tx *sql.Tx, id int) error
+	CountIndexedItems(rootPath string) (StorageRootIndexedItemsDto, error)
 }
 
 type ServiceInterface interface {
@@ -20,6 +21,9 @@ type ServiceInterface interface {
 	CreateRoot(request CreateStorageRootDto) (StorageRootDto, error)
 	UpdateRoot(id int, request UpdateStorageRootDto) (StorageRootDto, error)
 	DeleteRoot(id int) error
+	GetRootSituation(id int) (StorageRootSituationDto, error)
+	GetRootIndexedItems(id int) (StorageRootIndexedItemsDto, error)
+	GetRootVolumeSpace(id int) (StorageRootVolumeSpaceDto, error)
 	// ReloadRegistry re-reads the table into the in-memory registry (boot,
 	// and after every CRUD change). Seeds ENTRY_POINT when the table is empty.
 	ReloadRegistry() error

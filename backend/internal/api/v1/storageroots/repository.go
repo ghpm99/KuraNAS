@@ -3,6 +3,7 @@ package storageroots
 import (
 	"database/sql"
 	"fmt"
+	"path/filepath"
 
 	"nas-go/api/pkg/database"
 	queries "nas-go/api/pkg/database/queries/storageroots"
@@ -129,4 +130,17 @@ func (r *Repository) Delete(tx *sql.Tx, id int) error {
 		return ErrRootNotFound
 	}
 	return nil
+}
+
+func (r *Repository) CountIndexedItems(rootPath string) (StorageRootIndexedItemsDto, error) {
+	var counts StorageRootIndexedItemsDto
+	subtreePrefix := rootPath + string(filepath.Separator)
+
+	err := r.DbContext.QueryTx(func(tx *sql.Tx) error {
+		return tx.QueryRow(queries.CountStorageRootIndexedItemsQuery, rootPath, subtreePrefix).Scan(&counts.Files, &counts.Folders)
+	})
+	if err != nil {
+		return StorageRootIndexedItemsDto{}, fmt.Errorf("CountIndexedItems: %w", err)
+	}
+	return counts, nil
 }

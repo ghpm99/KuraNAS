@@ -20,6 +20,9 @@ type serviceStub struct {
 	dto   StorageRootDto
 	err   error
 
+	situation        StorageRootSituationDto
+	indexed          StorageRootIndexedItemsDto
+	volume           StorageRootVolumeSpaceDto
 	capturedCreate   *CreateStorageRootDto
 	capturedUpdate   *UpdateStorageRootDto
 	capturedUpdateID int
@@ -37,6 +40,15 @@ func (s *serviceStub) UpdateRoot(id int, request UpdateStorageRootDto) (StorageR
 }
 func (s *serviceStub) DeleteRoot(id int) error { return s.err }
 func (s *serviceStub) ReloadRegistry() error   { return s.err }
+func (s *serviceStub) GetRootSituation(id int) (StorageRootSituationDto, error) {
+	return s.situation, s.err
+}
+func (s *serviceStub) GetRootIndexedItems(id int) (StorageRootIndexedItemsDto, error) {
+	return s.indexed, s.err
+}
+func (s *serviceStub) GetRootVolumeSpace(id int) (StorageRootVolumeSpaceDto, error) {
+	return s.volume, s.err
+}
 
 func newRootsRouter(stub *serviceStub) *gin.Engine {
 	gin.SetMode(gin.TestMode)
@@ -48,6 +60,9 @@ func newRootsRouter(stub *serviceStub) *gin.Engine {
 	group.POST("", handler.CreateStorageRootHandler)
 	group.PUT("/:id", handler.UpdateStorageRootHandler)
 	group.DELETE("/:id", handler.DeleteStorageRootHandler)
+	group.GET("/:id/situation", handler.GetStorageRootSituationHandler)
+	group.GET("/:id/indexed-items", handler.GetStorageRootIndexedItemsHandler)
+	group.GET("/:id/volume-space", handler.GetStorageRootVolumeSpaceHandler)
 	return router
 }
 
@@ -267,5 +282,54 @@ func TestCreateStorageRootHandlerMissingPathIsBadRequestWithSpecificMessage(t *t
 	}
 	if !strings.Contains(rec.Body.String(), "STORAGE_PATH_MISSING") {
 		t.Fatalf("expected the missing-path message, got %s", rec.Body.String())
+	}
+}
+
+func TestRootReadingHandlersAnswerTheirBodyShape(t *testing.T) {
+	stub := &serviceStub{
+		situation: StorageRootSituationDto{Situation: StorageRootSituationUnavailable},
+		indexed:   StorageRootIndexedItemsDto{Files: 7, Folders: 3},
+		volume:    StorageRootVolumeSpaceDto{TotalBytes: 100, AvailableBytes: 40, UsedBytes: 60},
+	}
+	router := newRootsRouter(stub)
+
+	cases := []struct {
+		url  string
+		want string
+	}{
+		{"/storage-roots/1/situation", `{"situation":"unavailable"}`},
+		{"/storage-roots/1/indexed-items", `{"files":7,"folders":3}`},
+		{"/storage-roots/1/volume-space", `{"total_bytes":100,"available_bytes":40,"used_bytes":60}`},
+	}
+	for _, testCase := range cases {
+		rec := doRootsJSON(router, http.MethodGet, testCase.url, nil)
+		if rec.Code != http.StatusOK || rec.Body.String() != testCase.want {
+			t.Fatalf("%s: got %d %s, want 200 %s", testCase.url, rec.Code, rec.Body.String(), testCase.want)
+		}
+	}
+}
+
+func TestRootReadingHandlersMapErrorsAndInvalidIDs(t *testing.T) {
+	endpoints := []string{"situation", "indexed-items", "volume-space"}
+	cases := []struct {
+		name string
+		url  string
+		err  error
+		code int
+	}{
+		{"not found", "/storage-roots/9/", ErrRootNotFound, http.StatusNotFound},
+		{"invalid id", "/storage-roots/abc/", nil, http.StatusBadRequest},
+		{"zero id", "/storage-roots/0/", nil, http.StatusBadRequest},
+		{"unavailable", "/storage-roots/1/", ErrRootUnavailable, http.StatusConflict},
+		{"failure", "/storage-roots/1/", bytes.ErrTooLarge, http.StatusInternalServerError},
+	}
+	for _, endpoint := range endpoints {
+		for _, testCase := range cases {
+			router := newRootsRouter(&serviceStub{err: testCase.err})
+			rec := doRootsJSON(router, http.MethodGet, testCase.url+endpoint, nil)
+			if rec.Code != testCase.code {
+				t.Fatalf("%s %s: got %d, want %d", endpoint, testCase.name, rec.Code, testCase.code)
+			}
+		}
 	}
 }

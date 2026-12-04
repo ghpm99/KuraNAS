@@ -11,7 +11,9 @@ import (
 	"nas-go/api/internal/roots"
 	"nas-go/api/internal/storagepath"
 	"nas-go/api/internal/storagevolume"
+	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/database"
+	"nas-go/api/pkg/diskspace"
 )
 
 type Service struct {
@@ -19,12 +21,16 @@ type Service struct {
 	IndexTrigger IndexTrigger
 	IndexRemover IndexRemover
 
-	areasProvider storagepath.AreasProvider
+	areasProvider   storagepath.AreasProvider
+	isRootAvailable func(rootPath string) bool
+	readVolumeUsage func(path string) (diskspace.VolumeUsage, error)
 }
 
 func NewService(repository RepositoryInterface, indexTrigger IndexTrigger, indexRemover IndexRemover) *Service {
 	service := &Service{Repository: repository, IndexTrigger: indexTrigger, IndexRemover: indexRemover}
 	service.areasProvider = service.RegisteredRootAreas
+	service.isRootAvailable = func(rootPath string) bool { return roots.IsAvailable(roots.Root{Path: rootPath}) }
+	service.readVolumeUsage = diskspace.VolumeUsageAt
 	return service
 }
 
@@ -293,4 +299,58 @@ func (s *Service) DeleteRoot(id int) error {
 	}
 
 	return nil
+}
+
+func (s *Service) findRoot(id int) (StorageRootModel, error) {
+	model, found, err := s.Repository.GetByID(id)
+	if err != nil {
+		return StorageRootModel{}, err
+	}
+	if !found {
+		return StorageRootModel{}, ErrRootNotFound
+	}
+	return model, nil
+}
+
+func (s *Service) GetRootSituation(id int) (StorageRootSituationDto, error) {
+	model, err := s.findRoot(id)
+	if err != nil {
+		return StorageRootSituationDto{}, err
+	}
+	if !model.Enabled {
+		return StorageRootSituationDto{Situation: StorageRootSituationDisabled}, nil
+	}
+	if !s.isRootAvailable(model.Path) {
+		return StorageRootSituationDto{Situation: StorageRootSituationUnavailable}, nil
+	}
+	return StorageRootSituationDto{Situation: StorageRootSituationActive}, nil
+}
+
+func (s *Service) GetRootIndexedItems(id int) (StorageRootIndexedItemsDto, error) {
+	model, err := s.findRoot(id)
+	if err != nil {
+		return StorageRootIndexedItemsDto{}, err
+	}
+	return s.Repository.CountIndexedItems(model.Path)
+}
+
+func (s *Service) GetRootVolumeSpace(id int) (StorageRootVolumeSpaceDto, error) {
+	model, err := s.findRoot(id)
+	if err != nil {
+		return StorageRootVolumeSpaceDto{}, err
+	}
+	if !s.isRootAvailable(model.Path) {
+		return StorageRootVolumeSpaceDto{}, ErrRootUnavailable
+	}
+
+	usage, err := s.readVolumeUsage(model.Path)
+	if err != nil {
+		applog.ErrorWithStack("storageroots: read volume usage failed", err, "root_id", id)
+		return StorageRootVolumeSpaceDto{}, ErrRootUnavailable
+	}
+	return StorageRootVolumeSpaceDto{
+		TotalBytes:     usage.TotalBytes,
+		AvailableBytes: usage.AvailableBytes,
+		UsedBytes:      usage.TotalBytes - usage.AvailableBytes,
+	}, nil
 }

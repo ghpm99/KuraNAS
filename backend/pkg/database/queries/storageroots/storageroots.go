@@ -16,3 +16,6 @@ var UpdateStorageRootQuery string
 
 //go:embed delete_storage_root.sql
 var DeleteStorageRootQuery string
+
+//go:embed count_storage_root_indexed_items.sql
+var CountStorageRootIndexedItemsQuery string
