@@ -50,7 +50,7 @@ O item junta quatro specs; a análise é feita por spec, em sequência, e cada u
 - [x] 16. Remover raiz com confirmação dizendo que sai do índice — `RN-06`, `00/RN-37`. Depende da 04.
 - [x] 17. Colunas de situação, itens e espaço — `RF-01`. Depende da 09.
 - [x] 18. "Testar caminho" em raiz, frio e destino do backup — `RF-02`, `RF-04`, `RF-07`. Depende da 08.
-- [ ] 19. Andamento da indexação da raiz nova — `RF-03`.
+- [x] 19. Andamento da indexação da raiz nova — `RF-03`. O cadastro (e a reabilitação) indexa por um job de reindexação da raiz e devolve `indexing_job_id`; o job termina quando o processamento por arquivo foi enfileirado, como no reindex manual — a contagem de itens se completa logo depois.
 - [ ] 20. Tiering e backup: erro de carga não mostra o formulário com padrões; status, uso e pendentes com estado próprio e atualização — `00/RN-30`, `RN-32`.
 - [ ] 21. Campos numéricos validados, com o erro do servidor no campo — `00/RN-52`. Depende da 11.
 - [ ] 22. Datas pelo formatador comum — `00/RN-44`.
