@@ -17,7 +17,9 @@ import (
 	"strings"
 	"time"
 
+	"nas-go/api/internal/roots"
 	"nas-go/api/internal/storagevolume"
+	"nas-go/api/internal/worker/runfailure"
 )
 
 // Layout inside the destination directory.
@@ -58,11 +60,21 @@ type Options struct {
 }
 
 type Stats struct {
-	Scanned   int `json:"scanned"`
-	Copied    int `json:"copied"`
-	Versioned int `json:"versioned"`
-	Purged    int `json:"purged"`
-	Failures  int `json:"failures"`
+	Scanned     int                     `json:"scanned"`
+	Copied      int                     `json:"copied"`
+	Versioned   int                     `json:"versioned"`
+	Purged      int                     `json:"purged"`
+	Failures    int                     `json:"failures"`
+	FailedItems []runfailure.FailedItem `json:"failed_items"`
+}
+
+func (s *Stats) recordFailure(clientPath string, err error) {
+	s.Failures++
+	s.FailedItems = runfailure.Append(s.FailedItems, clientPath, err)
+}
+
+func (s *Stats) recordFileFailure(logicalPath string, err error) {
+	s.recordFailure(roots.ToRelativePath(logicalPath), err)
 }
 
 // Run executes one incremental backup pass: copy new/changed files (verified
@@ -101,7 +113,7 @@ func Run(opts Options) (Stats, error) {
 	for _, root := range opts.Roots {
 		if err := storagevolume.RequireRoot(root.Path); err != nil {
 			log.Printf("[backup] root %q unavailable, skipped: %v\n", root.Path, err)
-			stats.Failures++
+			stats.recordFailure(root.Label, err)
 			continue
 		}
 		availableRoots = append(availableRoots, root)
@@ -158,7 +170,7 @@ func copyRoot(root Root, currentDir string, versionRunDir string, runTime time.T
 
 		relPath, relErr := filepath.Rel(root.Path, path)
 		if relErr != nil {
-			stats.Failures++
+			stats.recordFileFailure(path, relErr)
 			return nil
 		}
 
@@ -167,7 +179,7 @@ func copyRoot(root Root, currentDir string, versionRunDir string, runTime time.T
 
 		sourceInfo, infoErr := d.Info()
 		if infoErr != nil {
-			stats.Failures++
+			stats.recordFileFailure(path, infoErr)
 			return nil
 		}
 
@@ -176,7 +188,7 @@ func copyRoot(root Root, currentDir string, versionRunDir string, runTime time.T
 	})
 	if walkErr != nil {
 		log.Printf("[backup] walk of root %q aborted: %v\n", root.Path, walkErr)
-		stats.Failures++
+		stats.recordFailure(root.Label, walkErr)
 	}
 }
 
@@ -193,7 +205,7 @@ func copyColdFiles(root Root, currentDir string, versionRunDir string, runTime t
 		physicalInfo, statErr := os.Stat(coldFile.PhysicalPath)
 		if statErr != nil || physicalInfo.IsDir() {
 			log.Printf("[backup] cold file %q unavailable at %q: %v\n", coldFile.LogicalPath, coldFile.PhysicalPath, statErr)
-			stats.Failures++
+			stats.recordFileFailure(coldFile.LogicalPath, statErr)
 			continue
 		}
 
@@ -217,7 +229,7 @@ func backupSourceFile(sourcePath string, stampedPath string, target string, sour
 
 	if copyErr := backupOneFile(sourcePath, target, sourceInfo, versionRunDir, currentDir, stats); copyErr != nil {
 		log.Printf("[backup] failed to back up %q: %v\n", sourcePath, copyErr)
-		stats.Failures++
+		stats.recordFileFailure(stampedPath, copyErr)
 		return
 	}
 	stats.Copied++
@@ -261,7 +273,7 @@ func backupOneFile(source string, target string, sourceInfo os.FileInfo, version
 		return err
 	}
 	if writtenSum != sourceSum {
-		return fmt.Errorf("checksum mismatch after copy (source %s, written %s)", sourceSum, writtenSum)
+		return fmt.Errorf("%w (source %s, written %s)", runfailure.ErrChecksumMismatch, sourceSum, writtenSum)
 	}
 
 	if _, statErr := os.Stat(target); statErr == nil {
@@ -381,7 +393,7 @@ func versionDeletedFiles(rootList []Root, coldFiles []ColdFile, currentDir strin
 
 		if moveErr := moveToVersions(path, currentDir, versionRunDir); moveErr != nil {
 			log.Printf("[backup] failed to version deleted file %q: %v\n", path, moveErr)
-			stats.Failures++
+			stats.recordFileFailure(sourcePath, moveErr)
 			return nil
 		}
 		stats.Versioned++
@@ -389,7 +401,7 @@ func versionDeletedFiles(rootList []Root, coldFiles []ColdFile, currentDir strin
 	})
 	if walkErr != nil {
 		log.Printf("[backup] deletion sweep aborted: %v\n", walkErr)
-		stats.Failures++
+		stats.recordFailure("", walkErr)
 	}
 
 	removeEmptyDirs(currentDir)
@@ -419,7 +431,7 @@ func purgeExpiredVersions(versionsDir string, retentionDays int, now time.Time, 
 		if stamp.Before(cutoff) {
 			if removeErr := os.RemoveAll(filepath.Join(versionsDir, entry.Name())); removeErr != nil {
 				log.Printf("[backup] failed to purge versions %q: %v\n", entry.Name(), removeErr)
-				stats.Failures++
+				stats.recordFailure(entry.Name(), removeErr)
 				continue
 			}
 			stats.Purged++

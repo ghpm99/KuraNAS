@@ -10,6 +10,7 @@ import (
 
 	"nas-go/api/internal/api/v1/jobs"
 	"nas-go/api/internal/api/v1/notifications"
+	"nas-go/api/internal/api/v1/storagerunreport"
 	"nas-go/api/internal/storagevolume"
 	backupengine "nas-go/api/internal/worker/backup"
 	"nas-go/api/internal/worker/job"
@@ -19,18 +20,19 @@ import (
 
 // executeBackupRunStep runs one incremental backup pass with the options
 // resolved from the persisted settings. A disabled or unconfigured backup
-// skips the step; a pass that finds nothing to do also skips, so the daily
-// job does not pile "0 files copied" notifications on the operator.
+// skips the step without a report; a pass that finds nothing to do also skips
+// (so the daily job does not pile "0 files copied" notifications on the
+// operator) but still records a completed report.
 func executeBackupRunStep(context *WorkerContext, step jobs.StepModel) error {
-	_ = step
-
 	if context == nil || context.BackupService == nil {
 		return fmt.Errorf("backup service is required for backup_run step")
 	}
 
+	startedAt := time.Now()
 	enabled, opts, err := context.BackupService.RunOptions()
 	if err != nil {
 		applog.Error("backup run options failed", "error", err.Error())
+		recordBackupReport(context, step, startedAt, backupengine.Stats{}, err)
 		emitBackupFailure(context, "NOTIFICATION_BACKUP_FAILED_REASON_SETTINGS")
 		return err
 	}
@@ -39,6 +41,7 @@ func executeBackupRunStep(context *WorkerContext, step jobs.StepModel) error {
 	}
 
 	stats, runErr := backupengine.Run(opts)
+	recordBackupReport(context, step, startedAt, stats, runErr)
 	if runErr != nil {
 		applog.Error("backup run failed", "error", runErr.Error())
 		emitBackupFailure(context, backupRunFailureReasonKey(runErr))
@@ -49,15 +52,44 @@ func executeBackupRunStep(context *WorkerContext, step jobs.StepModel) error {
 		return ErrStepSkipped
 	}
 
+	emitBackupCompletion(context, stats)
+	return nil
+}
+
+func emitBackupCompletion(context *WorkerContext, stats backupengine.Stats) {
+	notificationType, titleKey, messageKey := "info", "NOTIFICATION_BACKUP_COMPLETED_TITLE", "NOTIFICATION_BACKUP_COMPLETED_MESSAGE"
+	if stats.Failures > 0 {
+		notificationType = "warning"
+		titleKey = "NOTIFICATION_BACKUP_COMPLETED_WITH_FAILURES_TITLE"
+		messageKey = "NOTIFICATION_BACKUP_COMPLETED_WITH_FAILURES_MESSAGE"
+	}
 	emitScreenNotification(
 		context,
 		notifications.NotificationScreenBackup,
-		"info",
-		i18n.GetMessage("NOTIFICATION_BACKUP_COMPLETED_TITLE"),
-		i18n.Translate("NOTIFICATION_BACKUP_COMPLETED_MESSAGE", stats.Copied, stats.Versioned, stats.Failures),
+		notificationType,
+		i18n.GetMessage(titleKey),
+		i18n.Translate(messageKey, stats.Copied, stats.Versioned, stats.Failures),
 		"backup_run",
 	)
-	return nil
+}
+
+func recordBackupReport(context *WorkerContext, step jobs.StepModel, startedAt time.Time, stats backupengine.Stats, runErr error) {
+	failedItems := stats.FailedItems
+	if runErr != nil {
+		failedItems = abortedRunFailedItems(runErr)
+	}
+	recordRunReport(context, storagerunreport.ReportModel{
+		JobID:       step.JobID,
+		RunKind:     storagerunreport.RunKindBackup,
+		Outcome:     storagerunreport.OutcomeFor(runErr != nil, stats.Failures),
+		StartedAt:   startedAt,
+		EndedAt:     time.Now(),
+		Copied:      stats.Copied,
+		Versioned:   stats.Versioned,
+		Purged:      stats.Purged,
+		Failures:    stats.Failures,
+		FailedItems: failedItems,
+	})
 }
 
 func backupRunFailureReasonKey(runErr error) string {

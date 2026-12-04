@@ -167,6 +167,7 @@ func InitializeApp() (*Application, error) {
 	if appContext.Tiering != nil {
 		workerFileContext.TieringService = appContext.Tiering.Service
 	}
+	workerFileContext.RunReportRecorder = appContext.RunReports
 	if appContext.Email != nil {
 		workerFileContext.EmailService = appContext.Email.Service
 	}

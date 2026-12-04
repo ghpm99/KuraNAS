@@ -2,11 +2,14 @@ package tiering
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
 
+	"nas-go/api/internal/roots"
 	"nas-go/api/internal/storagevolume"
+	"nas-go/api/internal/worker/runfailure"
 )
 
 func writeFile(t *testing.T, path string, content string) {
@@ -262,5 +265,26 @@ func TestRun_AdoptsLegacyColdDirWithContent(t *testing.T) {
 	}
 	if !storagevolume.IsPresent(legacyColdDir) {
 		t.Fatal("marker must be written on adoption")
+	}
+}
+
+func TestRun_FailedMovesRecordRelativePathReasonKeyAndCapAtFifty(t *testing.T) {
+	dir := t.TempDir()
+	missingHotPaths := make([]Demotion, 0, runfailure.MaxFailedItems+5)
+	for index := 0; index < runfailure.MaxFailedItems+5; index++ {
+		missingHotPaths = append(missingHotPaths, Demotion{
+			FileID:   index,
+			HotPath:  filepath.Join(dir, fmt.Sprintf("nope-%d.txt", index)),
+			ColdPath: filepath.Join(dir, "cold", fmt.Sprintf("nope-%d.txt", index)),
+		})
+	}
+
+	stats, _ := Run(coldVolume(t, dir), nil, missingHotPaths, func(int, string) error { return nil })
+
+	if stats.Failures != len(missingHotPaths) || len(stats.FailedItems) != runfailure.MaxFailedItems {
+		t.Fatalf("failures=%d items=%d", stats.Failures, len(stats.FailedItems))
+	}
+	if stats.FailedItems[0].Path != roots.ToRelativePath(missingHotPaths[0].HotPath) || stats.FailedItems[0].ReasonKey != runfailure.ReasonMissing {
+		t.Fatalf("unexpected first item: %+v", stats.FailedItems[0])
 	}
 }

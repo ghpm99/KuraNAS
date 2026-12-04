@@ -2,13 +2,16 @@ package backup
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"nas-go/api/internal/roots"
 	"nas-go/api/internal/storagevolume"
+	"nas-go/api/internal/worker/runfailure"
 )
 
 func writeFile(t *testing.T, path string, content string, mtime time.Time) {
@@ -473,5 +476,74 @@ func TestRunDoesNotCopyMarkerFiles(t *testing.T) {
 	markerCopy := filepath.Join(dest, CurrentDirName, root.Label, storagevolume.RootMarkerFileName)
 	if _, statErr := os.Stat(markerCopy); !os.IsNotExist(statErr) {
 		t.Fatalf("root marker must not be backed up")
+	}
+}
+
+func linkDanglingFiles(t *testing.T, root Root, count int) []string {
+	t.Helper()
+	linkPaths := make([]string, 0, count)
+	for index := 0; index < count; index++ {
+		linkPath := filepath.Join(root.Path, fmt.Sprintf("quebrado-%03d.txt", index))
+		if err := os.Symlink(filepath.Join(root.Path, "inexistente"), linkPath); err != nil {
+			t.Fatalf("symlink: %v", err)
+		}
+		linkPaths = append(linkPaths, linkPath)
+	}
+	return linkPaths
+}
+
+func TestRunRecordsFailedItemWithRelativePathAndReasonKey(t *testing.T) {
+	root, dest := setup(t)
+	linkPaths := linkDanglingFiles(t, root, 1)
+
+	stats, err := Run(Options{Roots: []Root{root}, Destination: dest, RetentionDays: 30})
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+
+	if stats.Failures != 1 || len(stats.FailedItems) != 1 {
+		t.Fatalf("expected one failure with one item: %+v", stats)
+	}
+	failedItem := stats.FailedItems[0]
+	if failedItem.Path != roots.ToRelativePath(linkPaths[0]) {
+		t.Fatalf("path = %q, want %q", failedItem.Path, roots.ToRelativePath(linkPaths[0]))
+	}
+	if failedItem.ReasonKey != runfailure.ReasonMissing {
+		t.Fatalf("reason key = %q, want %q", failedItem.ReasonKey, runfailure.ReasonMissing)
+	}
+}
+
+func TestRunCapsFailedItemsButKeepsFullFailureCount(t *testing.T) {
+	root, dest := setup(t)
+	totalFailures := runfailure.MaxFailedItems + 12
+	linkDanglingFiles(t, root, totalFailures)
+
+	stats, err := Run(Options{Roots: []Root{root}, Destination: dest, RetentionDays: 30})
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+
+	if stats.Failures != totalFailures {
+		t.Fatalf("failures = %d, want %d", stats.Failures, totalFailures)
+	}
+	if len(stats.FailedItems) != runfailure.MaxFailedItems {
+		t.Fatalf("failed items = %d, want %d", len(stats.FailedItems), runfailure.MaxFailedItems)
+	}
+}
+
+func TestRunRecordsUnavailableRootFailedItemWithLabel(t *testing.T) {
+	availableRoot, dest := setup(t)
+	unmountedRoot := Root{Label: "Externo", Path: t.TempDir()}
+
+	stats, err := Run(Options{Roots: []Root{availableRoot, unmountedRoot}, Destination: dest, RetentionDays: 30})
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+
+	if len(stats.FailedItems) != 1 {
+		t.Fatalf("expected one failed item: %+v", stats)
+	}
+	if stats.FailedItems[0].Path != "Externo" || stats.FailedItems[0].ReasonKey != runfailure.ReasonUnavailable {
+		t.Fatalf("unexpected failed item: %+v", stats.FailedItems[0])
 	}
 }

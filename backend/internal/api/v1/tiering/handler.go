@@ -75,6 +75,16 @@ func (h *Handler) GetStatusHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, status)
 }
 
+func (h *Handler) GetLastRunReportHandler(c *gin.Context) {
+	report, err := h.service.LastRunReport()
+	if err != nil {
+		applog.ErrorWithStack("tiering: load last run report failed", err, "ip", c.ClientIP())
+		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_TIERING_LAST_RUN_REPORT_LOAD")})
+		return
+	}
+	c.JSON(http.StatusOK, report)
+}
+
 func (h *Handler) GetUsageHandler(c *gin.Context) {
 	usage, err := h.service.Usage()
 	if err != nil {

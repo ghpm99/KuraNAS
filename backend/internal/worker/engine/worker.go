@@ -17,6 +17,7 @@ import (
 	"nas-go/api/internal/api/v1/libraries"
 	"nas-go/api/internal/api/v1/music"
 	"nas-go/api/internal/api/v1/notifications"
+	"nas-go/api/internal/api/v1/storagerunreport"
 	tieringapi "nas-go/api/internal/api/v1/tiering"
 	"nas-go/api/internal/api/v1/video"
 	"nas-go/api/internal/config"
@@ -62,6 +63,7 @@ type WorkerContext struct {
 	SystemEvents            systemevent.ServiceInterface
 	BackupService           backupapi.WorkerInterface
 	TieringService          tieringapi.WorkerInterface
+	RunReportRecorder       storagerunreport.RecorderInterface
 	EmailService            emailapi.WorkerInterface
 	CapturesService         CapturePromoter
 	DownloadRecorder        ingestapi.DownloadRecorderInterface

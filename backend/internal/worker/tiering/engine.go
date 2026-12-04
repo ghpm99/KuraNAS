@@ -22,7 +22,9 @@ import (
 	"path/filepath"
 	"strings"
 
+	"nas-go/api/internal/roots"
 	"nas-go/api/internal/storagevolume"
+	"nas-go/api/internal/worker/runfailure"
 )
 
 const tmpPrefix = ".kuranas-tier-tmp-"
@@ -85,9 +87,15 @@ type Promotion struct {
 }
 
 type Stats struct {
-	Demoted  int `json:"demoted"`
-	Promoted int `json:"promoted"`
-	Failures int `json:"failures"`
+	Demoted     int                     `json:"demoted"`
+	Promoted    int                     `json:"promoted"`
+	Failures    int                     `json:"failures"`
+	FailedItems []runfailure.FailedItem `json:"failed_items"`
+}
+
+func (s *Stats) recordFailure(logicalPath string, err error) {
+	s.Failures++
+	s.FailedItems = runfailure.Append(s.FailedItems, roots.ToRelativePath(logicalPath), err)
 }
 
 // Run executes one migration pass: promote files that came back into use, then
@@ -107,7 +115,7 @@ func Run(coldDir string, promotions []Promotion, demotions []Demotion, setPhysic
 	for _, item := range promotions {
 		if err := Promote(item, setPhysical); err != nil {
 			log.Printf("[tiering] failed to promote %q: %v\n", item.HotPath, err)
-			stats.Failures++
+			stats.recordFailure(item.HotPath, err)
 			continue
 		}
 		stats.Promoted++
@@ -116,7 +124,7 @@ func Run(coldDir string, promotions []Promotion, demotions []Demotion, setPhysic
 	for _, item := range demotions {
 		if err := demoteOne(item, setPhysical); err != nil {
 			log.Printf("[tiering] failed to demote %q: %v\n", item.HotPath, err)
-			stats.Failures++
+			stats.recordFailure(item.HotPath, err)
 			continue
 		}
 		stats.Demoted++
@@ -186,7 +194,7 @@ func copyVerified(source string, destination string) error {
 		return err
 	}
 	if writtenSum != sourceSum {
-		return fmt.Errorf("checksum mismatch after copy (source %s, written %s)", sourceSum, writtenSum)
+		return fmt.Errorf("%w (source %s, written %s)", runfailure.ErrChecksumMismatch, sourceSum, writtenSum)
 	}
 
 	if err := os.Chtimes(tmpPath, sourceInfo.ModTime(), sourceInfo.ModTime()); err != nil {

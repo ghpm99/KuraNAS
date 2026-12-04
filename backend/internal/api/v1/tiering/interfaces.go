@@ -3,6 +3,7 @@ package tiering
 import (
 	"time"
 
+	"nas-go/api/internal/api/v1/storagerunreport"
 	tieringengine "nas-go/api/internal/worker/tiering"
 	"nas-go/api/pkg/database"
 )
@@ -31,6 +32,7 @@ type ServiceInterface interface {
 	UpdateSettings(dto SettingsDto) (SettingsDto, error)
 	Status() (StatusDto, error)
 	Usage() (TierUsageDto, error)
+	LastRunReport() (storagerunreport.LastRunReportDto, error)
 	// PromoteFile brings one cold file back to the hot disk synchronously,
 	// reusing the engine's copy-verify-swap promotion.
 	PromoteFile(fileID int) (FileLocationDto, error)

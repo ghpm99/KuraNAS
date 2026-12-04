@@ -53,6 +53,25 @@ func encodeSettings(settings SettingsModel) (string, error) {
 	return string(payload), nil
 }
 
+// NextRunAt is when the scheduler will start the next backup_run: nil while
+// the feature is off or unconfigured, now when no run ever happened, otherwise
+// the end (or creation, for a run that never ended) of the last run plus the
+// configured interval.
+func (m SettingsModel) NextRunAt(lastRun *LastRunModel, now time.Time) *time.Time {
+	if !m.Enabled || m.DestinationPath == "" {
+		return nil
+	}
+	if lastRun == nil {
+		return &now
+	}
+	referenceTime := lastRun.CreatedAt
+	if lastRun.EndedAt != nil {
+		referenceTime = *lastRun.EndedAt
+	}
+	nextRunAt := referenceTime.Add(time.Duration(m.IntervalHours) * time.Hour)
+	return &nextRunAt
+}
+
 // LastRunModel mirrors the latest backup_run row in worker_job.
 type LastRunModel struct {
 	JobID     int

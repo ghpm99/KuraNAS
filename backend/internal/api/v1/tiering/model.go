@@ -74,6 +74,25 @@ type CandidateModel struct {
 	Size         int64
 }
 
+// NextRunAt is when the scheduler will start the next tier_migration: nil while
+// the feature is off or unconfigured, now when no run ever happened, otherwise
+// the end (or creation, for a run that never ended) of the last run plus the
+// configured interval.
+func (m SettingsModel) NextRunAt(lastRun *LastRunModel, now time.Time) *time.Time {
+	if !m.Enabled || m.ColdDirPath == "" {
+		return nil
+	}
+	if lastRun == nil {
+		return &now
+	}
+	referenceTime := lastRun.CreatedAt
+	if lastRun.EndedAt != nil {
+		referenceTime = *lastRun.EndedAt
+	}
+	nextRunAt := referenceTime.Add(time.Duration(m.IntervalHours) * time.Hour)
+	return &nextRunAt
+}
+
 // LastRunModel mirrors the latest tier_migration row in worker_job.
 type LastRunModel struct {
 	JobID     int

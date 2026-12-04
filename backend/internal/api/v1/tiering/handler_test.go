@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"nas-go/api/internal/api/v1/storagerunreport"
 	"nas-go/api/internal/storagepath"
 	tieringengine "nas-go/api/internal/worker/tiering"
 	"nas-go/api/pkg/i18n"
@@ -24,6 +25,7 @@ type mockService struct {
 	statusFn  func() (StatusDto, error)
 	usageFn   func() (TierUsageDto, error)
 	promoteFn func(fileID int) (FileLocationDto, error)
+	reportFn  func() (storagerunreport.LastRunReportDto, error)
 }
 
 func (m *mockService) GetSettings() (SettingsDto, error)                   { return m.getFn() }
@@ -39,6 +41,10 @@ func (m *mockService) MigrationPlan(now time.Time) (bool, string, []tieringengin
 func (m *mockService) SetPhysicalPath(fileID int, physicalPath string) error { return nil }
 func (m *mockService) NextRunDue(now time.Time) (bool, error)                { return false, nil }
 
+func (m *mockService) LastRunReport() (storagerunreport.LastRunReportDto, error) {
+	return m.reportFn()
+}
+
 func newTestRouter(service ServiceInterface) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	router := gin.New()
@@ -46,6 +52,7 @@ func newTestRouter(service ServiceInterface) *gin.Engine {
 	router.GET("/tiering/settings", handler.GetSettingsHandler)
 	router.PUT("/tiering/settings", handler.UpdateSettingsHandler)
 	router.GET("/tiering/status", handler.GetStatusHandler)
+	router.GET("/tiering/last-run-report", handler.GetLastRunReportHandler)
 	router.GET("/tiering/usage", handler.GetUsageHandler)
 	router.POST("/tiering/promote/:file_id", handler.PromoteFileHandler)
 	return router
@@ -331,5 +338,41 @@ func TestUpdateSettingsHandlerOutOfRangeIsBadRequestNamingTheField(t *testing.T)
 	response := performRequest(router, http.MethodPut, "/tiering/settings", `{"enabled":false}`)
 	if response.Code != http.StatusBadRequest || !strings.Contains(response.Body.String(), `"field":"interval_hours"`) {
 		t.Fatalf("expected 400 naming interval_hours, got %d %s", response.Code, response.Body.String())
+	}
+}
+func TestGetLastRunReportHandlerReturnsReport(t *testing.T) {
+	router := newTestRouter(&mockService{
+		reportFn: func() (storagerunreport.LastRunReportDto, error) {
+			return storagerunreport.LastRunReportDto{
+				HasReport:   true,
+				Outcome:     storagerunreport.OutcomeCompletedWithFailures,
+				Copied:      3,
+				Failures:    1,
+				FailedItems: []storagerunreport.FailedItemDto{{Path: "/a.txt", Reason: "sem espaço"}},
+			}, nil
+		},
+	})
+
+	response := performRequest(router, http.MethodGet, "/tiering/last-run-report", "")
+
+	body := response.Body.String()
+	if response.Code != http.StatusOK || !strings.Contains(body, `"has_report":true`) ||
+		!strings.Contains(body, `"outcome":"completed_with_failures"`) ||
+		!strings.Contains(body, `"failed_items":[{"path":"/a.txt","reason":"sem espaço"}]`) {
+		t.Fatalf("unexpected response: %d %s", response.Code, body)
+	}
+}
+
+func TestGetLastRunReportHandlerServerError(t *testing.T) {
+	router := newTestRouter(&mockService{
+		reportFn: func() (storagerunreport.LastRunReportDto, error) {
+			return storagerunreport.LastRunReportDto{}, errors.New("boom")
+		},
+	})
+
+	response := performRequest(router, http.MethodGet, "/tiering/last-run-report", "")
+
+	if response.Code != http.StatusInternalServerError || strings.Contains(response.Body.String(), "boom") {
+		t.Fatalf("unexpected response: %d %s", response.Code, response.Body.String())
 	}
 }

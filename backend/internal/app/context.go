@@ -35,6 +35,7 @@ import (
 	"nas-go/api/internal/api/v1/search"
 	"nas-go/api/internal/api/v1/storagepaths"
 	"nas-go/api/internal/api/v1/storageroots"
+	"nas-go/api/internal/api/v1/storagerunreport"
 	"nas-go/api/internal/api/v1/takeout"
 	"nas-go/api/internal/api/v1/tiering"
 	"nas-go/api/internal/api/v1/trash"
@@ -96,6 +97,7 @@ type AppContext struct {
 	Trash         *TrashContext
 	Backup        *BackupContext
 	Tiering       *TieringContext
+	RunReports    storagerunreport.RepositoryInterface
 	AutoShutdown  *AutoShutdownContext
 	Vacuum        *VacuumContext
 	Distribution  *DistributionContext
@@ -359,8 +361,9 @@ func NewContext(db *sql.DB) *AppContext {
 		log.Printf("storageroots: registry load failed (falling back to ENTRY_POINT): %v", err)
 	}
 	indexingContext := newIndexingContext(loggerService, jobsContext.Repository, storageRootsContext.Service, fileContext.Service)
-	backupContext := newBackupContext(dbContext, deferredStorageAreas)
-	tieringContext := newTieringContext(dbContext, deferredStorageAreas)
+	runReportsRepository := storagerunreport.NewRepository(dbContext)
+	backupContext := newBackupContext(dbContext, deferredStorageAreas, runReportsRepository)
+	tieringContext := newTieringContext(dbContext, deferredStorageAreas, runReportsRepository)
 	storageAreasProvider = newStorageAreasProvider(storageRootsContext.Repository, tieringContext.Service, backupContext.Service)
 	autoShutdownContext := newAutoShutdownContext(dbContext)
 	vacuumContext := newVacuumContext(dbContext)
@@ -405,6 +408,7 @@ func NewContext(db *sql.DB) *AppContext {
 		Trash:         trashContext,
 		Backup:        backupContext,
 		Tiering:       tieringContext,
+		RunReports:    runReportsRepository,
 		AutoShutdown:  autoShutdownContext,
 		Vacuum:        vacuumContext,
 		Distribution:  distributionContext,
@@ -744,10 +748,11 @@ func newTrashContext(
 	}
 }
 
-func newBackupContext(dbContext *database.DbContext, areasProvider storagepath.AreasProvider) *BackupContext {
+func newBackupContext(dbContext *database.DbContext, areasProvider storagepath.AreasProvider, runReports storagerunreport.ReaderInterface) *BackupContext {
 	repository := backup.NewRepository(dbContext)
 	service := backup.NewService(repository)
 	service.SetAreasProvider(areasProvider)
+	service.SetRunReportReader(runReports)
 	handler := backup.NewHandler(service)
 
 	return &BackupContext{
@@ -757,10 +762,11 @@ func newBackupContext(dbContext *database.DbContext, areasProvider storagepath.A
 	}
 }
 
-func newTieringContext(dbContext *database.DbContext, areasProvider storagepath.AreasProvider) *TieringContext {
+func newTieringContext(dbContext *database.DbContext, areasProvider storagepath.AreasProvider, runReports storagerunreport.ReaderInterface) *TieringContext {
 	repository := tiering.NewRepository(dbContext)
 	service := tiering.NewService(repository)
 	service.SetAreasProvider(areasProvider)
+	service.SetRunReportReader(runReports)
 	handler := tiering.NewHandler(service)
 
 	return &TieringContext{

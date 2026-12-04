@@ -24,6 +24,7 @@ type StatusDto struct {
 	StartedAt *time.Time `json:"started_at"`
 	EndedAt   *time.Time `json:"ended_at"`
 	LastError string     `json:"last_error"`
+	NextRunAt *time.Time `json:"next_run_at"`
 }
 
 // PendingDto counts files not yet (or no longer) covered by a backup

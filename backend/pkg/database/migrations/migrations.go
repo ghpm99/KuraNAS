@@ -266,6 +266,9 @@ var AddAssistantMessageStatusQuery string
 //go:embed queries/0085_create_disabled_storage_root_prefix_view.sql
 var CreateDisabledStorageRootPrefixViewQuery string
 
+//go:embed queries/0086_create_storage_run_report_table.sql
+var CreateStorageRunReportTableQuery string
+
 func defaultMigrationFunc(query string) func(tx *sql.Tx) error {
 	return func(tx *sql.Tx) error {
 		_, err := tx.Exec(query)
@@ -495,6 +498,10 @@ func workerMigrationList() {
 
 	addMigration("0028_dedupe_pending_jobs_idempotency",
 		defaultMigrationFunc(DedupePendingJobsIdempotencyQuery))
+
+	addMigrationRequiring("0086_create_storage_run_report_table",
+		[]string{"0016_create_worker_job_tables"},
+		defaultMigrationFunc(CreateStorageRunReportTableQuery))
 }
 
 func configurationMigrationList() {

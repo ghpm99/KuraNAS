@@ -8,6 +8,7 @@ import (
 
 	"nas-go/api/internal/api/v1/jobs"
 	"nas-go/api/internal/api/v1/notifications"
+	"nas-go/api/internal/api/v1/storagerunreport"
 	"nas-go/api/internal/storagevolume"
 	"nas-go/api/internal/worker/job"
 	tieringengine "nas-go/api/internal/worker/tiering"
@@ -17,18 +18,19 @@ import (
 
 // executeTierMigrationStep runs one hot↔cold migration pass with the plan
 // resolved from the persisted settings. A disabled or unconfigured feature
-// skips the step; a pass that moves nothing also skips, so the nightly job does
-// not pile "0 files migrated" notifications on the operator.
+// skips the step without a report; a pass that moves nothing also skips (so the
+// nightly job does not pile "0 files migrated" notifications on the operator)
+// but still records a completed report.
 func executeTierMigrationStep(context *WorkerContext, step jobs.StepModel) error {
-	_ = step
-
 	if context == nil || context.TieringService == nil {
 		return fmt.Errorf("tiering service is required for tier_migration step")
 	}
 
-	enabled, coldDir, promotions, demotions, err := context.TieringService.MigrationPlan(time.Now())
+	startedAt := time.Now()
+	enabled, coldDir, promotions, demotions, err := context.TieringService.MigrationPlan(startedAt)
 	if err != nil {
 		applog.Error("tier migration plan failed", "error", err.Error())
+		recordTieringReport(context, step, startedAt, tieringengine.Stats{}, err)
 		emitTieringFailure(context, "NOTIFICATION_TIERING_FAILED_REASON_PLAN")
 		return err
 	}
@@ -36,25 +38,55 @@ func executeTierMigrationStep(context *WorkerContext, step jobs.StepModel) error
 		return ErrStepSkipped
 	}
 	if len(promotions) == 0 && len(demotions) == 0 {
+		recordTieringReport(context, step, startedAt, tieringengine.Stats{}, nil)
 		return ErrStepSkipped
 	}
 
 	stats, runErr := tieringengine.Run(coldDir, promotions, demotions, context.TieringService.SetPhysicalPath)
+	recordTieringReport(context, step, startedAt, stats, runErr)
 	if runErr != nil {
 		applog.Error("tier migration run failed", "error", runErr.Error())
 		emitTieringFailure(context, tieringRunFailureReasonKey(runErr))
 		return runErr
 	}
 
+	emitTieringCompletion(context, stats)
+	return nil
+}
+
+func emitTieringCompletion(context *WorkerContext, stats tieringengine.Stats) {
+	notificationType, titleKey, messageKey := "info", "NOTIFICATION_TIERING_COMPLETED_TITLE", "NOTIFICATION_TIERING_COMPLETED_MESSAGE"
+	if stats.Failures > 0 {
+		notificationType = "warning"
+		titleKey = "NOTIFICATION_TIERING_COMPLETED_WITH_FAILURES_TITLE"
+		messageKey = "NOTIFICATION_TIERING_COMPLETED_WITH_FAILURES_MESSAGE"
+	}
 	emitScreenNotification(
 		context,
 		notifications.NotificationScreenTiering,
-		"info",
-		i18n.GetMessage("NOTIFICATION_TIERING_COMPLETED_TITLE"),
-		i18n.Translate("NOTIFICATION_TIERING_COMPLETED_MESSAGE", stats.Demoted, stats.Promoted, stats.Failures),
+		notificationType,
+		i18n.GetMessage(titleKey),
+		i18n.Translate(messageKey, stats.Demoted, stats.Promoted, stats.Failures),
 		"tier_migration",
 	)
-	return nil
+}
+
+func recordTieringReport(context *WorkerContext, step jobs.StepModel, startedAt time.Time, stats tieringengine.Stats, runErr error) {
+	failedItems := stats.FailedItems
+	if runErr != nil {
+		failedItems = abortedRunFailedItems(runErr)
+	}
+	recordRunReport(context, storagerunreport.ReportModel{
+		JobID:       step.JobID,
+		RunKind:     storagerunreport.RunKindTiering,
+		Outcome:     storagerunreport.OutcomeFor(runErr != nil, stats.Failures),
+		StartedAt:   startedAt,
+		EndedAt:     time.Now(),
+		Demoted:     stats.Demoted,
+		Promoted:    stats.Promoted,
+		Failures:    stats.Failures,
+		FailedItems: failedItems,
+	})
 }
 
 func tieringRunFailureReasonKey(runErr error) string {

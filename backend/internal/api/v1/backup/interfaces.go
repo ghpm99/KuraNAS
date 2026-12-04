@@ -3,6 +3,7 @@ package backup
 import (
 	"time"
 
+	"nas-go/api/internal/api/v1/storagerunreport"
 	backupengine "nas-go/api/internal/worker/backup"
 	"nas-go/api/pkg/database"
 )
@@ -26,6 +27,7 @@ type ServiceInterface interface {
 	UpdateSettings(dto SettingsDto) (SettingsDto, error)
 	Status() (StatusDto, error)
 	Pending() (PendingDto, error)
+	LastRunReport() (storagerunreport.LastRunReportDto, error)
 	WorkerInterface
 }
 

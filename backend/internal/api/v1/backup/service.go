@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"nas-go/api/internal/api/v1/jobs"
+	"nas-go/api/internal/api/v1/storagerunreport"
 	"nas-go/api/internal/api/v1/trash"
 	"nas-go/api/internal/roots"
 	"nas-go/api/internal/storagepath"
@@ -23,6 +24,8 @@ var ErrDestinationUnavailable = errors.New("backup: destination is unavailable")
 
 type Service struct {
 	repository RepositoryInterface
+	reports    storagerunreport.ReaderInterface
+	clock      func() time.Time
 	// listRoots is injectable for tests; production reads the live registry.
 	listRoots     func() []backupengine.Root
 	areasProvider storagepath.AreasProvider
@@ -33,9 +36,22 @@ func (s *Service) SetAreasProvider(provider storagepath.AreasProvider) {
 	s.areasProvider = provider
 }
 
+// SetRunReportReader sets the source of the persisted run reports.
+func (s *Service) SetRunReportReader(reader storagerunreport.ReaderInterface) {
+	s.reports = reader
+}
+
+func (s *Service) now() time.Time {
+	if s.clock == nil {
+		return time.Now()
+	}
+	return s.clock()
+}
+
 func NewService(repository RepositoryInterface) *Service {
 	return &Service{
 		repository: repository,
+		clock:      time.Now,
 		listRoots:  enabledRoots,
 	}
 }
@@ -128,6 +144,7 @@ func (s *Service) Status() (StatusDto, error) {
 	if err != nil {
 		return StatusDto{}, err
 	}
+	status.NextRunAt = settings.NextRunAt(lastRunPointer(lastRun, found), s.now())
 	if found {
 		status.HasRun = true
 		status.Status = lastRun.Status
@@ -137,6 +154,26 @@ func (s *Service) Status() (StatusDto, error) {
 		status.LastError = jobs.JobFailureReason(lastRun.LastError, nil)
 	}
 	return status, nil
+}
+
+func lastRunPointer(lastRun LastRunModel, isFound bool) *LastRunModel {
+	if !isFound {
+		return nil
+	}
+	return &lastRun
+}
+
+// LastRunReport returns the persisted outcome of the latest backup run, with
+// failure reasons translated.
+func (s *Service) LastRunReport() (storagerunreport.LastRunReportDto, error) {
+	if s.reports == nil {
+		return storagerunreport.NewLastRunReportDto(storagerunreport.ReportModel{}, false), nil
+	}
+	report, isFound, err := s.reports.GetLastByKind(storagerunreport.RunKindBackup)
+	if err != nil {
+		return storagerunreport.LastRunReportDto{}, err
+	}
+	return storagerunreport.NewLastRunReportDto(report, isFound), nil
 }
 
 func (s *Service) Pending() (PendingDto, error) {
@@ -186,21 +223,15 @@ func (s *Service) NextRunDue(now time.Time) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	if !settings.Enabled || settings.DestinationPath == "" {
-		return false, nil
-	}
 
 	lastRun, found, err := s.repository.GetLastRun()
 	if err != nil {
 		return false, err
 	}
-	if !found {
-		return true, nil
-	}
-	if lastRun.Status == "queued" || lastRun.Status == "running" {
+	if found && (lastRun.Status == "queued" || lastRun.Status == "running") {
 		return false, nil
 	}
 
-	interval := time.Duration(settings.IntervalHours) * time.Hour
-	return now.Sub(lastRun.CreatedAt) >= interval, nil
+	nextRunAt := settings.NextRunAt(lastRunPointer(lastRun, found), now)
+	return nextRunAt != nil && !now.Before(*nextRunAt), nil
 }

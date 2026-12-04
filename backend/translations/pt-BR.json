@@ -2916,5 +2916,17 @@
 	"STORAGE_PATH_OVERLAPS_BACKUP_DESTINATION": "O caminho se sobrepõe ao destino de backup configurado.",
 	"STORAGE_PATH_USABLE": "O caminho pode ser usado.",
 	"STORAGE_PATH_CHECK_FAILED": "Não foi possível verificar o caminho agora.",
-	"SETTING_OUT_OF_RANGE": "O valor deve estar entre %d e %d."
+	"SETTING_OUT_OF_RANGE": "O valor deve estar entre %d e %d.",
+	"RUN_FAILURE_REASON_NO_SPACE": "não há espaço livre suficiente no disco.",
+	"RUN_FAILURE_REASON_PERMISSION_DENIED": "o servidor não tem permissão para acessar o arquivo.",
+	"RUN_FAILURE_REASON_MISSING": "o arquivo ou a pasta não existe mais.",
+	"RUN_FAILURE_REASON_CHECKSUM": "a cópia não confere com o original (checksum diferente).",
+	"RUN_FAILURE_REASON_UNAVAILABLE": "o volume não está conectado ou não está acessível.",
+	"RUN_FAILURE_REASON_UNKNOWN": "erro inesperado; veja o log do servidor.",
+	"NOTIFICATION_BACKUP_COMPLETED_WITH_FAILURES_TITLE": "Backup concluído com falhas",
+	"NOTIFICATION_BACKUP_COMPLETED_WITH_FAILURES_MESSAGE": "%d copiado(s), %d versionado(s), %d falha(s)",
+	"NOTIFICATION_TIERING_COMPLETED_WITH_FAILURES_TITLE": "Migração de camadas concluída com falhas",
+	"NOTIFICATION_TIERING_COMPLETED_WITH_FAILURES_MESSAGE": "%d movido(s) para o frio, %d promovido(s) ao quente, %d falha(s).",
+	"ERROR_BACKUP_LAST_RUN_REPORT_LOAD": "Falha ao consultar o relatório da última execução do backup.",
+	"ERROR_TIERING_LAST_RUN_REPORT_LOAD": "Falha ao consultar o relatório da última migração de camadas."
 }
