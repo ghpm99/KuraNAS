@@ -4,12 +4,18 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"nas-go/api/internal/roots"
 	"os"
 	"path/filepath"
 	"strconv"
 )
 
+var errLibraryRootUnavailable = errors.New("library root unavailable")
+
 func MoveToLibrary(file ScannedFile, libraryPath string) (string, error) {
+	if _, isAvailable := roots.AvailableOwnerOf(libraryPath); !isAvailable {
+		return "", fmt.Errorf("%w: %s", errLibraryRootUnavailable, libraryPath)
+	}
 	if err := os.MkdirAll(libraryPath, 0755); err != nil {
 		return "", fmt.Errorf("create library path: %w", err)
 	}

@@ -1,14 +1,28 @@
 package watcher
 
 import (
+	"errors"
+	"nas-go/api/internal/roots"
+	"nas-go/api/internal/storagevolume"
 	"os"
 	"path/filepath"
 	"testing"
 )
 
+func registerAvailableRoot(t *testing.T) string {
+	t.Helper()
+	rootDir := t.TempDir()
+	if err := storagevolume.InitializeRoot(rootDir); err != nil {
+		t.Fatalf("initialize root marker: %v", err)
+	}
+	roots.Set([]roots.Root{{ID: 1, Path: rootDir, Label: "Principal", Enabled: true}})
+	t.Cleanup(roots.Reset)
+	return rootDir
+}
+
 func TestMoveToLibraryMovesAndRenamesOnConflict(t *testing.T) {
 	sourceDir := t.TempDir()
-	libraryDir := t.TempDir()
+	libraryDir := registerAvailableRoot(t)
 
 	sourcePath := filepath.Join(sourceDir, "example.jpg")
 	if err := os.WriteFile(sourcePath, []byte("payload"), 0644); err != nil {
@@ -36,8 +50,7 @@ func TestMoveToLibraryMovesAndRenamesOnConflict(t *testing.T) {
 
 func TestMoveToLibraryCreatesMissingLibraryDir(t *testing.T) {
 	sourceDir := t.TempDir()
-	// Biblioteca aponta para um diretório que ainda não existe: MoveToLibrary deve criá-lo.
-	libraryDir := filepath.Join(t.TempDir(), "images", "library")
+	libraryDir := filepath.Join(registerAvailableRoot(t), "images", "library")
 
 	sourcePath := filepath.Join(sourceDir, "photo.jpg")
 	if err := os.WriteFile(sourcePath, []byte("payload"), 0644); err != nil {
@@ -59,7 +72,6 @@ func TestMoveToLibraryCreatesMissingLibraryDir(t *testing.T) {
 func TestResolveFileConflictWalksUntilFreeName(t *testing.T) {
 	dir := t.TempDir()
 	target := filepath.Join(dir, "doc.txt")
-	// doc.txt e doc_1.txt já existem -> deve resolver para doc_2.txt.
 	for _, name := range []string{"doc.txt", "doc_1.txt"} {
 		if err := os.WriteFile(filepath.Join(dir, name), []byte("x"), 0644); err != nil {
 			t.Fatalf("write %s: %v", name, err)
@@ -72,5 +84,42 @@ func TestResolveFileConflictWalksUntilFreeName(t *testing.T) {
 	}
 	if resolved != filepath.Join(dir, "doc_2.txt") {
 		t.Fatalf("expected doc_2.txt, got %s", resolved)
+	}
+}
+
+func TestMoveToLibraryKeepsFileWhenLibraryRootIsDisconnected(t *testing.T) {
+	sourceDir := t.TempDir()
+	disconnectedRoot := filepath.Join(t.TempDir(), "unplugged-drive")
+	roots.Set([]roots.Root{{ID: 2, Path: disconnectedRoot, Label: "Externo", Enabled: true}})
+	t.Cleanup(roots.Reset)
+	libraryDir := filepath.Join(disconnectedRoot, "Imagens")
+
+	sourcePath := filepath.Join(sourceDir, "photo.jpg")
+	if err := os.WriteFile(sourcePath, []byte("payload"), 0644); err != nil {
+		t.Fatalf("write source file: %v", err)
+	}
+
+	_, err := MoveToLibrary(ScannedFile{SourcePath: sourcePath}, libraryDir)
+	if !errors.Is(err, errLibraryRootUnavailable) {
+		t.Fatalf("expected library root unavailable error, got %v", err)
+	}
+	if _, statErr := os.Stat(sourcePath); statErr != nil {
+		t.Fatalf("the file must stay in the watch folder: %v", statErr)
+	}
+	if _, statErr := os.Stat(disconnectedRoot); !os.IsNotExist(statErr) {
+		t.Fatalf("no folder may be created on the disconnected volume")
+	}
+}
+
+func TestMoveToLibraryRefusesLibraryOutsideEveryRoot(t *testing.T) {
+	registerAvailableRoot(t)
+	sourcePath := filepath.Join(t.TempDir(), "photo.jpg")
+	if err := os.WriteFile(sourcePath, []byte("payload"), 0644); err != nil {
+		t.Fatalf("write source file: %v", err)
+	}
+
+	_, err := MoveToLibrary(ScannedFile{SourcePath: sourcePath}, filepath.Join(t.TempDir(), "Imagens"))
+	if !errors.Is(err, errLibraryRootUnavailable) {
+		t.Fatalf("expected library root unavailable error, got %v", err)
 	}
 }

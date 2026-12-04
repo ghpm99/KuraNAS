@@ -83,7 +83,7 @@ func (f *fakeNotifSvc) countByType(notifType notifications.NotificationType) int
 
 func TestFolderWatcherScanOnceImportsAndEnqueues(t *testing.T) {
 	watchDir := t.TempDir()
-	libBase := t.TempDir()
+	libBase := registerAvailableRoot(t)
 
 	img := filepath.Join(watchDir, "a.jpg")
 	vid := filepath.Join(watchDir, "b.mp4")
@@ -142,7 +142,7 @@ func TestFolderWatcherTenFilesShareOneGroupKey(t *testing.T) {
 
 	watchFoldersService := &fakeWatchFolderSvc{folders: []watchfolders.WatchFolderModel{{ID: 3, Path: watchDir, Enabled: true}}}
 	notificationService := &fakeNotifSvc{}
-	fw := NewFolderWatcher(watchFoldersService, &fakeLibrariesSvc{base: t.TempDir()}, &fakeFilesSvc{}, notificationService, time.Minute)
+	fw := NewFolderWatcher(watchFoldersService, &fakeLibrariesSvc{base: registerAvailableRoot(t)}, &fakeFilesSvc{}, notificationService, time.Minute)
 	scanAcrossStabilityWindow(fw)
 
 	if len(notificationService.dtos) != 10 {
@@ -162,7 +162,7 @@ func TestFolderWatcherImportNotificationCarriesNoServerPath(t *testing.T) {
 	}
 	watchFoldersService := &fakeWatchFolderSvc{folders: []watchfolders.WatchFolderModel{{ID: 4, Path: watchDir, Label: "Câmera", Enabled: true}}}
 	notificationService := &fakeNotifSvc{}
-	fw := NewFolderWatcher(watchFoldersService, &fakeLibrariesSvc{base: t.TempDir()}, &fakeFilesSvc{}, notificationService, time.Minute)
+	fw := NewFolderWatcher(watchFoldersService, &fakeLibrariesSvc{base: registerAvailableRoot(t)}, &fakeFilesSvc{}, notificationService, time.Minute)
 	scanAcrossStabilityWindow(fw)
 
 	if len(notificationService.dtos) != 1 {
@@ -180,7 +180,7 @@ func TestFolderWatcherImportNotificationCarriesNoServerPath(t *testing.T) {
 
 func TestFolderWatcherStartStopLifecycle(t *testing.T) {
 	wfSvc := &fakeWatchFolderSvc{}
-	fw := NewFolderWatcher(wfSvc, &fakeLibrariesSvc{base: t.TempDir()}, &fakeFilesSvc{}, &fakeNotifSvc{}, 10*time.Millisecond)
+	fw := NewFolderWatcher(wfSvc, &fakeLibrariesSvc{base: registerAvailableRoot(t)}, &fakeFilesSvc{}, &fakeNotifSvc{}, 10*time.Millisecond)
 
 	fw.Start()
 	fw.Start()
@@ -199,7 +199,7 @@ func scanAcrossStabilityWindow(fw *FolderWatcher) *manualClock {
 
 func TestFolderWatcherWaitsForFileToStopGrowing(t *testing.T) {
 	watchDir := t.TempDir()
-	libBase := t.TempDir()
+	libBase := registerAvailableRoot(t)
 	growingVideo := filepath.Join(watchDir, "big.mp4")
 	if err := os.WriteFile(growingVideo, []byte("part"), 0644); err != nil {
 		t.Fatalf("write video: %v", err)
@@ -244,7 +244,7 @@ func TestFolderWatcherNeverImportsPartialDownloads(t *testing.T) {
 	}
 
 	filesService := &fakeFilesSvc{}
-	fw := NewFolderWatcher(&fakeWatchFolderSvc{folders: []watchfolders.WatchFolderModel{{ID: 1, Path: watchDir, Enabled: true}}}, &fakeLibrariesSvc{base: t.TempDir()}, filesService, &fakeNotifSvc{}, time.Minute)
+	fw := NewFolderWatcher(&fakeWatchFolderSvc{folders: []watchfolders.WatchFolderModel{{ID: 1, Path: watchDir, Enabled: true}}}, &fakeLibrariesSvc{base: registerAvailableRoot(t)}, filesService, &fakeNotifSvc{}, time.Minute)
 	scanAcrossStabilityWindow(fw)
 
 	for _, partialName := range partialNames {
