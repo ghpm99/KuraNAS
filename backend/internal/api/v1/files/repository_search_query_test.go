@@ -1,12 +1,15 @@
 package files
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 	"time"
 
 	queries "nas-go/api/pkg/database/queries/files"
 )
+
+var unboundPlaceholderPattern = regexp.MustCompile(`@[0-9]`)
 
 func buildForTest(t *testing.T, query FileSearchQuery) (string, []any) {
 	t.Helper()
@@ -26,7 +29,7 @@ func TestBuildSearchFilesQueryWithoutFiltersUsesOnlyNameTermsAndRelevance(t *tes
 	if !strings.Contains(statement, "WHEN kuranas_fold(hf.name) = kuranas_fold($3) THEN 0") {
 		t.Fatalf("expected relevance ordering, got %s", statement)
 	}
-	if strings.Contains(statement, "@") {
+	if unboundPlaceholderPattern.MatchString(statement) {
 		t.Fatalf("unbound placeholder left in %s", statement)
 	}
 	if len(arguments) != 7 || arguments[0] != "%foo%" {

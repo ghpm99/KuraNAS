@@ -36,7 +36,7 @@ func fixtureScanDir(t *testing.T) string {
 func truncateHomeFile(t *testing.T, repo *Repository) {
 	t.Helper()
 	err := repo.GetDbContext().ExecTx(func(tx *sql.Tx) error {
-		_, e := tx.Exec("TRUNCATE home_file RESTART IDENTITY CASCADE")
+		_, e := tx.Exec("TRUNCATE home_file, storage_root RESTART IDENTITY CASCADE")
 		return e
 	})
 	if err != nil {
