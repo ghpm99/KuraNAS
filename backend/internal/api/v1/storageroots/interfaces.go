@@ -40,3 +40,9 @@ type IndexTrigger interface {
 type IndexRemover interface {
 	RemoveSubtreeFromIndex(path string) error
 }
+
+// IndexLauncher starts a tracked reindex job for a scope key and paths,
+// returning the job id (an already running job of the same key is reused).
+type IndexLauncher interface {
+	LaunchReindex(reindexKey string, paths []string) (jobID int, isAlreadyRunning bool, err error)
+}

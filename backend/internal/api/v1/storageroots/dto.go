@@ -8,6 +8,9 @@ type StorageRootDto struct {
 	Label     string    `json:"label"`
 	Enabled   bool      `json:"enabled"`
 	CreatedAt time.Time `json:"created_at"`
+	// IndexingJobID is the job indexing the root, only on the response of a
+	// create or re-enable that started one.
+	IndexingJobID *int `json:"indexing_job_id,omitempty"`
 }
 
 type CreateStorageRootDto struct {

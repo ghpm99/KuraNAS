@@ -354,13 +354,14 @@ func NewContext(db *sql.DB) *AppContext {
 	fileContext.Service.SetProcessingStagesReader(newConfigurationProcessingStages(configurationContext.Service))
 	var storageAreasProvider storagepath.AreasProvider
 	deferredStorageAreas := func() ([]storagepath.Area, error) { return storageAreasProvider() }
-	storageRootsContext := newStorageRootsContext(dbContext, loggerService, fileContext.Service, deferredStorageAreas)
+	reindexLauncher := engine.NewReindexLauncher(jobsContext.Repository)
+	storageRootsContext := newStorageRootsContext(dbContext, loggerService, fileContext.Service, deferredStorageAreas, reindexLauncher)
 	// Load the registered roots (seeding ENTRY_POINT on first boot) before
 	// workers and watchers start consuming the registry.
 	if err := storageRootsContext.Service.ReloadRegistry(); err != nil {
 		log.Printf("storageroots: registry load failed (falling back to ENTRY_POINT): %v", err)
 	}
-	indexingContext := newIndexingContext(loggerService, jobsContext.Repository, storageRootsContext.Service, fileContext.Service)
+	indexingContext := newIndexingContext(loggerService, reindexLauncher, storageRootsContext.Service, fileContext.Service)
 	runReportsRepository := storagerunreport.NewRepository(dbContext)
 	backupContext := newBackupContext(dbContext, deferredStorageAreas, runReportsRepository, jobsContext.Repository)
 	tieringContext := newTieringContext(dbContext, deferredStorageAreas, runReportsRepository)
@@ -692,12 +693,11 @@ func newLibrariesContext(
 
 func newIndexingContext(
 	loggerService logger.LoggerServiceInterface,
-	jobsRepository jobs.RepositoryInterface,
+	reindexLauncher *engine.ReindexLauncher,
 	rootsService storageroots.ServiceInterface,
 	filesService files.ServiceInterface,
 ) *IndexingContext {
-	launcher := engine.NewReindexLauncher(jobsRepository)
-	service := indexing.NewService(launcher, rootsService, filesService)
+	service := indexing.NewService(reindexLauncher, rootsService, filesService)
 	handler := indexing.NewHandler(service, loggerService)
 
 	return &IndexingContext{
@@ -719,10 +719,12 @@ func newStorageRootsContext(
 	loggerService logger.LoggerServiceInterface,
 	filesService files.ServiceInterface,
 	areasProvider storagepath.AreasProvider,
+	indexLauncher storageroots.IndexLauncher,
 ) *StorageRootsContext {
 	repository := storageroots.NewRepository(dbContext)
 	service := storageroots.NewService(repository, filesService, filesService)
 	service.SetAreasProvider(areasProvider)
+	service.SetIndexLauncher(indexLauncher)
 	handler := storageroots.NewHandler(service, loggerService)
 
 	return &StorageRootsContext{

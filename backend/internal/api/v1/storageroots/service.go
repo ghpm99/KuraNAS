@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"nas-go/api/internal/config"
+	"nas-go/api/internal/reindexkey"
 	"nas-go/api/internal/roots"
 	"nas-go/api/internal/storagepath"
 	"nas-go/api/internal/storagevolume"
@@ -20,6 +21,7 @@ type Service struct {
 	IndexTrigger IndexTrigger
 	IndexRemover IndexRemover
 
+	indexLauncher   IndexLauncher
 	areasProvider   storagepath.AreasProvider
 	isRootAvailable func(rootPath string) bool
 	readVolumeUsage func(path string) (diskspace.VolumeUsage, error)
@@ -193,11 +195,12 @@ func (s *Service) CreateRoot(request CreateStorageRootDto) (StorageRootDto, erro
 		applog.ErrorWithStack("storageroots: registry reload after create failed", reloadErr)
 	}
 
+	createdDto := created.ToDto()
 	if enabled {
-		s.triggerIndexing(created.Path)
+		createdDto.IndexingJobID = s.triggerIndexing(created)
 	}
 
-	return created.ToDto(), nil
+	return createdDto, nil
 }
 
 // isPrimary reports whether id is the first registered root — the anchor of
@@ -251,19 +254,33 @@ func (s *Service) UpdateRoot(id int, request UpdateStorageRootDto) (StorageRootD
 		applog.ErrorWithStack("storageroots: registry reload after update failed", reloadErr)
 	}
 
+	updatedDto := updated.ToDto()
 	isReenabled := !current.Enabled && updated.Enabled
 	if isReenabled {
-		s.triggerIndexing(updated.Path)
+		updatedDto.IndexingJobID = s.triggerIndexing(updated)
 	}
 
-	return updated.ToDto(), nil
+	return updatedDto, nil
 }
 
-func (s *Service) triggerIndexing(rootPath string) {
-	if s.IndexTrigger == nil {
-		return
+// SetIndexLauncher sets the launcher that indexes a new or re-enabled root as
+// a tracked reindex job.
+func (s *Service) SetIndexLauncher(launcher IndexLauncher) {
+	s.indexLauncher = launcher
+}
+
+func (s *Service) triggerIndexing(root StorageRootModel) *int {
+	if s.indexLauncher != nil {
+		jobID, _, err := s.indexLauncher.LaunchReindex(reindexkey.ForRoot(root.ID), []string{root.Path})
+		if err == nil {
+			return &jobID
+		}
+		applog.ErrorWithStack("storageroots: launch root indexing failed, falling back to a scan task", err, "root_id", root.ID)
 	}
-	s.IndexTrigger.ScanDirTask(rootPath)
+	if s.IndexTrigger != nil {
+		s.IndexTrigger.ScanDirTask(root.Path)
+	}
+	return nil
 }
 
 func (s *Service) DeleteRoot(id int) error {

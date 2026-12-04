@@ -3,9 +3,9 @@ package indexing
 import (
 	"database/sql"
 	"errors"
-	"fmt"
 
 	"nas-go/api/internal/api/v1/files"
+	"nas-go/api/internal/reindexkey"
 )
 
 type Service struct {
@@ -46,7 +46,7 @@ func (service *Service) reindexAllRoots() (int, error) {
 	for _, enabledRoot := range enabledRoots {
 		rootPaths = append(rootPaths, enabledRoot.Path)
 	}
-	return service.launch(ScopeAll, rootPaths)
+	return service.launch(reindexkey.All, rootPaths)
 }
 
 func (service *Service) reindexRoot(rootID int) (int, error) {
@@ -59,7 +59,7 @@ func (service *Service) reindexRoot(rootID int) (int, error) {
 	}
 	for _, enabledRoot := range enabledRoots {
 		if enabledRoot.ID == rootID {
-			return service.launch(fmt.Sprintf("%s:%d", ScopeRoot, rootID), []string{enabledRoot.Path})
+			return service.launch(reindexkey.ForRoot(rootID), []string{enabledRoot.Path})
 		}
 	}
 	return 0, ErrRootNotFound
@@ -79,7 +79,7 @@ func (service *Service) reindexFolder(folderID int) (int, error) {
 	if folder.Type != files.Directory || folder.DeletedAt.HasValue {
 		return 0, ErrFolderNotFound
 	}
-	return service.launch(fmt.Sprintf("%s:%d", ScopeFolder, folderID), []string{folder.Path})
+	return service.launch(reindexkey.ForFolder(folderID), []string{folder.Path})
 }
 
 func (service *Service) enabledRoots() ([]rootEntry, error) {
