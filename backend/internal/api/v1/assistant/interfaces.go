@@ -33,6 +33,8 @@ type RepositoryInterface interface {
 	ListConversations() ([]ConversationModel, error)
 	TouchConversation(id int) error
 	DeleteConversation(id int) error
-	AddMessage(conversationID int, role, content string) (MessageModel, error)
+	AddMessage(conversationID int, role, content, status string) (MessageModel, error)
+	GetMessageInConversation(conversationID, messageID int) (MessageModel, bool, error)
+	CompleteQuestion(conversationID, questionID int, answer string) (MessageModel, error)
 	ListMessages(conversationID int) ([]MessageModel, error)
 }

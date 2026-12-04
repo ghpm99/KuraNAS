@@ -2885,6 +2885,7 @@
 	"ERROR_ASSISTANT_AI_TIMEOUT": "The AI took too long to respond.",
 	"ERROR_ASSISTANT_MODEL_NOT_INSTALLED": "The configured AI model is not installed.",
 	"ERROR_ASSISTANT_CONVERSATION_NOT_FOUND": "Conversation not found.",
+	"ERROR_ASSISTANT_RETRY_INVALID": "This question cannot be retried.",
 	"ERROR_ASSISTANT_REPLY_FAILED": "Could not generate the reply.",
 	"ERROR_ASSISTANT_CONVERSATIONS_LOAD": "Could not load the conversations.",
 	"ERROR_ASSISTANT_CONVERSATION_DELETE": "Could not delete the conversation."

@@ -1,0 +1,2 @@
+ALTER TABLE assistant_messages
+    ADD COLUMN IF NOT EXISTS status VARCHAR(16) NOT NULL DEFAULT 'ok';

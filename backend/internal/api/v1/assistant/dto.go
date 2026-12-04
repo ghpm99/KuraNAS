@@ -6,6 +6,13 @@ const (
 	RoleAssistant = "assistant"
 )
 
+// Message statuses. A user question is stored as failed until its answer is
+// generated and persisted.
+const (
+	MessageStatusOK     = "ok"
+	MessageStatusFailed = "failed"
+)
+
 // ChatMessageDto is a single turn returned in a chat reply.
 type ChatMessageDto struct {
 	Role    string `json:"role"`
@@ -14,10 +21,12 @@ type ChatMessageDto struct {
 
 // ChatRequestDto is the body of the chat endpoints. The client sends the new
 // user message and, on a follow-up turn, the conversation it belongs to; the
-// backend loads the prior history from storage.
+// backend loads the prior history from storage. RetryMessageID, when set,
+// re-answers that failed user message instead of storing a new one.
 type ChatRequestDto struct {
 	ConversationID int    `json:"conversation_id,omitempty"`
 	Message        string `json:"message"`
+	RetryMessageID int    `json:"retry_message_id,omitempty"`
 }
 
 // ChatResponseDto is the assistant's reply plus the conversation it was stored
@@ -42,6 +51,7 @@ type MessageDto struct {
 	ID        int    `json:"id"`
 	Role      string `json:"role"`
 	Content   string `json:"content"`
+	Status    string `json:"status"`
 	CreatedAt string `json:"created_at"`
 }
 

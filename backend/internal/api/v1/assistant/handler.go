@@ -24,6 +24,7 @@ const (
 	messageKeyAITimeout            = "ERROR_ASSISTANT_AI_TIMEOUT"
 	messageKeyModelNotInstalled    = "ERROR_ASSISTANT_MODEL_NOT_INSTALLED"
 	messageKeyConversationNotFound = "ERROR_ASSISTANT_CONVERSATION_NOT_FOUND"
+	messageKeyInvalidRetry         = "ERROR_ASSISTANT_RETRY_INVALID"
 	messageKeyReplyFailed          = "ERROR_ASSISTANT_REPLY_FAILED"
 	messageKeyConversationsLoad    = "ERROR_ASSISTANT_CONVERSATIONS_LOAD"
 	messageKeyConversationDelete   = "ERROR_ASSISTANT_CONVERSATION_DELETE"
@@ -180,6 +181,8 @@ func resolveErrorResponse(err error, operation assistantOperation) (int, string)
 	switch {
 	case errors.Is(err, ErrInvalidConversation):
 		return http.StatusBadRequest, "ERROR_INVALID_REQUEST"
+	case errors.Is(err, ErrInvalidRetry):
+		return http.StatusBadRequest, messageKeyInvalidRetry
 	case errors.Is(err, ErrConversationNotFound):
 		return http.StatusNotFound, messageKeyConversationNotFound
 	case errors.Is(err, ai.ErrServiceUnavailable):

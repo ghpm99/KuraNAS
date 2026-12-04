@@ -39,8 +39,15 @@ type generationInput struct {
 	message      string
 }
 
+// pendingTurn is a stored user question awaiting its answer.
+type pendingTurn struct {
+	conversationID int
+	questionID     int
+	generation     generationInput
+}
+
 func (s *Service) Chat(input ChatRequestDto) (ChatResponseDto, error) {
-	conversationID, gen, err := s.prepare(input)
+	turn, err := s.prepare(input)
 	if err != nil {
 		return ChatResponseDto{}, err
 	}
@@ -48,16 +55,16 @@ func (s *Service) Chat(input ChatRequestDto) (ChatResponseDto, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), chatTimeout)
 	defer cancel()
 
-	resp, err := s.generate(ctx, gen, func(string) error { return nil })
+	resp, err := s.generate(ctx, turn.generation, func(string) error { return nil })
 	if err != nil {
 		return ChatResponseDto{}, err
 	}
 
-	return s.finalize(conversationID, resp)
+	return s.finalize(turn, resp)
 }
 
 func (s *Service) ChatStream(input ChatRequestDto, onDelta DeltaFunc) (ChatResponseDto, error) {
-	conversationID, gen, err := s.prepare(input)
+	turn, err := s.prepare(input)
 	if err != nil {
 		return ChatResponseDto{}, err
 	}
@@ -65,12 +72,12 @@ func (s *Service) ChatStream(input ChatRequestDto, onDelta DeltaFunc) (ChatRespo
 	ctx, cancel := context.WithTimeout(context.Background(), chatTimeout)
 	defer cancel()
 
-	resp, err := s.generate(ctx, gen, func(chunk string) error { return onDelta(chunk) })
+	resp, err := s.generate(ctx, turn.generation, func(chunk string) error { return onDelta(chunk) })
 	if err != nil {
 		return ChatResponseDto{}, err
 	}
 
-	return s.finalize(conversationID, resp)
+	return s.finalize(turn, resp)
 }
 
 // generate produces the reply, routing through the tool-calling agent when the
@@ -149,41 +156,96 @@ func (s *Service) DeleteConversation(conversationID int) error {
 	return s.Repository.DeleteConversation(conversationID)
 }
 
-// prepare validates the input, resolves (or creates) the conversation, persists
-// the user message, and builds the AI request from the stored history plus the
-// new turn. It is shared by the streaming and non-streaming paths.
-func (s *Service) prepare(input ChatRequestDto) (int, generationInput, error) {
+// prepare validates the input, resolves (or creates) the conversation, and
+// persists the user question as failed until it is answered (or re-uses the
+// failed question being retried). It builds the AI request from the stored
+// history plus that turn. It is shared by the streaming and non-streaming paths.
+func (s *Service) prepare(input ChatRequestDto) (pendingTurn, error) {
 	if s.AIService == nil {
-		return 0, generationInput{}, ai.ErrServiceUnavailable
+		return pendingTurn{}, ai.ErrServiceUnavailable
 	}
+	if input.RetryMessageID > 0 {
+		return s.prepareRetry(input)
+	}
+	return s.prepareNewQuestion(input)
+}
 
+func (s *Service) prepareNewQuestion(input ChatRequestDto) (pendingTurn, error) {
 	message := strings.TrimSpace(input.Message)
 	if message == "" {
-		return 0, generationInput{}, ErrInvalidConversation
+		return pendingTurn{}, ErrInvalidConversation
 	}
 
 	conversationID, err := s.resolveConversation(input.ConversationID, message)
 	if err != nil {
-		return 0, generationInput{}, err
+		return pendingTurn{}, err
 	}
 
 	prior, err := s.Repository.ListMessages(conversationID)
 	if err != nil {
-		return 0, generationInput{}, err
+		return pendingTurn{}, err
 	}
 
-	history := capHistory(append(toChatMessages(prior), ChatMessageDto{Role: RoleUser, Content: message}))
-
-	if _, err := s.Repository.AddMessage(conversationID, RoleUser, message); err != nil {
-		return 0, generationInput{}, err
+	question, err := s.Repository.AddMessage(conversationID, RoleUser, message, MessageStatusFailed)
+	if err != nil {
+		return pendingTurn{}, err
 	}
 
-	gen := generationInput{
-		systemPrompt: prompts.AssistantChatSystemPrompt(),
-		prompt:       buildPrompt(history),
-		message:      message,
+	return buildPendingTurn(conversationID, question.ID, prior, message), nil
+}
+
+func (s *Service) prepareRetry(input ChatRequestDto) (pendingTurn, error) {
+	if input.ConversationID <= 0 {
+		return pendingTurn{}, ErrInvalidRetry
 	}
-	return conversationID, gen, nil
+	exists, err := s.Repository.ConversationExists(input.ConversationID)
+	if err != nil {
+		return pendingTurn{}, err
+	}
+	if !exists {
+		return pendingTurn{}, ErrConversationNotFound
+	}
+
+	question, found, err := s.Repository.GetMessageInConversation(input.ConversationID, input.RetryMessageID)
+	if err != nil {
+		return pendingTurn{}, err
+	}
+	if !found || question.Role != RoleUser || question.Status != MessageStatusFailed {
+		return pendingTurn{}, ErrInvalidRetry
+	}
+
+	stored, err := s.Repository.ListMessages(input.ConversationID)
+	if err != nil {
+		return pendingTurn{}, err
+	}
+	if len(stored) == 0 || stored[len(stored)-1].ID != question.ID {
+		return pendingTurn{}, ErrInvalidRetry
+	}
+
+	return buildPendingTurn(input.ConversationID, question.ID, stored[:len(stored)-1], question.Content), nil
+}
+
+func buildPendingTurn(conversationID, questionID int, prior []MessageModel, message string) pendingTurn {
+	history := capHistory(append(toChatMessages(answeredMessages(prior)), ChatMessageDto{Role: RoleUser, Content: message}))
+	return pendingTurn{
+		conversationID: conversationID,
+		questionID:     questionID,
+		generation: generationInput{
+			systemPrompt: prompts.AssistantChatSystemPrompt(),
+			prompt:       buildPrompt(history),
+			message:      message,
+		},
+	}
+}
+
+func answeredMessages(models []MessageModel) []MessageModel {
+	answered := make([]MessageModel, 0, len(models))
+	for _, model := range models {
+		if model.Status != MessageStatusFailed {
+			answered = append(answered, model)
+		}
+	}
+	return answered
 }
 
 func (s *Service) resolveConversation(conversationID int, firstMessage string) (int, error) {
@@ -205,21 +267,21 @@ func (s *Service) resolveConversation(conversationID int, firstMessage string) (
 	return conversation.ID, nil
 }
 
-func (s *Service) finalize(conversationID int, resp ai.Response) (ChatResponseDto, error) {
+func (s *Service) finalize(turn pendingTurn, resp ai.Response) (ChatResponseDto, error) {
 	content := strings.TrimSpace(resp.Content)
 	if content == "" {
 		return ChatResponseDto{}, ErrEmptyResponse
 	}
 
-	if _, err := s.Repository.AddMessage(conversationID, RoleAssistant, content); err != nil {
+	if _, err := s.Repository.CompleteQuestion(turn.conversationID, turn.questionID, content); err != nil {
 		return ChatResponseDto{}, err
 	}
-	if err := s.Repository.TouchConversation(conversationID); err != nil {
+	if err := s.Repository.TouchConversation(turn.conversationID); err != nil {
 		return ChatResponseDto{}, err
 	}
 
 	return ChatResponseDto{
-		ConversationID: conversationID,
+		ConversationID: turn.conversationID,
 		Message:        ChatMessageDto{Role: RoleAssistant, Content: content},
 		Model:          resp.Model,
 		Provider:       resp.Provider,
@@ -285,6 +347,7 @@ func toMessageDto(model MessageModel) MessageDto {
 		ID:        model.ID,
 		Role:      model.Role,
 		Content:   model.Content,
+		Status:    model.Status,
 		CreatedAt: model.CreatedAt.Format(time.RFC3339),
 	}
 }

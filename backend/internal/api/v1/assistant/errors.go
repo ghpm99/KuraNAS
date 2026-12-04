@@ -10,4 +10,7 @@ var (
 	ErrEmptyResponse = errors.New("assistant: empty response from model")
 	// ErrConversationNotFound means the referenced conversation does not exist.
 	ErrConversationNotFound = errors.New("assistant: conversation not found")
+	// ErrInvalidRetry means the message to retry is not the conversation's last
+	// message, is not a failed user message, or the request lacks a conversation.
+	ErrInvalidRetry = errors.New("assistant: invalid retry")
 )

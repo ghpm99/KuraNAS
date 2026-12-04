@@ -24,3 +24,9 @@ var InsertMessageQuery string
 
 //go:embed list_messages.sql
 var ListMessagesQuery string
+
+//go:embed get_message_in_conversation.sql
+var GetMessageInConversationQuery string
+
+//go:embed update_message_status.sql
+var UpdateMessageStatusQuery string

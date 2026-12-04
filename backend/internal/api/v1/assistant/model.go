@@ -16,5 +16,6 @@ type MessageModel struct {
 	ConversationID int
 	Role           string
 	Content        string
+	Status         string
 	CreatedAt      time.Time
 }

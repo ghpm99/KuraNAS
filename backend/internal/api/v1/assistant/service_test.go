@@ -135,14 +135,36 @@ func (r *fakeRepository) DeleteConversation(id int) error {
 	return nil
 }
 
-func (r *fakeRepository) AddMessage(conversationID int, role, content string) (MessageModel, error) {
+func (r *fakeRepository) AddMessage(conversationID int, role, content, status string) (MessageModel, error) {
 	if r.addErr != nil {
 		return MessageModel{}, r.addErr
 	}
 	r.nextMsgID++
-	model := MessageModel{ID: r.nextMsgID, ConversationID: conversationID, Role: role, Content: content, CreatedAt: time.Now()}
+	model := MessageModel{ID: r.nextMsgID, ConversationID: conversationID, Role: role, Content: content, Status: status, CreatedAt: time.Now()}
 	r.messages[conversationID] = append(r.messages[conversationID], model)
 	return model, nil
+}
+
+func (r *fakeRepository) GetMessageInConversation(conversationID, messageID int) (MessageModel, bool, error) {
+	for _, message := range r.messages[conversationID] {
+		if message.ID == messageID {
+			return message, true, nil
+		}
+	}
+	return MessageModel{}, false, nil
+}
+
+func (r *fakeRepository) CompleteQuestion(conversationID, questionID int, answer string) (MessageModel, error) {
+	answerModel, err := r.AddMessage(conversationID, RoleAssistant, answer, MessageStatusOK)
+	if err != nil {
+		return MessageModel{}, err
+	}
+	for index, message := range r.messages[conversationID] {
+		if message.ID == questionID {
+			r.messages[conversationID][index].Status = MessageStatusOK
+		}
+	}
+	return answerModel, nil
 }
 
 func (r *fakeRepository) ListMessages(conversationID int) ([]MessageModel, error) {
@@ -473,5 +495,200 @@ func TestCapHistory(t *testing.T) {
 	}
 	if got := capHistory(messages); len(got) != maxHistoryMessages {
 		t.Fatalf("expected cap to %d, got %d", maxHistoryMessages, len(got))
+	}
+}
+
+// --- failed question and retry ---
+
+func statusesOf(messages []MessageModel) []string {
+	statuses := make([]string, 0, len(messages))
+	for _, message := range messages {
+		statuses = append(statuses, message.Role+":"+message.Status)
+	}
+	return statuses
+}
+
+func TestChatGenerationFailureLeavesQuestionFailedAndStoresNoAnswer(t *testing.T) {
+	cases := map[string]*fakeAIService{
+		"error":          {err: errors.New("boom")},
+		"empty response": {resp: ai.Response{Content: "  "}},
+	}
+	for name, aiSvc := range cases {
+		t.Run(name, func(t *testing.T) {
+			repo := newFakeRepository()
+			repo.seedConversation(1)
+			service := NewService(aiSvc, repo, nil)
+
+			if _, err := service.Chat(ChatRequestDto{ConversationID: 1, Message: "oi"}); err == nil {
+				t.Fatal("expected error")
+			}
+
+			stored := repo.messages[1]
+			if len(stored) != 1 || stored[0].Role != RoleUser || stored[0].Status != MessageStatusFailed {
+				t.Fatalf("expected one failed question, got %v", statusesOf(stored))
+			}
+		})
+	}
+}
+
+func TestChatSuccessMarksQuestionOK(t *testing.T) {
+	repo := newFakeRepository()
+	service := NewService(&fakeAIService{resp: ai.Response{Content: "oi!"}}, repo, nil)
+
+	resp, err := service.Chat(ChatRequestDto{Message: "oi"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	got := statusesOf(repo.messages[resp.ConversationID])
+	if len(got) != 2 || got[0] != "user:ok" || got[1] != "assistant:ok" {
+		t.Fatalf("unexpected statuses %v", got)
+	}
+}
+
+func TestChatHistoryIgnoresFailedQuestions(t *testing.T) {
+	repo := newFakeRepository()
+	repo.seedConversation(7)
+	repo.messages[7] = []MessageModel{
+		{ID: 1, Role: RoleUser, Content: "pergunta que falhou", Status: MessageStatusFailed},
+	}
+	aiSvc := &fakeAIService{resp: ai.Response{Content: "resposta"}}
+	service := NewService(aiSvc, repo, nil)
+
+	if _, err := service.Chat(ChatRequestDto{ConversationID: 7, Message: "nova pergunta"}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	if strings.Contains(aiSvc.gotReq.Prompt, "pergunta que falhou") {
+		t.Fatalf("prompt must ignore failed questions, got %q", aiSvc.gotReq.Prompt)
+	}
+	if !strings.Contains(aiSvc.gotReq.Prompt, "nova pergunta") {
+		t.Fatalf("prompt must carry the new question, got %q", aiSvc.gotReq.Prompt)
+	}
+}
+
+func TestChatRetryAnswersExistingQuestionWithoutDuplicating(t *testing.T) {
+	repo := newFakeRepository()
+	repo.seedConversation(7)
+	repo.messages[7] = []MessageModel{
+		{ID: 1, Role: RoleUser, Content: "antiga", Status: MessageStatusOK},
+		{ID: 2, Role: RoleAssistant, Content: "resposta antiga", Status: MessageStatusOK},
+		{ID: 3, Role: RoleUser, Content: "pergunta que falhou", Status: MessageStatusFailed},
+	}
+	repo.nextMsgID = 3
+	aiSvc := &fakeAIService{resp: ai.Response{Content: "agora deu"}}
+	service := NewService(aiSvc, repo, nil)
+
+	resp, err := service.Chat(ChatRequestDto{ConversationID: 7, RetryMessageID: 3, Message: "ignorada"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	got := statusesOf(repo.messages[7])
+	want := []string{"user:ok", "assistant:ok", "user:ok", "assistant:ok"}
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Fatalf("expected %v, got %v", want, got)
+	}
+	if resp.Message.Content != "agora deu" {
+		t.Fatalf("unexpected reply %+v", resp.Message)
+	}
+	if !strings.Contains(aiSvc.gotReq.Prompt, "pergunta que falhou") || strings.Contains(aiSvc.gotReq.Prompt, "ignorada") {
+		t.Fatalf("retry must answer the stored question, got %q", aiSvc.gotReq.Prompt)
+	}
+}
+
+func TestChatRetryGenerationFailureKeepsQuestionFailed(t *testing.T) {
+	repo := newFakeRepository()
+	repo.seedConversation(7)
+	repo.messages[7] = []MessageModel{{ID: 1, Role: RoleUser, Content: "q", Status: MessageStatusFailed}}
+	service := NewService(&fakeAIService{err: errors.New("boom")}, repo, nil)
+
+	if _, err := service.Chat(ChatRequestDto{ConversationID: 7, RetryMessageID: 1}); err == nil {
+		t.Fatal("expected error")
+	}
+
+	got := statusesOf(repo.messages[7])
+	if len(got) != 1 || got[0] != "user:failed" {
+		t.Fatalf("unexpected statuses %v", got)
+	}
+}
+
+func TestChatRetryInvalid(t *testing.T) {
+	cases := map[string]struct {
+		input    ChatRequestDto
+		messages map[int][]MessageModel
+		wantErr  error
+	}{
+		"no conversation id": {
+			input:   ChatRequestDto{RetryMessageID: 1},
+			wantErr: ErrInvalidRetry,
+		},
+		"conversation does not exist": {
+			input:   ChatRequestDto{ConversationID: 99, RetryMessageID: 1},
+			wantErr: ErrConversationNotFound,
+		},
+		"message in another conversation": {
+			input: ChatRequestDto{ConversationID: 7, RetryMessageID: 5},
+			messages: map[int][]MessageModel{
+				8: {{ID: 5, Role: RoleUser, Content: "q", Status: MessageStatusFailed}},
+			},
+			wantErr: ErrInvalidRetry,
+		},
+		"message already ok": {
+			input: ChatRequestDto{ConversationID: 7, RetryMessageID: 1},
+			messages: map[int][]MessageModel{
+				7: {{ID: 1, Role: RoleUser, Content: "q", Status: MessageStatusOK}},
+			},
+			wantErr: ErrInvalidRetry,
+		},
+		"message from assistant": {
+			input: ChatRequestDto{ConversationID: 7, RetryMessageID: 1},
+			messages: map[int][]MessageModel{
+				7: {{ID: 1, Role: RoleAssistant, Content: "a", Status: MessageStatusFailed}},
+			},
+			wantErr: ErrInvalidRetry,
+		},
+		"message is not the last": {
+			input: ChatRequestDto{ConversationID: 7, RetryMessageID: 1},
+			messages: map[int][]MessageModel{
+				7: {
+					{ID: 1, Role: RoleUser, Content: "q", Status: MessageStatusFailed},
+					{ID: 2, Role: RoleUser, Content: "q2", Status: MessageStatusOK},
+				},
+			},
+			wantErr: ErrInvalidRetry,
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			repo := newFakeRepository()
+			repo.seedConversation(7)
+			repo.seedConversation(8)
+			for conversationID, messages := range tc.messages {
+				repo.messages[conversationID] = messages
+			}
+			service := NewService(&fakeAIService{resp: ai.Response{Content: "x"}}, repo, nil)
+
+			_, err := service.Chat(tc.input)
+
+			if !errors.Is(err, tc.wantErr) {
+				t.Fatalf("expected %v, got %v", tc.wantErr, err)
+			}
+		})
+	}
+}
+
+func TestGetMessagesExposesStatus(t *testing.T) {
+	repo := newFakeRepository()
+	repo.seedConversation(3)
+	repo.messages[3] = []MessageModel{{ID: 1, Role: RoleUser, Content: "oi", Status: MessageStatusFailed, CreatedAt: time.Now()}}
+	service := NewService(&fakeAIService{}, repo, nil)
+
+	messages, err := service.GetMessages(3)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(messages) != 1 || messages[0].Status != MessageStatusFailed {
+		t.Fatalf("unexpected messages %+v", messages)
 	}
 }

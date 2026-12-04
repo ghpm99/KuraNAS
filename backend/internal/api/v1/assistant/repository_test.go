@@ -174,12 +174,12 @@ func TestRepoAddMessage(t *testing.T) {
 	now := time.Now()
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(queries.InsertMessageQuery)).
-		WithArgs(2, RoleUser, "oi").
-		WillReturnRows(sqlmock.NewRows([]string{"id", "conversation_id", "role", "content", "created_at"}).
-			AddRow(10, 2, RoleUser, "oi", now))
+		WithArgs(2, RoleUser, "oi", MessageStatusOK).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "conversation_id", "role", "content", "status", "created_at"}).
+			AddRow(10, 2, RoleUser, "oi", MessageStatusOK, now))
 	mock.ExpectCommit()
 
-	model, err := repo.AddMessage(2, RoleUser, "oi")
+	model, err := repo.AddMessage(2, RoleUser, "oi", MessageStatusOK)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -192,10 +192,10 @@ func TestRepoAddMessageError(t *testing.T) {
 	repo, mock, _ := newRepoWithMock(t)
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(queries.InsertMessageQuery)).
-		WithArgs(2, RoleUser, "oi").WillReturnError(errors.New("boom"))
+		WithArgs(2, RoleUser, "oi", MessageStatusOK).WillReturnError(errors.New("boom"))
 	mock.ExpectRollback()
 
-	if _, err := repo.AddMessage(2, RoleUser, "oi"); err == nil {
+	if _, err := repo.AddMessage(2, RoleUser, "oi", MessageStatusOK); err == nil {
 		t.Fatal("expected error")
 	}
 }
@@ -206,9 +206,9 @@ func TestRepoListMessages(t *testing.T) {
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(queries.ListMessagesQuery)).
 		WithArgs(2).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "conversation_id", "role", "content", "created_at"}).
-			AddRow(1, 2, RoleUser, "oi", now).
-			AddRow(2, 2, RoleAssistant, "olá", now))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "conversation_id", "role", "content", "status", "created_at"}).
+			AddRow(1, 2, RoleUser, "oi", MessageStatusOK, now).
+			AddRow(2, 2, RoleAssistant, "olá", MessageStatusOK, now))
 
 	messages, err := repo.ListMessages(2)
 	if err != nil {

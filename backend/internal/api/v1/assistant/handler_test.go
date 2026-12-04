@@ -22,13 +22,16 @@ type fakeService struct {
 	messagesErr   error
 	deleteErr     error
 	deletedID     int
+	lastInput     ChatRequestDto
 }
 
 func (f *fakeService) Chat(input ChatRequestDto) (ChatResponseDto, error) {
+	f.lastInput = input
 	return f.resp, f.err
 }
 
 func (f *fakeService) ChatStream(input ChatRequestDto, onDelta DeltaFunc) (ChatResponseDto, error) {
+	f.lastInput = input
 	for _, delta := range f.deltas {
 		if err := onDelta(delta); err != nil {
 			return ChatResponseDto{}, err
@@ -236,5 +239,43 @@ func TestDeleteConversationHandlerNotFound(t *testing.T) {
 	rec := do(newRouter(NewHandler(&fakeService{deleteErr: ErrConversationNotFound})), http.MethodDelete, "/assistant/conversations/8", "")
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("expected 404, got %d", rec.Code)
+	}
+}
+
+func TestChatHandlerDecodesRetryMessageID(t *testing.T) {
+	for _, path := range []string{"/assistant/chat", "/assistant/chat/stream"} {
+		t.Run(path, func(t *testing.T) {
+			service := &fakeService{}
+			do(newRouter(NewHandler(service)), http.MethodPost, path, `{"conversation_id":4,"retry_message_id":9}`)
+
+			if service.lastInput.ConversationID != 4 || service.lastInput.RetryMessageID != 9 {
+				t.Fatalf("retry fields did not reach the service: %+v", service.lastInput)
+			}
+		})
+	}
+}
+
+func TestChatHandlerInvalidRetryIsBadRequestWithOwnMessage(t *testing.T) {
+	rec := do(newRouter(NewHandler(&fakeService{err: ErrInvalidRetry})), http.MethodPost, "/assistant/chat", `{"conversation_id":4,"retry_message_id":9}`)
+
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400, got %d", rec.Code)
+	}
+	status, messageKey := resolveErrorResponse(ErrInvalidRetry, operationChat)
+	if status != http.StatusBadRequest || messageKey != "ERROR_ASSISTANT_RETRY_INVALID" {
+		t.Fatalf("unexpected mapping %d %s", status, messageKey)
+	}
+}
+
+func TestGetMessagesHandlerExposesStatus(t *testing.T) {
+	service := &fakeService{messages: []MessageDto{{ID: 1, Role: RoleUser, Content: "oi", Status: MessageStatusFailed}}}
+	rec := do(newRouter(NewHandler(service)), http.MethodGet, "/assistant/conversations/3/messages", "")
+
+	var got []map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+		t.Fatalf("invalid JSON: %v", err)
+	}
+	if len(got) != 1 || got[0]["status"] != MessageStatusFailed {
+		t.Fatalf("status missing from messages JSON: %s", rec.Body.String())
 	}
 }

@@ -260,6 +260,9 @@ var AddNotificationTargetQuery string
 //go:embed queries/0083_create_notifications_created_at_id_index.sql
 var CreateNotificationsCreatedAtIdIndexQuery string
 
+//go:embed queries/0084_add_assistant_message_status.sql
+var AddAssistantMessageStatusQuery string
+
 func defaultMigrationFunc(query string) func(tx *sql.Tx) error {
 	return func(tx *sql.Tx) error {
 		_, err := tx.Exec(query)
@@ -556,6 +559,10 @@ func watchFoldersMigrationList() {
 func assistantMigrationList() {
 	addMigration("0031_create_assistant_tables",
 		defaultMigrationFunc(CreateAssistantTablesQuery))
+
+	addMigrationRequiring("0084_add_assistant_message_status",
+		[]string{"0031_create_assistant_tables"},
+		defaultMigrationFunc(AddAssistantMessageStatusQuery))
 }
 
 func accessControlMigrationList() {
