@@ -124,7 +124,7 @@ Toda alteração segue [00 §6](00-padroes-transversais.md): confirmação de su
 - [ ] **CA-08** — Usar um arquivo frio o traz de volta ao quente na execução seguinte; "Trazer para o quente agora" faz isso na hora.
 - [ ] **CA-09** — Interromper o servidor durante a migração não perde nem duplica arquivos.
 - [ ] **CA-10** — O uso por tier mostrado confere com o disco.
-- [ ] **CA-11** — Com backup ligado, um arquivo novo é copiado para o destino na execução seguinte e a situação mostra "em dia".
+- [x] **CA-11** — Com backup ligado, um arquivo novo é copiado para o destino na execução seguinte e a situação mostra "em dia".
 - [ ] **CA-12** — Alterar um arquivo e rodar o backup mantém a versão anterior recuperável; passado o prazo de retenção, ela é removida.
 - [ ] **CA-13** — Excluir um arquivo e esvaziar a lixeira: a cópia do backup continua recuperável dentro da retenção.
 - [ ] **CA-14** — Backup com destino indisponível gera notificação de falha e não altera a origem.
