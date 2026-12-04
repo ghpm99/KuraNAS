@@ -262,3 +262,124 @@ func collectFiles(t *testing.T, dir string) []string {
 	})
 	return found
 }
+
+func newColdFile(t *testing.T, root Root, relativePath string, content string, mtime time.Time) ColdFile {
+	t.Helper()
+	physicalPath := filepath.Join(t.TempDir(), "cold-"+filepath.Base(relativePath))
+	writeFile(t, physicalPath, content, mtime)
+	return ColdFile{LogicalPath: filepath.Join(root.Path, relativePath), PhysicalPath: physicalPath}
+}
+
+func TestRunCopiesColdFileToLogicalLayoutAndStampsLogicalPath(t *testing.T) {
+	root, dest := setup(t)
+	coldFile := newColdFile(t, root, filepath.Join("videos", "film.mkv"), "bytes-frios", time.Now().Add(-time.Hour))
+
+	var stamped []string
+	stats, err := Run(Options{
+		Roots:       []Root{root},
+		ColdFiles:   []ColdFile{coldFile},
+		Destination: dest,
+		Stamp: func(sourcePath string, at time.Time) error {
+			stamped = append(stamped, sourcePath)
+			return nil
+		},
+	})
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+
+	copied := filepath.Join(dest, CurrentDirName, root.Label, "videos", "film.mkv")
+	if readFile(t, copied) != "bytes-frios" {
+		t.Fatalf("cold file content not copied to the logical layout")
+	}
+	if stats.Copied != 1 || stats.Failures != 0 {
+		t.Fatalf("unexpected stats: %+v", stats)
+	}
+	if len(stamped) != 1 || stamped[0] != coldFile.LogicalPath {
+		t.Fatalf("expected stamp on the logical path, got %v", stamped)
+	}
+}
+
+func TestRunKeepsExistingCopyOfColdFileOutOfVersionsAndSurvivesPurge(t *testing.T) {
+	root, dest := setup(t)
+	coldFile := newColdFile(t, root, "film.mkv", "bytes-frios", time.Now().Add(-time.Hour))
+	options := Options{Roots: []Root{root}, ColdFiles: []ColdFile{coldFile}, Destination: dest, RetentionDays: 1}
+
+	if _, err := Run(options); err != nil {
+		t.Fatalf("first Run: %v", err)
+	}
+
+	options.Now = func() time.Time { return time.Now().Add(72 * time.Hour) }
+	stats, err := Run(options)
+	if err != nil {
+		t.Fatalf("second Run: %v", err)
+	}
+
+	copied := filepath.Join(dest, CurrentDirName, root.Label, "film.mkv")
+	if readFile(t, copied) != "bytes-frios" {
+		t.Fatalf("copy of the cold file must stay in current/")
+	}
+	if stats.Versioned != 0 || stats.Copied != 0 || stats.Failures != 0 {
+		t.Fatalf("cold file must not be versioned or recopied: %+v", stats)
+	}
+	if _, statErr := os.Stat(filepath.Join(dest, VersionsDirName)); statErr == nil {
+		if versioned := collectFiles(t, filepath.Join(dest, VersionsDirName)); len(versioned) != 0 {
+			t.Fatalf("nothing should be versioned, got %v", versioned)
+		}
+	}
+}
+
+func TestRunCountsUnavailableColdFileAsFailureAndKeepsExistingCopy(t *testing.T) {
+	root, dest := setup(t)
+	coldFile := newColdFile(t, root, "film.mkv", "bytes-frios", time.Now().Add(-time.Hour))
+	options := Options{Roots: []Root{root}, ColdFiles: []ColdFile{coldFile}, Destination: dest}
+
+	if _, err := Run(options); err != nil {
+		t.Fatalf("first Run: %v", err)
+	}
+	if err := os.Remove(coldFile.PhysicalPath); err != nil {
+		t.Fatalf("remove physical: %v", err)
+	}
+
+	stats, err := Run(options)
+	if err != nil {
+		t.Fatalf("second Run: %v", err)
+	}
+
+	copied := filepath.Join(dest, CurrentDirName, root.Label, "film.mkv")
+	if readFile(t, copied) != "bytes-frios" {
+		t.Fatalf("existing copy must stay intact when the cold tier is unavailable")
+	}
+	if stats.Failures != 1 || stats.Versioned != 0 {
+		t.Fatalf("expected one failure and no versioning: %+v", stats)
+	}
+}
+
+func TestRunStillVersionsFileDeletedEverywhereWhenColdFilesExist(t *testing.T) {
+	root, dest := setup(t)
+	coldFile := newColdFile(t, root, "film.mkv", "bytes-frios", time.Now().Add(-time.Hour))
+	writeFile(t, filepath.Join(root.Path, "gone.txt"), "apagado", time.Now().Add(-time.Hour))
+	options := Options{Roots: []Root{root}, ColdFiles: []ColdFile{coldFile}, Destination: dest, RetentionDays: 30}
+
+	if _, err := Run(options); err != nil {
+		t.Fatalf("first Run: %v", err)
+	}
+	if err := os.Remove(filepath.Join(root.Path, "gone.txt")); err != nil {
+		t.Fatalf("remove: %v", err)
+	}
+
+	stats, err := Run(options)
+	if err != nil {
+		t.Fatalf("second Run: %v", err)
+	}
+
+	if stats.Versioned != 1 {
+		t.Fatalf("expected the deleted file to be versioned: %+v", stats)
+	}
+	if _, statErr := os.Stat(filepath.Join(dest, CurrentDirName, root.Label, "gone.txt")); !os.IsNotExist(statErr) {
+		t.Fatalf("deleted file must leave current/")
+	}
+	if readFile(t, filepath.Join(dest, CurrentDirName, root.Label, "film.mkv")) != "bytes-frios" {
+		t.Fatalf("cold file copy must remain")
+	}
+}

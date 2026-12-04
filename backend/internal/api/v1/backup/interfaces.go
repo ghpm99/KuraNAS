@@ -16,6 +16,9 @@ type RepositoryInterface interface {
 	// GetLastRun returns the latest backup_run job and whether one exists.
 	GetLastRun() (LastRunModel, bool, error)
 	StampLastBackup(path string, at time.Time) error
+	// ListColdFiles returns the live files tiered to cold storage, with the
+	// logical path they are indexed under and where their bytes really are.
+	ListColdFiles() ([]backupengine.ColdFile, error)
 }
 
 type ServiceInterface interface {

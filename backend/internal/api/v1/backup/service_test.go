@@ -21,6 +21,7 @@ type fakeRepo struct {
 	hasLastRun bool
 	stamps     []string
 	loadErr    error
+	coldFiles  []backupengine.ColdFile
 }
 
 func (f *fakeRepo) GetDbContext() *database.DbContext { return nil }
@@ -38,6 +39,10 @@ func (f *fakeRepo) GetLastRun() (LastRunModel, bool, error) {
 func (f *fakeRepo) StampLastBackup(path string, at time.Time) error {
 	f.stamps = append(f.stamps, path)
 	return nil
+}
+
+func (f *fakeRepo) ListColdFiles() ([]backupengine.ColdFile, error) {
+	return f.coldFiles, nil
 }
 
 func newTestService(repo RepositoryInterface) *Service {
@@ -161,6 +166,23 @@ func TestRunOptionsBuildsEngineOptions(t *testing.T) {
 	}
 	if len(repo.stamps) != 1 || repo.stamps[0] != "/mnt/dados/a.txt" {
 		t.Fatalf("stamp not wired to repository: %v", repo.stamps)
+	}
+}
+
+func TestRunOptionsCarriesColdFiles(t *testing.T) {
+	coldFiles := []backupengine.ColdFile{{LogicalPath: "/mnt/dados/a.mkv", PhysicalPath: "/mnt/frio/a.mkv"}}
+	repo := &fakeRepo{
+		document:  `{"enabled":true,"destination_path":"/mnt/backup"}`,
+		hasDoc:    true,
+		coldFiles: coldFiles,
+	}
+
+	_, opts, err := newTestService(repo).RunOptions()
+	if err != nil {
+		t.Fatalf("RunOptions: %v", err)
+	}
+	if len(opts.ColdFiles) != 1 || opts.ColdFiles[0] != coldFiles[0] {
+		t.Fatalf("cold files not forwarded to the engine: %+v", opts.ColdFiles)
 	}
 }
 

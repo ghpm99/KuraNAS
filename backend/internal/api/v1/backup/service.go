@@ -123,8 +123,14 @@ func (s *Service) RunOptions() (bool, backupengine.Options, error) {
 		return false, backupengine.Options{}, err
 	}
 
+	coldFiles, err := s.repository.ListColdFiles()
+	if err != nil {
+		return false, backupengine.Options{}, err
+	}
+
 	return true, backupengine.Options{
 		Roots:         rootList,
+		ColdFiles:     coldFiles,
 		Destination:   settings.DestinationPath,
 		RetentionDays: settings.RetentionDays,
 		SkipDirNames:  []string{trash.DirName},

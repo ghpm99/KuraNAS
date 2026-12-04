@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 
+	backupengine "nas-go/api/internal/worker/backup"
 	"nas-go/api/pkg/database"
 	queries "nas-go/api/pkg/database/queries/backup"
 )
@@ -105,4 +106,29 @@ func (r *Repository) StampLastBackup(path string, at time.Time) error {
 		return fmt.Errorf("StampLastBackup: %w", err)
 	}
 	return nil
+}
+
+func (r *Repository) ListColdFiles() ([]backupengine.ColdFile, error) {
+	var coldFiles []backupengine.ColdFile
+
+	err := r.DbContext.QueryTx(func(tx *sql.Tx) error {
+		rows, queryErr := tx.Query(queries.ListColdFilesQuery)
+		if queryErr != nil {
+			return queryErr
+		}
+		defer rows.Close()
+
+		for rows.Next() {
+			var coldFile backupengine.ColdFile
+			if scanErr := rows.Scan(&coldFile.LogicalPath, &coldFile.PhysicalPath); scanErr != nil {
+				return scanErr
+			}
+			coldFiles = append(coldFiles, coldFile)
+		}
+		return rows.Err()
+	})
+	if err != nil {
+		return nil, fmt.Errorf("ListColdFiles: %w", err)
+	}
+	return coldFiles, nil
 }

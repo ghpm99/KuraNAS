@@ -18,3 +18,6 @@ var GetLastBackupJobQuery string
 
 //go:embed update_last_backup_by_path.sql
 var UpdateLastBackupByPathQuery string
+
+//go:embed list_cold_files.sql
+var ListColdFilesQuery string

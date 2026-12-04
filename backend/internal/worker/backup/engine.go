@@ -32,12 +32,21 @@ type Root struct {
 	Path  string
 }
 
+// ColdFile is a live file demoted to cold storage: its bytes live at
+// PhysicalPath while the index (and the backup layout) still know it by
+// LogicalPath.
+type ColdFile struct {
+	LogicalPath  string
+	PhysicalPath string
+}
+
 // Stamper marks a source file as backed up (home_file.last_backup). It is only
 // called after the copy has been checksum-verified.
 type Stamper func(sourcePath string, at time.Time) error
 
 type Options struct {
 	Roots         []Root
+	ColdFiles     []ColdFile
 	Destination   string
 	RetentionDays int
 	// SkipDirNames are directory basenames never backed up (the trash dir).
@@ -85,9 +94,10 @@ func Run(opts Options) (Stats, error) {
 
 	for _, root := range opts.Roots {
 		copyRoot(root, currentDir, versionRunDir, runTime, opts, &stats)
+		copyColdFiles(root, currentDir, versionRunDir, runTime, opts, &stats)
 	}
 
-	versionDeletedFiles(opts.Roots, currentDir, versionRunDir, &stats)
+	versionDeletedFiles(opts.Roots, opts.ColdFiles, currentDir, versionRunDir, &stats)
 	purgeExpiredVersions(versionsDir, opts.RetentionDays, runTime, &stats)
 
 	return stats, nil
@@ -145,27 +155,62 @@ func copyRoot(root Root, currentDir string, versionRunDir string, runTime time.T
 			return nil
 		}
 
-		if upToDate(target, sourceInfo) {
-			return nil
-		}
-
-		if copyErr := backupOneFile(path, target, sourceInfo, versionRunDir, currentDir, stats); copyErr != nil {
-			log.Printf("[backup] failed to back up %q: %v\n", path, copyErr)
-			stats.Failures++
-			return nil
-		}
-		stats.Copied++
-
-		if opts.Stamp != nil {
-			if stampErr := opts.Stamp(path, runTime); stampErr != nil {
-				log.Printf("[backup] failed to stamp last_backup for %q: %v\n", path, stampErr)
-			}
-		}
+		backupSourceFile(path, path, target, sourceInfo, currentDir, versionRunDir, runTime, opts, stats)
 		return nil
 	})
 	if walkErr != nil {
 		log.Printf("[backup] walk of root %q aborted: %v\n", root.Path, walkErr)
 		stats.Failures++
+	}
+}
+
+func copyColdFiles(root Root, currentDir string, versionRunDir string, runTime time.Time, opts Options, stats *Stats) {
+	rootTarget := filepath.Join(currentDir, root.Label)
+
+	for _, coldFile := range opts.ColdFiles {
+		relPath, isInsideRoot := relativeInside(root.Path, coldFile.LogicalPath)
+		if !isInsideRoot {
+			continue
+		}
+
+		stats.Scanned++
+		physicalInfo, statErr := os.Stat(coldFile.PhysicalPath)
+		if statErr != nil || physicalInfo.IsDir() {
+			log.Printf("[backup] cold file %q unavailable at %q: %v\n", coldFile.LogicalPath, coldFile.PhysicalPath, statErr)
+			stats.Failures++
+			continue
+		}
+
+		target := filepath.Join(rootTarget, relPath)
+		backupSourceFile(coldFile.PhysicalPath, coldFile.LogicalPath, target, physicalInfo, currentDir, versionRunDir, runTime, opts, stats)
+	}
+}
+
+func relativeInside(rootPath string, filePath string) (string, bool) {
+	relPath, err := filepath.Rel(rootPath, filePath)
+	if err != nil || relPath == ".." || strings.HasPrefix(relPath, ".."+string(filepath.Separator)) {
+		return "", false
+	}
+	return relPath, true
+}
+
+func backupSourceFile(sourcePath string, stampedPath string, target string, sourceInfo os.FileInfo, currentDir string, versionRunDir string, runTime time.Time, opts Options, stats *Stats) {
+	if upToDate(target, sourceInfo) {
+		return
+	}
+
+	if copyErr := backupOneFile(sourcePath, target, sourceInfo, versionRunDir, currentDir, stats); copyErr != nil {
+		log.Printf("[backup] failed to back up %q: %v\n", sourcePath, copyErr)
+		stats.Failures++
+		return
+	}
+	stats.Copied++
+
+	if opts.Stamp == nil {
+		return
+	}
+	if stampErr := opts.Stamp(stampedPath, runTime); stampErr != nil {
+		log.Printf("[backup] failed to stamp last_backup for %q: %v\n", stampedPath, stampErr)
 	}
 }
 
@@ -277,10 +322,15 @@ func moveToVersions(target string, currentDir string, versionRunDir string) erro
 // versionDeletedFiles sweeps current/ for copies whose source file no longer
 // exists and moves them into the versions area — deletion on the source must
 // stay recoverable for the whole retention window.
-func versionDeletedFiles(rootList []Root, currentDir string, versionRunDir string, stats *Stats) {
+func versionDeletedFiles(rootList []Root, coldFiles []ColdFile, currentDir string, versionRunDir string, stats *Stats) {
 	rootByLabel := make(map[string]Root, len(rootList))
 	for _, root := range rootList {
 		rootByLabel[root.Label] = root
+	}
+
+	coldLogicalPaths := make(map[string]struct{}, len(coldFiles))
+	for _, coldFile := range coldFiles {
+		coldLogicalPaths[filepath.Clean(coldFile.LogicalPath)] = struct{}{}
 	}
 
 	walkErr := filepath.WalkDir(currentDir, func(path string, d os.DirEntry, err error) error {
@@ -304,6 +354,9 @@ func versionDeletedFiles(rootList []Root, currentDir string, versionRunDir strin
 		}
 
 		sourcePath := filepath.Join(root.Path, parts[1])
+		if _, isCold := coldLogicalPaths[sourcePath]; isCold {
+			return nil
+		}
 		if _, statErr := os.Stat(sourcePath); statErr == nil {
 			return nil
 		} else if !errors.Is(statErr, os.ErrNotExist) {
