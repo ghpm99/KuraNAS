@@ -13,23 +13,23 @@ const rootAvailabilityPoll = 30 * time.Second
 type rootWatcherStarter func(rootPath string, onError func(error)) (*recursiveWatcher, error)
 
 type rootWatcherSupervisor struct {
-	mu                sync.Mutex
-	context           *WorkerContext
-	watchersByRoot    map[string]*recursiveWatcher
-	unavailableRoots  map[string]bool
-	startWatcher      rootWatcherStarter
-	isRootAvailable   func(roots.Root) bool
-	enqueueReconcile  func(rootPath string)
-	startDispatchLoop func(rootPath string, watcher *recursiveWatcher)
+	mu                 sync.Mutex
+	context            *WorkerContext
+	watchersByRoot     map[string]*recursiveWatcher
+	rootsMissingEvents map[string]bool
+	startWatcher       rootWatcherStarter
+	isRootAvailable    func(roots.Root) bool
+	enqueueReconcile   func(rootPath string)
+	startDispatchLoop  func(rootPath string, watcher *recursiveWatcher)
 }
 
 func newRootWatcherSupervisor(context *WorkerContext) *rootWatcherSupervisor {
 	supervisor := &rootWatcherSupervisor{
-		context:          context,
-		watchersByRoot:   make(map[string]*recursiveWatcher),
-		unavailableRoots: make(map[string]bool),
-		startWatcher:     newRecursiveWatcher,
-		isRootAvailable:  roots.IsAvailable,
+		context:            context,
+		watchersByRoot:     make(map[string]*recursiveWatcher),
+		rootsMissingEvents: make(map[string]bool),
+		startWatcher:       newRecursiveWatcher,
+		isRootAvailable:    roots.IsAvailable,
 	}
 	supervisor.enqueueReconcile = supervisor.enqueueRootReconciliation
 	supervisor.startDispatchLoop = func(rootPath string, watcher *recursiveWatcher) {
@@ -67,7 +67,7 @@ func (supervisor *rootWatcherSupervisor) collectWatchableRoots() map[string]bool
 	watchableRoots := make(map[string]bool)
 	for _, root := range roots.Enabled() {
 		if !supervisor.isRootAvailable(root) {
-			supervisor.unavailableRoots[root.Path] = true
+			supervisor.rootsMissingEvents[root.Path] = true
 			continue
 		}
 		watchableRoots[root.Path] = true
@@ -96,16 +96,25 @@ func (supervisor *rootWatcherSupervisor) ensureWatching(rootPath string) {
 		supervisor.enqueueReconcile(rootPath)
 	})
 	if err != nil {
-		log.Printf("[watcher] native watcher unavailable for %q (%v); relying on reconciliation scans only\n", rootPath, err)
+		supervisor.handleWatcherStartFailure(rootPath, err)
 		return
 	}
 	supervisor.watchersByRoot[rootPath] = watcher
 	supervisor.startDispatchLoop(rootPath, watcher)
 
-	if supervisor.unavailableRoots[rootPath] {
-		delete(supervisor.unavailableRoots, rootPath)
+	if supervisor.rootsMissingEvents[rootPath] {
+		delete(supervisor.rootsMissingEvents, rootPath)
 		supervisor.enqueueReconcile(rootPath)
 	}
+}
+
+func (supervisor *rootWatcherSupervisor) handleWatcherStartFailure(rootPath string, err error) {
+	log.Printf("[watcher] native watcher unavailable for %q (%v); reconciling and retrying\n", rootPath, err)
+	if supervisor.rootsMissingEvents[rootPath] {
+		return
+	}
+	supervisor.rootsMissingEvents[rootPath] = true
+	supervisor.enqueueReconcile(rootPath)
 }
 
 func (supervisor *rootWatcherSupervisor) watchedRootPaths() []string {

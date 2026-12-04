@@ -156,7 +156,7 @@ func TestSupervisorRewatchesAndReconcilesWhenVolumeReturns(t *testing.T) {
 	}
 }
 
-func TestSupervisorKeepsTryingRootWhoseWatcherFailed(t *testing.T) {
+func TestSupervisorReconcilesAndRetriesRootWhoseWatcherFailed(t *testing.T) {
 	supervisor, probe := newProbedSupervisor(t)
 	rootPath := t.TempDir()
 	probe.failingRoots[rootPath] = true
@@ -164,10 +164,21 @@ func TestSupervisorKeepsTryingRootWhoseWatcherFailed(t *testing.T) {
 
 	supervisor.syncWithRegistry()
 	assertWatchedRoots(t, supervisor)
+	if reconciled := probe.reconciled(); len(reconciled) != 1 || reconciled[0] != rootPath {
+		t.Fatalf("a failed watcher must enqueue a reconciliation of its root, got %v", reconciled)
+	}
+
+	supervisor.syncWithRegistry()
+	if reconciled := probe.reconciled(); len(reconciled) != 1 {
+		t.Fatalf("repeated failures must not pile up reconciliations, got %v", reconciled)
+	}
 
 	probe.mu.Lock()
 	probe.failingRoots[rootPath] = false
 	probe.mu.Unlock()
 	supervisor.syncWithRegistry()
 	assertWatchedRoots(t, supervisor, rootPath)
+	if reconciled := probe.reconciled(); len(reconciled) != 2 {
+		t.Fatalf("the watcher coming up after failures must reconcile what was missed, got %v", reconciled)
+	}
 }
