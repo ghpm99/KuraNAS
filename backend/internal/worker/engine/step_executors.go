@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"nas-go/api/internal/hiddensystem"
 	"nas-go/api/internal/roots"
 	"nas-go/api/internal/storagevolume"
 	"nas-go/api/internal/worker/job"
@@ -442,6 +443,9 @@ func executeDiffAgainstDBStep(context *WorkerContext, step jobs.StepModel) error
 			log.Printf("[diff] skipping inaccessible path %q: %v\n", path, walkErr)
 			return nil
 		}
+		if hiddensystem.IsHiddenSystemName(d.Name()) {
+			return skipHiddenSystemEntry(d)
+		}
 		if d.IsDir() {
 			if d.Name() == trash.DirName {
 				return filepath.SkipDir
@@ -727,4 +731,11 @@ func isRootAvailableForStep(stepName string, path string) bool {
 	}
 	applog.Warn("storage root unavailable, step skipped", "step", stepName, "path", path)
 	return false
+}
+
+func skipHiddenSystemEntry(entry os.DirEntry) error {
+	if entry.IsDir() {
+		return filepath.SkipDir
+	}
+	return nil
 }

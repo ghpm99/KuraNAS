@@ -5,6 +5,7 @@ import (
 	"nas-go/api/internal/api/v1/libraries"
 	"nas-go/api/internal/api/v1/trash"
 	"nas-go/api/internal/api/v1/watchfolders"
+	"nas-go/api/internal/hiddensystem"
 	"nas-go/api/pkg/utils"
 	"path/filepath"
 	"sort"
@@ -25,6 +26,9 @@ func ScanWatchFolder(watchFolder watchfolders.WatchFolderModel) ([]ScannedFile, 
 	err := filepath.WalkDir(watchFolder.Path, func(path string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return nil
+		}
+		if hiddensystem.IsHiddenSystemName(d.Name()) {
+			return skipHiddenSystemEntry(d)
 		}
 		if d.IsDir() {
 			if d.Name() == trash.DirName {
@@ -81,4 +85,11 @@ func classifyWatchFile(path string) (libraries.LibraryCategory, bool) {
 	default:
 		return "", false
 	}
+}
+
+func skipHiddenSystemEntry(entry fs.DirEntry) error {
+	if entry.IsDir() {
+		return fs.SkipDir
+	}
+	return nil
 }

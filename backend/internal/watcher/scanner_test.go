@@ -136,3 +136,24 @@ func TestScanWatchFolderKeepsFilesOlderThanLastScan(t *testing.T) {
 		t.Fatalf("a file dated before the last scan must still be a candidate, got %+v", files)
 	}
 }
+
+func TestScanWatchFolderSkipsHiddenSystemEntries(t *testing.T) {
+	root := t.TempDir()
+	recycleBin := filepath.Join(root, "$RECYCLE.BIN")
+	if err := os.MkdirAll(recycleBin, 0755); err != nil {
+		t.Fatalf("mkdir recycle bin: %v", err)
+	}
+	for _, p := range []string{filepath.Join(recycleBin, "deleted.jpg"), filepath.Join(root, "Thumbs.db"), filepath.Join(root, "a.jpg")} {
+		if err := os.WriteFile(p, []byte("x"), 0644); err != nil {
+			t.Fatalf("write %s: %v", p, err)
+		}
+	}
+
+	files, err := ScanWatchFolder(watchfolders.WatchFolderModel{Path: root, Enabled: true})
+	if err != nil {
+		t.Fatalf("ScanWatchFolder returned error: %v", err)
+	}
+	if len(files) != 1 || filepath.Base(files[0].SourcePath) != "a.jpg" {
+		t.Fatalf("expected only the owner file, got %+v", files)
+	}
+}

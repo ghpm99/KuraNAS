@@ -7,6 +7,7 @@ import (
 
 	"nas-go/api/internal/api/v1/files"
 	"nas-go/api/internal/api/v1/trash"
+	"nas-go/api/internal/hiddensystem"
 
 	"github.com/fsnotify/fsnotify"
 )
@@ -73,9 +74,10 @@ func (rw *recursiveWatcher) watchTree(dir string, emitPaths bool) error {
 		if err != nil {
 			return nil
 		}
+		if path != rw.root && hiddensystem.IsHiddenSystemName(entry.Name()) {
+			return skipHiddenSystemEntry(entry)
+		}
 		if entry.IsDir() {
-			// Never watch the trash dir: restores/purges inside it are not
-			// library changes and must not feed the indexing pipeline.
 			if trash.IsInsideTrash(rw.root, path) {
 				return filepath.SkipDir
 			}
@@ -129,6 +131,9 @@ func (rw *recursiveWatcher) handleEvent(event fsnotify.Event) {
 	// A delete-to-trash shows up as a Create inside the trash dir; surfacing
 	// it would make the pipeline re-index what the user just deleted.
 	if trash.IsInsideTrash(rw.root, event.Name) {
+		return
+	}
+	if hiddensystem.IsHiddenSystemName(filepath.Base(event.Name)) {
 		return
 	}
 
