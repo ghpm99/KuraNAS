@@ -41,6 +41,8 @@ export interface ChatRequest {
 export interface ChatFailure {
     message?: string;
     status?: number;
+    conversationId?: number;
+    messageId?: number;
 }
 
 /**
@@ -123,30 +125,38 @@ const parseSSEEvent = (raw: string): SSEEvent | null => {
     return { event, data: dataLines.join('\n') };
 };
 
-const readFailureMessage = (rawJson: string): string | undefined => {
+const readFailureBody = (rawJson: string): ChatFailure => {
     try {
-        const parsed = JSON.parse(rawJson) as { error?: unknown };
-        return typeof parsed?.error === 'string' && parsed.error !== '' ? parsed.error : undefined;
+        const parsed = JSON.parse(rawJson) as {
+            error?: unknown;
+            conversation_id?: unknown;
+            message_id?: unknown;
+        } | null;
+        const failure: ChatFailure = {};
+        if (typeof parsed?.error === 'string' && parsed.error !== '') {
+            failure.message = parsed.error;
+        }
+        if (typeof parsed?.conversation_id === 'number') {
+            failure.conversationId = parsed.conversation_id;
+        }
+        if (typeof parsed?.message_id === 'number') {
+            failure.messageId = parsed.message_id;
+        }
+        return failure;
     } catch {
-        return undefined;
+        return {};
     }
 };
 
 const readHttpFailure = async (response: Response): Promise<ChatFailure> => {
     try {
-        const message = readFailureMessage(await response.text());
-        return message === undefined
-            ? { status: response.status }
-            : { message, status: response.status };
+        return { ...readFailureBody(await response.text()), status: response.status };
     } catch {
         return { status: response.status };
     }
 };
 
-const readStreamFailure = (rawJson: string): ChatFailure => {
-    const message = readFailureMessage(rawJson);
-    return message === undefined ? {} : { message };
-};
+const readStreamFailure = readFailureBody;
 
 const isDeltaPayload = (payload: unknown): payload is { content: string } =>
     typeof (payload as { content?: unknown } | null)?.content === 'string';

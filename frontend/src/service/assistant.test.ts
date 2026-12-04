@@ -235,6 +235,41 @@ describe('service/assistant streamChatMessage', () => {
         expect(callbacks.failures).toEqual([{ message: 'provedor indisponivel', status: 503 }]);
     });
 
+    it('passes the saved conversation and message ids of a rejected request', async () => {
+        global.fetch = jest.fn().mockResolvedValue(
+            streamResponse([], {
+                ok: false,
+                status: 503,
+                text: async () => '{"error":"sem IA","conversation_id":9,"message_id":21}',
+            })
+        );
+        const callbacks = makeCallbacks();
+        await streamChatMessage({ conversationId: null, message: 'oi' }, callbacks);
+        expect(callbacks.failures).toEqual([
+            { message: 'sem IA', status: 503, conversationId: 9, messageId: 21 },
+        ]);
+    });
+
+    it('passes the saved ids of an error event and ignores non numeric ids', async () => {
+        global.fetch = jest
+            .fn()
+            .mockResolvedValueOnce(
+                streamResponse([
+                    'event: error\ndata: {"error":"boom","conversation_id":9,"message_id":21}\n\n',
+                ])
+            )
+            .mockResolvedValueOnce(
+                streamResponse(['event: error\ndata: {"error":"boom","message_id":"x"}\n\n'])
+            );
+        const callbacks = makeCallbacks();
+        await streamChatMessage({ conversationId: null, message: 'oi' }, callbacks);
+        await streamChatMessage({ conversationId: null, message: 'oi' }, callbacks);
+        expect(callbacks.failures).toEqual([
+            { message: 'boom', conversationId: 9, messageId: 21 },
+            { message: 'boom' },
+        ]);
+    });
+
     it('passes only the status when the error body is not JSON', async () => {
         global.fetch = jest.fn().mockResolvedValue(
             streamResponse([], { ok: false, status: 500, text: async () => '<html>' })

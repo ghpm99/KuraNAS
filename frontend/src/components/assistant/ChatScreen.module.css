@@ -60,6 +60,8 @@
 .userRow {
     display: flex;
     justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
 }
 
 .assistantRow {
@@ -92,6 +94,12 @@
     align-items: center;
     gap: 8px;
     opacity: 0.8;
+}
+
+.failedMark {
+    display: flex;
+    align-items: center;
+    gap: 4px;
 }
 
 .error {

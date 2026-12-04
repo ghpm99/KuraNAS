@@ -101,7 +101,8 @@ describe('components/assistant/useAssistantChat', () => {
         });
 
         expect(result.current.chatFailure).toEqual({});
-        expect(result.current.messages).toEqual([{ role: 'user', content: 'oi' }]);
+        expect(result.current.messages).toEqual([]);
+        expect(result.current.input).toBe('oi');
     });
 
     it('keeps the server failure and flags the AI as unavailable only for 503', async () => {
@@ -154,7 +155,7 @@ describe('components/assistant/useAssistantChat', () => {
     it('keeps partial content when an error arrives mid-stream', async () => {
         mockedStream.mockImplementation(async (_request, callbacks: ChatStreamCallbacks) => {
             callbacks.onDelta('parcial');
-            callbacks.onError({});
+            callbacks.onError({ conversationId: 3, messageId: 4 });
         });
         const { result } = renderHook(() => useAssistantChat());
         await waitFor(() => expect(mockedList).toHaveBeenCalled());
@@ -165,15 +166,15 @@ describe('components/assistant/useAssistantChat', () => {
         });
 
         expect(result.current.messages).toEqual([
-            { role: 'user', content: 'oi' },
+            { id: 4, role: 'user', content: 'oi', status: 'failed' },
             { role: 'assistant', content: 'parcial' },
         ]);
     });
 
     it('selects a conversation and loads its messages', async () => {
         mockedGetMessages.mockResolvedValue([
-            { id: 1, role: 'user', content: 'oi', created_at: '' },
-            { id: 2, role: 'assistant', content: 'olá', created_at: '' },
+            { id: 1, role: 'user', content: 'oi', status: 'ok', created_at: '' },
+            { id: 2, role: 'assistant', content: 'olá', status: 'ok', created_at: '' },
         ]);
         const { result } = renderHook(() => useAssistantChat());
         await waitFor(() => expect(mockedList).toHaveBeenCalled());
@@ -184,9 +185,161 @@ describe('components/assistant/useAssistantChat', () => {
 
         expect(result.current.conversationId).toBe(5);
         expect(result.current.messages).toEqual([
-            { role: 'user', content: 'oi' },
-            { role: 'assistant', content: 'olá' },
+            { id: 1, role: 'user', content: 'oi', status: 'ok' },
+            { id: 2, role: 'assistant', content: 'olá', status: 'ok' },
         ]);
+    });
+
+    it('keeps the failed status of a stored question', async () => {
+        mockedGetMessages.mockResolvedValue([
+            { id: 7, role: 'user', content: 'oi', status: 'failed', created_at: '' },
+        ]);
+        const { result } = renderHook(() => useAssistantChat());
+        await waitFor(() => expect(mockedList).toHaveBeenCalled());
+
+        await act(async () => {
+            await result.current.selectConversation(5);
+        });
+
+        expect(result.current.messages).toEqual([
+            { id: 7, role: 'user', content: 'oi', status: 'failed' },
+        ]);
+    });
+
+    it('marks the question as failed and adopts the new conversation when the reply fails after saving', async () => {
+        mockedStream.mockImplementation(async (_request, callbacks: ChatStreamCallbacks) => {
+            callbacks.onError({ message: 'sem IA', status: 503, conversationId: 9, messageId: 21 });
+        });
+        const { result } = renderHook(() => useAssistantChat());
+        await waitFor(() => expect(mockedList).toHaveBeenCalled());
+
+        act(() => result.current.setInput('oi'));
+        await act(async () => {
+            await result.current.send();
+        });
+
+        expect(result.current.messages).toEqual([
+            { id: 21, role: 'user', content: 'oi', status: 'failed' },
+        ]);
+        expect(result.current.conversationId).toBe(9);
+        expect(mockedList).toHaveBeenCalledTimes(2);
+        expect(result.current.input).toBe('');
+    });
+
+    it('returns the text to the input and drops the question when it was not saved', async () => {
+        mockedStream.mockImplementation(async (_request, callbacks: ChatStreamCallbacks) => {
+            callbacks.onError({ message: 'inválido', status: 400 });
+        });
+        const { result } = renderHook(() => useAssistantChat());
+        await waitFor(() => expect(mockedList).toHaveBeenCalled());
+
+        act(() => result.current.setInput('oi'));
+        await act(async () => {
+            await result.current.send();
+        });
+
+        expect(result.current.messages).toEqual([]);
+        expect(result.current.input).toBe('oi');
+        expect(result.current.conversationId).toBeNull();
+    });
+
+    describe('retryQuestion', () => {
+        const openConversationWithFailedQuestion = async () => {
+            mockedGetMessages.mockResolvedValue([
+                { id: 7, role: 'user', content: 'oi', status: 'failed', created_at: '' },
+            ]);
+            const rendered = renderHook(() => useAssistantChat());
+            await waitFor(() => expect(mockedList).toHaveBeenCalled());
+            await act(async () => {
+                await rendered.result.current.selectConversation(5);
+            });
+            return rendered.result;
+        };
+
+        it('does nothing without a current conversation', async () => {
+            const { result } = renderHook(() => useAssistantChat());
+            await waitFor(() => expect(mockedList).toHaveBeenCalled());
+
+            await act(async () => {
+                await result.current.retryQuestion(7);
+            });
+
+            expect(mockedStream).not.toHaveBeenCalled();
+        });
+
+        it('sends retry_message_id with the conversation and clears the mark on success', async () => {
+            mockedStream.mockImplementation(async (_request, callbacks: ChatStreamCallbacks) => {
+                callbacks.onDelta('Olá');
+                callbacks.onDone({
+                    conversation_id: 5,
+                    message: { role: 'assistant', content: 'Olá!' },
+                    model: 'm',
+                    provider: 'p',
+                });
+            });
+            const result = await openConversationWithFailedQuestion();
+
+            await act(async () => {
+                await result.current.retryQuestion(7);
+            });
+
+            expect(mockedStream).toHaveBeenCalledWith(
+                { conversationId: 5, message: '', retryMessageId: 7 },
+                expect.any(Object)
+            );
+            expect(result.current.messages).toEqual([
+                { id: 7, role: 'user', content: 'oi' },
+                { role: 'assistant', content: 'Olá!' },
+            ]);
+            expect(result.current.isLoading).toBe(false);
+        });
+
+        it('marks the question as failed again when the retry fails', async () => {
+            mockedStream.mockImplementation(async (_request, callbacks: ChatStreamCallbacks) => {
+                callbacks.onError({ message: 'sem IA', status: 503, conversationId: 5, messageId: 7 });
+            });
+            const result = await openConversationWithFailedQuestion();
+
+            await act(async () => {
+                await result.current.retryQuestion(7);
+            });
+
+            expect(result.current.messages).toEqual([
+                { id: 7, role: 'user', content: 'oi', status: 'failed' },
+            ]);
+            expect(result.current.chatFailure).toEqual({
+                message: 'sem IA',
+                status: 503,
+                conversationId: 5,
+                messageId: 7,
+            });
+        });
+
+        it('does not retry while a request is in flight', async () => {
+            let release: () => void = () => {};
+            mockedStream.mockImplementation(
+                () =>
+                    new Promise<void>((resolve) => {
+                        release = resolve;
+                    })
+            );
+            const result = await openConversationWithFailedQuestion();
+
+            let firstRetry: Promise<void> = Promise.resolve();
+            act(() => {
+                firstRetry = result.current.retryQuestion(7);
+            });
+            await waitFor(() => expect(result.current.isLoading).toBe(true));
+            await act(async () => {
+                await result.current.retryQuestion(7);
+            });
+
+            expect(mockedStream).toHaveBeenCalledTimes(1);
+            await act(async () => {
+                release();
+                await firstRetry;
+            });
+        });
     });
 
     it('flags error when loading a conversation fails', async () => {

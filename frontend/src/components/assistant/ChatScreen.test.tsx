@@ -34,6 +34,7 @@ const baseState = {
     isAIUnavailable: false,
     setInput: jest.fn(),
     send: jest.fn(),
+    retryQuestion: jest.fn(),
     selectConversation: jest.fn(),
     newConversation: jest.fn(),
     removeConversation: jest.fn(),
@@ -132,6 +133,37 @@ describe('components/assistant/ChatScreen', () => {
             'href',
             '/settings#ai-providers'
         );
+    });
+
+    it('marks a failed question and retries it on click', () => {
+        const retryQuestion = jest.fn();
+        mockUseAssistantChat.mockReturnValue({
+            ...baseState,
+            retryQuestion,
+            messages: [{ id: 21, role: 'user', content: 'oi', status: 'failed' }],
+        });
+
+        render(<ChatScreen />);
+        expect(screen.getByText('ASSISTANT_MESSAGE_FAILED')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'ASSISTANT_RETRY' }));
+
+        expect(retryQuestion).toHaveBeenCalledWith(21);
+    });
+
+    it('disables the retry button while loading and hides the mark for answered questions', () => {
+        mockUseAssistantChat.mockReturnValue({
+            ...baseState,
+            isLoading: true,
+            messages: [
+                { id: 21, role: 'user', content: 'oi', status: 'failed' },
+                { id: 22, role: 'user', content: 'ok', status: 'ok' },
+            ],
+        });
+
+        render(<ChatScreen />);
+
+        expect(screen.getByRole('button', { name: 'ASSISTANT_RETRY' })).toBeDisabled();
+        expect(screen.getAllByText('ASSISTANT_MESSAGE_FAILED')).toHaveLength(1);
     });
 
     it('updates the input on change', () => {

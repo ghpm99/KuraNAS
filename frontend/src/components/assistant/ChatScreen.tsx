@@ -22,6 +22,7 @@ const ChatScreen = () => {
         isAIUnavailable,
         setInput,
         send,
+        retryQuestion,
         selectConversation,
         newConversation,
         removeConversation,
@@ -55,11 +56,13 @@ const ChatScreen = () => {
                             <Typography className={styles.empty}>{t('ASSISTANT_EMPTY')}</Typography>
                         ) : (
                             messages.map((message, index) => {
+                                const failedMessageId =
+                                    message.status === 'failed' ? message.id : undefined;
                                 const isPending =
                                     message.role === 'assistant' && message.content === '';
                                 return (
                                     <Box
-                                        key={`${index}-${message.role}`}
+                                        key={message.id ?? `${index}-${message.role}`}
                                         className={
                                             message.role === 'user'
                                                 ? styles.userRow
@@ -73,6 +76,20 @@ const ChatScreen = () => {
                                             </Box>
                                         ) : (
                                             <Box className={styles.bubble}>{message.content}</Box>
+                                        )}
+                                        {failedMessageId !== undefined && (
+                                            <Box className={styles.failedMark}>
+                                                <span className={styles.error}>
+                                                    {t('ASSISTANT_MESSAGE_FAILED')}
+                                                </span>
+                                                <Button
+                                                    size="small"
+                                                    disabled={isLoading}
+                                                    onClick={() => void retryQuestion(failedMessageId)}
+                                                >
+                                                    {t('ASSISTANT_RETRY')}
+                                                </Button>
+                                            </Box>
                                         )}
                                     </Box>
                                 );

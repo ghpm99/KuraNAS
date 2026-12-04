@@ -103,4 +103,32 @@ describe('components/assistant/ChatScreen (seam)', () => {
 			'/settings#ai-providers'
 		);
 	});
+
+	it('a failed reply after saving shows the mark and retrying POSTs conversation_id and retry_message_id', async () => {
+		global.fetch = jest
+			.fn()
+			.mockResolvedValueOnce({
+				ok: false,
+				status: 503,
+				text: () =>
+					Promise.resolve(
+						JSON.stringify({ error: 'Sem IA', conversation_id: 9, message_id: 21 })
+					),
+			})
+			.mockResolvedValueOnce({
+				ok: true,
+				body: { getReader: () => ({ read: () => Promise.resolve({ done: true }) }) },
+			}) as unknown as typeof fetch;
+		render(<ChatScreen />);
+
+		fireEvent.change(screen.getByLabelText('ASSISTANT_PLACEHOLDER'), { target: { value: 'Olá' } });
+		fireEvent.click(screen.getByLabelText('ASSISTANT_SEND'));
+
+		expect(await screen.findByText('ASSISTANT_MESSAGE_FAILED')).toBeInTheDocument();
+		fireEvent.click(screen.getByRole('button', { name: 'ASSISTANT_RETRY' }));
+
+		await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(2));
+		const [, init] = (global.fetch as jest.Mock).mock.calls[1];
+		expect(JSON.parse(init.body)).toEqual({ conversation_id: 9, message: '', retry_message_id: 21 });
+	});
 });

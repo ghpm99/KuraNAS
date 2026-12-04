@@ -421,6 +421,8 @@
 	"ASSISTANT_NO_CONVERSATIONS": "No conversations yet.",
 	"ASSISTANT_UNTITLED": "Untitled",
 	"ASSISTANT_DELETE_CONVERSATION": "Delete conversation",
+	"ASSISTANT_MESSAGE_FAILED": "Not answered",
+	"ASSISTANT_RETRY": "Try again",
 	"ERROR_DATA_REQUIRED": "Data is required",
 	"ERROR_REINDEX_INVALID_SCOPE": "Invalid reindex scope",
 	"ERROR_REINDEX_IDENTIFIER_REQUIRED": "Provide the root or folder to reindex",

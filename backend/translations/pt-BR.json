@@ -421,6 +421,8 @@
 	"ASSISTANT_NO_CONVERSATIONS": "Nenhuma conversa ainda.",
 	"ASSISTANT_UNTITLED": "Sem título",
 	"ASSISTANT_DELETE_CONVERSATION": "Excluir conversa",
+	"ASSISTANT_MESSAGE_FAILED": "Sem resposta",
+	"ASSISTANT_RETRY": "Tentar de novo",
 	"ERROR_DATA_REQUIRED": "Dados são obrigatórios",
 	"ERROR_REINDEX_INVALID_SCOPE": "Escopo de reindexação inválido",
 	"ERROR_REINDEX_IDENTIFIER_REQUIRED": "Informe a raiz ou a pasta a reindexar",
