@@ -66,14 +66,6 @@ const statusKeyByValue: Record<string, string> = {
 export const tieringStatusKey = (status: string): string =>
     statusKeyByValue[status] ?? 'SETTINGS_TIERING_STATUS_QUEUED';
 
-const extractBackendError = (error: unknown): string | undefined => {
-    if (typeof error === 'object' && error !== null && 'response' in error) {
-        const response = (error as { response?: { data?: { error?: string } } }).response;
-        return response?.data?.error;
-    }
-    return undefined;
-};
-
 const useTieringSettings = () => {
     const { t } = useI18n();
     const { enqueueSnackbar } = useSnackbar();
@@ -148,7 +140,7 @@ const useTieringSettings = () => {
             setServerFieldErrors({});
             enqueueSnackbar(t('SETTINGS_TIERING_SAVED'), { variant: 'success' });
         } catch (error) {
-            const backendMessage = extractBackendError(error);
+            const backendMessage = extractBackendErrorMessage(error);
             const rejectedField = extractBackendErrorField(error);
             if (
                 backendMessage !== undefined &&
