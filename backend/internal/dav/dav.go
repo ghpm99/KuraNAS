@@ -23,6 +23,7 @@ import (
 	"time"
 
 	"nas-go/api/internal/roots"
+	"nas-go/api/internal/storagevolume"
 
 	"golang.org/x/net/webdav"
 )
@@ -70,14 +71,19 @@ func splitPath(name string) (label string, rest string, ok bool) {
 	return trimmed, "", true
 }
 
-// hidesTrash reports whether any path segment is the internal trash dir.
-func hidesTrash(rest string) bool {
+// hidesInternalEntry reports whether any path segment is the internal trash
+// dir or a KuraNAS marker file.
+func hidesInternalEntry(rest string) bool {
 	for _, segment := range strings.Split(rest, "/") {
-		if segment == trashDirName {
+		if isInternalEntryName(segment) {
 			return true
 		}
 	}
 	return false
+}
+
+func isInternalEntryName(name string) bool {
+	return name == trashDirName || storagevolume.IsMarkerFile(name)
 }
 
 // resolve maps a WebDAV path to the root-backed filesystem and the path
@@ -88,7 +94,7 @@ func resolve(name string) (webdav.Dir, string, error) {
 	if !ok {
 		return "", "", os.ErrInvalid
 	}
-	if rest != "" && hidesTrash(rest) {
+	if rest != "" && hidesInternalEntry(rest) {
 		return "", "", os.ErrNotExist
 	}
 	for _, root := range roots.Enabled() {

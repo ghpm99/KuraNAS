@@ -125,6 +125,7 @@ func TestExecuteScanFilesystemStepBranches(t *testing.T) {
 	}
 
 	root := t.TempDir()
+	mountStorageRoot(t, root)
 	filePath := filepath.Join(root, "item.txt")
 	if err := os.WriteFile(filePath, []byte("data"), 0644); err != nil {
 		t.Fatalf("WriteFile failed: %v", err)
@@ -269,6 +270,7 @@ func TestExecuteDiffAgainstDBStepIndexesDirectories(t *testing.T) {
 
 func TestExecuteDiffAgainstDBStepAndMarkDeletedStep(t *testing.T) {
 	root := t.TempDir()
+	mountStorageRoot(t, root)
 	unchangedPath := filepath.Join(root, "same.txt")
 	changedPath := filepath.Join(root, "new.txt")
 	existingPath := filepath.Join(root, "exists.txt")

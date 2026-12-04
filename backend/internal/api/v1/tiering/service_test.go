@@ -175,18 +175,22 @@ func TestMigrationPlanDisabledWithoutConfig(t *testing.T) {
 }
 
 func TestMigrationPlanBuildsColdPaths(t *testing.T) {
-	roots.Set([]roots.Root{{Label: "Casa", Path: "/mnt/dados", Enabled: true}})
+	mountedRoot := t.TempDir()
+	if err := storagevolume.InitializeRoot(mountedRoot); err != nil {
+		t.Fatal(err)
+	}
+	roots.Set([]roots.Root{{Label: "Casa", Path: mountedRoot, Enabled: true}})
 	defer roots.Reset()
 
 	repo := &fakeRepo{
 		document: `{"enabled":true,"cold_dir_path":"/mnt/cold","min_age_days":30}`,
 		hasDoc:   true,
 		demotions: []CandidateModel{
-			{FileID: 1, LogicalPath: "/mnt/dados/Documentos/a.txt", Size: 5 << 20},
-			{FileID: 2, LogicalPath: "/elsewhere/b.txt", Size: 9 << 20}, // not under a root: skipped
+			{FileID: 1, LogicalPath: mountedRoot + "/Documentos/a.txt", Size: 5 << 20},
+			{FileID: 2, LogicalPath: "/elsewhere/b.txt", Size: 9 << 20},
 		},
 		promotions: []CandidateModel{
-			{FileID: 7, LogicalPath: "/mnt/dados/c.txt", PhysicalPath: "/mnt/cold/Casa/c.txt"},
+			{FileID: 7, LogicalPath: mountedRoot + "/c.txt", PhysicalPath: "/mnt/cold/Casa/c.txt"},
 		},
 	}
 	service := newTestService(repo)
@@ -206,6 +210,32 @@ func TestMigrationPlanBuildsColdPaths(t *testing.T) {
 	}
 	if len(promotions) != 1 || promotions[0].ColdPath != "/mnt/cold/Casa/c.txt" {
 		t.Fatalf("unexpected promotions: %+v", promotions)
+	}
+}
+
+func TestMigrationPlanSkipsFilesOfUnavailableRoot(t *testing.T) {
+	unmountedRoot := t.TempDir()
+	roots.Set([]roots.Root{{Label: "Externo", Path: unmountedRoot, Enabled: true}})
+	defer roots.Reset()
+
+	repo := &fakeRepo{
+		document: `{"enabled":true,"cold_dir_path":"/mnt/cold","min_age_days":30}`,
+		hasDoc:   true,
+		demotions: []CandidateModel{
+			{FileID: 1, LogicalPath: unmountedRoot + "/a.txt", Size: 5 << 20},
+		},
+		promotions: []CandidateModel{
+			{FileID: 7, LogicalPath: unmountedRoot + "/c.txt", PhysicalPath: "/mnt/cold/Externo/c.txt"},
+		},
+	}
+	service := newTestService(repo)
+
+	enabled, _, promotions, demotions, err := service.MigrationPlan(time.Now())
+	if err != nil || !enabled {
+		t.Fatalf("expected enabled plan, got %v %v", enabled, err)
+	}
+	if len(promotions) != 0 || len(demotions) != 0 {
+		t.Fatalf("unavailable root must yield no work: %+v %+v", promotions, demotions)
 	}
 }
 

@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"nas-go/api/internal/roots"
+	"nas-go/api/internal/storagevolume"
 	"nas-go/api/internal/worker/job"
 	"os"
 	"path/filepath"
@@ -399,6 +401,9 @@ func executeScanFilesystemStep(context *WorkerContext, step jobs.StepModel) erro
 	if root == "" {
 		return ErrStepSkipped
 	}
+	if !isRootAvailableForStep("scan_filesystem", root) {
+		return ErrStepSkipped
+	}
 
 	info, err := os.Stat(root)
 	if err != nil {
@@ -427,18 +432,10 @@ func executeDiffAgainstDBStep(context *WorkerContext, step jobs.StepModel) error
 	if root == "" {
 		return ErrStepSkipped
 	}
+	if !isRootAvailableForStep("diff_against_db", root) {
+		return ErrStepSkipped
+	}
 
-	// Walk the tree and ask the DB about one file at a time. The database is
-	// indexed by path and exists to be queried — so we do a small lookup per
-	// file instead of loading the entire home_file table into a map in memory
-	// (which does not scale past a few tens of thousands of files). A file is
-	// enqueued only when it is genuinely new or its size/mtime changed.
-	//
-	// enqueued counts files that actually entered the processing pipeline as a
-	// result of THIS scan. CreateJob returns id 0 (no error) when idempotency
-	// skips a file that already has a pending job — those are not counted, so
-	// the completion notification reflects the real number of files sent to the
-	// pipeline rather than every candidate seen.
 	enqueued := 0
 	walkErr := filepath.WalkDir(root, func(path string, d os.DirEntry, walkErr error) error {
 		if walkErr != nil {
@@ -446,16 +443,10 @@ func executeDiffAgainstDBStep(context *WorkerContext, step jobs.StepModel) error
 			return nil
 		}
 		if d.IsDir() {
-			// The trash dir holds soft-deleted bytes awaiting restore/purge;
-			// indexing it would resurrect everything the user just deleted.
 			if d.Name() == trash.DirName {
 				return filepath.SkipDir
 			}
 
-			// Directories need a home_file row to be navigable in the tree,
-			// but have nothing to extract — a direct upsert replaces the full
-			// processing plan. Storage roots get a row too: with multiple
-			// roots they are the level-zero nodes of the tree.
 			_, dirExists, dirStatErr := context.FilesService.GetFileStatByPath(path)
 			if dirStatErr != nil {
 				return fmt.Errorf("lookup directory stat for %q: %w", path, dirStatErr)
@@ -474,7 +465,7 @@ func executeDiffAgainstDBStep(context *WorkerContext, step jobs.StepModel) error
 			return nil
 		}
 
-		if files.IsUploadTemporaryFile(path) {
+		if files.IsUploadTemporaryFile(path) || storagevolume.IsMarkerFile(d.Name()) {
 			return nil
 		}
 
@@ -490,11 +481,6 @@ func executeDiffAgainstDBStep(context *WorkerContext, step jobs.StepModel) error
 
 		if exists {
 			sameSize := stat.Size == info.Size()
-			// home_file.updated_at is TIMESTAMPTZ (microsecond precision in Postgres),
-			// while filesystem ModTime has nanosecond precision. Comparing the raw
-			// values always mismatches after a DB round-trip, flagging every file as
-			// changed on every scan and re-enqueuing the whole library indefinitely.
-			// Truncate both sides to second precision before comparing.
 			sameModTime := !stat.UpdatedAt.IsZero() &&
 				stat.UpdatedAt.Truncate(time.Second).Equal(info.ModTime().Truncate(time.Second))
 			if sameSize && sameModTime {
@@ -559,13 +545,13 @@ func executeMarkDeletedStep(context *WorkerContext, step jobs.StepModel) error {
 	if root == "" {
 		return ErrStepSkipped
 	}
+	if !isRootAvailableForStep("mark_deleted", root) {
+		return ErrStepSkipped
+	}
 
 	page := 1
 	pageSize := 500
 	updatedAny := false
-	// The prefix walk deliberately sees soft-deleted rows too: this step both
-	// marks missing files as deleted and restores rows whose file reappeared
-	// on disk.
 	for {
 		result, listErr := context.FilesService.GetFilesByPathPrefix(root, page, pageSize)
 		if listErr != nil {
@@ -576,9 +562,6 @@ func executeMarkDeletedStep(context *WorkerContext, step jobs.StepModel) error {
 			if !isSameOrDescendantPath(root, file.Path) {
 				continue
 			}
-			// A tiered file legitimately has no bytes at its logical path —
-			// existence is checked where the bytes actually live, otherwise
-			// every cold file would be flagged deleted on the next scan.
 			_, statErr := os.Stat(file.ResolveContentPath())
 			missing := statErr != nil && errors.Is(statErr, os.ErrNotExist)
 
@@ -729,4 +712,12 @@ func marshalPayload(v any) ([]byte, error) {
 		return nil, fmt.Errorf("marshalPayload: %w", err)
 	}
 	return payload, nil
+}
+
+func isRootAvailableForStep(stepName string, path string) bool {
+	if _, available := roots.AvailableOwnerOf(path); available {
+		return true
+	}
+	applog.Warn("storage root unavailable, step skipped", "step", stepName, "path", path)
+	return false
 }

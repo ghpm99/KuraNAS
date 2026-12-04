@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"nas-go/api/internal/roots"
 	"nas-go/api/internal/storagevolume"
 	tieringengine "nas-go/api/internal/worker/tiering"
 )
@@ -16,6 +17,7 @@ var (
 	ErrFileAlreadyHot       = errors.New("tiering: file is already on the hot disk")
 	ErrInsufficientHotSpace = errors.New("tiering: not enough free space on the hot disk")
 	ErrColdCopyUnavailable  = errors.New("tiering: cold copy is unavailable")
+	ErrRootUnavailable      = errors.New("tiering: storage root is unavailable")
 )
 
 func (s *Service) PromoteFile(fileID int) (FileLocationDto, error) {
@@ -28,6 +30,9 @@ func (s *Service) PromoteFile(fileID int) (FileLocationDto, error) {
 	}
 	if !file.isCold() {
 		return FileLocationDto{}, ErrFileAlreadyHot
+	}
+	if _, available := roots.AvailableOwnerOf(file.LogicalPath); !available {
+		return FileLocationDto{}, fmt.Errorf("%w: %q", ErrRootUnavailable, file.LogicalPath)
 	}
 	if err := s.ensureColdVolumePresent(file); err != nil {
 		return FileLocationDto{}, err

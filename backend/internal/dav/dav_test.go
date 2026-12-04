@@ -11,6 +11,7 @@ import (
 
 	"nas-go/api/internal/config"
 	"nas-go/api/internal/roots"
+	"nas-go/api/internal/storagevolume"
 )
 
 func setupDAV(t *testing.T) (http.Handler, string, string) {
@@ -123,6 +124,29 @@ func TestMoveAcrossRootsIsRefused(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(mediaRoot, "video.mp4")); !os.IsNotExist(err) {
 		t.Fatalf("destination must not exist, stat err=%v", err)
+	}
+}
+
+func TestMarkerFilesAreHiddenAndUnreachable(t *testing.T) {
+	handler, dataRoot, _ := setupDAV(t)
+	for _, markerName := range []string{storagevolume.RootMarkerFileName, storagevolume.MarkerFileName} {
+		if err := os.WriteFile(filepath.Join(dataRoot, markerName), []byte("kuranas\n"), 0644); err != nil {
+			t.Fatalf("seed marker: %v", err)
+		}
+	}
+
+	listing := doDAV(handler, "PROPFIND", "/dav/Dados/", "", map[string]string{"Depth": "1"})
+	if listing.Code != http.StatusMultiStatus {
+		t.Fatalf("PROPFIND: expected 207, got %d", listing.Code)
+	}
+	for _, markerName := range []string{storagevolume.RootMarkerFileName, storagevolume.MarkerFileName} {
+		if strings.Contains(listing.Body.String(), markerName) {
+			t.Fatalf("marker %s must not appear in listings", markerName)
+		}
+		direct := doDAV(handler, http.MethodGet, "/dav/Dados/"+markerName, "", nil)
+		if direct.Code != http.StatusNotFound {
+			t.Fatalf("direct access to %s must 404, got %d", markerName, direct.Code)
+		}
 	}
 }
 

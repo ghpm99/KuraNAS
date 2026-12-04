@@ -97,12 +97,19 @@ func Run(opts Options) (Stats, error) {
 	runTime := opts.Now()
 	versionRunDir := filepath.Join(versionsDir, runTime.UTC().Format(versionStampFmt))
 
+	availableRoots := make([]Root, 0, len(opts.Roots))
 	for _, root := range opts.Roots {
+		if err := storagevolume.RequireRoot(root.Path); err != nil {
+			log.Printf("[backup] root %q unavailable, skipped: %v\n", root.Path, err)
+			stats.Failures++
+			continue
+		}
+		availableRoots = append(availableRoots, root)
 		copyRoot(root, currentDir, versionRunDir, runTime, opts, &stats)
 		copyColdFiles(root, currentDir, versionRunDir, runTime, opts, &stats)
 	}
 
-	versionDeletedFiles(opts.Roots, opts.ColdFiles, currentDir, versionRunDir, &stats)
+	versionDeletedFiles(availableRoots, opts.ColdFiles, currentDir, versionRunDir, &stats)
 	purgeExpiredVersions(versionsDir, opts.RetentionDays, runTime, &stats)
 
 	return stats, nil
@@ -142,6 +149,10 @@ func copyRoot(root Root, currentDir string, versionRunDir string, runTime time.T
 					return filepath.SkipDir
 				}
 			}
+			return nil
+		}
+
+		if storagevolume.IsMarkerFile(d.Name()) {
 			return nil
 		}
 

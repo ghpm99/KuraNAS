@@ -129,7 +129,7 @@ func (file *tieredDirFile) Readdir(count int) ([]fs.FileInfo, error) {
 func (file *tieredDirFile) recordVisibleHotEntries(entries []fs.FileInfo) []fs.FileInfo {
 	visible := make([]fs.FileInfo, 0, len(entries))
 	for _, entry := range entries {
-		if entry.Name() == trashDirName {
+		if isInternalEntryName(entry.Name()) {
 			continue
 		}
 		file.hotNames[entry.Name()] = true

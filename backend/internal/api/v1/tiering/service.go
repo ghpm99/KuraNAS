@@ -149,6 +149,9 @@ func (s *Service) MigrationPlan(now time.Time) (bool, string, []tieringengine.Pr
 	}
 	promotions := make([]tieringengine.Promotion, 0, len(promotionCandidates))
 	for _, candidate := range promotionCandidates {
+		if !hasAvailableRoot(candidate.LogicalPath) {
+			continue
+		}
 		promotions = append(promotions, tieringengine.Promotion{
 			FileID:   candidate.FileID,
 			HotPath:  candidate.LogicalPath,
@@ -176,6 +179,14 @@ func (s *Service) MigrationPlan(now time.Time) (bool, string, []tieringengine.Pr
 	return true, settings.ColdDirPath, promotions, demotions, nil
 }
 
+func hasAvailableRoot(logicalPath string) bool {
+	if _, available := roots.AvailableOwnerOf(logicalPath); available {
+		return true
+	}
+	log.Printf("[tiering] skipping %q: its storage root is unavailable\n", logicalPath)
+	return false
+}
+
 // coldPathFor maps a logical path to its cold location, skipping (with a log)
 // any file that no longer belongs to an enabled root — we never migrate bytes
 // we cannot map back deterministically.
@@ -183,6 +194,10 @@ func (s *Service) coldPathFor(coldDir string, logicalPath string) (string, bool)
 	owner, found := roots.OwnerOf(logicalPath)
 	if !found {
 		log.Printf("[tiering] skipping %q: not under any enabled root\n", logicalPath)
+		return "", false
+	}
+	if !roots.IsAvailable(owner) {
+		log.Printf("[tiering] skipping %q: root %q is unavailable\n", logicalPath, owner.Path)
 		return "", false
 	}
 	coldPath, err := tieringengine.ColdPathFor(coldDir, owner.Label, owner.Path, logicalPath)

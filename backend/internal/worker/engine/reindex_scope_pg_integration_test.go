@@ -26,6 +26,7 @@ func newReindexFixture(t *testing.T) reindexFixture {
 	truncateWorkerAndFiles(t, dbContext)
 
 	rootDir := t.TempDir()
+	mountStorageRoot(t, rootDir)
 	fixture := reindexFixture{
 		rootDir:       rootDir,
 		scopedFolder:  filepath.Join(rootDir, "scoped"),

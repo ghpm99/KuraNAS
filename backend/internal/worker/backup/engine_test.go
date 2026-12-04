@@ -42,6 +42,9 @@ func setup(t *testing.T) (Root, string) {
 	if err := storagevolume.Initialize(dest); err != nil {
 		t.Fatalf("mark destination: %v", err)
 	}
+	if err := storagevolume.InitializeRoot(source); err != nil {
+		t.Fatalf("mark source root: %v", err)
+	}
 	return Root{Label: "Casa", Path: source}, dest
 }
 
@@ -436,5 +439,39 @@ func TestRunAdoptsLegacyDestinationWithCurrentFolder(t *testing.T) {
 	}
 	if !storagevolume.IsPresent(legacyDestination) {
 		t.Fatal("marker must be written on adoption")
+	}
+}
+
+func TestRunSkipsUnavailableRootCountsFailureAndKeepsItsCopies(t *testing.T) {
+	availableRoot, dest := setup(t)
+	unmountedRoot := Root{Label: "Externo", Path: t.TempDir()}
+	writeFile(t, filepath.Join(availableRoot.Path, "ok.txt"), "ok", time.Now().Add(-time.Hour))
+	existingCopy := filepath.Join(dest, CurrentDirName, unmountedRoot.Label, "foto.jpg")
+	writeFile(t, existingCopy, "copia-antiga", time.Now().Add(-time.Hour))
+
+	stats, err := Run(Options{Roots: []Root{availableRoot, unmountedRoot}, Destination: dest, RetentionDays: 30})
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+
+	if stats.Failures != 1 || stats.Copied != 1 || stats.Versioned != 0 {
+		t.Fatalf("expected one failure, one copy and no versioning: %+v", stats)
+	}
+	if readFile(t, existingCopy) != "copia-antiga" {
+		t.Fatalf("copy of the unavailable root must stay in current/")
+	}
+}
+
+func TestRunDoesNotCopyMarkerFiles(t *testing.T) {
+	root, dest := setup(t)
+	writeFile(t, filepath.Join(root.Path, "a.txt"), "a", time.Now().Add(-time.Hour))
+
+	if _, err := Run(Options{Roots: []Root{root}, Destination: dest, RetentionDays: 30}); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+
+	markerCopy := filepath.Join(dest, CurrentDirName, root.Label, storagevolume.RootMarkerFileName)
+	if _, statErr := os.Stat(markerCopy); !os.IsNotExist(statErr) {
+		t.Fatalf("root marker must not be backed up")
 	}
 }

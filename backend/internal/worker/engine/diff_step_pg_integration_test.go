@@ -12,6 +12,7 @@ import (
 	"nas-go/api/internal/api/v1/jobs"
 	"nas-go/api/internal/api/v1/trash"
 	"nas-go/api/internal/config"
+	"nas-go/api/internal/storagevolume"
 	"nas-go/api/internal/testutil"
 	"nas-go/api/pkg/database"
 )
@@ -32,6 +33,7 @@ func diffFixtureScanDir(t *testing.T) string {
 	if _, statErr := os.Stat(abs); statErr != nil {
 		t.Fatalf("fixture dir not found at %s: %v", abs, statErr)
 	}
+	t.Cleanup(func() { os.Remove(filepath.Join(abs, storagevolume.RootMarkerFileName)) })
 	return abs
 }
 
@@ -274,6 +276,7 @@ func TestDiffStep_IgnoresTieredFile_Postgres(t *testing.T) {
 	t.Cleanup(func() { config.AppConfig.EntryPoint = prevEntryPoint })
 
 	root := t.TempDir()
+	mountStorageRoot(t, root)
 	coldDir := t.TempDir()
 	config.AppConfig.EntryPoint = root
 

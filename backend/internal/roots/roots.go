@@ -17,6 +17,7 @@ import (
 	"sync"
 
 	"nas-go/api/internal/config"
+	"nas-go/api/internal/storagevolume"
 )
 
 type Root struct {
@@ -219,4 +220,21 @@ func ResolveAbsolute(inputPath string) (string, error) {
 		return cleanPath, nil
 	}
 	return "", fmt.Errorf("path %q is outside every storage root", inputPath)
+}
+
+// IsAvailable reports whether the root folder is present and carries the root
+// marker, adopting a legacy root that already holds content. An unmounted
+// mount point (empty folder) or a missing folder is unavailable.
+func IsAvailable(root Root) bool {
+	return storagevolume.RequireRoot(root.Path) == nil
+}
+
+// AvailableOwnerOf returns the enabled root that contains path, only when that
+// root is available.
+func AvailableOwnerOf(path string) (Root, bool) {
+	owner, found := OwnerOf(path)
+	if !found || !IsAvailable(owner) {
+		return Root{}, false
+	}
+	return owner, true
 }

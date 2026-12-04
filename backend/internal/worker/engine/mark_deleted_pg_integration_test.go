@@ -68,6 +68,7 @@ func TestMarkDeletedStep_DetectsMissingFiles_Postgres(t *testing.T) {
 	truncateWorkerAndFiles(t, dbCtx)
 
 	root := t.TempDir()
+	mountStorageRoot(t, root)
 	filesSvc := files.NewService(files.NewRepository(dbCtx), jobs.NewRepository(dbCtx), nil)
 	workerCtx := &WorkerContext{FilesService: filesSvc}
 
@@ -109,7 +110,9 @@ func TestMarkDeletedStep_SoftDeletesMissingFileWithWindowsPath_Postgres(t *testi
 	filesSvc := files.NewService(files.NewRepository(dbCtx), jobs.NewRepository(dbCtx), nil)
 	workerCtx := &WorkerContext{FilesService: filesSvc}
 
+	t.Chdir(t.TempDir())
 	winRoot := `D:\Pasta`
+	mountStorageRoot(t, winRoot)
 	ghostPath := `D:\Pasta\ghost.pdf` // active row in the DB; file does not exist on disk
 	insertHomeFile(t, dbCtx, "ghost.pdf", ghostPath, winRoot)
 
@@ -135,6 +138,7 @@ func TestMarkDeletedStep_KeepsTieredFileActive_Postgres(t *testing.T) {
 	truncateWorkerAndFiles(t, dbCtx)
 
 	root := t.TempDir()
+	mountStorageRoot(t, root)
 	coldDir := t.TempDir()
 	filesSvc := files.NewService(files.NewRepository(dbCtx), jobs.NewRepository(dbCtx), nil)
 	workerCtx := &WorkerContext{FilesService: filesSvc}
@@ -176,6 +180,7 @@ func TestMarkDeletedStep_TieredFileSurvivesWatcherRemoveEvent_Postgres(t *testin
 	truncateWorkerAndFiles(t, dbCtx)
 
 	root := t.TempDir()
+	mountStorageRoot(t, root)
 	coldDir := t.TempDir()
 	filesSvc := files.NewService(files.NewRepository(dbCtx), jobs.NewRepository(dbCtx), nil)
 	workerCtx := &WorkerContext{FilesService: filesSvc}
@@ -209,6 +214,7 @@ func TestMarkDeletedStep_RestoresReappearedFile_Postgres(t *testing.T) {
 	truncateWorkerAndFiles(t, dbCtx)
 
 	root := t.TempDir()
+	mountStorageRoot(t, root)
 	filesSvc := files.NewService(files.NewRepository(dbCtx), jobs.NewRepository(dbCtx), nil)
 	workerCtx := &WorkerContext{FilesService: filesSvc}
 
@@ -233,5 +239,27 @@ func TestMarkDeletedStep_RestoresReappearedFile_Postgres(t *testing.T) {
 
 	if isMarkedDeleted(t, dbCtx, backPath) {
 		t.Fatalf("expected reappeared file to be restored (deleted_at cleared), but it is still soft-deleted")
+	}
+}
+
+func TestMarkDeletedStep_SkipsUnmountedRootAndKeepsRowsActive_Postgres(t *testing.T) {
+	dbCtx := testutil.NewPostgresDB(t, "kuranas_worker_it")
+	truncateWorkerAndFiles(t, dbCtx)
+
+	unmountedRoot := t.TempDir()
+	registerStorageRoot(t, unmountedRoot)
+	filesSvc := files.NewService(files.NewRepository(dbCtx), jobs.NewRepository(dbCtx), nil)
+	workerCtx := &WorkerContext{FilesService: filesSvc}
+	ghostPath := filepath.Join(unmountedRoot, "photo.jpg")
+	insertHomeFile(t, dbCtx, "photo.jpg", ghostPath, unmountedRoot)
+
+	payload, _ := marshalPayload(StepFilePayload{Path: unmountedRoot})
+	err := executeMarkDeletedStep(workerCtx, jobs.StepModel{Payload: payload})
+
+	if err != ErrStepSkipped {
+		t.Fatalf("expected ErrStepSkipped, got %v", err)
+	}
+	if isMarkedDeleted(t, dbCtx, ghostPath) {
+		t.Fatalf("rows of an unmounted root must stay active")
 	}
 }

@@ -96,6 +96,9 @@ func (h *Handler) respondPromoteError(c *gin.Context, fileID int, err error) {
 		c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("ERROR_FILE_NOT_FOUND")})
 	case errors.Is(err, ErrFileAlreadyHot):
 		c.JSON(http.StatusConflict, gin.H{"error": i18n.GetMessage("ERROR_TIERING_FILE_ALREADY_HOT")})
+	case errors.Is(err, ErrRootUnavailable):
+		applog.Warn("tiering: promote refused, storage root unavailable", "file_id", fileID, "error", err)
+		c.JSON(http.StatusConflict, gin.H{"error": i18n.GetMessage("ERROR_TIERING_ROOT_UNAVAILABLE")})
 	case errors.Is(err, ErrInsufficientHotSpace):
 		applog.Warn("tiering: promote refused, hot disk lacks space", "file_id", fileID, "error", err)
 		c.JSON(http.StatusInsufficientStorage, gin.H{"error": i18n.GetMessage("ERROR_TIERING_NO_HOT_SPACE")})

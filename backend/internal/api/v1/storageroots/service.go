@@ -10,6 +10,7 @@ import (
 
 	"nas-go/api/internal/config"
 	"nas-go/api/internal/roots"
+	"nas-go/api/internal/storagevolume"
 	"nas-go/api/pkg/database"
 )
 
@@ -144,6 +145,9 @@ func (s *Service) CreateRoot(request CreateStorageRootDto) (StorageRootDto, erro
 	label, err := validateRootLabel(request.Label, filepath.Base(cleanPath), registered, 0)
 	if err != nil {
 		return StorageRootDto{}, err
+	}
+	if err := storagevolume.InitializeRoot(cleanPath); err != nil {
+		return StorageRootDto{}, fmt.Errorf("%w: %v", ErrInvalidRootPath, err)
 	}
 
 	enabled := true

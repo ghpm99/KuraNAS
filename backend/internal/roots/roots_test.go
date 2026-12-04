@@ -1,6 +1,7 @@
 package roots
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -168,5 +169,36 @@ func TestResolveAbsoluteWithoutAnyRoot(t *testing.T) {
 	}
 	if _, ok := Primary(); ok {
 		t.Fatalf("expected no primary root")
+	}
+}
+
+func TestIsAvailableAndAvailableOwnerOf(t *testing.T) {
+	mounted := t.TempDir()
+	unmounted := t.TempDir()
+	missing := filepath.Join(t.TempDir(), "gone")
+	if err := os.WriteFile(filepath.Join(mounted, "a.txt"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	Set([]Root{
+		{ID: 1, Path: mounted, Label: "Montado", Enabled: true},
+		{ID: 2, Path: unmounted, Label: "Vazio", Enabled: true},
+		{ID: 3, Path: missing, Label: "Ausente", Enabled: true},
+	})
+	t.Cleanup(Reset)
+
+	if !IsAvailable(Root{Path: mounted}) {
+		t.Fatal("root with content must be available")
+	}
+	if IsAvailable(Root{Path: unmounted}) || IsAvailable(Root{Path: missing}) {
+		t.Fatal("empty or missing root must be unavailable")
+	}
+	if _, ok := AvailableOwnerOf(filepath.Join(mounted, "a.txt")); !ok {
+		t.Fatal("file under an available root must have an owner")
+	}
+	if _, ok := AvailableOwnerOf(filepath.Join(unmounted, "b.txt")); ok {
+		t.Fatal("file under an empty root must have no available owner")
+	}
+	if _, ok := AvailableOwnerOf(filepath.Join(missing, "b.txt")); ok {
+		t.Fatal("file under a missing root must have no available owner")
 	}
 }

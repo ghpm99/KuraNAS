@@ -11,6 +11,7 @@ import (
 
 	"nas-go/api/internal/config"
 	"nas-go/api/internal/roots"
+	"nas-go/api/internal/storagevolume"
 	"nas-go/api/pkg/database"
 )
 
@@ -195,6 +196,19 @@ func TestCreateRootValidAndIndexTriggered(t *testing.T) {
 	scanned := trigger.scanned()
 	if len(scanned) != 1 || scanned[0] != created.Path {
 		t.Fatalf("expected index trigger for %q, got %v", created.Path, scanned)
+	}
+}
+
+func TestCreateRootWritesRootMarker(t *testing.T) {
+	service, _, _ := newServiceForTest(t)
+	config.AppConfig.EntryPoint = ""
+	newRoot := t.TempDir()
+
+	if _, err := service.CreateRoot(CreateStorageRootDto{Path: newRoot}); err != nil {
+		t.Fatalf("CreateRoot: %v", err)
+	}
+	if !storagevolume.IsRootPresent(newRoot) {
+		t.Fatalf("CreateRoot must write the root marker")
 	}
 }
 

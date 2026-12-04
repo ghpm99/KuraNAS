@@ -5,6 +5,9 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"nas-go/api/internal/roots"
+	"nas-go/api/internal/storagevolume"
 )
 
 type promoteFixture struct {
@@ -17,7 +20,13 @@ type promoteFixture struct {
 
 func newPromoteFixture(t *testing.T, availableBytes int64) promoteFixture {
 	t.Helper()
-	hotPath := filepath.Join(t.TempDir(), "docs", "relatorio.pdf")
+	hotRoot := t.TempDir()
+	if err := storagevolume.InitializeRoot(hotRoot); err != nil {
+		t.Fatalf("failed to mark hot root: %v", err)
+	}
+	roots.Set([]roots.Root{{ID: 1, Path: hotRoot, Label: "Casa", Enabled: true}})
+	t.Cleanup(roots.Reset)
+	hotPath := filepath.Join(hotRoot, "docs", "relatorio.pdf")
 	coldPath := filepath.Join(t.TempDir(), "Casa", "docs", "relatorio.pdf")
 	if err := os.MkdirAll(filepath.Dir(coldPath), 0o755); err != nil {
 		t.Fatalf("failed to create cold dir: %v", err)
@@ -148,5 +157,26 @@ func TestPromoteFileReportsColdCopyUnavailableWhenColdVolumeHasNoMarker(t *testi
 
 	if !errors.Is(err, ErrColdCopyUnavailable) {
 		t.Fatalf("expected ErrColdCopyUnavailable, got %v", err)
+	}
+}
+
+func TestPromoteFileRefusesWhenHotRootIsUnavailable(t *testing.T) {
+	fixture := newPromoteFixture(t, 1<<30)
+	unmountedRoot := t.TempDir()
+	roots.Set([]roots.Root{{ID: 1, Path: unmountedRoot, Label: "Casa", Enabled: true}})
+	file := fixture.repository.files[10]
+	file.LogicalPath = filepath.Join(unmountedRoot, "docs", "relatorio.pdf")
+	fixture.repository.files[10] = file
+
+	_, err := fixture.service.PromoteFile(10)
+
+	if !errors.Is(err, ErrRootUnavailable) {
+		t.Fatalf("expected ErrRootUnavailable, got %v", err)
+	}
+	if _, statErr := os.Stat(filepath.Dir(file.LogicalPath)); !os.IsNotExist(statErr) {
+		t.Fatalf("promotion must not recreate folders on the system disk")
+	}
+	if _, statErr := os.Stat(file.PhysicalPath); statErr != nil {
+		t.Fatalf("cold copy must be kept: %v", statErr)
 	}
 }

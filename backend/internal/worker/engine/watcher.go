@@ -9,6 +9,7 @@ import (
 
 	"nas-go/api/internal/api/v1/files"
 	"nas-go/api/internal/roots"
+	"nas-go/api/internal/storagevolume"
 )
 
 const watcherMaxIndividualJobs = 50
@@ -157,6 +158,9 @@ func dispatchWatcherChanges(context *WorkerContext, rootPath string, changed []s
 	}
 
 	for _, path := range changed {
+		if storagevolume.IsMarkerFile(filepath.Base(path)) {
+			continue
+		}
 		info, statErr := os.Stat(path)
 
 		if statErr != nil {

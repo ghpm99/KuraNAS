@@ -101,3 +101,69 @@ func TestRequireAdoptsLegacyFolder(t *testing.T) {
 		t.Fatalf("Require: %v", err)
 	}
 }
+
+func TestRootMarkerLifecycle(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "unmounted")
+	if IsRootPresent(missing) {
+		t.Fatal("missing folder must not be a present root")
+	}
+	if err := InitializeRoot(missing); !errors.Is(err, ErrVolumeUnavailable) {
+		t.Fatalf("expected ErrVolumeUnavailable, got %v", err)
+	}
+	if _, statErr := os.Stat(missing); !os.IsNotExist(statErr) {
+		t.Fatal("InitializeRoot must not create the folder")
+	}
+
+	base := t.TempDir()
+	if err := InitializeRoot(base); err != nil {
+		t.Fatalf("InitializeRoot: %v", err)
+	}
+	if !IsRootPresent(base) || IsPresent(base) {
+		t.Fatal("root marker must not be mistaken for the volume marker")
+	}
+	if err := RequireRoot(base); err != nil {
+		t.Fatalf("RequireRoot with marker: %v", err)
+	}
+}
+
+func TestRequireRootNeverAdoptsEmptyFolder(t *testing.T) {
+	base := t.TempDir()
+	if err := RequireRoot(base); !errors.Is(err, ErrVolumeUnavailable) {
+		t.Fatalf("expected ErrVolumeUnavailable, got %v", err)
+	}
+	if IsRootPresent(base) {
+		t.Fatal("empty folder must not receive the marker")
+	}
+}
+
+func TestRequireRootAdoptsFolderWithContent(t *testing.T) {
+	base := t.TempDir()
+	if err := os.WriteFile(filepath.Join(base, "foto.jpg"), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := RequireRoot(base); err != nil {
+		t.Fatalf("RequireRoot: %v", err)
+	}
+	if !IsRootPresent(base) {
+		t.Fatal("legacy root must be adopted")
+	}
+}
+
+func TestRequireRootIgnoresVolumeMarkerAsContent(t *testing.T) {
+	base := t.TempDir()
+	if err := Initialize(base); err != nil {
+		t.Fatal(err)
+	}
+	if err := RequireRoot(base); !errors.Is(err, ErrVolumeUnavailable) {
+		t.Fatalf("a folder holding only markers is empty, got %v", err)
+	}
+}
+
+func TestIsMarkerFile(t *testing.T) {
+	if !IsMarkerFile(MarkerFileName) || !IsMarkerFile(RootMarkerFileName) {
+		t.Fatal("both marker names must be recognised")
+	}
+	if IsMarkerFile("foto.jpg") {
+		t.Fatal("regular files are not markers")
+	}
+}

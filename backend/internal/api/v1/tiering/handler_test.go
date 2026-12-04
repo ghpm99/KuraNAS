@@ -251,6 +251,7 @@ func TestPromoteFileHandlerMapsServiceErrorsToTranslatedStatuses(t *testing.T) {
 	}{
 		{"not found", ErrFileNotFound, http.StatusNotFound, i18n.GetMessage("ERROR_FILE_NOT_FOUND")},
 		{"already hot", ErrFileAlreadyHot, http.StatusConflict, i18n.GetMessage("ERROR_TIERING_FILE_ALREADY_HOT")},
+		{"root unavailable", fmt.Errorf("wrapped: %w", ErrRootUnavailable), http.StatusConflict, i18n.GetMessage("ERROR_TIERING_ROOT_UNAVAILABLE")},
 		{"no hot space", fmt.Errorf("wrapped: %w", ErrInsufficientHotSpace), http.StatusInsufficientStorage, i18n.GetMessage("ERROR_TIERING_NO_HOT_SPACE")},
 		{"cold unavailable", ErrColdCopyUnavailable, http.StatusServiceUnavailable, i18n.GetMessage("ERROR_TIERING_COLD_UNAVAILABLE")},
 		{"unexpected", errors.New("boom"), http.StatusInternalServerError, i18n.GetMessage("ERROR_TIERING_PROMOTE")},
