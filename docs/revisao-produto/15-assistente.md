@@ -32,7 +32,7 @@ Spec: [`docs/especificacao/18-assistente.md`](../especificacao/18-assistente.md)
 - [x] 03. Stream valida antes de abrir o SSE e o `event: error` leva a mensagem traduzida — E2, `RN-07`. Depende da 02.
 - [x] 04. Pergunta com `status` e `retry_message_id` em `/chat` e `/chat/stream`; histórico sem perguntas `failed`; mensagens expõem `status` — E3, `RN-06`, `CA-04`.
 - [x] 04.1. Datas de conversas e mensagens no fuso do servidor: as colunas são `TIMESTAMP` sem fuso com a hora local, mas saem rotuladas `Z` (visto `22:55:10Z` para 22:55 em −03:00) — mesmo defeito da revisão 14, lacuna 05.1; `00/RN-44`.
-- [ ] 05. Testes de handler com decode do corpo (`conversation_id`, `message`, `retry_message_id`) e dos campos de `/conversations/:id/messages` — `00/CA-16`. Depende da 04.
+- [x] 05. Testes de handler com decode do corpo (`conversation_id`, `message`, `retry_message_id`) e dos campos de `/conversations/:id/messages` — `00/CA-16`. Depende da 04.
 
 ### Frontend
 - [ ] 06. Service: stream e chamadas entregam a mensagem do servidor (status HTTP + `{"error"}` + `event: error`); tipos com `id`, `created_at`, `status` — `RN-07`, `00/RN-41`. Depende da 03 e 04.
