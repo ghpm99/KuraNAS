@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SnackbarProvider } from 'notistack';
 import { apiBase } from '@/service';
+import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
 import TieringSettingsSection from './TieringSettingsSection';
 
 jest.mock('./TestPathAction', () => ({
@@ -167,6 +168,18 @@ describe('components/settings/TieringSettingsSection', () => {
 			'href',
 			'/jobs/7'
 		);
+	});
+
+	it('shows when the last run ended through the shared relative date formatter', async () => {
+		const threeHoursAgo = new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString();
+		stubGet({
+			...okResponses(),
+			'/tiering/status': () => ({ ...completedStatus, ended_at: threeHoursAgo }),
+		});
+		render();
+
+		const lastRunChip = await screen.findByText(/SETTINGS_TIERING_LAST_RUN/);
+		expect(lastRunChip.textContent).toContain(` · ${formatRelativeDate(threeHoursAgo)}`);
 	});
 
 	it('shows the never-ran state when the status says no run happened', async () => {

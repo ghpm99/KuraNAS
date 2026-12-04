@@ -6,6 +6,7 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import JobDetailLink from '@/components/jobs/JobDetailLink';
+import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
 import { formatSize } from '@/utils';
 import ErrorState from '@/components/errorState/errorState';
 import useTieringSettings, {
@@ -185,16 +186,16 @@ const TieringSettingsSection = ({ className = '' }: TieringSettingsSectionProps)
                     isRetryable
                 >
                     {(status) => {
-                        const lastRunAt = status.ended_at ?? status.started_at;
+                        const lastRunLabel = formatRelativeDate(
+                            status.ended_at ?? status.started_at ?? undefined
+                        );
                         return (
                             <>
                                 {status.has_run ? (
                                     <Chip
                                         variant="outlined"
                                         label={`${t('SETTINGS_TIERING_LAST_RUN')}: ${t(tieringStatusKey(status.status))}${
-                                            lastRunAt
-                                                ? ` · ${new Date(lastRunAt).toLocaleString()}`
-                                                : ''
+                                            lastRunLabel ? ` · ${lastRunLabel}` : ''
                                         }`}
                                     />
                                 ) : (
