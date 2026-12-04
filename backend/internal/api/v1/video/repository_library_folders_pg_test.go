@@ -17,7 +17,7 @@ func seedVideoFiles(t *testing.T, repository *Repository, seeds []seededVideoFil
 	t.Helper()
 	idsByName := map[string]int{}
 	seedErr := repository.DbContext.ExecTx(func(tx *sql.Tx) error {
-		if _, err := tx.Exec(`TRUNCATE home_file RESTART IDENTITY CASCADE`); err != nil {
+		if _, err := tx.Exec(`TRUNCATE home_file, storage_root RESTART IDENTITY CASCADE`); err != nil {
 			return err
 		}
 		for _, seed := range seeds {

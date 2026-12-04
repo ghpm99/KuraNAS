@@ -35,7 +35,7 @@ WHERE vp.is_hidden = FALSE
           FROM video_playlist_item active_item
           JOIN home_file active_file ON active_file.id = active_item.video_id
           WHERE active_item.playlist_id = vp.id
-            AND active_file.deleted_at IS NULL
+            AND active_file.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM disabled_storage_root_prefix disabled_root WHERE active_file.path = disabled_root.root_path OR active_file.path ^@ disabled_root.descendant_prefix)
       )
   )
 GROUP BY vp.id, cover.video_id

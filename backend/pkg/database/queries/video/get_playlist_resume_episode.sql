@@ -14,6 +14,7 @@ WITH episodes AS (
     LEFT JOIN video_watch_progress wp ON wp.video_id = vpi.video_id AND wp.client_id = $2
     WHERE vpi.playlist_id = $1
       AND hf.deleted_at IS NULL
+      AND NOT EXISTS (SELECT 1 FROM disabled_storage_root_prefix disabled_root WHERE hf.path = disabled_root.root_path OR hf.path ^@ disabled_root.descendant_prefix)
 ),
 candidates AS (
     SELECT *, 'continue' AS mode, 1 AS priority, position_seconds AS resume_position

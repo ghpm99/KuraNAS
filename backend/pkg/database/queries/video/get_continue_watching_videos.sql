@@ -41,5 +41,6 @@ WHERE progress.client_id = $1
   AND progress.completed = FALSE
   AND progress.position_seconds > 0
   AND file.deleted_at IS NULL
+  AND NOT EXISTS (SELECT 1 FROM disabled_storage_root_prefix disabled_root WHERE file.path = disabled_root.root_path OR file.path ^@ disabled_root.descendant_prefix)
 ORDER BY progress.updated_at DESC, file.id DESC
 LIMIT $2;
