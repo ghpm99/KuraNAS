@@ -116,7 +116,7 @@ Toda alteração segue [00 §6](00-padroes-transversais.md): confirmação de su
 
 - [ ] **CA-01** — Adicionar uma segunda raiz a faz aparecer em Arquivos e seu conteúdo é indexado sem reiniciar.
 - [ ] **CA-02** — Cadastrar um caminho dentro de uma raiz existente é recusado com explicação.
-- [ ] **CA-03** — Desabilitar uma raiz tira seus itens de Arquivos, da busca e das bibliotecas; reabilitar os devolve com estrelas e playlists intactas.
+- [x] **CA-03** — Desabilitar uma raiz tira seus itens de Arquivos, da busca e das bibliotecas; reabilitar os devolve com estrelas e playlists intactas.
 - [x] **CA-04** — Remover uma raiz não apaga nenhum arquivo do disco.
 - [ ] **CA-05** — Desconectar o volume de uma raiz e reconectar: nenhum item foi para a lixeira nem perdeu metadados.
 - [ ] **CA-06** — Enviar, mover, renomear e excluir funcionam em qualquer raiz; mover entre raízes preserva o arquivo e sua estrela.
