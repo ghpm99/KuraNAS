@@ -1,6 +1,11 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import StorageRootsSettingsSection from './StorageRootsSettingsSection';
 
+jest.mock('./TestPathAction', () => ({
+    __esModule: true,
+    default: () => null,
+}));
+
 jest.mock('./StorageRootFacts', () => ({
     __esModule: true,
     default: () => null,

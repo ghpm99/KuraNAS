@@ -2942,5 +2942,7 @@
 	"SETTINGS_STORAGE_ROOTS_ITEMS": "{{files}} files · {{folders}} folders indexed",
 	"SETTINGS_STORAGE_ROOTS_ITEMS_ERROR": "Count unavailable",
 	"SETTINGS_STORAGE_ROOTS_SPACE": "{{used}} used · {{available}} free of {{total}}",
-	"SETTINGS_STORAGE_ROOTS_SPACE_ERROR": "Space unavailable"
+	"SETTINGS_STORAGE_ROOTS_SPACE_ERROR": "Space unavailable",
+	"SETTINGS_STORAGE_TEST_PATH": "Test path",
+	"SETTINGS_STORAGE_TEST_PATH_ERROR": "The path could not be tested right now."
 }

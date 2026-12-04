@@ -2,6 +2,11 @@ import { fireEvent, render as renderBare, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom';
 import TieringSettingsSection from './TieringSettingsSection';
 
+jest.mock('./TestPathAction', () => ({
+	__esModule: true,
+	default: () => null,
+}));
+
 const render = (ui: React.ReactElement) => renderBare(<MemoryRouter>{ui}</MemoryRouter>);
 
 const mockSetField = jest.fn();

@@ -11,6 +11,7 @@ import ErrorState from '@/components/errorState/errorState';
 import type { StorageRootDto } from '@/types/storageRoots';
 import ReindexScopeAction from './ReindexScopeAction';
 import StorageRootFacts from './StorageRootFacts';
+import TestPathAction from './TestPathAction';
 import useStorageRootsSettings from './useStorageRootsSettings';
 import styles from './StorageRootsSettingsSection.module.css';
 
@@ -53,6 +54,7 @@ const AddRootForm = ({
 			onChange={(event) => setLabel(event.target.value)}
 			disabled={isSaving}
 		/>
+		<TestPathAction path={path} kind="storage_root" isDisabled={isSaving} />
 		<Button
 			variant="contained"
 			onClick={() => void handleAdd()}

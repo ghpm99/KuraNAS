@@ -9,6 +9,7 @@ import JobDetailLink from '@/components/jobs/JobDetailLink';
 import { formatSize } from '@/utils';
 import useTieringSettings, { tieringStatusKey } from './useTieringSettings';
 import styles from './TieringSettingsSection.module.css';
+import TestPathAction from './TestPathAction';
 
 type TieringSettingsSectionProps = {
 	className?: string;
@@ -93,6 +94,7 @@ const TieringSettingsSection = ({ className = '' }: TieringSettingsSectionProps)
 				onChange={(event) => setField('cold_dir_path', event.target.value)}
 				disabled={isSaving}
 			/>
+			<TestPathAction path={form.cold_dir_path} kind="cold_tier" isDisabled={isSaving} />
 			<div className={styles.numbers}>
 				<TextField
 					size="small"

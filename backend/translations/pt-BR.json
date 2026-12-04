@@ -2942,5 +2942,7 @@
 	"SETTINGS_STORAGE_ROOTS_ITEMS": "{{files}} arquivos · {{folders}} pastas indexados",
 	"SETTINGS_STORAGE_ROOTS_ITEMS_ERROR": "Contagem indisponível",
 	"SETTINGS_STORAGE_ROOTS_SPACE": "{{used}} usados · {{available}} livres de {{total}}",
-	"SETTINGS_STORAGE_ROOTS_SPACE_ERROR": "Espaço indisponível"
+	"SETTINGS_STORAGE_ROOTS_SPACE_ERROR": "Espaço indisponível",
+	"SETTINGS_STORAGE_TEST_PATH": "Testar caminho",
+	"SETTINGS_STORAGE_TEST_PATH_ERROR": "Não foi possível testar o caminho agora."
 }

@@ -8,6 +8,7 @@ import TextField from '@mui/material/TextField';
 import JobDetailLink from '@/components/jobs/JobDetailLink';
 import useBackupSettings, { backupStatusKey } from './useBackupSettings';
 import styles from './BackupSettingsSection.module.css';
+import TestPathAction from './TestPathAction';
 
 type BackupSettingsSectionProps = {
 	className?: string;
@@ -88,6 +89,7 @@ const BackupSettingsSection = ({ className = '' }: BackupSettingsSectionProps) =
 				onChange={(event) => setField('destination_path', event.target.value)}
 				disabled={isSaving}
 			/>
+			<TestPathAction path={form.destination_path} kind="backup_destination" isDisabled={isSaving} />
 			<div className={styles.numbers}>
 				<TextField
 					size="small"
