@@ -59,6 +59,35 @@ describe('components/settings/RootIndexingProgress', () => {
 		);
 	});
 
+	it('refreshes the content views once the indexing completes, not when it fails', async () => {
+		jest.spyOn(apiBase, 'get').mockResolvedValue({ data: jobWith('completed', 100) });
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		client.setQueryData(['images', 'library'], 'seeded');
+		client.setQueryData(['analytics', 'storage'], 'seeded');
+		render(
+			<QueryClientProvider client={client}>
+				<RootIndexingProgress rootId={4} jobId={6732} />
+			</QueryClientProvider>
+		);
+
+		await waitFor(() => expect(client.getQueryState(['images', 'library'])?.isInvalidated).toBe(true));
+		expect(client.getQueryState(['analytics', 'storage'])?.isInvalidated).toBe(true);
+	});
+
+	it('keeps the content views untouched when the indexing fails', async () => {
+		jest.spyOn(apiBase, 'get').mockResolvedValue({ data: jobWith('failed', 50, 'disco') });
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		client.setQueryData(['images', 'library'], 'seeded');
+		render(
+			<QueryClientProvider client={client}>
+				<RootIndexingProgress rootId={4} jobId={6732} />
+			</QueryClientProvider>
+		);
+
+		expect(await screen.findByText('disco')).toBeInTheDocument();
+		expect(client.getQueryState(['images', 'library'])?.isInvalidated).toBe(false);
+	});
+
 	it('shows the server reason when the indexing failed', async () => {
 		jest.spyOn(apiBase, 'get').mockResolvedValue({ data: jobWith('failed', 50, 'disco desconectado') });
 		renderProgress();

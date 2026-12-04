@@ -10,6 +10,7 @@ import { useSnackbar } from 'notistack';
 import { useCallback, useState } from 'react';
 import { settingsStaleTimeMs } from '@/components/providers/queryFreshness';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
+import { invalidateStorageRootDependentViews } from '@/shared/queryKeys/invalidateStorageRootDependentViews';
 import type { StorageRootDto } from '@/types/storageRoots';
 
 const useStorageRootsSettings = () => {
@@ -50,7 +51,7 @@ const useStorageRootsSettings = () => {
 
 	const invalidate = useCallback(() => {
 		void queryClient.invalidateQueries({ queryKey: ['storage-roots'] });
-		void queryClient.invalidateQueries({ queryKey: ['files'] });
+		void invalidateStorageRootDependentViews(queryClient);
 	}, [queryClient]);
 
 	const notifyError = useCallback(

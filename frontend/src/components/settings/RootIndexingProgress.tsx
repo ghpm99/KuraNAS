@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { getJob } from '@/service/jobs';
+import { invalidateStorageRootDependentViews } from '@/shared/queryKeys/invalidateStorageRootDependentViews';
 import { isJobFinished, type Job } from '@/types/jobs';
 import styles from './StorageRootsSettingsSection.module.css';
 
@@ -39,8 +40,11 @@ const RootIndexingProgress = ({ rootId, jobId }: RootIndexingProgressProps) => {
 	useEffect(() => {
 		if (isFinished) {
 			void queryClient.invalidateQueries({ queryKey: ['storage-roots', rootId] });
+			if (job?.status === 'completed') {
+				void invalidateStorageRootDependentViews(queryClient);
+			}
 		}
-	}, [isFinished, queryClient, rootId]);
+	}, [isFinished, job?.status, queryClient, rootId]);
 
 	if (jobQuery.isError) {
 		return (

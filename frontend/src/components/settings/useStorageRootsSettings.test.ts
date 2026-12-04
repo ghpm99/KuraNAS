@@ -215,7 +215,7 @@ describe('components/settings/useStorageRootsSettings', () => {
 			await result.current.confirmRemoval();
 		});
 		expect(mockedDeleteStorageRoot).toHaveBeenCalledWith(2);
-		expect(mockInvalidateQueries).toHaveBeenCalledTimes(4);
+		expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['storage-roots'] });
 		expect(result.current.rootPendingRemoval).toBeNull();
 		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('SETTINGS_STORAGE_ROOTS_REMOVED', {
 			variant: 'success',
