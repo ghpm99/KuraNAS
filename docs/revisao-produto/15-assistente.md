@@ -35,7 +35,7 @@ Spec: [`docs/especificacao/18-assistente.md`](../especificacao/18-assistente.md)
 - [x] 05. Testes de handler com decode do corpo (`conversation_id`, `message`, `retry_message_id`) e dos campos de `/conversations/:id/messages` — `00/CA-16`. Depende da 04.
 
 ### Frontend
-- [ ] 06. Service: stream e chamadas entregam a mensagem do servidor (status HTTP + `{"error"}` + `event: error`); tipos com `id`, `created_at`, `status` — `RN-07`, `00/RN-41`. Depende da 03 e 04.
+- [x] 06. Service: stream e chamadas entregam a mensagem do servidor (status HTTP + `{"error"}` + `event: error`); tipos com `id`, `created_at`, `status` — `RN-07`, `00/RN-41`. Depende da 03 e 04.
 - [ ] 07. Tela mostra a mensagem do servidor; com IA indisponível (`503`) explica e aponta para Configurações — `RN-07`, `RN-01`, `CA-03`. Depende da 06.
 - [ ] 08. Pergunta que falha fica visível marcada como falha, com "Tentar de novo" (envia `retry_message_id`); reabrir a conversa mostra a marca — `RN-06`, `CA-04`. Depende da 06.
 - [ ] 09. Excluir conversa com confirmação; falha com a mensagem do servidor e aviso de sucesso — `RN-09`, `CA-07`, `00/RN-33`, `RN-37`.
