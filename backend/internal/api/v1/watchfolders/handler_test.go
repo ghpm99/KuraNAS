@@ -5,8 +5,12 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
+
+	"nas-go/api/internal/storagepath"
+	"nas-go/api/pkg/i18n"
 
 	"github.com/gin-gonic/gin"
 )
@@ -185,5 +189,49 @@ func TestDeleteWatchFolderHandlerServerError(t *testing.T) {
 	handler.DeleteWatchFolderHandler(ctx)
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("expected 500, got %d", rec.Code)
+	}
+}
+
+func TestSaveWatchFolderHandlersMapValidationErrorsToStatus(t *testing.T) {
+	if err := i18n.LoadTranslations(); err != nil {
+		t.Fatalf("load translations: %v", err)
+	}
+	cases := []struct {
+		name           string
+		serviceErr     error
+		expectedStatus int
+	}{
+		{"missing folder", storagepath.ErrPathMissing, http.StatusBadRequest},
+		{"relative path", storagepath.ErrPathRelative, http.StatusBadRequest},
+		{"overlaps a root", &storagepath.OverlapError{Area: storagepath.Area{Kind: storagepath.AreaStorageRoot, Label: "Principal"}}, http.StatusConflict},
+		{"already watched", ErrPathAlreadyWatched, http.StatusConflict},
+		{"nested watch folder", ErrPathOverlapsWatchFolder, http.StatusConflict},
+		{"unexpected", errors.New("db down"), http.StatusInternalServerError},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			createHandler := NewHandler(&handlerServiceMock{createFn: func(CreateWatchFolderDto) (WatchFolderDto, error) {
+				return WatchFolderDto{}, testCase.serviceErr
+			}}, nil)
+			createCtx, createRec := newWatchFoldersContext(http.MethodPost, "/watch-folders", bytes.NewBufferString(`{"path":"/x"}`))
+			createHandler.CreateWatchFolderHandler(createCtx)
+
+			updateHandler := NewHandler(&handlerServiceMock{updateFn: func(int, UpdateWatchFolderDto) (WatchFolderDto, error) {
+				return WatchFolderDto{}, testCase.serviceErr
+			}}, nil)
+			updateCtx, updateRec := newWatchFoldersContext(http.MethodPut, "/watch-folders/1", bytes.NewBufferString(`{"path":"/x"}`))
+			updateCtx.AddParam("id", "1")
+			updateHandler.UpdateWatchFolderHandler(updateCtx)
+
+			for _, rec := range []*httptest.ResponseRecorder{createRec, updateRec} {
+				if rec.Code != testCase.expectedStatus {
+					t.Fatalf("expected %d, got %d", testCase.expectedStatus, rec.Code)
+				}
+				body := rec.Body.String()
+				if strings.Contains(body, "WATCH_FOLDER_") || strings.Contains(body, "STORAGE_PATH_") || strings.Contains(body, "db down") {
+					t.Fatalf("expected a translated message, got %s", body)
+				}
+			}
+		})
 	}
 }

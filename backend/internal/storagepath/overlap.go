@@ -3,6 +3,7 @@ package storagepath
 import (
 	"errors"
 	"path/filepath"
+	"runtime"
 	"strings"
 )
 
@@ -12,7 +13,10 @@ const (
 	AreaStorageRoot       AreaKind = "storage_root"
 	AreaColdTier          AreaKind = "cold_tier"
 	AreaBackupDestination AreaKind = "backup_destination"
+	AreaWatchFolder       AreaKind = "watch_folder"
 )
+
+var pathsIgnoreCase = runtime.GOOS == "windows"
 
 // Area is one configured storage location. Label is only set for storage roots.
 type Area struct {
@@ -55,13 +59,29 @@ func FindOverlap(candidatePath string, areas []Area) (Area, bool) {
 	return Area{}, false
 }
 
+// IsSamePath reports whether both paths name the same folder, ignoring letter
+// case on file systems that do (Windows).
+func IsSamePath(firstPath string, secondPath string) bool {
+	return comparablePath(firstPath) == comparablePath(secondPath)
+}
+
+func comparablePath(path string) string {
+	cleanPath := filepath.Clean(path)
+	if pathsIgnoreCase {
+		return strings.ToLower(cleanPath)
+	}
+	return cleanPath
+}
+
 func isSameOrInside(path string, ancestor string) bool {
-	if path == ancestor {
+	comparableChild := comparablePath(path)
+	comparableAncestor := comparablePath(ancestor)
+	if comparableChild == comparableAncestor {
 		return true
 	}
 	separator := string(filepath.Separator)
-	prefix := strings.TrimSuffix(ancestor, separator) + separator
-	return strings.HasPrefix(path, prefix)
+	prefix := strings.TrimSuffix(comparableAncestor, separator) + separator
+	return strings.HasPrefix(comparableChild, prefix)
 }
 
 // CheckNoOverlap loads the areas from provider, drops those of the excluded

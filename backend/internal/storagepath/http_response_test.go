@@ -55,7 +55,7 @@ func TestResponseForOverlapIsConflictNamingTheArea(t *testing.T) {
 		t.Fatalf("message must name the label and hide the path, got %q", message)
 	}
 
-	for _, kind := range []AreaKind{AreaColdTier, AreaBackupDestination} {
+	for _, kind := range []AreaKind{AreaColdTier, AreaBackupDestination, AreaWatchFolder} {
 		status, message, _ := ResponseFor(&OverlapError{Area: Area{Kind: kind, Path: "/x"}})
 		if status != http.StatusConflict || strings.HasPrefix(message, "STORAGE_PATH_") {
 			t.Fatalf("%s: expected translated 409, got %d %q", kind, status, message)

@@ -268,7 +268,7 @@ type LibrariesContext struct {
 
 type WatchFoldersContext struct {
 	Handler    *watchfolders.Handler
-	Service    watchfolders.ServiceInterface
+	Service    *watchfolders.Service
 	Repository watchfolders.RepositoryInterface
 }
 
@@ -365,7 +365,8 @@ func NewContext(db *sql.DB) *AppContext {
 	runReportsRepository := storagerunreport.NewRepository(dbContext)
 	backupContext := newBackupContext(dbContext, deferredStorageAreas, runReportsRepository, jobsContext.Repository)
 	tieringContext := newTieringContext(dbContext, deferredStorageAreas, runReportsRepository)
-	storageAreasProvider = newStorageAreasProvider(storageRootsContext.Repository, tieringContext.Service, backupContext.Service)
+	storageAreasProvider = newStorageAreasProvider(storageRootsContext.Repository, tieringContext.Service, backupContext.Service, watchFoldersContext.Repository)
+	watchFoldersContext.Service.SetAreasProvider(deferredStorageAreas)
 	autoShutdownContext := newAutoShutdownContext(dbContext)
 	vacuumContext := newVacuumContext(dbContext)
 	emailContext := newEmailContext(dbContext, jobsContext.Repository, aiService)

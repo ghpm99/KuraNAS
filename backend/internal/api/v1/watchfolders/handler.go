@@ -2,6 +2,7 @@ package watchfolders
 
 import (
 	"errors"
+	"nas-go/api/internal/storagepath"
 	"nas-go/api/pkg/i18n"
 	"nas-go/api/pkg/logger"
 	"net/http"
@@ -58,16 +59,7 @@ func (handler *Handler) CreateWatchFolderHandler(c *gin.Context) {
 	created, err := handler.service.CreateWatchFolder(request)
 	if err != nil {
 		handler.completeError(logModel, err)
-		switch {
-		case errors.Is(err, ErrPathNotExists):
-			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("WATCH_FOLDER_PATH_NOT_EXISTS")})
-		case errors.Is(err, ErrPathIsSubfolderOfEntryPoint):
-			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("WATCH_FOLDER_PATH_IS_ENTRY_POINT")})
-		case errors.Is(err, ErrPathAlreadyWatched):
-			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("WATCH_FOLDER_PATH_ALREADY_WATCHED")})
-		default:
-			c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("SETTINGS_WATCH_FOLDER_SAVE_ERROR")})
-		}
+		writeSaveError(c, err)
 		return
 	}
 
@@ -101,18 +93,7 @@ func (handler *Handler) UpdateWatchFolderHandler(c *gin.Context) {
 	updated, err := handler.service.UpdateWatchFolder(id, request)
 	if err != nil {
 		handler.completeError(logModel, err)
-		switch {
-		case errors.Is(err, ErrWatchFolderNotFound):
-			c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("WATCH_FOLDER_NOT_FOUND")})
-		case errors.Is(err, ErrPathNotExists):
-			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("WATCH_FOLDER_PATH_NOT_EXISTS")})
-		case errors.Is(err, ErrPathIsSubfolderOfEntryPoint):
-			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("WATCH_FOLDER_PATH_IS_ENTRY_POINT")})
-		case errors.Is(err, ErrPathAlreadyWatched):
-			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("WATCH_FOLDER_PATH_ALREADY_WATCHED")})
-		default:
-			c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("SETTINGS_WATCH_FOLDER_SAVE_ERROR")})
-		}
+		writeSaveError(c, err)
 		return
 	}
 
@@ -173,5 +154,22 @@ func (handler *Handler) completeSuccess(logModel logger.LoggerModel) {
 func (handler *Handler) completeError(logModel logger.LoggerModel, err error) {
 	if handler.logService != nil {
 		_ = handler.logService.CompleteWithErrorLog(logModel, err)
+	}
+}
+
+func writeSaveError(c *gin.Context, err error) {
+	if status, message, isStoragePathError := storagepath.ResponseFor(err); isStoragePathError {
+		c.JSON(status, gin.H{"error": message})
+		return
+	}
+	switch {
+	case errors.Is(err, ErrWatchFolderNotFound):
+		c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("WATCH_FOLDER_NOT_FOUND")})
+	case errors.Is(err, ErrPathAlreadyWatched):
+		c.JSON(http.StatusConflict, gin.H{"error": i18n.GetMessage("WATCH_FOLDER_PATH_ALREADY_WATCHED")})
+	case errors.Is(err, ErrPathOverlapsWatchFolder):
+		c.JSON(http.StatusConflict, gin.H{"error": i18n.GetMessage("WATCH_FOLDER_PATH_OVERLAPS_WATCH_FOLDER")})
+	default:
+		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("SETTINGS_WATCH_FOLDER_SAVE_ERROR")})
 	}
 }

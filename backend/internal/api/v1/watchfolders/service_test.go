@@ -3,7 +3,7 @@ package watchfolders
 import (
 	"database/sql"
 	"errors"
-	"nas-go/api/internal/config"
+	"nas-go/api/internal/storagepath"
 	"nas-go/api/pkg/database"
 	"os"
 	"path/filepath"
@@ -81,16 +81,17 @@ func (m *serviceRepositoryMock) UpdateLastScan(tx *sql.Tx, id int, lastScanAt ti
 	return nil
 }
 
+func newServiceWithAreas(repository *serviceRepositoryMock, areas ...storagepath.Area) *Service {
+	service := NewService(repository)
+	service.SetAreasProvider(func() ([]storagepath.Area, error) { return areas, nil })
+	return service
+}
+
 func TestCreateWatchFolderSuccess(t *testing.T) {
-	entry := t.TempDir()
 	watch := t.TempDir()
 
-	originalEntry := config.AppConfig.EntryPoint
-	t.Cleanup(func() { config.AppConfig.EntryPoint = originalEntry })
-	config.AppConfig.EntryPoint = entry
-
-	service := NewService(newServiceRepositoryMock())
-	dto, err := service.CreateWatchFolder(CreateWatchFolderDto{Path: watch, Label: "OneDrive"})
+	service := newServiceWithAreas(newServiceRepositoryMock(), storagepath.Area{Kind: storagepath.AreaStorageRoot, Path: t.TempDir(), Label: "Principal"})
+	dto, err := service.CreateWatchFolder(CreateWatchFolderDto{Path: "  " + watch + "  ", Label: "OneDrive"})
 	if err != nil {
 		t.Fatalf("CreateWatchFolder returned error: %v", err)
 	}
@@ -102,80 +103,123 @@ func TestCreateWatchFolderSuccess(t *testing.T) {
 	}
 }
 
-func TestCreateWatchFolderPathNotExists(t *testing.T) {
-	entry := t.TempDir()
+func TestCreateWatchFolderPathMissing(t *testing.T) {
 	missing := filepath.Join(t.TempDir(), "missing")
 
-	originalEntry := config.AppConfig.EntryPoint
-	t.Cleanup(func() { config.AppConfig.EntryPoint = originalEntry })
-	config.AppConfig.EntryPoint = entry
-
-	service := NewService(newServiceRepositoryMock())
-	_, err := service.CreateWatchFolder(CreateWatchFolderDto{Path: missing})
-	if !errors.Is(err, ErrPathNotExists) {
-		t.Fatalf("expected ErrPathNotExists, got %v", err)
+	_, err := newServiceWithAreas(newServiceRepositoryMock()).CreateWatchFolder(CreateWatchFolderDto{Path: missing})
+	if !errors.Is(err, storagepath.ErrPathMissing) {
+		t.Fatalf("expected ErrPathMissing, got %v", err)
 	}
 }
 
-func TestCreateWatchFolderPathIsEntryPointSubfolder(t *testing.T) {
-	entry := t.TempDir()
-	watch := filepath.Join(entry, "OneDrive")
-	if err := os.MkdirAll(watch, 0755); err != nil {
-		t.Fatalf("create watch dir: %v", err)
+func TestCreateWatchFolderRelativePath(t *testing.T) {
+	_, err := newServiceWithAreas(newServiceRepositoryMock()).CreateWatchFolder(CreateWatchFolderDto{Path: "Downloads"})
+	if !errors.Is(err, storagepath.ErrPathRelative) {
+		t.Fatalf("expected ErrPathRelative, got %v", err)
+	}
+}
+
+func TestCreateWatchFolderRefusesStorageAreasInBothDirections(t *testing.T) {
+	rootPath := t.TempDir()
+	insideRoot := filepath.Join(rootPath, "OneDrive")
+	coldTierParent := t.TempDir()
+	coldTierPath := filepath.Join(coldTierParent, "cold")
+	backupPath := t.TempDir()
+	for _, folder := range []string{insideRoot, coldTierPath} {
+		if err := os.MkdirAll(folder, 0755); err != nil {
+			t.Fatalf("mkdir %s: %v", folder, err)
+		}
+	}
+	areas := []storagepath.Area{
+		{Kind: storagepath.AreaStorageRoot, Path: rootPath, Label: "Principal"},
+		{Kind: storagepath.AreaColdTier, Path: coldTierPath},
+		{Kind: storagepath.AreaBackupDestination, Path: backupPath},
 	}
 
-	originalEntry := config.AppConfig.EntryPoint
-	t.Cleanup(func() { config.AppConfig.EntryPoint = originalEntry })
-	config.AppConfig.EntryPoint = entry
-
-	service := NewService(newServiceRepositoryMock())
-	_, err := service.CreateWatchFolder(CreateWatchFolderDto{Path: watch})
-	if !errors.Is(err, ErrPathIsSubfolderOfEntryPoint) {
-		t.Fatalf("expected ErrPathIsSubfolderOfEntryPoint, got %v", err)
+	for _, candidate := range []string{rootPath, insideRoot, coldTierParent, backupPath} {
+		_, err := newServiceWithAreas(newServiceRepositoryMock(), areas...).CreateWatchFolder(CreateWatchFolderDto{Path: candidate})
+		if !errors.Is(err, storagepath.ErrPathOverlap) {
+			t.Fatalf("%s must be refused as overlapping a storage area, got %v", candidate, err)
+		}
 	}
 }
 
 func TestCreateWatchFolderDuplicate(t *testing.T) {
-	entry := t.TempDir()
 	watch := t.TempDir()
-
-	originalEntry := config.AppConfig.EntryPoint
-	t.Cleanup(func() { config.AppConfig.EntryPoint = originalEntry })
-	config.AppConfig.EntryPoint = entry
-
 	repo := newServiceRepositoryMock()
 	repo.models[1] = WatchFolderModel{ID: 1, Path: watch, Enabled: true}
 	repo.nextID = 2
 
-	service := NewService(repo)
-	_, err := service.CreateWatchFolder(CreateWatchFolderDto{Path: watch})
+	_, err := newServiceWithAreas(repo).CreateWatchFolder(CreateWatchFolderDto{Path: watch})
 	if !errors.Is(err, ErrPathAlreadyWatched) {
 		t.Fatalf("expected ErrPathAlreadyWatched, got %v", err)
 	}
 }
 
+func TestCreateWatchFolderRefusesNestingWithAnotherWatchFolder(t *testing.T) {
+	outerWatch := t.TempDir()
+	innerWatch := filepath.Join(outerWatch, "Camera")
+	if err := os.MkdirAll(innerWatch, 0755); err != nil {
+		t.Fatalf("mkdir inner: %v", err)
+	}
+
+	containedRepo := newServiceRepositoryMock()
+	containedRepo.models[1] = WatchFolderModel{ID: 1, Path: outerWatch, Enabled: true}
+	containedRepo.nextID = 2
+	if _, err := newServiceWithAreas(containedRepo).CreateWatchFolder(CreateWatchFolderDto{Path: innerWatch}); !errors.Is(err, ErrPathOverlapsWatchFolder) {
+		t.Fatalf("a folder inside a watch folder must be refused, got %v", err)
+	}
+
+	containingRepo := newServiceRepositoryMock()
+	containingRepo.models[1] = WatchFolderModel{ID: 1, Path: innerWatch, Enabled: true}
+	containingRepo.nextID = 2
+	if _, err := newServiceWithAreas(containingRepo).CreateWatchFolder(CreateWatchFolderDto{Path: outerWatch}); !errors.Is(err, ErrPathOverlapsWatchFolder) {
+		t.Fatalf("a folder containing a watch folder must be refused, got %v", err)
+	}
+}
+
 func TestUpdateWatchFolderSuccess(t *testing.T) {
-	entry := t.TempDir()
 	watchA := t.TempDir()
 	watchB := t.TempDir()
-
-	originalEntry := config.AppConfig.EntryPoint
-	t.Cleanup(func() { config.AppConfig.EntryPoint = originalEntry })
-	config.AppConfig.EntryPoint = entry
-
 	repo := newServiceRepositoryMock()
 	repo.models[1] = WatchFolderModel{ID: 1, Path: watchA, Label: "A", Enabled: true}
 	repo.nextID = 2
 
-	service := NewService(repo)
 	newLabel := "Updated"
 	enabled := false
-	updated, err := service.UpdateWatchFolder(1, UpdateWatchFolderDto{Path: &watchB, Label: &newLabel, Enabled: &enabled})
+	updated, err := newServiceWithAreas(repo).UpdateWatchFolder(1, UpdateWatchFolderDto{Path: &watchB, Label: &newLabel, Enabled: &enabled})
 	if err != nil {
 		t.Fatalf("UpdateWatchFolder returned error: %v", err)
 	}
 	if updated.Path != watchB || updated.Label != newLabel || updated.Enabled != enabled {
 		t.Fatalf("unexpected update result: %+v", updated)
+	}
+}
+
+func TestUpdateWatchFolderKeepingItsOwnPathIsNotADuplicate(t *testing.T) {
+	watch := t.TempDir()
+	repo := newServiceRepositoryMock()
+	repo.models[1] = WatchFolderModel{ID: 1, Path: watch, Enabled: true}
+	repo.nextID = 2
+
+	if _, err := newServiceWithAreas(repo).UpdateWatchFolder(1, UpdateWatchFolderDto{Path: &watch}); err != nil {
+		t.Fatalf("saving a watch folder with its own path must succeed, got %v", err)
+	}
+}
+
+func TestPausingWatchFolderWhosePathVanishedSucceeds(t *testing.T) {
+	vanishedPath := filepath.Join(t.TempDir(), "unplugged")
+	repo := newServiceRepositoryMock()
+	repo.models[1] = WatchFolderModel{ID: 1, Path: vanishedPath, Enabled: true}
+	repo.nextID = 2
+
+	paused := false
+	updated, err := newServiceWithAreas(repo).UpdateWatchFolder(1, UpdateWatchFolderDto{Enabled: &paused})
+	if err != nil {
+		t.Fatalf("pausing must not revalidate an unchanged path, got %v", err)
+	}
+	if updated.Enabled {
+		t.Fatalf("expected the watch folder paused")
 	}
 }
 

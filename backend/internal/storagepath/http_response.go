@@ -37,6 +37,8 @@ func overlapMessage(area Area) string {
 		return i18n.GetMessage("STORAGE_PATH_OVERLAPS_COLD_TIER")
 	case AreaBackupDestination:
 		return i18n.GetMessage("STORAGE_PATH_OVERLAPS_BACKUP_DESTINATION")
+	case AreaWatchFolder:
+		return i18n.GetMessage("STORAGE_PATH_OVERLAPS_WATCH_FOLDER")
 	}
 	return i18n.Translate("STORAGE_PATH_OVERLAPS_ROOT", area.Label)
 }

@@ -88,3 +88,30 @@ func TestCheckNoOverlapPropagatesProviderError(t *testing.T) {
 		t.Fatalf("expected provider error, got %v", err)
 	}
 }
+
+func TestFindOverlapIgnoresLetterCaseOnCaseInsensitiveFileSystems(t *testing.T) {
+	previous := pathsIgnoreCase
+	pathsIgnoreCase = true
+	t.Cleanup(func() { pathsIgnoreCase = previous })
+
+	areas := []Area{{Kind: AreaWatchFolder, Path: "/Data/Downloads"}}
+	if _, overlaps := FindOverlap("/data/downloads/Camera", areas); !overlaps {
+		t.Fatalf("a nested path differing only in case must overlap")
+	}
+	if !IsSamePath("/DATA/Downloads", "/data/downloads") {
+		t.Fatalf("paths differing only in case must be the same folder")
+	}
+}
+
+func TestFindOverlapKeepsLetterCaseOnCaseSensitiveFileSystems(t *testing.T) {
+	previous := pathsIgnoreCase
+	pathsIgnoreCase = false
+	t.Cleanup(func() { pathsIgnoreCase = previous })
+
+	if _, overlaps := FindOverlap("/data/downloads", []Area{{Kind: AreaWatchFolder, Path: "/Data/Downloads"}}); overlaps {
+		t.Fatalf("on a case-sensitive file system these are different folders")
+	}
+	if IsSamePath("/DATA/Downloads", "/data/downloads") {
+		t.Fatalf("on a case-sensitive file system these are different folders")
+	}
+}

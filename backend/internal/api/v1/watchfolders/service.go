@@ -5,21 +5,26 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"nas-go/api/internal/config"
+	"nas-go/api/internal/storagepath"
 	"nas-go/api/pkg/database"
 	"nas-go/api/pkg/i18n"
-	"os"
-	"path/filepath"
 	"strings"
 	"time"
 )
 
 type Service struct {
-	Repository RepositoryInterface
+	Repository    RepositoryInterface
+	areasProvider storagepath.AreasProvider
 }
 
-func NewService(repository RepositoryInterface) ServiceInterface {
+func NewService(repository RepositoryInterface) *Service {
 	return &Service{Repository: repository}
+}
+
+// SetAreasProvider sets the source of storage areas (roots, cold tier, backup
+// destination) a watch folder must stay out of.
+func (s *Service) SetAreasProvider(provider storagepath.AreasProvider) {
+	s.areasProvider = provider
 }
 
 func (s *Service) withTransaction(fn func(tx *sql.Tx) error) error {
@@ -40,8 +45,8 @@ func (s *Service) GetWatchFolders() ([]WatchFolderDto, error) {
 }
 
 func (s *Service) CreateWatchFolder(dto CreateWatchFolderDto) (WatchFolderDto, error) {
-	cleanPath := filepath.Clean(strings.TrimSpace(dto.Path))
-	if err := s.validateWatchFolderPath(cleanPath, 0); err != nil {
+	cleanPath, err := s.validateWatchFolderPath(dto.Path, 0)
+	if err != nil {
 		return WatchFolderDto{}, err
 	}
 
@@ -52,7 +57,7 @@ func (s *Service) CreateWatchFolder(dto CreateWatchFolderDto) (WatchFolderDto, e
 	}
 
 	var created WatchFolderModel
-	err := s.withTransaction(func(tx *sql.Tx) error {
+	err = s.withTransaction(func(tx *sql.Tx) error {
 		var createErr error
 		created, createErr = s.Repository.Create(tx, model)
 		return createErr
@@ -80,17 +85,17 @@ func (s *Service) UpdateWatchFolder(id int, dto UpdateWatchFolderDto) (WatchFold
 
 	updated := existing
 	if dto.Path != nil {
-		updated.Path = filepath.Clean(strings.TrimSpace(*dto.Path))
+		cleanPath, validationErr := s.validateWatchFolderPath(*dto.Path, id)
+		if validationErr != nil {
+			return WatchFolderDto{}, validationErr
+		}
+		updated.Path = cleanPath
 	}
 	if dto.Label != nil {
 		updated.Label = strings.TrimSpace(*dto.Label)
 	}
 	if dto.Enabled != nil {
 		updated.Enabled = *dto.Enabled
-	}
-
-	if err := s.validateWatchFolderPath(updated.Path, id); err != nil {
-		return WatchFolderDto{}, err
 	}
 
 	var result WatchFolderModel
@@ -170,57 +175,36 @@ func (s *Service) UpdateWatchFolderLastScan(id int, lastScanAt time.Time) error 
 	return nil
 }
 
-func (s *Service) validateWatchFolderPath(path string, ignoreID int) error {
-	if path == "" || path == "." || !filepath.IsAbs(path) {
-		return ErrPathNotExists
-	}
-
-	info, err := os.Stat(path)
-	if os.IsNotExist(err) {
-		return ErrPathNotExists
-	}
+func (s *Service) validateWatchFolderPath(candidatePath string, ignoreID int) (string, error) {
+	cleanPath, err := storagepath.CheckFolder(candidatePath)
 	if err != nil {
-		return fmt.Errorf("validateWatchFolderPath stat: %w", err)
+		return "", err
 	}
-	if !info.IsDir() {
-		return ErrPathNotExists
+	if err := storagepath.CheckNoOverlap(cleanPath, s.areasProvider, storagepath.AreaWatchFolder); err != nil {
+		return "", err
 	}
+	if err := s.checkNoOtherWatchFolderOverlap(cleanPath, ignoreID); err != nil {
+		return "", err
+	}
+	return cleanPath, nil
+}
 
-	if isSubfolderOfEntryPoint(path) {
-		return ErrPathIsSubfolderOfEntryPoint
-	}
-
-	all, err := s.Repository.GetAll()
+func (s *Service) checkNoOtherWatchFolderOverlap(cleanPath string, ignoreID int) error {
+	registered, err := s.Repository.GetAll()
 	if err != nil {
 		return fmt.Errorf("validateWatchFolderPath get all: %w", err)
 	}
-	for _, current := range all {
-		if current.ID == ignoreID {
+	for _, other := range registered {
+		if other.ID == ignoreID {
 			continue
 		}
-		if filepath.Clean(current.Path) == path {
+		if storagepath.IsSamePath(cleanPath, other.Path) {
 			return ErrPathAlreadyWatched
 		}
+		otherArea := []storagepath.Area{{Kind: storagepath.AreaWatchFolder, Path: other.Path}}
+		if _, overlaps := storagepath.FindOverlap(cleanPath, otherArea); overlaps {
+			return ErrPathOverlapsWatchFolder
+		}
 	}
-
 	return nil
-}
-
-func isSubfolderOfEntryPoint(path string) bool {
-	entryPoint := filepath.Clean(strings.TrimSpace(config.AppConfig.EntryPoint))
-	if entryPoint == "" || entryPoint == "." {
-		return false
-	}
-
-	cleanPath := filepath.Clean(path)
-	rel, err := filepath.Rel(entryPoint, cleanPath)
-	if err != nil {
-		return false
-	}
-
-	if rel == "." {
-		return true
-	}
-
-	return !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && rel != ".."
 }
