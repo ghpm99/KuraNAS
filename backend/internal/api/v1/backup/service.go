@@ -8,6 +8,7 @@ import (
 	"nas-go/api/internal/api/v1/jobs"
 	"nas-go/api/internal/api/v1/trash"
 	"nas-go/api/internal/roots"
+	"nas-go/api/internal/storagepath"
 	"nas-go/api/internal/storagevolume"
 	backupengine "nas-go/api/internal/worker/backup"
 )
@@ -23,7 +24,13 @@ var ErrDestinationUnavailable = errors.New("backup: destination is unavailable")
 type Service struct {
 	repository RepositoryInterface
 	// listRoots is injectable for tests; production reads the live registry.
-	listRoots func() []backupengine.Root
+	listRoots     func() []backupengine.Root
+	areasProvider storagepath.AreasProvider
+}
+
+// SetAreasProvider sets the source of storage areas checked for overlap on save.
+func (s *Service) SetAreasProvider(provider storagepath.AreasProvider) {
+	s.areasProvider = provider
 }
 
 func NewService(repository RepositoryInterface) *Service {
@@ -64,11 +71,9 @@ func (s *Service) GetSettings() (SettingsDto, error) {
 func (s *Service) UpdateSettings(dto SettingsDto) (SettingsDto, error) {
 	settings := dto.toModel()
 
-	// A destination is validated whenever present — an invalid path must not
-	// sit dormant in the document waiting for the toggle to flip.
 	if settings.Enabled || settings.DestinationPath != "" {
-		if err := backupengine.ValidateDestination(settings.DestinationPath, s.listRoots()); err != nil {
-			return SettingsDto{}, ErrInvalidDestination
+		if err := s.validateDestinationPath(settings); err != nil {
+			return SettingsDto{}, err
 		}
 	}
 	if settings.Enabled {
@@ -85,6 +90,27 @@ func (s *Service) UpdateSettings(dto SettingsDto) (SettingsDto, error) {
 		return SettingsDto{}, err
 	}
 	return settings.toDto(), nil
+}
+
+func (s *Service) validateDestinationPath(settings SettingsModel) error {
+	cleanPath, err := checkDestinationFolder(settings)
+	if err != nil {
+		return err
+	}
+	if err := storagepath.CheckNoOverlap(cleanPath, s.areasProvider, storagepath.AreaBackupDestination); err != nil {
+		return err
+	}
+	if err := backupengine.ValidateDestination(cleanPath, s.listRoots()); err != nil {
+		return ErrInvalidDestination
+	}
+	return nil
+}
+
+func checkDestinationFolder(settings SettingsModel) (string, error) {
+	if settings.Enabled {
+		return storagepath.CheckFolder(settings.DestinationPath)
+	}
+	return storagepath.CheckAbsolute(settings.DestinationPath)
 }
 
 func (s *Service) Status() (StatusDto, error) {

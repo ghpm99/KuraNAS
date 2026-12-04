@@ -2903,5 +2903,14 @@
 	"ERROR_ASSISTANT_RETRY_INVALID": "Não é possível tentar de novo esta pergunta.",
 	"ERROR_ASSISTANT_REPLY_FAILED": "Não foi possível gerar a resposta.",
 	"ERROR_ASSISTANT_CONVERSATIONS_LOAD": "Não foi possível carregar as conversas.",
-	"ERROR_ASSISTANT_CONVERSATION_DELETE": "Não foi possível excluir a conversa."
+	"ERROR_ASSISTANT_CONVERSATION_DELETE": "Não foi possível excluir a conversa.",
+	"STORAGE_PATH_EMPTY": "Informe o caminho da pasta.",
+	"STORAGE_PATH_RELATIVE": "O caminho precisa ser absoluto.",
+	"STORAGE_PATH_MISSING": "A pasta não existe ou o disco não está conectado.",
+	"STORAGE_PATH_NOT_DIRECTORY": "O caminho informado não é uma pasta.",
+	"STORAGE_PATH_NOT_READABLE": "Sem permissão de leitura nesta pasta.",
+	"STORAGE_PATH_NOT_WRITABLE": "Sem permissão de escrita nesta pasta.",
+	"STORAGE_PATH_OVERLAPS_ROOT": "O caminho se sobrepõe à raiz de armazenamento \"%s\".",
+	"STORAGE_PATH_OVERLAPS_COLD_TIER": "O caminho se sobrepõe ao tier frio configurado.",
+	"STORAGE_PATH_OVERLAPS_BACKUP_DESTINATION": "O caminho se sobrepõe ao destino de backup configurado."
 }

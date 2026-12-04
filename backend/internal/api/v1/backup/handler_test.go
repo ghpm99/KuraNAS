@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"nas-go/api/internal/storagepath"
 	backupengine "nas-go/api/internal/worker/backup"
 
 	"github.com/gin-gonic/gin"
@@ -202,6 +203,35 @@ func TestUpdateSettingsHandlerUnavailableDestination(t *testing.T) {
 	})
 
 	response := performRequest(router, http.MethodPut, "/backup/settings", `{"enabled":true,"destination_path":"/mnt/backup"}`)
+	if response.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400, got %d", response.Code)
+	}
+}
+
+func TestUpdateSettingsHandlerOverlapIsConflict(t *testing.T) {
+	router := newTestRouter(&mockService{
+		updateFn: func(dto SettingsDto) (SettingsDto, error) {
+			return SettingsDto{}, &storagepath.OverlapError{Area: storagepath.Area{Kind: storagepath.AreaStorageRoot, Path: "/srv/media", Label: "Media"}}
+		},
+	})
+
+	response := performRequest(router, http.MethodPut, "/backup/settings", `{"enabled":true,"destination_path":"/srv/media/x"}`)
+	if response.Code != http.StatusConflict {
+		t.Fatalf("expected 409, got %d", response.Code)
+	}
+	if strings.Contains(response.Body.String(), "/srv/media") {
+		t.Fatalf("message must not contain the server path, got %s", response.Body.String())
+	}
+}
+
+func TestUpdateSettingsHandlerMissingPathIsBadRequest(t *testing.T) {
+	router := newTestRouter(&mockService{
+		updateFn: func(dto SettingsDto) (SettingsDto, error) {
+			return SettingsDto{}, storagepath.ErrPathMissing
+		},
+	})
+
+	response := performRequest(router, http.MethodPut, "/backup/settings", `{"enabled":true,"destination_path":"/nope"}`)
 	if response.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d", response.Code)
 	}

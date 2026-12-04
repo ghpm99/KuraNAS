@@ -11,6 +11,7 @@ import (
 
 	"nas-go/api/internal/config"
 	"nas-go/api/internal/roots"
+	"nas-go/api/internal/storagepath"
 	"nas-go/api/internal/storagevolume"
 	"nas-go/api/pkg/database"
 )
@@ -255,7 +256,7 @@ func TestCreateRootLabelFallsBackToBaseName(t *testing.T) {
 	}
 }
 
-func TestCreateRootRejectsInvalidPaths(t *testing.T) {
+func TestCreateRootRejectsInvalidPathsWithSpecificReason(t *testing.T) {
 	service, _, _ := newServiceForTest(t)
 	config.AppConfig.EntryPoint = ""
 
@@ -264,11 +265,91 @@ func TestCreateRootRejectsInvalidPaths(t *testing.T) {
 		t.Fatalf("write file: %v", err)
 	}
 
-	cases := []string{"", "relative/path", filepath.Join(t.TempDir(), "missing"), filePath}
-	for _, candidate := range cases {
-		if _, err := service.CreateRoot(CreateStorageRootDto{Path: candidate}); !errors.Is(err, ErrInvalidRootPath) {
-			t.Fatalf("path %q: expected ErrInvalidRootPath, got %v", candidate, err)
+	cases := []struct {
+		name      string
+		candidate string
+		expected  error
+	}{
+		{"empty", "", storagepath.ErrPathEmpty},
+		{"relative", "relative/path", storagepath.ErrPathRelative},
+		{"missing", filepath.Join(t.TempDir(), "missing"), storagepath.ErrPathMissing},
+		{"not a directory", filePath, storagepath.ErrPathNotDirectory},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			if _, err := service.CreateRoot(CreateStorageRootDto{Path: testCase.candidate}); !errors.Is(err, testCase.expected) {
+				t.Fatalf("expected %v, got %v", testCase.expected, err)
+			}
+		})
+	}
+}
+
+func TestCreateRootRejectsUnreadableAndUnwritablePaths(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("permission checks are bypassed for root")
+	}
+	service, _, _ := newServiceForTest(t)
+	config.AppConfig.EntryPoint = ""
+
+	unreadable := t.TempDir()
+	unwritable := t.TempDir()
+	if err := os.Chmod(unreadable, 0o000); err != nil {
+		t.Fatalf("chmod: %v", err)
+	}
+	if err := os.Chmod(unwritable, 0o555); err != nil {
+		t.Fatalf("chmod: %v", err)
+	}
+	t.Cleanup(func() {
+		_ = os.Chmod(unreadable, 0o755)
+		_ = os.Chmod(unwritable, 0o755)
+	})
+
+	if _, err := service.CreateRoot(CreateStorageRootDto{Path: unreadable}); !errors.Is(err, storagepath.ErrPathNotReadable) {
+		t.Fatalf("expected ErrPathNotReadable, got %v", err)
+	}
+	if _, err := service.CreateRoot(CreateStorageRootDto{Path: unwritable}); !errors.Is(err, storagepath.ErrPathNotWritable) {
+		t.Fatalf("expected ErrPathNotWritable, got %v", err)
+	}
+}
+
+func TestCreateRootRejectsOverlapWithColdTierAndBackupDestination(t *testing.T) {
+	service, _, _ := newServiceForTest(t)
+	config.AppConfig.EntryPoint = ""
+
+	base := t.TempDir()
+	coldTier := filepath.Join(base, "cold")
+	backupDestination := filepath.Join(base, "nested", "backup")
+	for _, directory := range []string{coldTier, backupDestination} {
+		if err := os.MkdirAll(directory, 0o755); err != nil {
+			t.Fatalf("mkdir: %v", err)
 		}
+	}
+	service.SetAreasProvider(func() ([]storagepath.Area, error) {
+		return []storagepath.Area{
+			{Kind: storagepath.AreaColdTier, Path: coldTier},
+			{Kind: storagepath.AreaBackupDestination, Path: backupDestination},
+		}, nil
+	})
+
+	insideCold := filepath.Join(coldTier, "inner")
+	if err := os.MkdirAll(insideCold, 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+
+	var overlap *storagepath.OverlapError
+	_, err := service.CreateRoot(CreateStorageRootDto{Path: insideCold, Label: "inner"})
+	if !errors.As(err, &overlap) || overlap.Area.Kind != storagepath.AreaColdTier {
+		t.Fatalf("root inside cold tier: expected cold tier OverlapError, got %v", err)
+	}
+
+	_, err = service.CreateRoot(CreateStorageRootDto{Path: base, Label: "parent"})
+	if !errors.Is(err, storagepath.ErrPathOverlap) {
+		t.Fatalf("root containing cold tier: expected ErrPathOverlap, got %v", err)
+	}
+
+	_, err = service.CreateRoot(CreateStorageRootDto{Path: filepath.Join(base, "nested"), Label: "nested"})
+	if !errors.As(err, &overlap) || overlap.Area.Kind != storagepath.AreaBackupDestination {
+		t.Fatalf("root containing backup destination: expected backup OverlapError, got %v", err)
 	}
 }
 
@@ -289,8 +370,8 @@ func TestCreateRootRejectsDuplicateAndOverlap(t *testing.T) {
 	if _, err := service.CreateRoot(CreateStorageRootDto{Path: base, Label: "again"}); !errors.Is(err, ErrDuplicateRoot) {
 		t.Fatalf("same path: expected ErrDuplicateRoot, got %v", err)
 	}
-	if _, err := service.CreateRoot(CreateStorageRootDto{Path: child, Label: "child"}); !errors.Is(err, ErrOverlappingRoot) {
-		t.Fatalf("descendant: expected ErrOverlappingRoot, got %v", err)
+	if _, err := service.CreateRoot(CreateStorageRootDto{Path: child, Label: "child"}); !errors.Is(err, storagepath.ErrPathOverlap) {
+		t.Fatalf("descendant: expected ErrPathOverlap, got %v", err)
 	}
 	if _, err := service.CreateRoot(CreateStorageRootDto{Path: t.TempDir(), Label: "base"}); !errors.Is(err, ErrDuplicateRoot) {
 		t.Fatalf("same label: expected ErrDuplicateRoot, got %v", err)

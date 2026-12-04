@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 
+	"nas-go/api/internal/storagepath"
 	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/i18n"
 
@@ -37,6 +38,10 @@ func (h *Handler) UpdateSettingsHandler(c *gin.Context) {
 
 	settings, err := h.service.UpdateSettings(request)
 	if err != nil {
+		if status, message, isStoragePathError := storagepath.ResponseFor(err); isStoragePathError {
+			c.JSON(status, gin.H{"error": message})
+			return
+		}
 		if errors.Is(err, ErrInvalidDestination) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("BACKUP_INVALID_DESTINATION")})
 			return

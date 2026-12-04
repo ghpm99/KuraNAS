@@ -4,12 +4,12 @@ import (
 	"database/sql"
 	"fmt"
 	"log"
-	"os"
 	"path/filepath"
 	"strings"
 
 	"nas-go/api/internal/config"
 	"nas-go/api/internal/roots"
+	"nas-go/api/internal/storagepath"
 	"nas-go/api/internal/storagevolume"
 	"nas-go/api/pkg/database"
 )
@@ -18,10 +18,14 @@ type Service struct {
 	Repository   RepositoryInterface
 	IndexTrigger IndexTrigger
 	IndexRemover IndexRemover
+
+	areasProvider storagepath.AreasProvider
 }
 
 func NewService(repository RepositoryInterface, indexTrigger IndexTrigger, indexRemover IndexRemover) *Service {
-	return &Service{Repository: repository, IndexTrigger: indexTrigger, IndexRemover: indexRemover}
+	service := &Service{Repository: repository, IndexTrigger: indexTrigger, IndexRemover: indexRemover}
+	service.areasProvider = service.RegisteredRootAreas
+	return service
 }
 
 func (s *Service) withTransaction(fn func(tx *sql.Tx) error) error {
@@ -91,30 +95,40 @@ func (s *Service) GetRoots() ([]StorageRootDto, error) {
 	return dtos, nil
 }
 
-func validateRootPath(candidate string, registered []StorageRootModel) (string, error) {
-	trimmed := strings.TrimSpace(candidate)
-	if trimmed == "" || !filepath.IsAbs(trimmed) {
-		return "", ErrInvalidRootPath
-	}
-	cleanPath := filepath.Clean(trimmed)
-
-	info, err := os.Stat(cleanPath)
-	if err != nil || !info.IsDir() {
-		return "", ErrInvalidRootPath
+func (s *Service) validateRootPath(candidate string, registered []StorageRootModel) (string, error) {
+	cleanPath, err := storagepath.CheckFolder(candidate)
+	if err != nil {
+		return "", err
 	}
 
-	separator := string(filepath.Separator)
 	for _, existing := range registered {
-		if existing.Path == cleanPath {
+		if filepath.Clean(existing.Path) == cleanPath {
 			return "", ErrDuplicateRoot
 		}
-		if strings.HasPrefix(cleanPath, existing.Path+separator) ||
-			strings.HasPrefix(existing.Path, cleanPath+separator) {
-			return "", ErrOverlappingRoot
-		}
 	}
 
+	if err := storagepath.CheckNoOverlap(cleanPath, s.areasProvider, ""); err != nil {
+		return "", err
+	}
 	return cleanPath, nil
+}
+
+// RegisteredRootAreas lists every registered root, enabled or not, as a storage area.
+func (s *Service) RegisteredRootAreas() ([]storagepath.Area, error) {
+	models, err := s.Repository.GetAll()
+	if err != nil {
+		return nil, err
+	}
+	areas := make([]storagepath.Area, 0, len(models))
+	for _, model := range models {
+		areas = append(areas, storagepath.Area{Kind: storagepath.AreaStorageRoot, Path: model.Path, Label: model.Label})
+	}
+	return areas, nil
+}
+
+// SetAreasProvider replaces the source of areas checked for overlap on create.
+func (s *Service) SetAreasProvider(provider storagepath.AreasProvider) {
+	s.areasProvider = provider
 }
 
 func validateRootLabel(candidate string, fallback string, registered []StorageRootModel, selfID int) (string, error) {
@@ -139,7 +153,7 @@ func (s *Service) CreateRoot(request CreateStorageRootDto) (StorageRootDto, erro
 		return StorageRootDto{}, err
 	}
 
-	cleanPath, err := validateRootPath(request.Path, registered)
+	cleanPath, err := s.validateRootPath(request.Path, registered)
 	if err != nil {
 		return StorageRootDto{}, err
 	}

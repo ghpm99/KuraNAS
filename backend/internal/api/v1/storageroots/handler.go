@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"nas-go/api/internal/storagepath"
 	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/i18n"
 	"nas-go/api/pkg/logger"
@@ -47,6 +48,10 @@ func (handler *Handler) completeError(logModel logger.LoggerModel, err error) {
 }
 
 func (handler *Handler) respondServiceError(c *gin.Context, err error) {
+	if status, message, isStoragePathError := storagepath.ResponseFor(err); isStoragePathError {
+		c.JSON(status, gin.H{"error": message})
+		return
+	}
 	switch {
 	case errors.Is(err, ErrRootNotFound):
 		c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("STORAGE_ROOT_NOT_FOUND")})
@@ -54,10 +59,8 @@ func (handler *Handler) respondServiceError(c *gin.Context, err error) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("STORAGE_ROOT_INVALID_PATH")})
 	case errors.Is(err, ErrInvalidRootLabel):
 		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("STORAGE_ROOT_INVALID_LABEL")})
-	case errors.Is(err, ErrOverlappingRoot):
-		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("STORAGE_ROOT_OVERLAP")})
 	case errors.Is(err, ErrDuplicateRoot):
-		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("STORAGE_ROOT_DUPLICATE")})
+		c.JSON(http.StatusConflict, gin.H{"error": i18n.GetMessage("STORAGE_ROOT_DUPLICATE")})
 	case errors.Is(err, ErrPrimaryRootImmutable):
 		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("STORAGE_ROOT_PRIMARY_IMMUTABLE")})
 	default:

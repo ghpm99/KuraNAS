@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"nas-go/api/internal/storagepath"
 	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/i18n"
 
@@ -38,6 +39,10 @@ func (h *Handler) UpdateSettingsHandler(c *gin.Context) {
 
 	settings, err := h.service.UpdateSettings(request)
 	if err != nil {
+		if status, message, isStoragePathError := storagepath.ResponseFor(err); isStoragePathError {
+			c.JSON(status, gin.H{"error": message})
+			return
+		}
 		if errors.Is(err, ErrInvalidColdDir) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("TIERING_INVALID_COLD_DIR")})
 			return

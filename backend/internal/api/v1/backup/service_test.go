@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"nas-go/api/internal/api/v1/trash"
+	"nas-go/api/internal/storagepath"
 	"nas-go/api/internal/storagevolume"
 	backupengine "nas-go/api/internal/worker/backup"
 	"nas-go/api/pkg/database"
@@ -68,23 +69,84 @@ func TestGetSettingsDefaultsWhenAbsent(t *testing.T) {
 	}
 }
 
-func TestUpdateSettingsValidatesDestination(t *testing.T) {
+func TestUpdateSettingsRejectsInvalidPathWithSpecificReason(t *testing.T) {
 	repo := &fakeRepo{}
 	service := newTestService(repo)
-
-	cases := []SettingsDto{
-		{Enabled: true, DestinationPath: ""},
-		{Enabled: true, DestinationPath: "relativo"},
-		{Enabled: true, DestinationPath: "/mnt/dados/backup"},
-		{Enabled: false, DestinationPath: "/mnt/dados/backup"},
+	regularFile := filepath.Join(t.TempDir(), "file.txt")
+	if err := os.WriteFile(regularFile, []byte("x"), 0o644); err != nil {
+		t.Fatalf("write file: %v", err)
 	}
-	for _, dto := range cases {
-		if _, err := service.UpdateSettings(dto); !errors.Is(err, ErrInvalidDestination) {
-			t.Fatalf("dto %+v: expected ErrInvalidDestination, got %v", dto, err)
-		}
+
+	cases := []struct {
+		name     string
+		dto      SettingsDto
+		expected error
+	}{
+		{"empty", SettingsDto{Enabled: true, DestinationPath: ""}, storagepath.ErrPathEmpty},
+		{"relative", SettingsDto{Enabled: true, DestinationPath: "relativo"}, storagepath.ErrPathRelative},
+		{"missing", SettingsDto{Enabled: true, DestinationPath: "/mnt/dados/inexistente"}, storagepath.ErrPathMissing},
+		{"not a directory", SettingsDto{Enabled: true, DestinationPath: regularFile}, storagepath.ErrPathNotDirectory},
+		{"relative while disabled", SettingsDto{Enabled: false, DestinationPath: "relativo"}, storagepath.ErrPathRelative},
+		{"inside an indexed root while disabled", SettingsDto{Enabled: false, DestinationPath: "/mnt/dados/pasta"}, ErrInvalidDestination},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			if _, err := service.UpdateSettings(testCase.dto); !errors.Is(err, testCase.expected) {
+				t.Fatalf("expected %v, got %v", testCase.expected, err)
+			}
+		})
 	}
 	if len(repo.upserted) != 0 {
 		t.Fatal("invalid settings must not be persisted")
+	}
+}
+
+func TestUpdateSettingsRejectsOverlapWithOtherAreasInBothDirections(t *testing.T) {
+	base := t.TempDir()
+	rootPath := filepath.Join(base, "root")
+	otherAreaPath := filepath.Join(base, "other")
+	ownPath := filepath.Join(base, "own")
+	for _, directory := range []string{rootPath, otherAreaPath, ownPath, filepath.Join(rootPath, "inner"), filepath.Join(otherAreaPath, "inner")} {
+		if err := os.MkdirAll(directory, 0o755); err != nil {
+			t.Fatalf("mkdir: %v", err)
+		}
+	}
+	repo := &fakeRepo{}
+	service := newTestService(repo)
+	service.SetAreasProvider(func() ([]storagepath.Area, error) {
+		return []storagepath.Area{
+			{Kind: storagepath.AreaStorageRoot, Path: rootPath, Label: "Casa"},
+			{Kind: storagepath.AreaColdTier, Path: otherAreaPath},
+			{Kind: storagepath.AreaBackupDestination, Path: ownPath},
+		}, nil
+	})
+
+	cases := []struct {
+		name         string
+		candidate    string
+		expectedKind storagepath.AreaKind
+	}{
+		{"inside a root", filepath.Join(rootPath, "inner"), storagepath.AreaStorageRoot},
+		{"containing a root", base, storagepath.AreaStorageRoot},
+		{"equal to the cold tier", otherAreaPath, storagepath.AreaColdTier},
+		{"inside the cold tier", filepath.Join(otherAreaPath, "inner"), storagepath.AreaColdTier},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			_, err := service.UpdateSettings(SettingsDto{Enabled: true, DestinationPath: testCase.candidate})
+
+			var overlap *storagepath.OverlapError
+			if !errors.As(err, &overlap) || overlap.Area.Kind != testCase.expectedKind {
+				t.Fatalf("expected overlap with %s, got %v", testCase.expectedKind, err)
+			}
+		})
+	}
+	if len(repo.upserted) != 0 {
+		t.Fatal("conflicting settings must not be persisted")
+	}
+
+	if _, err := service.UpdateSettings(SettingsDto{Enabled: true, DestinationPath: ownPath}); err != nil {
+		t.Fatalf("the feature's own previous path must not conflict with itself: %v", err)
 	}
 }
 
@@ -122,8 +184,8 @@ func TestUpdateSettingsRejectsMissingDestinationWithoutCreatingIt(t *testing.T) 
 
 	_, err := service.UpdateSettings(SettingsDto{Enabled: true, DestinationPath: missingDestination})
 
-	if !errors.Is(err, ErrDestinationUnavailable) {
-		t.Fatalf("expected ErrDestinationUnavailable, got %v", err)
+	if !errors.Is(err, storagepath.ErrPathMissing) {
+		t.Fatalf("expected storagepath.ErrPathMissing, got %v", err)
 	}
 	if _, statErr := os.Stat(missingDestination); !os.IsNotExist(statErr) {
 		t.Fatal("the destination must not be created")

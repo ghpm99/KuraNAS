@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"nas-go/api/internal/storagepath"
 	tieringengine "nas-go/api/internal/worker/tiering"
 	"nas-go/api/pkg/i18n"
 
@@ -285,6 +286,35 @@ func TestUpdateSettingsHandlerUnavailableColdDir(t *testing.T) {
 	})
 
 	response := performRequest(router, http.MethodPut, "/tiering/settings", `{"enabled":true,"cold_dir_path":"/mnt/cold"}`)
+	if response.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400, got %d", response.Code)
+	}
+}
+
+func TestUpdateSettingsHandlerOverlapIsConflict(t *testing.T) {
+	router := newTestRouter(&mockService{
+		updateFn: func(dto SettingsDto) (SettingsDto, error) {
+			return SettingsDto{}, &storagepath.OverlapError{Area: storagepath.Area{Kind: storagepath.AreaStorageRoot, Path: "/srv/media", Label: "Media"}}
+		},
+	})
+
+	response := performRequest(router, http.MethodPut, "/tiering/settings", `{"enabled":true,"cold_dir_path":"/srv/media/x"}`)
+	if response.Code != http.StatusConflict {
+		t.Fatalf("expected 409, got %d", response.Code)
+	}
+	if strings.Contains(response.Body.String(), "/srv/media") {
+		t.Fatalf("message must not contain the server path, got %s", response.Body.String())
+	}
+}
+
+func TestUpdateSettingsHandlerMissingPathIsBadRequest(t *testing.T) {
+	router := newTestRouter(&mockService{
+		updateFn: func(dto SettingsDto) (SettingsDto, error) {
+			return SettingsDto{}, storagepath.ErrPathMissing
+		},
+	})
+
+	response := performRequest(router, http.MethodPut, "/tiering/settings", `{"enabled":true,"cold_dir_path":"/nope"}`)
 	if response.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d", response.Code)
 	}

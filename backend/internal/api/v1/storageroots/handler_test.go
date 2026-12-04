@@ -5,7 +5,10 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
+
+	"nas-go/api/internal/storagepath"
 
 	"github.com/gin-gonic/gin"
 )
@@ -209,8 +212,10 @@ func TestServiceErrorMapping(t *testing.T) {
 		{ErrRootNotFound, http.StatusNotFound},
 		{ErrInvalidRootPath, http.StatusBadRequest},
 		{ErrInvalidRootLabel, http.StatusBadRequest},
-		{ErrOverlappingRoot, http.StatusBadRequest},
-		{ErrDuplicateRoot, http.StatusBadRequest},
+		{&storagepath.OverlapError{Area: storagepath.Area{Kind: storagepath.AreaColdTier}}, http.StatusConflict},
+		{storagepath.ErrPathMissing, http.StatusBadRequest},
+		{storagepath.ErrPathNotWritable, http.StatusBadRequest},
+		{ErrDuplicateRoot, http.StatusConflict},
 		{ErrPrimaryRootImmutable, http.StatusBadRequest},
 		{bytes.ErrTooLarge, http.StatusInternalServerError},
 	}
@@ -237,5 +242,30 @@ func TestServiceErrorMapping(t *testing.T) {
 		if rec.Code != testCase.code {
 			t.Fatalf("DELETE with %v: expected %d, got %d", testCase.err, testCase.code, rec.Code)
 		}
+	}
+}
+
+func TestCreateStorageRootHandlerOverlapIsConflictWithoutLeakingPath(t *testing.T) {
+	overlap := &storagepath.OverlapError{Area: storagepath.Area{Kind: storagepath.AreaStorageRoot, Path: "/srv/media", Label: "Media"}}
+	router := newRootsRouter(&serviceStub{err: overlap})
+
+	rec := doRootsJSON(router, http.MethodPost, "/storage-roots", CreateStorageRootDto{Path: "/srv/media/inner"})
+	if rec.Code != http.StatusConflict {
+		t.Fatalf("expected 409, got %d", rec.Code)
+	}
+	if strings.Contains(rec.Body.String(), "/srv/media") {
+		t.Fatalf("message must not contain the server path, got %s", rec.Body.String())
+	}
+}
+
+func TestCreateStorageRootHandlerMissingPathIsBadRequestWithSpecificMessage(t *testing.T) {
+	router := newRootsRouter(&serviceStub{err: storagepath.ErrPathMissing})
+
+	rec := doRootsJSON(router, http.MethodPost, "/storage-roots", CreateStorageRootDto{Path: "/x"})
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400, got %d", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), "STORAGE_PATH_MISSING") {
+		t.Fatalf("expected the missing-path message, got %s", rec.Body.String())
 	}
 }

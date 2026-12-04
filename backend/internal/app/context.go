@@ -42,6 +42,7 @@ import (
 	"nas-go/api/internal/api/v1/video"
 	"nas-go/api/internal/api/v1/watchfolders"
 	"nas-go/api/internal/config"
+	"nas-go/api/internal/storagepath"
 	"nas-go/api/internal/worker/engine"
 	"nas-go/api/pkg/ai"
 	"nas-go/api/pkg/ai/agent"
@@ -342,15 +343,18 @@ func NewContext(db *sql.DB) *AppContext {
 	// files), so the bin arrives by interface after both contexts exist.
 	fileContext.Service.SetTrashBin(trashContext.Service)
 	fileContext.Service.SetProcessingStagesReader(newConfigurationProcessingStages(configurationContext.Service))
-	storageRootsContext := newStorageRootsContext(dbContext, loggerService, fileContext.Service)
+	var storageAreasProvider storagepath.AreasProvider
+	deferredStorageAreas := func() ([]storagepath.Area, error) { return storageAreasProvider() }
+	storageRootsContext := newStorageRootsContext(dbContext, loggerService, fileContext.Service, deferredStorageAreas)
 	// Load the registered roots (seeding ENTRY_POINT on first boot) before
 	// workers and watchers start consuming the registry.
 	if err := storageRootsContext.Service.ReloadRegistry(); err != nil {
 		log.Printf("storageroots: registry load failed (falling back to ENTRY_POINT): %v", err)
 	}
 	indexingContext := newIndexingContext(loggerService, jobsContext.Repository, storageRootsContext.Service, fileContext.Service)
-	backupContext := newBackupContext(dbContext)
-	tieringContext := newTieringContext(dbContext)
+	backupContext := newBackupContext(dbContext, deferredStorageAreas)
+	tieringContext := newTieringContext(dbContext, deferredStorageAreas)
+	storageAreasProvider = newStorageAreasProvider(storageRootsContext.Repository, tieringContext.Service, backupContext.Service)
 	autoShutdownContext := newAutoShutdownContext(dbContext)
 	vacuumContext := newVacuumContext(dbContext)
 	emailContext := newEmailContext(dbContext, jobsContext.Repository, aiService)
@@ -694,9 +698,11 @@ func newStorageRootsContext(
 	dbContext *database.DbContext,
 	loggerService logger.LoggerServiceInterface,
 	filesService files.ServiceInterface,
+	areasProvider storagepath.AreasProvider,
 ) *StorageRootsContext {
 	repository := storageroots.NewRepository(dbContext)
 	service := storageroots.NewService(repository, filesService, filesService)
+	service.SetAreasProvider(areasProvider)
 	handler := storageroots.NewHandler(service, loggerService)
 
 	return &StorageRootsContext{
@@ -722,9 +728,10 @@ func newTrashContext(
 	}
 }
 
-func newBackupContext(dbContext *database.DbContext) *BackupContext {
+func newBackupContext(dbContext *database.DbContext, areasProvider storagepath.AreasProvider) *BackupContext {
 	repository := backup.NewRepository(dbContext)
 	service := backup.NewService(repository)
+	service.SetAreasProvider(areasProvider)
 	handler := backup.NewHandler(service)
 
 	return &BackupContext{
@@ -734,9 +741,10 @@ func newBackupContext(dbContext *database.DbContext) *BackupContext {
 	}
 }
 
-func newTieringContext(dbContext *database.DbContext) *TieringContext {
+func newTieringContext(dbContext *database.DbContext, areasProvider storagepath.AreasProvider) *TieringContext {
 	repository := tiering.NewRepository(dbContext)
 	service := tiering.NewService(repository)
+	service.SetAreasProvider(areasProvider)
 	handler := tiering.NewHandler(service)
 
 	return &TieringContext{

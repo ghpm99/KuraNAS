@@ -8,6 +8,7 @@ import (
 
 	"nas-go/api/internal/api/v1/jobs"
 	"nas-go/api/internal/roots"
+	"nas-go/api/internal/storagepath"
 	"nas-go/api/internal/storagevolume"
 	tieringengine "nas-go/api/internal/worker/tiering"
 	"nas-go/api/pkg/diskspace"
@@ -26,6 +27,12 @@ type Service struct {
 	listRoots      func() []roots.Root
 	promote        func(promotion tieringengine.Promotion, setPhysical tieringengine.SetPhysicalPath) error
 	availableBytes func(path string) (int64, error)
+	areasProvider  storagepath.AreasProvider
+}
+
+// SetAreasProvider sets the source of storage areas checked for overlap on save.
+func (s *Service) SetAreasProvider(provider storagepath.AreasProvider) {
+	s.areasProvider = provider
 }
 
 func NewService(repository RepositoryInterface) *Service {
@@ -68,11 +75,9 @@ func (s *Service) GetSettings() (SettingsDto, error) {
 func (s *Service) UpdateSettings(dto SettingsDto) (SettingsDto, error) {
 	settings := dto.toModel()
 
-	// A cold directory is validated whenever present — an invalid path must not
-	// sit dormant in the document waiting for the toggle to flip.
 	if settings.Enabled || settings.ColdDirPath != "" {
-		if err := tieringengine.ValidateColdDir(settings.ColdDirPath, s.rootPaths()); err != nil {
-			return SettingsDto{}, ErrInvalidColdDir
+		if err := s.validateColdDirPath(settings); err != nil {
+			return SettingsDto{}, err
 		}
 	}
 	if settings.Enabled {
@@ -89,6 +94,27 @@ func (s *Service) UpdateSettings(dto SettingsDto) (SettingsDto, error) {
 		return SettingsDto{}, err
 	}
 	return settings.toDto(), nil
+}
+
+func (s *Service) validateColdDirPath(settings SettingsModel) error {
+	cleanPath, err := checkColdDirFolder(settings)
+	if err != nil {
+		return err
+	}
+	if err := storagepath.CheckNoOverlap(cleanPath, s.areasProvider, storagepath.AreaColdTier); err != nil {
+		return err
+	}
+	if err := tieringengine.ValidateColdDir(cleanPath, s.rootPaths()); err != nil {
+		return ErrInvalidColdDir
+	}
+	return nil
+}
+
+func checkColdDirFolder(settings SettingsModel) (string, error) {
+	if settings.Enabled {
+		return storagepath.CheckFolder(settings.ColdDirPath)
+	}
+	return storagepath.CheckAbsolute(settings.ColdDirPath)
 }
 
 func (s *Service) Status() (StatusDto, error) {

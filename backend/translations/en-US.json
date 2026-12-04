@@ -2903,5 +2903,14 @@
 	"ERROR_ASSISTANT_RETRY_INVALID": "This question cannot be retried.",
 	"ERROR_ASSISTANT_REPLY_FAILED": "Could not generate the reply.",
 	"ERROR_ASSISTANT_CONVERSATIONS_LOAD": "Could not load the conversations.",
-	"ERROR_ASSISTANT_CONVERSATION_DELETE": "Could not delete the conversation."
+	"ERROR_ASSISTANT_CONVERSATION_DELETE": "Could not delete the conversation.",
+	"STORAGE_PATH_EMPTY": "Enter the folder path.",
+	"STORAGE_PATH_RELATIVE": "The path must be absolute.",
+	"STORAGE_PATH_MISSING": "The folder does not exist or its disk is not connected.",
+	"STORAGE_PATH_NOT_DIRECTORY": "The given path is not a folder.",
+	"STORAGE_PATH_NOT_READABLE": "No read permission on this folder.",
+	"STORAGE_PATH_NOT_WRITABLE": "No write permission on this folder.",
+	"STORAGE_PATH_OVERLAPS_ROOT": "The path overlaps the storage root \"%s\".",
+	"STORAGE_PATH_OVERLAPS_COLD_TIER": "The path overlaps the configured cold tier.",
+	"STORAGE_PATH_OVERLAPS_BACKUP_DESTINATION": "The path overlaps the configured backup destination."
 }
