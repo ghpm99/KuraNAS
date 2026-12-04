@@ -79,6 +79,31 @@ describe('components/settings/useStorageRootsSettings', () => {
 		expect(result.current.hasError).toBe(false);
 	});
 
+	it('treats a non-list payload as a load error instead of an empty list', () => {
+		mockedUseQuery.mockReturnValue({ data: { roots: [] }, isLoading: false, isError: false, isSuccess: true });
+		const { result } = renderHook(() => useStorageRootsSettings());
+
+		expect(result.current.hasError).toBe(true);
+		expect(result.current.roots).toHaveLength(0);
+	});
+
+	it('exposes the server message of a failed load and refetches on retry', () => {
+		const mockRefetch = jest.fn();
+		mockedUseQuery.mockReturnValue({
+			data: undefined,
+			isLoading: false,
+			isError: true,
+			error: { response: { data: { error: 'banco indisponível' } } },
+			refetch: mockRefetch,
+		});
+		const { result } = renderHook(() => useStorageRootsSettings());
+
+		expect(result.current.hasError).toBe(true);
+		expect(result.current.loadErrorMessage).toBe('banco indisponível');
+		result.current.retryLoad();
+		expect(mockRefetch).toHaveBeenCalledTimes(1);
+	});
+
 	it('has no primary id without registered roots', () => {
 		mockedUseQuery.mockReturnValue({ data: undefined, isLoading: false, isError: false });
 		const { result } = renderHook(() => useStorageRootsSettings());

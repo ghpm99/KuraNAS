@@ -9,14 +9,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSnackbar } from 'notistack';
 import { useCallback, useState } from 'react';
 import { settingsStaleTimeMs } from '@/components/providers/queryFreshness';
-
-const extractBackendError = (error: unknown): string | undefined => {
-	if (typeof error === 'object' && error !== null && 'response' in error) {
-		const response = (error as { response?: { data?: { error?: string } } }).response;
-		return response?.data?.error;
-	}
-	return undefined;
-};
+import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 
 const useStorageRootsSettings = () => {
 	const { t } = useI18n();
@@ -35,14 +28,12 @@ const useStorageRootsSettings = () => {
 
 	const invalidate = useCallback(() => {
 		void queryClient.invalidateQueries({ queryKey: ['storage-roots'] });
-		// The tree's level zero changes with the registered roots.
 		void queryClient.invalidateQueries({ queryKey: ['files'] });
 	}, [queryClient]);
 
 	const notifyError = useCallback(
 		(error: unknown) => {
-			// Backend errors arrive already translated — show them verbatim.
-			const backendMessage = extractBackendError(error);
+			const backendMessage = extractBackendErrorMessage(error);
 			enqueueSnackbar(backendMessage ?? t('SETTINGS_STORAGE_ROOTS_SAVE_ERROR'), {
 				variant: 'error',
 			});
@@ -103,7 +94,8 @@ const useStorageRootsSettings = () => {
 		[deleteMutation, enqueueSnackbar, notifyError, t]
 	);
 
-	const roots = rootsQuery.data ?? [];
+	const hasInvalidPayload = rootsQuery.isSuccess === true && !Array.isArray(rootsQuery.data);
+	const roots = Array.isArray(rootsQuery.data) ? rootsQuery.data : [];
 
 	return {
 		t,
@@ -111,7 +103,9 @@ const useStorageRootsSettings = () => {
 		primaryRootId: roots[0]?.id,
 		isLoading: rootsQuery.isLoading,
 		isSaving: createMutation.isPending || updateMutation.isPending || deleteMutation.isPending,
-		hasError: rootsQuery.isError,
+		hasError: rootsQuery.isError === true || hasInvalidPayload,
+		loadErrorMessage: extractBackendErrorMessage(rootsQuery.error),
+		retryLoad: () => void rootsQuery.refetch(),
 		path,
 		label,
 		setPath,

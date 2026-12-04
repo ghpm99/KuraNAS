@@ -12,6 +12,7 @@ const mockHandleToggle = jest.fn();
 const mockHandleDelete = jest.fn();
 const mockSetPath = jest.fn();
 const mockSetLabel = jest.fn();
+const mockRetryLoad = jest.fn();
 const mockUseStorageRootsSettings = jest.fn();
 
 jest.mock('./useStorageRootsSettings', () => ({
@@ -31,6 +32,8 @@ const createState = (overrides: Record<string, unknown> = {}) => ({
     isLoading: false,
     isSaving: false,
     hasError: false,
+    loadErrorMessage: undefined,
+    retryLoad: mockRetryLoad,
     path: '',
     label: '',
     setPath: mockSetPath,
@@ -70,13 +73,16 @@ describe('components/settings/StorageRootsSettingsSection', () => {
         expect(mockHandleDelete).toHaveBeenCalledWith(2);
     });
 
-    it('shows the empty warning when no root is registered', () => {
+    it('shows the empty state with an add action that focuses the path field', () => {
         mockUseStorageRootsSettings.mockReturnValue(
             createState({ roots: [], primaryRootId: undefined })
         );
         render(<StorageRootsSettingsSection />);
 
-        expect(screen.getByText('SETTINGS_STORAGE_ROOTS_EMPTY')).toBeInTheDocument();
+        expect(screen.getByRole('status')).toHaveTextContent('SETTINGS_STORAGE_ROOTS_EMPTY');
+        const [, emptyStateAddButton] = screen.getAllByText('SETTINGS_STORAGE_ROOTS_ADD');
+        fireEvent.click(emptyStateAddButton!);
+        expect(screen.getAllByRole('textbox')[0]).toHaveFocus();
     });
 
     it('submits a new root when the path is filled', () => {
@@ -105,11 +111,18 @@ describe('components/settings/StorageRootsSettingsSection', () => {
         expect(screen.queryByText('SETTINGS_STORAGE_ROOTS_ADD')).not.toBeInTheDocument();
     });
 
-    it('renders the load error alert', () => {
-        mockUseStorageRootsSettings.mockReturnValue(createState({ hasError: true }));
+    it('shows the load error with the server message and a retry instead of the empty state', () => {
+        mockUseStorageRootsSettings.mockReturnValue(
+            createState({ hasError: true, roots: [], loadErrorMessage: 'banco indisponível' })
+        );
         render(<StorageRootsSettingsSection />);
 
-        expect(screen.getByText('SETTINGS_STORAGE_ROOTS_LOAD_ERROR')).toBeInTheDocument();
+        expect(screen.getByRole('alert')).toHaveTextContent('SETTINGS_STORAGE_ROOTS_LOAD_ERROR');
+        expect(screen.getByText('banco indisponível')).toBeInTheDocument();
+        expect(screen.queryByText('SETTINGS_STORAGE_ROOTS_EMPTY')).not.toBeInTheDocument();
+        expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button'));
+        expect(mockRetryLoad).toHaveBeenCalledTimes(1);
     });
 
     it('starts a reindex of the chosen root after the confirmation', () => {
