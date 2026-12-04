@@ -33,6 +33,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -63,6 +64,7 @@ import com.kuranas.android.core.ui.components.glass
 import com.kuranas.android.feature.diary.data.DiaryEntryDto
 import kotlinx.coroutines.delay
 import java.time.Instant
+import java.time.OffsetDateTime
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -163,6 +165,15 @@ fun DiaryScreen(onNavigateBack: () -> Unit, viewModel: DiaryViewModel = hiltView
     state.editingEntry?.let { entry ->
         var editedName by remember(entry.id) { mutableStateOf(entry.name) }
         var editedDescription by remember(entry.id) { mutableStateOf(entry.description) }
+        val itemOffset = remember(entry.id) { itemOffsetOf(entry.startTime) }
+        var editedStart by remember(entry.id) { mutableStateOf(diaryEditableTimeFrom(entry.startTime, OffsetDateTime.now(itemOffset))) }
+        var editedEnd by remember(entry.id) {
+            mutableStateOf(
+                entry.endedAt?.let { diaryEditableTimeFrom(it, OffsetDateTime.now(itemOffset)) }
+                    ?: diaryEditableTimeStartingNow(OffsetDateTime.now(itemOffset), itemOffset),
+            )
+        }
+        var isRunning by remember(entry.id) { mutableStateOf(entry.endedAt == null) }
         AlertDialog(
             onDismissRequest = { viewModel.setEditingEntry(null) },
             title = { Text(stringResource(R.string.diary_edit_activity)) },
@@ -170,13 +181,34 @@ fun DiaryScreen(onNavigateBack: () -> Unit, viewModel: DiaryViewModel = hiltView
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(value = editedName, onValueChange = { editedName = it }, label = { Text(stringResource(R.string.diary_name_label)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = editedDescription, onValueChange = { editedDescription = it }, label = { Text(stringResource(R.string.diary_description_label)) }, minLines = 4, modifier = Modifier.fillMaxWidth())
+                    DiaryTimePickerField(label = stringResource(R.string.diary_start_label), time = editedStart, onTimeChange = { editedStart = it })
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.diary_running_toggle))
+                        Switch(
+                            checked = isRunning,
+                            onCheckedChange = { shouldRun ->
+                                isRunning = shouldRun
+                                if (!shouldRun && entry.endedAt == null) editedEnd = diaryEditableTimeStartingNow(OffsetDateTime.now(itemOffset), itemOffset)
+                            },
+                        )
+                    }
+                    if (!isRunning) {
+                        DiaryTimePickerField(label = stringResource(R.string.diary_end_label), time = editedEnd, onTimeChange = { editedEnd = it })
+                    }
                     state.editError?.let { message ->
                         Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = { viewModel.updateEntry(entry, editedName, editedDescription) }, enabled = !state.isSavingEdit) { Text(stringResource(R.string.action_save)) }
+                TextButton(onClick = { viewModel.updateEntry(
+                        entry,
+                        editedName,
+                        editedDescription,
+                        editedStart.toRequestValue(itemOffset),
+                        resolveEndedAtRequestValue(isRunning, editedEnd, itemOffset),
+                    )
+                }, enabled = !state.isSavingEdit) { Text(stringResource(R.string.action_save)) }
             },
             dismissButton = { TextButton(onClick = { viewModel.setEditingEntry(null) }) { Text(stringResource(R.string.action_cancel)) } },
         )

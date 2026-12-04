@@ -86,7 +86,7 @@ class DiaryViewModel @Inject constructor(private val repository: DiaryRepository
         }
     }
 
-    fun updateEntry(entry: DiaryEntryDto, name: String, description: String) {
+    fun updateEntry(entry: DiaryEntryDto, name: String, description: String, startTime: String, endedAt: String?) {
         if (interaction.value.isSavingEdit) return
         interaction.update { it.copy(isSavingEdit = true, editError = null) }
         viewModelScope.launch {
@@ -94,8 +94,8 @@ class DiaryViewModel @Inject constructor(private val repository: DiaryRepository
                 id = entry.id,
                 name = name,
                 description = description,
-                startTime = entry.startTime,
-                endedAt = entry.endedAt,
+                startTime = startTime,
+                endedAt = endedAt,
             )
             when (edition) {
                 is AppResult.Success -> {

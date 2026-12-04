@@ -2,6 +2,7 @@
 <resources>
     <!-- Common actions -->
     <string name="action_cancel">Cancelar</string>
+    <string name="action_ok">OK</string>
     <string name="action_save">Salvar</string>
     <string name="action_create">Criar</string>
     <string name="action_connect">Conectar</string>
@@ -49,6 +50,9 @@
     <string name="diary_description_label">Descrição</string>
     <string name="diary_empty_state">Nenhuma atividade registrada</string>
     <string name="diary_running_label">Em andamento</string>
+    <string name="diary_start_label">Início</string>
+    <string name="diary_end_label">Fim</string>
+    <string name="diary_running_toggle">Em andamento</string>
     <string name="diary_stop_activity">Encerrar</string>
     <string name="diary_repeat_activity">Repetir atividade</string>
 

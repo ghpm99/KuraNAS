@@ -127,7 +127,7 @@ class DiaryViewModelTest {
         coEvery { repository.editActivity(any(), any(), any(), any(), any()) } returns AppResult.Success(edited)
         val viewModel = DiaryViewModel(repository).also { it.loadActivities(); it.setEditingEntry(reading) }
 
-        viewModel.updateEntry(reading, "Leitura noturna", "capítulo 3")
+        viewModel.updateEntry(reading, "Leitura noturna", "capítulo 3", reading.startTime, reading.endedAt)
 
         assertEquals(edited, viewModel.state.value.entries.first { it.id == reading.id })
         assertEquals(listOf(1, 2), viewModel.listedIds())
@@ -138,20 +138,20 @@ class DiaryViewModelTest {
     }
 
     @Test
-    fun `an edit sends the new name and description with the item start and end`() {
+    fun `an edit sends the new name, description and the chosen start and end`() {
         firstPage(finishedReading)
         coEvery { repository.editActivity(any(), any(), any(), any(), any()) } returns AppResult.Success(finishedReading)
         val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
 
-        viewModel.updateEntry(finishedReading, "Novo nome", "Nova descrição")
+        viewModel.updateEntry(finishedReading, "Novo nome", "Nova descrição", "2026-12-04T08:30:00-03:00", null)
 
         coVerify {
             repository.editActivity(
                 id = finishedReading.id,
                 name = "Novo nome",
                 description = "Nova descrição",
-                startTime = finishedReading.startTime,
-                endedAt = finishedReading.endedAt,
+                startTime = "2026-12-04T08:30:00-03:00",
+                endedAt = null,
             )
         }
     }
@@ -162,7 +162,7 @@ class DiaryViewModelTest {
         coEvery { repository.editActivity(any(), any(), any(), any(), any()) } returns AppResult.Error("conflito com Corrida")
         val viewModel = DiaryViewModel(repository).also { it.loadActivities(); it.setEditingEntry(reading) }
 
-        viewModel.updateEntry(reading, "Outro", "texto")
+        viewModel.updateEntry(reading, "Outro", "texto", reading.startTime, reading.endedAt)
 
         assertEquals(reading, viewModel.state.value.editingEntry)
         assertEquals("conflito com Corrida", viewModel.state.value.editError)
@@ -178,7 +178,7 @@ class DiaryViewModelTest {
         coEvery { repository.editActivity(any(), any(), any(), any(), any()) } coAnswers { pendingEdition.await() }
         val viewModel = DiaryViewModel(repository).also { it.loadActivities(); it.setEditingEntry(reading) }
 
-        viewModel.updateEntry(reading, "Novo", "texto")
+        viewModel.updateEntry(reading, "Novo", "texto", reading.startTime, reading.endedAt)
 
         assertTrue(viewModel.state.value.isSavingEdit)
 
@@ -192,7 +192,7 @@ class DiaryViewModelTest {
         firstPage(reading)
         coEvery { repository.editActivity(any(), any(), any(), any(), any()) } returns AppResult.Error("inválido")
         val viewModel = DiaryViewModel(repository).also { it.loadActivities(); it.setEditingEntry(reading) }
-        viewModel.updateEntry(reading, "", "")
+        viewModel.updateEntry(reading, "", "", reading.startTime, reading.endedAt)
 
         viewModel.setEditingEntry(null)
         viewModel.setEditingEntry(reading)
