@@ -58,10 +58,10 @@ func (s *Service) Chat(input ChatRequestDto) (ChatResponseDto, error) {
 
 	resp, err := s.generate(ctx, turn.generation, func(string) error { return nil })
 	if err != nil {
-		return ChatResponseDto{}, err
+		return ChatResponseDto{}, newFailedQuestionError(turn, err)
 	}
 
-	return s.finalize(turn, resp)
+	return s.completeTurn(turn, resp)
 }
 
 func (s *Service) ChatStream(input ChatRequestDto, onDelta DeltaFunc) (ChatResponseDto, error) {
@@ -75,10 +75,10 @@ func (s *Service) ChatStream(input ChatRequestDto, onDelta DeltaFunc) (ChatRespo
 
 	resp, err := s.generate(ctx, turn.generation, func(chunk string) error { return onDelta(chunk) })
 	if err != nil {
-		return ChatResponseDto{}, err
+		return ChatResponseDto{}, newFailedQuestionError(turn, err)
 	}
 
-	return s.finalize(turn, resp)
+	return s.completeTurn(turn, resp)
 }
 
 // generate produces the reply, routing through the tool-calling agent when the
@@ -266,6 +266,14 @@ func (s *Service) resolveConversation(conversationID int, firstMessage string) (
 		return 0, err
 	}
 	return conversation.ID, nil
+}
+
+func (s *Service) completeTurn(turn pendingTurn, resp ai.Response) (ChatResponseDto, error) {
+	response, err := s.finalize(turn, resp)
+	if err != nil {
+		return ChatResponseDto{}, newFailedQuestionError(turn, err)
+	}
+	return response, nil
 }
 
 func (s *Service) finalize(turn pendingTurn, resp ai.Response) (ChatResponseDto, error) {

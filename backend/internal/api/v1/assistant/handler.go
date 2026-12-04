@@ -100,7 +100,7 @@ func (handler *Handler) failChatStream(c *gin.Context, stream *sseStream, err er
 	}
 	_, messageKey := resolveErrorResponse(err, operationChat)
 	applog.ErrorWithStack("assistant: chat stream failed", err, "ip", c.ClientIP())
-	stream.send("error", StreamErrorDto{Error: i18n.GetMessage(messageKey)})
+	stream.send("error", buildErrorBody(err, messageKey))
 }
 
 func (handler *Handler) ListConversationsHandler(c *gin.Context) {
@@ -167,7 +167,17 @@ func (handler *Handler) serviceUnavailable(c *gin.Context) {
 func writeServiceError(c *gin.Context, err error, operation assistantOperation) {
 	status, messageKey := resolveErrorResponse(err, operation)
 	logServerError(c, err, status)
-	c.JSON(status, gin.H{"error": i18n.GetMessage(messageKey)})
+	c.JSON(status, buildErrorBody(err, messageKey))
+}
+
+func buildErrorBody(err error, messageKey string) ChatErrorDto {
+	body := ChatErrorDto{Error: i18n.GetMessage(messageKey)}
+	var failedQuestion *FailedQuestionError
+	if errors.As(err, &failedQuestion) {
+		body.ConversationID = failedQuestion.ConversationID
+		body.MessageID = failedQuestion.MessageID
+	}
+	return body
 }
 
 func logServerError(c *gin.Context, err error, status int) {

@@ -145,3 +145,54 @@ func TestNilServiceAnswersAIUnavailable(t *testing.T) {
 	rec := do(newRouter(NewHandler(nil)), http.MethodGet, "/assistant/conversations", "")
 	assertErrorResponse(t, rec.Body.String(), rec.Code, http.StatusServiceUnavailable, "ERROR_ASSISTANT_AI_UNAVAILABLE")
 }
+
+func failedQuestionService() *fakeService {
+	return &fakeService{err: &FailedQuestionError{ConversationID: 5, MessageID: 9, Cause: fmt.Errorf("chat: %w", ai.ErrServiceUnavailable)}}
+}
+
+func assertFailedQuestionBody(t *testing.T, rawBody string) {
+	t.Helper()
+	body := decodeObject(t, rawBody)
+	assertExactKeys(t, body, []string{"conversation_id", "error", "message_id"})
+	if body["conversation_id"] != float64(5) || body["message_id"] != float64(9) {
+		t.Fatalf("unexpected ids in %s", rawBody)
+	}
+}
+
+func TestChatFailedQuestionErrorBodyCarriesIDs(t *testing.T) {
+	loadEnglishTranslations(t)
+	rec := do(newRouter(NewHandler(failedQuestionService())), http.MethodPost, "/assistant/chat", `{"message":"oi"}`)
+
+	assertErrorResponse(t, rec.Body.String(), rec.Code, http.StatusServiceUnavailable, "ERROR_ASSISTANT_AI_UNAVAILABLE")
+	assertFailedQuestionBody(t, rec.Body.String())
+}
+
+func TestChatStreamFailedQuestionBeforeFirstDeltaCarriesIDs(t *testing.T) {
+	loadEnglishTranslations(t)
+	rec := do(newRouter(NewHandler(failedQuestionService())), http.MethodPost, "/assistant/chat/stream", `{"message":"oi"}`)
+
+	assertErrorResponse(t, rec.Body.String(), rec.Code, http.StatusServiceUnavailable, "ERROR_ASSISTANT_AI_UNAVAILABLE")
+	assertFailedQuestionBody(t, rec.Body.String())
+}
+
+func TestChatStreamFailedQuestionAfterDeltaErrorEventCarriesIDs(t *testing.T) {
+	loadEnglishTranslations(t)
+	service := failedQuestionService()
+	service.deltas = []string{"Olá"}
+	rec := do(newRouter(NewHandler(service)), http.MethodPost, "/assistant/chat/stream", `{"message":"oi"}`)
+
+	body := rec.Body.String()
+	errorIndex := strings.Index(body, "event: error")
+	if errorIndex < 0 {
+		t.Fatalf("expected error event, got %q", body)
+	}
+	dataLine := strings.SplitN(strings.TrimPrefix(body[errorIndex:], "event: error\ndata: "), "\n", 2)[0]
+	assertFailedQuestionBody(t, dataLine)
+}
+
+func TestChatValidationErrorBodyHasOnlyError(t *testing.T) {
+	loadEnglishTranslations(t)
+	rec := do(newRouter(NewHandler(&fakeService{err: ErrInvalidConversation})), http.MethodPost, "/assistant/chat", `{"message":"oi"}`)
+
+	assertExactKeys(t, decodeObject(t, rec.Body.String()), []string{"error"})
+}

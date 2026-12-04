@@ -60,7 +60,11 @@ type StreamDeltaDto struct {
 	Content string `json:"content"`
 }
 
-// StreamErrorDto is the payload of a streaming `error` event.
-type StreamErrorDto struct {
-	Error string `json:"error"`
+// ChatErrorDto is the error body of the chat endpoints and the payload of a
+// streaming `error` event. ConversationID and MessageID are present only when
+// the question was stored as failed and can be retried with retry_message_id.
+type ChatErrorDto struct {
+	Error          string `json:"error"`
+	ConversationID int    `json:"conversation_id,omitempty"`
+	MessageID      int    `json:"message_id,omitempty"`
 }

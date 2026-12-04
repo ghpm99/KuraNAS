@@ -713,3 +713,90 @@ func TestMessageAndConversationDtosLabelStoredWallClockWithServerOffset(t *testi
 		}
 	}
 }
+
+func assertFailedQuestion(t *testing.T, err error, wantConversationID, wantMessageID int) {
+	t.Helper()
+	var failedQuestion *FailedQuestionError
+	if !errors.As(err, &failedQuestion) {
+		t.Fatalf("expected FailedQuestionError, got %v", err)
+	}
+	if failedQuestion.ConversationID != wantConversationID || failedQuestion.MessageID != wantMessageID {
+		t.Fatalf("expected ids %d/%d, got %d/%d", wantConversationID, wantMessageID, failedQuestion.ConversationID, failedQuestion.MessageID)
+	}
+}
+
+func TestChatGenerationFailureOnNewQuestionReturnsFailedQuestionIDs(t *testing.T) {
+	repo := newFakeRepository()
+	service := NewService(&fakeAIService{err: ai.ErrServiceUnavailable}, repo, nil)
+
+	_, err := service.Chat(ChatRequestDto{Message: "oi"})
+
+	if !errors.Is(err, ai.ErrServiceUnavailable) {
+		t.Fatalf("expected ai.ErrServiceUnavailable through Unwrap, got %v", err)
+	}
+	var conversationID int
+	for id := range repo.messages {
+		conversationID = id
+	}
+	stored := repo.messages[conversationID]
+	if len(stored) != 1 {
+		t.Fatalf("expected one stored question, got %v", statusesOf(stored))
+	}
+	assertFailedQuestion(t, err, conversationID, stored[0].ID)
+}
+
+func TestChatStreamGenerationFailureReturnsFailedQuestionIDs(t *testing.T) {
+	repo := newFakeRepository()
+	repo.seedConversation(4)
+	service := NewService(&fakeAIService{err: ai.ErrProviderTimeout}, repo, nil)
+
+	_, err := service.ChatStream(ChatRequestDto{ConversationID: 4, Message: "oi"}, func(string) error { return nil })
+
+	if !errors.Is(err, ai.ErrProviderTimeout) {
+		t.Fatalf("expected ai.ErrProviderTimeout through Unwrap, got %v", err)
+	}
+	assertFailedQuestion(t, err, 4, repo.messages[4][0].ID)
+}
+
+func TestChatRetryGenerationFailureReturnsRetriedMessageID(t *testing.T) {
+	repo := newFakeRepository()
+	repo.seedConversation(7)
+	repo.messages[7] = []MessageModel{{ID: 1, Role: RoleUser, Content: "q", Status: MessageStatusFailed}}
+	service := NewService(&fakeAIService{err: ai.ErrModelNotInstalled}, repo, nil)
+
+	_, err := service.Chat(ChatRequestDto{ConversationID: 7, RetryMessageID: 1})
+
+	if !errors.Is(err, ai.ErrModelNotInstalled) {
+		t.Fatalf("expected ai.ErrModelNotInstalled through Unwrap, got %v", err)
+	}
+	assertFailedQuestion(t, err, 7, 1)
+}
+
+func TestChatEmptyResponseReturnsFailedQuestionIDs(t *testing.T) {
+	repo := newFakeRepository()
+	repo.seedConversation(2)
+	service := NewService(&fakeAIService{resp: ai.Response{Content: " "}}, repo, nil)
+
+	_, err := service.Chat(ChatRequestDto{ConversationID: 2, Message: "oi"})
+
+	if !errors.Is(err, ErrEmptyResponse) {
+		t.Fatalf("expected ErrEmptyResponse, got %v", err)
+	}
+	assertFailedQuestion(t, err, 2, repo.messages[2][0].ID)
+}
+
+func TestChatFailuresBeforeQuestionIsStoredAreNotFailedQuestionErrors(t *testing.T) {
+	repo := newFakeRepository()
+	service := NewService(&fakeAIService{}, repo, nil)
+
+	_, blankErr := service.Chat(ChatRequestDto{Message: " "})
+	_, missingErr := service.Chat(ChatRequestDto{ConversationID: 99, Message: "oi"})
+	_, retryErr := service.Chat(ChatRequestDto{RetryMessageID: 1})
+
+	for name, err := range map[string]error{"blank": blankErr, "missing": missingErr, "retry": retryErr} {
+		var failedQuestion *FailedQuestionError
+		if err == nil || errors.As(err, &failedQuestion) {
+			t.Fatalf("%s: expected plain error, got %v", name, err)
+		}
+	}
+}
