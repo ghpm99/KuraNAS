@@ -37,6 +37,6 @@ Regras invariantes: contrato HTTP só cresce (campos/params novos, nunca remover
 | 13 | [Notificações e jobs](13-notificacoes-e-jobs.md) | ✅ concluída (2026-12-03) | 39 lacunas + sub-itens (11.1–11.3, 26.1, 26.2, 32.1, 32.2, 39.1); Android validado por testes unitários e contrato no backend local; D1–D4 🚫; `make ci` verde |
 | 14 | [Diário de atividades](14-diario-de-atividades.md) | ✅ concluída (2026-12-03) | 28 lacunas (backend, web, Android; 25 e 26 em commits por parte); escolhas E1–E7 provisórias; Android validado por testes unitários e contrato no backend local; D1–D4 🚫; `make ci` verde |
 | 15 | [Assistente](15-assistente.md) | ✅ concluída (2026-12-04) | 12 lacunas + 04.1 (fuso) no recorte provisório da spec D-01 (RN-06, RN-07); 08 com parte backend (ids na falha); D1–D3 🚫; `make ci` verde |
-| 16 | [Configurações](16-configuracoes.md) — raízes, tiering, backup, watch folders, bibliotecas, acesso, desligamento, atualizador, IA | em execução | análise por spec: 20 armazenamento (28 lacunas, 01–03 risco de dados); 21, 22, 23 pendentes |
+| 16 | [Configurações](16-configuracoes.md) — raízes, tiering, backup, watch folders, bibliotecas, acesso, desligamento, atualizador, IA | em execução | análise por spec: 20 armazenamento (28 lacunas ✅); 21 indexação (lacunas 29–50); 22, 23 pendentes |
 | 17 | E-mail | pendente | `email/dto.go` expõe `LastError` cru da conta (achado na revisão 13, lacuna 06) |
 | 18 | Home | pendente | |

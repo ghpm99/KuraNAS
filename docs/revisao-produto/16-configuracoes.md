@@ -72,6 +72,59 @@ Ordem: 01–03 → 04–14 → 15–28.
 - 🚫 D6. "Espaço do tier" (RF-05, CA-10): soma do índice (hoje) ou uso real do volume?
 - 🚫 D7. Remover raiz com itens em favoritos, playlists ou lixeira: o que acontece com eles.
 
-## B. Indexação (spec 21) — análise pendente
+## B. Indexação (spec 21) — diagnóstico (2026-12-04)
+
+**Como funciona hoje.** Raízes: watcher fsnotify recursivo por raiz criado **uma vez no boot** (`worker/engine/worker.go`, `watcher.go:65`), lote com debounce de 2 s → `fs_event`/`mark_deleted`/linha de pasta/plano por arquivo (`step_executors.go buildFileProcessingPlan`); varredura ao iniciar (`startup_scan`) e periódica (`reconciliationLoop`, intervalo `scan_interval_hours`); `POST /indexing/reindex` com escopo e `reindexkey`. Preferências `extract_metadata`, `generate_previews`, `index_document_text` com efeito; `scan_on_startup` fora da tela. Pastas monitoradas: `internal/watcher/` com polling de 60 s, filtro `ModTime > last_scan_at`, move para a biblioteca pelo nome base; CRUD em `api/v1/watchfolders/`, **sem tela**. Bibliotecas: `api/v1/libraries/`, só subpasta do `ENTRY_POINT`. Web: `IndexingSettingsSection`, `LibrarySettingsSection`, "Reindexar esta pasta" na barra de ações.
+
+**Atendido:** RN-04, RN-05 (mark_deleted pula raiz indisponível), RN-06, RN-08, RN-09, RN-11, RN-14 (exceto o intervalo aplicado só após o sono corrente), RN-20, RN-22; RF-02, RF-03; contrato de `/indexing/reindex` e `/files/update`.
+
+### Escolhas técnicas (provisórias, revisáveis pelo dono)
+- E5. Bibliotecas em qualquer raiz habilitada (provisório da spec D-01); o caminho igual à raiz é aceito.
+- E6. Pasta monitorada **move** (provisório da spec D-02), com a explicação de RF-06.
+- E7. "Arquivo oculto de sistema" = lista fixa: `desktop.ini`, `Thumbs.db`, `.DS_Store`, `$RECYCLE.BIN`, `System Volume Information` (nomes com ponto não são excluídos — podem ser arquivos do dono).
+- E8. Na pasta monitorada, `.part`, `.crdownload` e `.tmp` nunca são importados, mesmo estáveis.
+- E9. Situação da pasta monitorada: pausada = desligada; indisponível = caminho ausente; volta a ativa sozinha quando o caminho reaparece.
+- E10. "Última varredura completa" = último `startup_scan`/`fs_event` de raiz/`reindex_folder` de tudo concluído; "próxima" = última + intervalo (derivada, sem tabela nova).
+- E11. Teste de caminho da pasta monitorada usa o `POST /storage-paths/check` (já acessível da LAN) com `kind: "watch_folder"`.
+
+## B. Indexação — lacunas
+
+### Backend — risco de dados
+- [ ] 29. Pasta monitorada só importa arquivo estável (tamanho e data inalterados há 10 s, estado por arquivo entre passagens); E8 — `RN-19`, `CA-14`.
+- [ ] 30. Sai o filtro `ModTime > last_scan_at`: todo arquivo presente é candidato (cópia com data antiga e importação que falhou voltam a ser tentadas) — `RN-19`, `RN-08`, `CA-13`.
+- [ ] 31. Mover para a biblioteca não cria o destino em volume desconectado (raiz da biblioteca indisponível → arquivo fica na pasta monitorada) — `RN-05`, `CA-07`.
+- [ ] 32. Mover entre volumes copia para nome temporário, confere o tamanho e só então renomeia e apaga a origem; erro apaga o parcial — `RN-08`, `RN-20`.
+- [ ] 33. Subpastas da pasta monitorada preservadas no destino — `RN-21`.
+- [ ] 34. Watcher de raiz criado/fechado ao cadastrar, habilitar, desabilitar, remover e quando o volume volta — `RN-01`, `RN-03`, `CA-07`.
+- [ ] 35. Falha ao criar o watcher enfileira varredura da raiz e nova tentativa — `RN-03`.
+- [ ] 36. `GET /libraries` não grava: caminho salvo ausente (volume offline) não re-aponta a biblioteca — `RN-17`, `20/RN-07`.
+- [ ] 37. Arquivos ocultos de sistema (E7) fora do diff, do watcher e da pasta monitorada — `RN-07`, `CA-15`.
+- [ ] 38. Mudança de `scan_interval_hours` vale na hora (o loop reage ao salvar) — `RN-14`, `RN-03`.
+
+### Backend — contrato e qualidade
+- [ ] 39. Pasta monitorada: validação completa (fora de todas as raízes e de frio/backup nos dois sentidos, sem conter nem repetir outra pasta monitorada, sem diferenciar maiúsculas no Windows), conflito `409`, chaves i18n próprias; `kind: "watch_folder"` no `/storage-paths/check` (E11) — `RN-18`, `00/RN-40`.
+- [ ] 40. `WatchFolderDto` com situação (E9), última verificação e arquivos importados (contador persistido) — `RF-05`.
+- [ ] 41. Bibliotecas em qualquer raiz habilitada (E5) — `RN-16`.
+- [ ] 42. Situação da indexação: última varredura completa e próxima (E10); pendências por etapa incluindo checksum e texto de documento — `RF-01`.
+- [ ] 43. Mutações de bibliotecas, pastas monitoradas e `PUT /configuration/settings` com `applog.ErrorWithStack`; o 500 de `indexing/handler.go` com stack; `log.Print*` → `applog` em `libraries`, `watchfolders`, `internal/watcher` — `00/RN-42`.
+- [ ] 44. Chaves de erro de carga próprias em `GET /watch-folders` e `GET /libraries` — `00/RN-40`.
+- [ ] 45. Comentários de corpo fora de `worker/engine/` (`watcher.go`, `recursive_watcher.go`, `directory_index.go`, `worker.go`, `step_executors.go`, `job_scheduler.go`) e `internal/watcher/scanner.go`.
+
+### Frontend
+- [ ] 46. Situação da indexação em Configurações → Indexação (em dia / indexando / com erro, última e próxima varredura, pendências por etapa), cada bloco com estado próprio — `RF-01`, `00/RN-30`, `RN-32`. Depende da 42.
+- [ ] 47. Tela de pastas monitoradas: lista (caminho, situação, última verificação, importados), adicionar com testar caminho, pausar/retomar, remover com confirmação, explicação de que os arquivos são movidos — `RF-05`, `RF-06`. Depende de 39 e 40.
+- [ ] 48. Bibliotecas: erro de carga com "Tentar de novo" (não lista vazia editável), erro do servidor no campo, testar caminho, trava só a linha — `RF-04`, `00/RN-10`, `RN-34`, `RN-41`.
+- [ ] 49. "Reindexar esta pasta" só com pasta aberta (nunca cai em `scope: all`), progresso em %, e ao concluir invalida as telas dependentes — `RN-15`, `RF-07`, `CA-11`, `00/RN-35`.
+- [ ] 50. Render sem mock de `IndexingSettingsSection` e `LibrarySettingsSection` — `00/RN-30`.
+
+Ordem: 29–38 → 39–45 → 46–50.
+
+### Decisões do dono (indexação)
+- 🚫 D8. Pastas monitoradas por eventos (fsnotify + estabilidade) em vez de polling de 60 s — o polling contraria RN-02/CA-06 para essas pastas. A lacuna 29 vale nos dois modos.
+- 🚫 D9. Prioridade entre etapas (RN-10) e contra reprodução (RN-12/CA-10): basta limitar concorrência ou precisa de prioridade real de I/O? Só se mede no hardware.
+- 🚫 D10. Varredura periódica: o primeiro ciclo espera o intervalo inteiro após o boot (coincide com o `startup_scan`). Aceitável?
+- 🚫 D11. Eventos do watcher criam um job por arquivo (polui `/jobs`): agrupar por rajada ou esconder?
+- 🚫 D12. `last_error` de jobs/etapas guarda erro cru de Go com caminho: sanitizar na origem (spec 15) ou mapear no cliente?
+- CA-16 (watcher no Windows de produção) só se verifica no servidor real.
 ## C. Acesso pela rede (spec 22) — análise pendente
 ## D. Configurações e sistema (spec 23) — análise pendente
