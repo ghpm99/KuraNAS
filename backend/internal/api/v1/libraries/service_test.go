@@ -51,14 +51,8 @@ func (m *serviceRepositoryMock) Upsert(tx *sql.Tx, model LibraryModel) (LibraryM
 	return model, nil
 }
 
-func TestServiceGetLibraries(t *testing.T) {
+func TestServiceGetLibrariesOnlyReadsSavedLibraries(t *testing.T) {
 	root := t.TempDir()
-	for _, folder := range []string{"Imagens", "Musicas", "Videos", "Documentos"} {
-		if err := os.MkdirAll(filepath.Join(root, folder), 0755); err != nil {
-			t.Fatalf("failed to create %s: %v", folder, err)
-		}
-	}
-
 	originalEntryPoint := config.AppConfig.EntryPoint
 	t.Cleanup(func() {
 		config.AppConfig.EntryPoint = originalEntryPoint
@@ -66,14 +60,46 @@ func TestServiceGetLibraries(t *testing.T) {
 	config.AppConfig.EntryPoint = root
 
 	repository := newServiceRepositoryMock()
+	repository.models[LibraryCategoryImages] = LibraryModel{Category: LibraryCategoryImages, Path: filepath.Join(root, "Fotos")}
 	service := NewService(repository)
 
 	libraries, err := service.GetLibraries()
 	if err != nil {
 		t.Fatalf("GetLibraries returned error: %v", err)
 	}
-	if len(libraries) != 4 {
-		t.Fatalf("expected 4 libraries, got %d", len(libraries))
+	if len(libraries) != 1 || libraries[0].Category != string(LibraryCategoryImages) {
+		t.Fatalf("expected only the saved library, got %+v", libraries)
+	}
+	if repository.upserts != 0 {
+		t.Fatalf("GetLibraries must not write, got %d upserts", repository.upserts)
+	}
+	entries, _ := os.ReadDir(root)
+	if len(entries) != 0 {
+		t.Fatalf("GetLibraries must not create folders, found %d entries", len(entries))
+	}
+}
+
+func TestServiceResolveLibrariesKeepsSavedPathOfOfflineVolume(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "Imagens"), 0755); err != nil {
+		t.Fatalf("failed to create images folder: %v", err)
+	}
+	originalEntryPoint := config.AppConfig.EntryPoint
+	t.Cleanup(func() {
+		config.AppConfig.EntryPoint = originalEntryPoint
+	})
+	config.AppConfig.EntryPoint = root
+
+	offlinePath := filepath.Join(t.TempDir(), "unplugged", "Fotos")
+	repository := newServiceRepositoryMock()
+	repository.models[LibraryCategoryImages] = LibraryModel{Category: LibraryCategoryImages, Path: offlinePath}
+	service := NewService(repository)
+
+	if err := service.ResolveLibraries(); err != nil {
+		t.Fatalf("ResolveLibraries returned error: %v", err)
+	}
+	if repository.models[LibraryCategoryImages].Path != offlinePath {
+		t.Fatalf("a saved library on an offline volume must not be re-pointed, got %q", repository.models[LibraryCategoryImages].Path)
 	}
 }
 

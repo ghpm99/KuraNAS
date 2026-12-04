@@ -26,10 +26,6 @@ func (s *Service) withTransaction(fn func(tx *sql.Tx) error) error {
 }
 
 func (s *Service) GetLibraries() ([]LibraryDto, error) {
-	if err := s.ResolveLibraries(); err != nil {
-		return nil, fmt.Errorf("GetLibraries resolve: %w", err)
-	}
-
 	models, err := s.Repository.GetAll()
 	if err != nil {
 		return nil, fmt.Errorf("GetLibraries: %w", err)
@@ -143,10 +139,8 @@ func (s *Service) ResolveLibraries() error {
 func (s *Service) resolveCategory(entryPoint string, category LibraryCategory) error {
 	existing, err := s.Repository.GetByCategory(category)
 	if err == nil && existing.Path != "" {
-		if _, statErr := os.Stat(existing.Path); statErr == nil {
-			log.Println(i18n.Translate("LIBRARY_RESOLVED", string(category), existing.Path))
-			return nil
-		}
+		log.Println(i18n.Translate("LIBRARY_RESOLVED", string(category), existing.Path))
+		return nil
 	}
 
 	resolvedPath := resolveLibraryPath(entryPoint, category)
