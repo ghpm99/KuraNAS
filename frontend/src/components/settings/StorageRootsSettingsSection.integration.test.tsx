@@ -43,7 +43,9 @@ const renderSection = () => {
 describe('components/settings/StorageRootsSettingsSection (seam)', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
-		mockedApi.get.mockResolvedValue({ data: roots });
+		mockedApi.get.mockImplementation(async (url: string) =>
+			url === '/storage-roots' ? { data: roots } : { data: { situation: 'active' } }
+		);
 		mockedApi.post.mockResolvedValue({ data: roots[1] });
 		mockedApi.put.mockResolvedValue({ data: roots[1] });
 		mockedApi.delete.mockResolvedValue({ data: undefined });

@@ -11,6 +11,9 @@ import { apiBase } from './index';
 import {
 	createStorageRoot,
 	deleteStorageRoot,
+	getStorageRootIndexedItems,
+	getStorageRootSituation,
+	getStorageRootVolumeSpace,
 	getStorageRoots,
 	updateStorageRoot,
 } from './storageRoots';
@@ -72,5 +75,25 @@ describe('service/storageRoots', () => {
 		await deleteStorageRoot(1);
 
 		expect(mockedApi.delete).toHaveBeenCalledWith('/storage-roots/1');
+	});
+
+	it('reads each per-root fact from its own endpoint', async () => {
+		mockedApi.get
+			.mockResolvedValueOnce({ data: { situation: 'active' } })
+			.mockResolvedValueOnce({ data: { files: 3, folders: 1 } })
+			.mockResolvedValueOnce({ data: { total_bytes: 10, available_bytes: 4, used_bytes: 6 } });
+
+		await expect(getStorageRootSituation(7)).resolves.toEqual({ situation: 'active' });
+		await expect(getStorageRootIndexedItems(7)).resolves.toEqual({ files: 3, folders: 1 });
+		await expect(getStorageRootVolumeSpace(7)).resolves.toEqual({
+			total_bytes: 10,
+			available_bytes: 4,
+			used_bytes: 6,
+		});
+		expect(mockedApi.get.mock.calls.map(([url]) => url)).toEqual([
+			'/storage-roots/7/situation',
+			'/storage-roots/7/indexed-items',
+			'/storage-roots/7/volume-space',
+		]);
 	});
 });

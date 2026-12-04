@@ -10,6 +10,7 @@ import EmptyState from '@/components/emptyState/emptyState';
 import ErrorState from '@/components/errorState/errorState';
 import type { StorageRootDto } from '@/types/storageRoots';
 import ReindexScopeAction from './ReindexScopeAction';
+import StorageRootFacts from './StorageRootFacts';
 import useStorageRootsSettings from './useStorageRootsSettings';
 import styles from './StorageRootsSettingsSection.module.css';
 
@@ -82,6 +83,7 @@ const RootRow = ({ t, isSaving, handleToggle, requestRemoval, root, isPrimary }:
 				) : null}
 			</span>
 			<span className={styles.path}>{root.path}</span>
+			<StorageRootFacts rootId={root.id} />
 		</div>
 		<ReindexScopeAction
 			scope={{ scope: 'root', rootId: root.id }}

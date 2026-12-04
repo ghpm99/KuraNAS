@@ -2934,5 +2934,13 @@
 	"BACKUP_RUN_FAILED_TO_START": "The backup could not be started right now.",
 	"SETTINGS_STORAGE_ROOTS_REMOVE_TITLE": "Remove storage root?",
 	"SETTINGS_STORAGE_ROOTS_REMOVE_MESSAGE": "The root \"{{label}}\" and everything indexed in it leave the index: they disappear from Files, search, libraries and analytics. No file is deleted from the disk; registering the folder again indexes it anew.",
-	"SETTINGS_STORAGE_ROOTS_REMOVED": "Root removed from the index"
+	"SETTINGS_STORAGE_ROOTS_REMOVED": "Root removed from the index",
+	"SETTINGS_STORAGE_ROOTS_SITUATION_ACTIVE": "Active",
+	"SETTINGS_STORAGE_ROOTS_SITUATION_DISABLED": "Disabled",
+	"SETTINGS_STORAGE_ROOTS_SITUATION_UNAVAILABLE": "Unavailable",
+	"SETTINGS_STORAGE_ROOTS_SITUATION_ERROR": "Status unavailable",
+	"SETTINGS_STORAGE_ROOTS_ITEMS": "{{files}} files · {{folders}} folders indexed",
+	"SETTINGS_STORAGE_ROOTS_ITEMS_ERROR": "Count unavailable",
+	"SETTINGS_STORAGE_ROOTS_SPACE": "{{used}} used · {{available}} free of {{total}}",
+	"SETTINGS_STORAGE_ROOTS_SPACE_ERROR": "Space unavailable"
 }

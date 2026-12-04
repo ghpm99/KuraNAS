@@ -2,6 +2,9 @@ import { apiBase } from '@/service';
 import type {
 	CreateStorageRootRequest,
 	StorageRootDto,
+	StorageRootIndexedItemsDto,
+	StorageRootSituationDto,
+	StorageRootVolumeSpaceDto,
 	UpdateStorageRootRequest,
 } from '@/types/storageRoots';
 
@@ -27,4 +30,19 @@ export const updateStorageRoot = async (
 
 export const deleteStorageRoot = async (id: number): Promise<void> => {
 	await apiBase.delete(`/storage-roots/${id}`);
+};
+
+export const getStorageRootSituation = async (id: number): Promise<StorageRootSituationDto> => {
+	const response = await apiBase.get<StorageRootSituationDto>(`/storage-roots/${id}/situation`);
+	return response.data;
+};
+
+export const getStorageRootIndexedItems = async (id: number): Promise<StorageRootIndexedItemsDto> => {
+	const response = await apiBase.get<StorageRootIndexedItemsDto>(`/storage-roots/${id}/indexed-items`);
+	return response.data;
+};
+
+export const getStorageRootVolumeSpace = async (id: number): Promise<StorageRootVolumeSpaceDto> => {
+	const response = await apiBase.get<StorageRootVolumeSpaceDto>(`/storage-roots/${id}/volume-space`);
+	return response.data;
 };

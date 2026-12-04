@@ -1,6 +1,11 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import StorageRootsSettingsSection from './StorageRootsSettingsSection';
 
+jest.mock('./StorageRootFacts', () => ({
+    __esModule: true,
+    default: () => null,
+}));
+
 const mockStartReindex = jest.fn();
 jest.mock('@/shared/hooks/useReindexJob', () => ({
     __esModule: true,
