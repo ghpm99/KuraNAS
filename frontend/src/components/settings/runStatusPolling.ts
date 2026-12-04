@@ -4,7 +4,7 @@ export const RUN_STATUS_POLLING_INTERVAL_MS = 2000;
 
 type RunStatusSnapshot = { status: string } | undefined;
 
-const isRunInProgress = (runStatus: string | undefined): boolean =>
+export const isRunInProgress = (runStatus: string | undefined): boolean =>
 	runStatus === 'queued' || runStatus === 'running';
 
 export const runStatusRefetchInterval = (query: {

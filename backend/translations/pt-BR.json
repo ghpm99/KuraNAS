@@ -2966,5 +2966,8 @@
 	"SETTINGS_STORAGE_ROOTS_INDEXING": "Indexando… {{percent}}%",
 	"SETTINGS_STORAGE_ROOTS_INDEXING_DONE": "Indexação concluída",
 	"SETTINGS_STORAGE_ROOTS_INDEXING_FAILED": "A indexação falhou",
-	"SETTINGS_STORAGE_ROOTS_INDEXING_UNKNOWN": "Andamento da indexação indisponível"
+	"SETTINGS_STORAGE_ROOTS_INDEXING_UNKNOWN": "Andamento da indexação indisponível",
+	"SETTINGS_BACKUP_RUN_NOW": "Executar agora",
+	"SETTINGS_BACKUP_RUN_NOW_QUEUED": "Backup enfileirado",
+	"SETTINGS_BACKUP_RUN_NOW_ERROR": "Não foi possível iniciar o backup"
 }

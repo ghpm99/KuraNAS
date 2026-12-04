@@ -18,6 +18,8 @@ import useBackupSettings, {
 import SettingsFactSlot from './SettingsFactSlot';
 import StorageRunReportBlock from './StorageRunReportBlock';
 import styles from './BackupSettingsSection.module.css';
+import BackupRunNowAction from './BackupRunNowAction';
+import { isRunInProgress } from './runStatusPolling';
 import TestPathAction from './TestPathAction';
 import {
     isIntervalHoursValid,
@@ -53,6 +55,8 @@ const BackupSettingsSection = ({ className = '' }: BackupSettingsSectionProps) =
     } = useBackupSettings();
 
     const appLanguageTag = useAppLanguageTag();
+    const isBackupRunInProgress =
+        isBackupStatus(statusQuery.data) && isRunInProgress(statusQuery.data.status);
     const sectionClassName = `${className} ${styles.section}`.trim();
 
     const rangeFieldProps = (
@@ -206,6 +210,7 @@ const BackupSettingsSection = ({ className = '' }: BackupSettingsSectionProps) =
                         );
                     }}
                 </SettingsFactSlot>
+                <BackupRunNowAction isRunInProgress={isBackupRunInProgress} />
                 <StorageRunReportBlock query={lastRunReportQuery} kind="backup" />
             </div>
             <div className={styles.summary}>

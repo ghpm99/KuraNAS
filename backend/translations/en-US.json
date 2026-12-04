@@ -2966,5 +2966,8 @@
 	"SETTINGS_STORAGE_ROOTS_INDEXING": "Indexing… {{percent}}%",
 	"SETTINGS_STORAGE_ROOTS_INDEXING_DONE": "Indexing finished",
 	"SETTINGS_STORAGE_ROOTS_INDEXING_FAILED": "Indexing failed",
-	"SETTINGS_STORAGE_ROOTS_INDEXING_UNKNOWN": "Indexing progress unavailable"
+	"SETTINGS_STORAGE_ROOTS_INDEXING_UNKNOWN": "Indexing progress unavailable",
+	"SETTINGS_BACKUP_RUN_NOW": "Run now",
+	"SETTINGS_BACKUP_RUN_NOW_QUEUED": "Backup queued",
+	"SETTINGS_BACKUP_RUN_NOW_ERROR": "Could not start the backup"
 }

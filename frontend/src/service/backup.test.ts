@@ -2,6 +2,7 @@ jest.mock('./index', () => ({
     apiBase: {
         get: jest.fn(),
         put: jest.fn(),
+        post: jest.fn(),
     },
 }));
 
@@ -11,6 +12,7 @@ import {
     getBackupPending,
     getBackupSettings,
     getBackupStatus,
+    runBackupNow,
     updateBackupSettings,
 } from './backup';
 import type { BackupSettings } from '@/types/backup';
@@ -18,6 +20,7 @@ import type { BackupSettings } from '@/types/backup';
 const mockedApi = apiBase as unknown as {
     get: jest.Mock;
     put: jest.Mock;
+    post: jest.Mock;
 };
 
 const sampleSettings: BackupSettings = {
@@ -75,5 +78,12 @@ describe('service/backup', () => {
         const result = await getBackupLastRunReport();
         expect(mockedApi.get).toHaveBeenCalledWith('/backup/last-run-report');
         expect(result).toEqual(report);
+    });
+
+    it('runBackupNow posts to /backup/run without a body and returns the job id', async () => {
+        mockedApi.post.mockResolvedValue({ data: { job_id: 12 } });
+
+        await expect(runBackupNow()).resolves.toEqual({ job_id: 12 });
+        expect(mockedApi.post).toHaveBeenCalledWith('/backup/run');
     });
 });

@@ -26,3 +26,8 @@ export const getBackupLastRunReport = async (): Promise<StorageRunReport> => {
 	const response = await apiBase.get<StorageRunReport>('/backup/last-run-report');
 	return response.data;
 };
+
+export const runBackupNow = async (): Promise<{ job_id: number }> => {
+	const response = await apiBase.post<{ job_id: number }>('/backup/run');
+	return response.data;
+};
