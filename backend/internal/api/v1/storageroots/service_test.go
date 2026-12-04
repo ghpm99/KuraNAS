@@ -466,3 +466,34 @@ func TestReloadRegistrySeedFailureIsReturned(t *testing.T) {
 		t.Fatalf("expected seed failure to surface")
 	}
 }
+
+func TestReenablingRootTriggersIndexingButRenamingDoesNot(t *testing.T) {
+	service, _, trigger := newServiceForTest(t)
+	config.AppConfig.EntryPoint = ""
+
+	if _, err := service.CreateRoot(CreateStorageRootDto{Path: t.TempDir(), Label: "primary"}); err != nil {
+		t.Fatalf("CreateRoot primary: %v", err)
+	}
+	disabled := false
+	secondary, err := service.CreateRoot(CreateStorageRootDto{Path: t.TempDir(), Label: "secondary", Enabled: &disabled})
+	if err != nil {
+		t.Fatalf("CreateRoot secondary: %v", err)
+	}
+	scansBeforeUpdates := len(trigger.scanned())
+
+	if _, err := service.UpdateRoot(secondary.ID, UpdateStorageRootDto{Label: "renamed-while-disabled"}); err != nil {
+		t.Fatalf("rename disabled root: %v", err)
+	}
+	enabled := true
+	if _, err := service.UpdateRoot(secondary.ID, UpdateStorageRootDto{Enabled: &enabled}); err != nil {
+		t.Fatalf("re-enable root: %v", err)
+	}
+	if _, err := service.UpdateRoot(secondary.ID, UpdateStorageRootDto{Label: "renamed-while-enabled"}); err != nil {
+		t.Fatalf("rename enabled root: %v", err)
+	}
+
+	newScans := trigger.scanned()[scansBeforeUpdates:]
+	if len(newScans) != 1 || newScans[0] != secondary.Path {
+		t.Fatalf("expected exactly one scan of the re-enabled root, got %v", newScans)
+	}
+}

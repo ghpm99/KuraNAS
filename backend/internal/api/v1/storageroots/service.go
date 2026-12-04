@@ -174,9 +174,8 @@ func (s *Service) CreateRoot(request CreateStorageRootDto) (StorageRootDto, erro
 		log.Printf("storageroots: registry reload after create failed: %v", reloadErr)
 	}
 
-	// A new enabled root must enter the index without waiting for a reboot.
-	if enabled && s.IndexTrigger != nil {
-		s.IndexTrigger.ScanDirTask(created.Path)
+	if enabled {
+		s.triggerIndexing(created.Path)
 	}
 
 	return created.ToDto(), nil
@@ -233,7 +232,19 @@ func (s *Service) UpdateRoot(id int, request UpdateStorageRootDto) (StorageRootD
 		log.Printf("storageroots: registry reload after update failed: %v", reloadErr)
 	}
 
+	isReenabled := !current.Enabled && updated.Enabled
+	if isReenabled {
+		s.triggerIndexing(updated.Path)
+	}
+
 	return updated.ToDto(), nil
+}
+
+func (s *Service) triggerIndexing(rootPath string) {
+	if s.IndexTrigger == nil {
+		return
+	}
+	s.IndexTrigger.ScanDirTask(rootPath)
 }
 
 func (s *Service) DeleteRoot(id int) error {
