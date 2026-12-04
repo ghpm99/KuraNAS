@@ -99,7 +99,7 @@ Ordem: 01–03 → 04–14 → 15–28.
 - [x] 35. Falha ao criar o watcher enfileira varredura da raiz e nova tentativa — `RN-03`.
 - [x] 36. `GET /libraries` não grava: caminho salvo ausente (volume offline) não re-aponta a biblioteca — `RN-17`, `20/RN-07`.
 - [x] 37. Arquivos ocultos de sistema (E7) fora do diff, do watcher e da pasta monitorada — `RN-07`, `CA-15`.
-- [ ] 37.1. Linhas já indexadas de arquivos ocultos de sistema (E7) antes da 37 saem do índice (varredura ou migração) — `RN-07`, `CA-15`.
+- [x] 37.1. Linhas já indexadas de arquivos ocultos de sistema (E7) antes da 37 saem do índice (varredura ou migração) — `RN-07`, `CA-15`.
 - [ ] 38. Mudança de `scan_interval_hours` vale na hora (o loop reage ao salvar) — `RN-14`, `RN-03`.
 
 ### Backend — contrato e qualidade

@@ -2,6 +2,7 @@ package engine
 
 import (
 	"database/sql"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -304,5 +305,49 @@ func TestMarkDeletedStep_SkipsColdFilesWhileColdVolumeIsDisconnected_Postgres(t 
 	}
 	if !isMarkedDeleted(t, dbCtx, deletedLogical) {
 		t.Fatalf("already deleted cold file must stay deleted while the cold volume is disconnected")
+	}
+}
+
+func TestMarkDeletedStep_RemovesIndexedHiddenSystemEntriesStillOnDisk_Postgres(t *testing.T) {
+	dbCtx := testutil.NewPostgresDB(t, "kuranas_worker_it")
+	truncateWorkerAndFiles(t, dbCtx)
+
+	root := t.TempDir()
+	mountStorageRoot(t, root)
+	filesSvc := files.NewService(files.NewRepository(dbCtx), jobs.NewRepository(dbCtx), nil)
+	workerCtx := &WorkerContext{FilesService: filesSvc}
+
+	recycleBin := filepath.Join(root, "$RECYCLE.BIN")
+	if err := os.MkdirAll(recycleBin, 0o755); err != nil {
+		t.Fatalf("mkdir recycle bin: %v", err)
+	}
+	thumbsPath := filepath.Join(root, "Thumbs.db")
+	recycledPhotoPath := filepath.Join(recycleBin, "photo.jpg")
+	ownerPhotoPath := filepath.Join(root, "photo.jpg")
+	for _, diskPath := range []string{thumbsPath, recycledPhotoPath, ownerPhotoPath} {
+		if err := os.WriteFile(diskPath, []byte("x"), 0o644); err != nil {
+			t.Fatalf("write %q: %v", diskPath, err)
+		}
+	}
+	insertHomeFile(t, dbCtx, "Thumbs.db", thumbsPath, root)
+	insertHomeFile(t, dbCtx, "photo.jpg", recycledPhotoPath, recycleBin)
+	insertHomeFile(t, dbCtx, "photo.jpg", ownerPhotoPath, root)
+
+	payload, _ := marshalPayload(StepFilePayload{Path: root})
+	if err := executeMarkDeletedStep(workerCtx, jobs.StepModel{Payload: payload}); err != nil {
+		t.Fatalf("executeMarkDeletedStep returned error: %v", err)
+	}
+	if err := executeMarkDeletedStep(workerCtx, jobs.StepModel{Payload: payload}); !errors.Is(err, ErrStepSkipped) {
+		t.Fatalf("a second pass must find nothing to change (hidden rows are not restored), got %v", err)
+	}
+
+	if !isMarkedDeleted(t, dbCtx, thumbsPath) {
+		t.Fatalf("an indexed Thumbs.db must leave the index")
+	}
+	if !isMarkedDeleted(t, dbCtx, recycledPhotoPath) {
+		t.Fatalf("a file inside $RECYCLE.BIN must leave the index")
+	}
+	if isMarkedDeleted(t, dbCtx, ownerPhotoPath) {
+		t.Fatalf("the owner photo must stay in the index")
 	}
 }

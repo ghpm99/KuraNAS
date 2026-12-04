@@ -571,8 +571,9 @@ func executeMarkDeletedStep(context *WorkerContext, step jobs.StepModel) error {
 			if missing && isOnDisconnectedColdVolume(file) {
 				continue
 			}
+			isOutOfIndex := missing || hiddensystem.HasHiddenSystemSegment(file.Path)
 
-			if missing && !file.DeletedAt.HasValue {
+			if isOutOfIndex && !file.DeletedAt.HasValue {
 				file.DeletedAt = utils.Optional[time.Time]{
 					HasValue: true,
 					Value:    time.Now(),
@@ -587,7 +588,7 @@ func executeMarkDeletedStep(context *WorkerContext, step jobs.StepModel) error {
 				updatedAny = true
 			}
 
-			if !missing && file.DeletedAt.HasValue {
+			if !isOutOfIndex && file.DeletedAt.HasValue {
 				file.DeletedAt = utils.Optional[time.Time]{HasValue: false}
 				updated, updateErr := context.FilesService.UpdateFile(file)
 				if updateErr != nil {

@@ -3,7 +3,10 @@
 // watch-folder imports.
 package hiddensystem
 
-import "strings"
+import (
+	"path/filepath"
+	"strings"
+)
 
 var hiddenSystemNames = map[string]bool{
 	"desktop.ini":               true,
@@ -17,4 +20,15 @@ var hiddenSystemNames = map[string]bool{
 // operating-system bookkeeping entry, ignoring letter case.
 func IsHiddenSystemName(baseName string) bool {
 	return hiddenSystemNames[strings.ToLower(baseName)]
+}
+
+// HasHiddenSystemSegment reports whether any folder or file name along path is
+// an operating-system bookkeeping entry, so the whole entry stays out of the index.
+func HasHiddenSystemSegment(path string) bool {
+	for _, segment := range strings.Split(filepath.ToSlash(filepath.Clean(path)), "/") {
+		if IsHiddenSystemName(segment) {
+			return true
+		}
+	}
+	return false
 }

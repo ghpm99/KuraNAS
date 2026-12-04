@@ -19,3 +19,15 @@ func TestIsHiddenSystemNameKeepsOwnerDotFiles(t *testing.T) {
 		}
 	}
 }
+
+func TestHasHiddenSystemSegmentFindsAnyLevel(t *testing.T) {
+	if !HasHiddenSystemSegment("/data/$RECYCLE.BIN/S-1-5/photo.jpg") {
+		t.Fatalf("a file inside a hidden system folder must be detected")
+	}
+	if !HasHiddenSystemSegment("/data/fotos/Thumbs.db") {
+		t.Fatalf("a hidden system file must be detected")
+	}
+	if HasHiddenSystemSegment("/data/fotos/.notes/photo.jpg") {
+		t.Fatalf("owner dot folders must not be detected")
+	}
+}
