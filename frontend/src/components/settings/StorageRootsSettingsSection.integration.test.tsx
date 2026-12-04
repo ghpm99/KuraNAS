@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SnackbarProvider } from 'notistack';
 import StorageRootsSettingsSection from './StorageRootsSettingsSection';
@@ -81,6 +81,9 @@ describe('components/settings/StorageRootsSettingsSection (seam)', () => {
 
 		const removeButtons = screen.getAllByText('SETTINGS_STORAGE_ROOTS_REMOVE');
 		fireEvent.click(removeButtons[1]!);
+		expect(mockedApi.delete).not.toHaveBeenCalled();
+		const dialog = await screen.findByRole('dialog');
+		fireEvent.click(within(dialog).getByRole('button', { name: 'SETTINGS_STORAGE_ROOTS_REMOVE' }));
 
 		await waitFor(() => expect(mockedApi.delete).toHaveBeenCalledWith('/storage-roots/2'));
 	});

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import StorageRootsSettingsSection from './StorageRootsSettingsSection';
 
 const mockStartReindex = jest.fn();
@@ -9,7 +9,9 @@ jest.mock('@/shared/hooks/useReindexJob', () => ({
 
 const mockHandleAdd = jest.fn();
 const mockHandleToggle = jest.fn();
-const mockHandleDelete = jest.fn();
+const mockRequestRemoval = jest.fn();
+const mockCancelRemoval = jest.fn();
+const mockConfirmRemoval = jest.fn();
 const mockSetPath = jest.fn();
 const mockSetLabel = jest.fn();
 const mockRetryLoad = jest.fn();
@@ -40,7 +42,11 @@ const createState = (overrides: Record<string, unknown> = {}) => ({
     setLabel: mockSetLabel,
     handleAdd: mockHandleAdd,
     handleToggle: mockHandleToggle,
-    handleDelete: mockHandleDelete,
+    rootPendingRemoval: null,
+    isRemoving: false,
+    requestRemoval: mockRequestRemoval,
+    cancelRemoval: mockCancelRemoval,
+    confirmRemoval: mockConfirmRemoval,
     ...overrides,
 });
 
@@ -70,7 +76,7 @@ describe('components/settings/StorageRootsSettingsSection', () => {
         expect(mockHandleToggle).toHaveBeenCalledWith(2, false);
 
         fireEvent.click(removeButtons[1]!);
-        expect(mockHandleDelete).toHaveBeenCalledWith(2);
+        expect(mockRequestRemoval).toHaveBeenCalledWith(sampleRoots[1]);
     });
 
     it('shows the empty state with an add action that focuses the path field', () => {
@@ -132,5 +138,18 @@ describe('components/settings/StorageRootsSettingsSection', () => {
         fireEvent.click(screen.getByText('SETTINGS_REINDEX_CONFIRM'));
 
         expect(mockStartReindex).toHaveBeenCalledWith({ scope: 'root', rootId: 2 });
+    });
+
+    it('asks for confirmation before removing, saying the root only leaves the index', () => {
+        mockUseStorageRootsSettings.mockReturnValue(
+            createState({ rootPendingRemoval: sampleRoots[1] })
+        );
+        render(<StorageRootsSettingsSection />);
+
+        const dialog = screen.getByRole('dialog');
+        expect(dialog).toHaveTextContent('SETTINGS_STORAGE_ROOTS_REMOVE_TITLE');
+        expect(dialog).toHaveTextContent('SETTINGS_STORAGE_ROOTS_REMOVE_MESSAGE');
+        fireEvent.click(within(dialog).getByRole('button', { name: 'SETTINGS_STORAGE_ROOTS_REMOVE' }));
+        expect(mockConfirmRemoval).toHaveBeenCalledTimes(1);
     });
 });

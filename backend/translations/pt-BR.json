@@ -2931,5 +2931,8 @@
 	"ERROR_TIERING_LAST_RUN_REPORT_LOAD": "Falha ao consultar o relatório da última migração de camadas.",
 	"BACKUP_RUN_DISABLED": "Ligue o backup e escolha um destino antes de executar.",
 	"BACKUP_RUN_IN_PROGRESS": "Já existe um backup na fila ou em andamento.",
-	"BACKUP_RUN_FAILED_TO_START": "Não foi possível iniciar o backup agora."
+	"BACKUP_RUN_FAILED_TO_START": "Não foi possível iniciar o backup agora.",
+	"SETTINGS_STORAGE_ROOTS_REMOVE_TITLE": "Remover raiz de armazenamento?",
+	"SETTINGS_STORAGE_ROOTS_REMOVE_MESSAGE": "A raiz \"{{label}}\" e tudo o que foi indexado nela saem do índice: somem de Arquivos, da busca, das bibliotecas e do analytics. Nenhum arquivo é apagado do disco; cadastrar a pasta de novo a indexa outra vez.",
+	"SETTINGS_STORAGE_ROOTS_REMOVED": "Raiz removida do índice"
 }

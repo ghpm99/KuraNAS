@@ -5,6 +5,7 @@ import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
+import ConfirmDialog from '@/components/confirmDialog/ConfirmDialog';
 import EmptyState from '@/components/emptyState/emptyState';
 import ErrorState from '@/components/errorState/errorState';
 import type { StorageRootDto } from '@/types/storageRoots';
@@ -61,12 +62,12 @@ const AddRootForm = ({
 	</div>
 );
 
-type RootRowProps = Pick<StorageRootsState, 't' | 'isSaving' | 'handleToggle' | 'handleDelete'> & {
+type RootRowProps = Pick<StorageRootsState, 't' | 'isSaving' | 'handleToggle' | 'requestRemoval'> & {
 	root: StorageRootDto;
 	isPrimary: boolean;
 };
 
-const RootRow = ({ t, isSaving, handleToggle, handleDelete, root, isPrimary }: RootRowProps) => (
+const RootRow = ({ t, isSaving, handleToggle, requestRemoval, root, isPrimary }: RootRowProps) => (
 	<div className={styles.row}>
 		<div className={styles.entry}>
 			<span className={styles.label}>
@@ -99,7 +100,7 @@ const RootRow = ({ t, isSaving, handleToggle, handleDelete, root, isPrimary }: R
 		<Button
 			variant="text"
 			color="error"
-			onClick={() => void handleDelete(root.id)}
+			onClick={() => requestRemoval(root)}
 			disabled={isSaving || isPrimary}
 		>
 			{t('SETTINGS_STORAGE_ROOTS_REMOVE')}
@@ -166,6 +167,18 @@ const StorageRootsSettingsSection = ({ className = '' }: StorageRootsSettingsSec
 				))
 			)}
 			<Alert severity="info">{t('SETTINGS_STORAGE_ROOTS_HELP')}</Alert>
+			<ConfirmDialog
+				isOpen={rootsState.rootPendingRemoval !== null}
+				title={t('SETTINGS_STORAGE_ROOTS_REMOVE_TITLE')}
+				message={t('SETTINGS_STORAGE_ROOTS_REMOVE_MESSAGE', {
+					label: rootsState.rootPendingRemoval?.label ?? '',
+				})}
+				confirmLabel={t('SETTINGS_STORAGE_ROOTS_REMOVE')}
+				isDestructive
+				isConfirming={rootsState.isRemoving}
+				onCancel={rootsState.cancelRemoval}
+				onConfirm={() => void rootsState.confirmRemoval()}
+			/>
 		</section>
 	);
 };

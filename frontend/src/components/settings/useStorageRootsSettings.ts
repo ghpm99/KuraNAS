@@ -10,6 +10,7 @@ import { useSnackbar } from 'notistack';
 import { useCallback, useState } from 'react';
 import { settingsStaleTimeMs } from '@/components/providers/queryFreshness';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
+import type { StorageRootDto } from '@/types/storageRoots';
 
 const useStorageRootsSettings = () => {
 	const { t } = useI18n();
@@ -17,6 +18,7 @@ const useStorageRootsSettings = () => {
 	const queryClient = useQueryClient();
 	const [path, setPath] = useState('');
 	const [label, setLabel] = useState('');
+	const [rootPendingRemoval, setRootPendingRemoval] = useState<StorageRootDto | null>(null);
 
 	const rootsQuery = useQuery({
 		queryKey: ['storage-roots'],
@@ -82,17 +84,22 @@ const useStorageRootsSettings = () => {
 		[enqueueSnackbar, notifyError, t, updateMutation]
 	);
 
-	const handleDelete = useCallback(
-		async (id: number) => {
-			try {
-				await deleteMutation.mutateAsync(id);
-				enqueueSnackbar(t('SETTINGS_STORAGE_ROOTS_SAVED'), { variant: 'success' });
-			} catch (error) {
-				notifyError(error);
-			}
-		},
-		[deleteMutation, enqueueSnackbar, notifyError, t]
-	);
+	const requestRemoval = useCallback((root: StorageRootDto) => setRootPendingRemoval(root), []);
+	const cancelRemoval = useCallback(() => setRootPendingRemoval(null), []);
+
+	const confirmRemoval = useCallback(async () => {
+		if (rootPendingRemoval === null) {
+			return;
+		}
+		try {
+			await deleteMutation.mutateAsync(rootPendingRemoval.id);
+			enqueueSnackbar(t('SETTINGS_STORAGE_ROOTS_REMOVED'), { variant: 'success' });
+		} catch (error) {
+			notifyError(error);
+		} finally {
+			setRootPendingRemoval(null);
+		}
+	}, [deleteMutation, enqueueSnackbar, notifyError, rootPendingRemoval, t]);
 
 	const hasInvalidPayload = rootsQuery.isSuccess === true && !Array.isArray(rootsQuery.data);
 	const roots = Array.isArray(rootsQuery.data) ? rootsQuery.data : [];
@@ -112,7 +119,11 @@ const useStorageRootsSettings = () => {
 		setLabel,
 		handleAdd,
 		handleToggle,
-		handleDelete,
+		rootPendingRemoval,
+		isRemoving: deleteMutation.isPending === true,
+		requestRemoval,
+		cancelRemoval,
+		confirmRemoval,
 	};
 };
 

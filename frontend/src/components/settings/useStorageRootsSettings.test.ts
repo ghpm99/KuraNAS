@@ -187,11 +187,21 @@ describe('components/settings/useStorageRootsSettings', () => {
 		});
 		expect(mockedUpdateStorageRoot).toHaveBeenCalledWith(2, { enabled: true });
 
+		act(() => {
+			result.current.requestRemoval(sampleRoots[1]!);
+		});
+		expect(result.current.rootPendingRemoval).toEqual(sampleRoots[1]);
+		expect(mockedDeleteStorageRoot).not.toHaveBeenCalled();
+
 		await act(async () => {
-			await result.current.handleDelete(2);
+			await result.current.confirmRemoval();
 		});
 		expect(mockedDeleteStorageRoot).toHaveBeenCalledWith(2);
 		expect(mockInvalidateQueries).toHaveBeenCalledTimes(4);
+		expect(result.current.rootPendingRemoval).toBeNull();
+		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('SETTINGS_STORAGE_ROOTS_REMOVED', {
+			variant: 'success',
+		});
 	});
 
 	it('surfaces toggle/delete failures through the snackbar', async () => {
@@ -204,11 +214,32 @@ describe('components/settings/useStorageRootsSettings', () => {
 		});
 		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('erro do servidor', { variant: 'error' });
 
+		act(() => {
+			result.current.requestRemoval(sampleRoots[1]!);
+		});
 		await act(async () => {
-			await result.current.handleDelete(2);
+			await result.current.confirmRemoval();
 		});
 		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('SETTINGS_STORAGE_ROOTS_SAVE_ERROR', {
 			variant: 'error',
 		});
+		expect(result.current.rootPendingRemoval).toBeNull();
+	});
+
+	it('cancels a pending removal without deleting and ignores a confirm with nothing pending', async () => {
+		const { result } = renderHook(() => useStorageRootsSettings());
+
+		act(() => {
+			result.current.requestRemoval(sampleRoots[1]!);
+		});
+		act(() => {
+			result.current.cancelRemoval();
+		});
+		await act(async () => {
+			await result.current.confirmRemoval();
+		});
+
+		expect(result.current.rootPendingRemoval).toBeNull();
+		expect(mockedDeleteStorageRoot).not.toHaveBeenCalled();
 	});
 });
