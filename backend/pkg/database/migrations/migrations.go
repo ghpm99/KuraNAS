@@ -263,6 +263,9 @@ var CreateNotificationsCreatedAtIdIndexQuery string
 //go:embed queries/0084_add_assistant_message_status.sql
 var AddAssistantMessageStatusQuery string
 
+//go:embed queries/0085_create_disabled_storage_root_prefix_view.sql
+var CreateDisabledStorageRootPrefixViewQuery string
+
 func defaultMigrationFunc(query string) func(tx *sql.Tx) error {
 	return func(tx *sql.Tx) error {
 		_, err := tx.Exec(query)
@@ -582,6 +585,10 @@ func trashMigrationList() {
 func storageRootsMigrationList() {
 	addMigration("0037_create_storage_root_table",
 		defaultMigrationFunc(CreateStorageRootTableQuery))
+
+	addMigrationRequiring("0085_create_disabled_storage_root_prefix_view",
+		[]string{"0037_create_storage_root_table"},
+		defaultMigrationFunc(CreateDisabledStorageRootPrefixViewQuery))
 }
 
 func emailMigrationList() {

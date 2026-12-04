@@ -83,7 +83,7 @@ func newSearchPostgresRepository(t *testing.T) (*Repository, *database.DbContext
 	t.Helper()
 	dbContext := testutil.NewPostgresDB(t, "kuranas_search_it")
 	err := dbContext.ExecTx(func(tx *sql.Tx) error {
-		_, execErr := tx.Exec(`TRUNCATE audio_metadata, image_metadata, home_file RESTART IDENTITY CASCADE`)
+		_, execErr := tx.Exec(`TRUNCATE audio_metadata, image_metadata, home_file, storage_root RESTART IDENTITY CASCADE`)
 		return execErr
 	})
 	if err != nil {
