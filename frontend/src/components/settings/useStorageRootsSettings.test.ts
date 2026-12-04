@@ -104,6 +104,24 @@ describe('components/settings/useStorageRootsSettings', () => {
 		expect(mockRefetch).toHaveBeenCalledTimes(1);
 	});
 
+	it('tracks the indexing job returned when a root is created or re-enabled', async () => {
+		mockedCreateStorageRoot.mockResolvedValue({ ...sampleRoots[1], indexing_job_id: 6732 });
+		mockedUpdateStorageRoot.mockResolvedValue({ ...sampleRoots[0], enabled: true, indexing_job_id: 6733 });
+		const { result } = renderHook(() => useStorageRootsSettings());
+
+		act(() => {
+			result.current.setPath('/mnt/midia');
+		});
+		await act(async () => {
+			await result.current.handleAdd();
+		});
+		await act(async () => {
+			await result.current.handleToggle(1, true);
+		});
+
+		expect(result.current.indexingJobIdsByRootId).toEqual({ 2: 6732, 1: 6733 });
+	});
+
 	it('has no primary id without registered roots', () => {
 		mockedUseQuery.mockReturnValue({ data: undefined, isLoading: false, isError: false });
 		const { result } = renderHook(() => useStorageRootsSettings());

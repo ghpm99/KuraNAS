@@ -2944,5 +2944,9 @@
 	"SETTINGS_STORAGE_ROOTS_SPACE": "{{used}} usados · {{available}} livres de {{total}}",
 	"SETTINGS_STORAGE_ROOTS_SPACE_ERROR": "Espaço indisponível",
 	"SETTINGS_STORAGE_TEST_PATH": "Testar caminho",
-	"SETTINGS_STORAGE_TEST_PATH_ERROR": "Não foi possível testar o caminho agora."
+	"SETTINGS_STORAGE_TEST_PATH_ERROR": "Não foi possível testar o caminho agora.",
+	"SETTINGS_STORAGE_ROOTS_INDEXING": "Indexando… {{percent}}%",
+	"SETTINGS_STORAGE_ROOTS_INDEXING_DONE": "Indexação concluída",
+	"SETTINGS_STORAGE_ROOTS_INDEXING_FAILED": "A indexação falhou",
+	"SETTINGS_STORAGE_ROOTS_INDEXING_UNKNOWN": "Andamento da indexação indisponível"
 }

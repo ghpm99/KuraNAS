@@ -4,6 +4,7 @@ export type StorageRootDto = {
 	label: string;
 	enabled: boolean;
 	created_at: string;
+	indexing_job_id?: number;
 };
 
 export type CreateStorageRootRequest = {

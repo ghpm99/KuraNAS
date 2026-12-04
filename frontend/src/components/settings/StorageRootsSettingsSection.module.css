@@ -80,3 +80,11 @@
 	color: var(--app-color-text-secondary);
 	font-style: italic;
 }
+
+.indexing {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	font-size: 0.85rem;
+	color: var(--app-color-text-secondary);
+}

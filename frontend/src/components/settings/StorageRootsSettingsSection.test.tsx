@@ -6,6 +6,11 @@ jest.mock('./TestPathAction', () => ({
     default: () => null,
 }));
 
+jest.mock('./RootIndexingProgress', () => ({
+    __esModule: true,
+    default: ({ jobId }: { jobId: number }) => <span>{`indexing-job-${jobId}`}</span>,
+}));
+
 jest.mock('./StorageRootFacts', () => ({
     __esModule: true,
     default: () => null,
@@ -52,6 +57,7 @@ const createState = (overrides: Record<string, unknown> = {}) => ({
     setLabel: mockSetLabel,
     handleAdd: mockHandleAdd,
     handleToggle: mockHandleToggle,
+    indexingJobIdsByRootId: {},
     rootPendingRemoval: null,
     isRemoving: false,
     requestRemoval: mockRequestRemoval,
@@ -161,5 +167,15 @@ describe('components/settings/StorageRootsSettingsSection', () => {
         expect(dialog).toHaveTextContent('SETTINGS_STORAGE_ROOTS_REMOVE_MESSAGE');
         fireEvent.click(within(dialog).getByRole('button', { name: 'SETTINGS_STORAGE_ROOTS_REMOVE' }));
         expect(mockConfirmRemoval).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the indexing progress only on the row whose indexing was started', () => {
+        mockUseStorageRootsSettings.mockReturnValue(
+            createState({ indexingJobIdsByRootId: { 2: 6732 } })
+        );
+        render(<StorageRootsSettingsSection />);
+
+        expect(screen.getAllByText(/^indexing-job-/)).toHaveLength(1);
+        expect(screen.getByText('indexing-job-6732')).toBeInTheDocument();
     });
 });

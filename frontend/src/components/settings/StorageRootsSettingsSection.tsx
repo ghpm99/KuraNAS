@@ -10,6 +10,7 @@ import EmptyState from '@/components/emptyState/emptyState';
 import ErrorState from '@/components/errorState/errorState';
 import type { StorageRootDto } from '@/types/storageRoots';
 import ReindexScopeAction from './ReindexScopeAction';
+import RootIndexingProgress from './RootIndexingProgress';
 import StorageRootFacts from './StorageRootFacts';
 import TestPathAction from './TestPathAction';
 import useStorageRootsSettings from './useStorageRootsSettings';
@@ -68,9 +69,18 @@ const AddRootForm = ({
 type RootRowProps = Pick<StorageRootsState, 't' | 'isSaving' | 'handleToggle' | 'requestRemoval'> & {
 	root: StorageRootDto;
 	isPrimary: boolean;
+	indexingJobId?: number;
 };
 
-const RootRow = ({ t, isSaving, handleToggle, requestRemoval, root, isPrimary }: RootRowProps) => (
+const RootRow = ({
+	t,
+	isSaving,
+	handleToggle,
+	requestRemoval,
+	root,
+	isPrimary,
+	indexingJobId,
+}: RootRowProps) => (
 	<div className={styles.row}>
 		<div className={styles.entry}>
 			<span className={styles.label}>
@@ -86,6 +96,9 @@ const RootRow = ({ t, isSaving, handleToggle, requestRemoval, root, isPrimary }:
 			</span>
 			<span className={styles.path}>{root.path}</span>
 			<StorageRootFacts rootId={root.id} />
+			{indexingJobId === undefined ? null : (
+				<RootIndexingProgress rootId={root.id} jobId={indexingJobId} />
+			)}
 		</div>
 		<ReindexScopeAction
 			scope={{ scope: 'root', rootId: root.id }}
@@ -167,6 +180,7 @@ const StorageRootsSettingsSection = ({ className = '' }: StorageRootsSettingsSec
 						{...rootsState}
 						root={root}
 						isPrimary={root.id === primaryRootId}
+						indexingJobId={rootsState.indexingJobIdsByRootId[root.id]}
 					/>
 				))
 			)}

@@ -19,6 +19,15 @@ const useStorageRootsSettings = () => {
 	const [path, setPath] = useState('');
 	const [label, setLabel] = useState('');
 	const [rootPendingRemoval, setRootPendingRemoval] = useState<StorageRootDto | null>(null);
+	const [indexingJobIdsByRootId, setIndexingJobIdsByRootId] = useState<Record<number, number>>({});
+
+	const trackIndexingJob = useCallback((savedRoot: StorageRootDto | undefined) => {
+		const indexingJobId = savedRoot?.indexing_job_id;
+		if (savedRoot === undefined || typeof indexingJobId !== 'number') {
+			return;
+		}
+		setIndexingJobIdsByRootId((current) => ({ ...current, [savedRoot.id]: indexingJobId }));
+	}, []);
 
 	const rootsQuery = useQuery({
 		queryKey: ['storage-roots'],
@@ -63,25 +72,27 @@ const useStorageRootsSettings = () => {
 			return;
 		}
 		try {
-			await createMutation.mutateAsync({ path: trimmedPath, label: label.trim() });
+			const createdRoot = await createMutation.mutateAsync({ path: trimmedPath, label: label.trim() });
+			trackIndexingJob(createdRoot);
 			setPath('');
 			setLabel('');
 			enqueueSnackbar(t('SETTINGS_STORAGE_ROOTS_SAVED'), { variant: 'success' });
 		} catch (error) {
 			notifyError(error);
 		}
-	}, [createMutation, enqueueSnackbar, label, notifyError, path, t]);
+	}, [createMutation, enqueueSnackbar, label, notifyError, path, t, trackIndexingJob]);
 
 	const handleToggle = useCallback(
 		async (id: number, enabled: boolean) => {
 			try {
-				await updateMutation.mutateAsync({ id, enabled });
+				const updatedRoot = await updateMutation.mutateAsync({ id, enabled });
+				trackIndexingJob(updatedRoot);
 				enqueueSnackbar(t('SETTINGS_STORAGE_ROOTS_SAVED'), { variant: 'success' });
 			} catch (error) {
 				notifyError(error);
 			}
 		},
-		[enqueueSnackbar, notifyError, t, updateMutation]
+		[enqueueSnackbar, notifyError, t, trackIndexingJob, updateMutation]
 	);
 
 	const requestRemoval = useCallback((root: StorageRootDto) => setRootPendingRemoval(root), []);
@@ -119,6 +130,7 @@ const useStorageRootsSettings = () => {
 		setLabel,
 		handleAdd,
 		handleToggle,
+		indexingJobIdsByRootId,
 		rootPendingRemoval,
 		isRemoving: deleteMutation.isPending === true,
 		requestRemoval,

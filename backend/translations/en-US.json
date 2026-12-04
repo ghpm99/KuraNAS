@@ -2944,5 +2944,9 @@
 	"SETTINGS_STORAGE_ROOTS_SPACE": "{{used}} used · {{available}} free of {{total}}",
 	"SETTINGS_STORAGE_ROOTS_SPACE_ERROR": "Space unavailable",
 	"SETTINGS_STORAGE_TEST_PATH": "Test path",
-	"SETTINGS_STORAGE_TEST_PATH_ERROR": "The path could not be tested right now."
+	"SETTINGS_STORAGE_TEST_PATH_ERROR": "The path could not be tested right now.",
+	"SETTINGS_STORAGE_ROOTS_INDEXING": "Indexing… {{percent}}%",
+	"SETTINGS_STORAGE_ROOTS_INDEXING_DONE": "Indexing finished",
+	"SETTINGS_STORAGE_ROOTS_INDEXING_FAILED": "Indexing failed",
+	"SETTINGS_STORAGE_ROOTS_INDEXING_UNKNOWN": "Indexing progress unavailable"
 }
