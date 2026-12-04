@@ -39,7 +39,7 @@ Spec: [`docs/especificacao/18-assistente.md`](../especificacao/18-assistente.md)
 - [x] 07. Tela mostra a mensagem do servidor; com IA indisponível (`503`) explica e aponta para Configurações — `RN-07`, `RN-01`, `CA-03`. Depende da 06.
 - [x] 08. Pergunta que falha fica visível marcada como falha, com "Tentar de novo" (envia `retry_message_id`); reabrir a conversa mostra a marca — `RN-06`, `CA-04`. Depende da 06.
 - [x] 09. Excluir conversa com confirmação; falha com a mensagem do servidor e aviso de sucesso — `RN-09`, `CA-07`, `00/RN-33`, `RN-37`.
-- [ ] 10. Lista de conversas com carregando, erro com "Recarregar" (não vira vazio); sai o comentário do corpo — `00/RN-10`, `RN-30`.
+- [x] 10. Lista de conversas com carregando, erro com "Recarregar" (não vira vazio); sai o comentário do corpo — `00/RN-10`, `RN-30`.
 - [ ] 11. Trocar de conversa durante a resposta não a grava na conversa errada; mensagens com `id` estável como chave.
 - [ ] 12. Render sem mock de `ChatScreen`, `ConversationSidebar` e da página contra backend ausente — `00/RN-30`.
 
