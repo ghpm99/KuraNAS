@@ -132,8 +132,8 @@ describe('components/assistant/useAssistantChat', () => {
 
         expect(mockedStream).toHaveBeenCalledWith({ conversationId: null, message: 'oi' }, expect.any(Object));
         expect(result.current.messages).toEqual([
-            { role: 'user', content: 'oi' },
-            { role: 'assistant', content: 'Olá!' },
+            { localKey: expect.any(String), role: 'user', content: 'oi' },
+            { localKey: expect.any(String), role: 'assistant', content: 'Olá!' },
         ]);
         expect(result.current.conversationId).toBe(42);
         // refreshed after creating a new conversation
@@ -230,8 +230,8 @@ describe('components/assistant/useAssistantChat', () => {
         });
 
         expect(result.current.messages).toEqual([
-            { id: 4, role: 'user', content: 'oi', status: 'failed' },
-            { role: 'assistant', content: 'parcial' },
+            { localKey: expect.any(String), id: 4, role: 'user', content: 'oi', status: 'failed' },
+            { localKey: expect.any(String), role: 'assistant', content: 'parcial' },
         ]);
     });
 
@@ -249,8 +249,8 @@ describe('components/assistant/useAssistantChat', () => {
 
         expect(result.current.conversationId).toBe(5);
         expect(result.current.messages).toEqual([
-            { id: 1, role: 'user', content: 'oi', status: 'ok' },
-            { id: 2, role: 'assistant', content: 'olá', status: 'ok' },
+            { localKey: expect.any(String), id: 1, role: 'user', content: 'oi', status: 'ok' },
+            { localKey: expect.any(String), id: 2, role: 'assistant', content: 'olá', status: 'ok' },
         ]);
     });
 
@@ -266,7 +266,7 @@ describe('components/assistant/useAssistantChat', () => {
         });
 
         expect(result.current.messages).toEqual([
-            { id: 7, role: 'user', content: 'oi', status: 'failed' },
+            { localKey: expect.any(String), id: 7, role: 'user', content: 'oi', status: 'failed' },
         ]);
     });
 
@@ -283,7 +283,7 @@ describe('components/assistant/useAssistantChat', () => {
         });
 
         expect(result.current.messages).toEqual([
-            { id: 21, role: 'user', content: 'oi', status: 'failed' },
+            { localKey: expect.any(String), id: 21, role: 'user', content: 'oi', status: 'failed' },
         ]);
         expect(result.current.conversationId).toBe(9);
         expect(mockedList).toHaveBeenCalledTimes(2);
@@ -352,8 +352,8 @@ describe('components/assistant/useAssistantChat', () => {
                 expect.any(Object)
             );
             expect(result.current.messages).toEqual([
-                { id: 7, role: 'user', content: 'oi' },
-                { role: 'assistant', content: 'Olá!' },
+                { localKey: expect.any(String), id: 7, role: 'user', content: 'oi' },
+                { localKey: expect.any(String), role: 'assistant', content: 'Olá!' },
             ]);
             expect(result.current.isLoading).toBe(false);
         });
@@ -369,7 +369,7 @@ describe('components/assistant/useAssistantChat', () => {
             });
 
             expect(result.current.messages).toEqual([
-                { id: 7, role: 'user', content: 'oi', status: 'failed' },
+                { localKey: expect.any(String), id: 7, role: 'user', content: 'oi', status: 'failed' },
             ]);
             expect(result.current.chatFailure).toEqual({
                 message: 'sem IA',
@@ -520,6 +520,150 @@ describe('components/assistant/useAssistantChat', () => {
         await act(async () => {
             release();
             await firstSend;
+        });
+    });
+
+    describe('switching view during a stream', () => {
+        const storedConversationB = [
+            { id: 11, role: 'user', content: 'pergunta B', status: 'ok', created_at: '' },
+            { id: 12, role: 'assistant', content: 'resposta B', status: 'ok', created_at: '' },
+        ];
+
+        const startStreamInConversationA = async () => {
+            let streamCallbacks: ChatStreamCallbacks | undefined;
+            mockedStream.mockImplementation(async (_request, callbacks: ChatStreamCallbacks) => {
+                streamCallbacks = callbacks;
+            });
+            const hook = renderHook(() => useAssistantChat());
+            await waitFor(() => expect(mockedList).toHaveBeenCalled());
+            act(() => hook.result.current.setInput('pergunta A'));
+            await act(async () => {
+                await hook.result.current.send();
+            });
+            await waitFor(() => expect(hook.result.current.isLoading).toBe(true));
+            return {
+                result: hook.result,
+                callbacks: () => streamCallbacks as ChatStreamCallbacks,
+            };
+        };
+
+        const replyFromA = {
+            conversation_id: 1,
+            message: { role: 'assistant' as const, content: 'resposta A' },
+            model: 'm',
+            provider: 'p',
+        };
+
+        it('ignores deltas and done of the old stream after selecting another conversation', async () => {
+            const { result, callbacks } = await startStreamInConversationA();
+            mockedGetMessages.mockResolvedValue(storedConversationB);
+
+            await act(async () => {
+                await result.current.selectConversation(2);
+            });
+            act(() => {
+                callbacks().onDelta('resposta A');
+                callbacks().onDone(replyFromA);
+            });
+
+            expect(result.current.conversationId).toBe(2);
+            expect(result.current.isLoading).toBe(false);
+            expect(result.current.messages.map((message) => message.content)).toEqual([
+                'pergunta B',
+                'resposta B',
+            ]);
+        });
+
+        it('allows sending in the new conversation while the old stream is open', async () => {
+            const { result } = await startStreamInConversationA();
+            mockedGetMessages.mockResolvedValue(storedConversationB);
+            await act(async () => {
+                await result.current.selectConversation(2);
+            });
+
+            act(() => result.current.setInput('nova pergunta'));
+            await act(async () => {
+                await result.current.send();
+            });
+
+            expect(mockedStream).toHaveBeenLastCalledWith(
+                { conversationId: 2, message: 'nova pergunta' },
+                expect.any(Object)
+            );
+        });
+
+        it('ignores the old stream after starting a new conversation', async () => {
+            const { result, callbacks } = await startStreamInConversationA();
+
+            act(() => result.current.newConversation());
+            act(() => {
+                callbacks().onDelta('resposta A');
+                callbacks().onDone(replyFromA);
+            });
+
+            expect(result.current.conversationId).toBeNull();
+            expect(result.current.messages).toEqual([]);
+            expect(result.current.isLoading).toBe(false);
+        });
+
+        it('does not flag failure nor return text to the input when the old stream errors', async () => {
+            const { result, callbacks } = await startStreamInConversationA();
+            mockedGetMessages.mockResolvedValue(storedConversationB);
+            await act(async () => {
+                await result.current.selectConversation(2);
+            });
+
+            act(() => callbacks().onError({ status: 500 }));
+
+            expect(result.current.chatFailure).toBeNull();
+            expect(result.current.input).toBe('');
+            expect(result.current.messages).toHaveLength(2);
+        });
+
+        it('keeps the last selected conversation when the first load resolves last', async () => {
+            let resolveFirstLoad: (messages: unknown[]) => void = () => {};
+            mockedGetMessages
+                .mockImplementationOnce(
+                    () =>
+                        new Promise((resolve) => {
+                            resolveFirstLoad = resolve;
+                        })
+                )
+                .mockResolvedValueOnce(storedConversationB);
+            const { result } = renderHook(() => useAssistantChat());
+            await waitFor(() => expect(mockedList).toHaveBeenCalled());
+
+            let firstSelection: Promise<void> = Promise.resolve();
+            act(() => {
+                firstSelection = result.current.selectConversation(1);
+            });
+            await act(async () => {
+                await result.current.selectConversation(2);
+            });
+            await act(async () => {
+                resolveFirstLoad([
+                    { id: 1, role: 'user', content: 'pergunta A', status: 'ok', created_at: '' },
+                ]);
+                await firstSelection;
+            });
+
+            expect(result.current.conversationId).toBe(2);
+            expect(result.current.messages).toHaveLength(2);
+        });
+
+        it('gives server messages a stable key derived from their id', async () => {
+            mockedGetMessages.mockResolvedValue(storedConversationB);
+            const { result } = renderHook(() => useAssistantChat());
+            await waitFor(() => expect(mockedList).toHaveBeenCalled());
+
+            await act(async () => {
+                await result.current.selectConversation(2);
+            });
+
+            expect(result.current.messages.map((message) => message.localKey)).toEqual([
+                'server-11',
+                'server-12',
+            ]);
         });
     });
 });

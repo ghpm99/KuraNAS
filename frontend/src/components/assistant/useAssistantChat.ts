@@ -1,5 +1,5 @@
 import { useSnackbar } from 'notistack';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 import {
@@ -17,6 +17,7 @@ import {
 const AI_UNAVAILABLE_STATUS = 503;
 
 export interface DisplayedMessage extends ChatMessage {
+    localKey: string;
     id?: number;
     status?: StoredMessageStatus;
 }
@@ -30,12 +31,18 @@ const lastUserMessageIndex = (messages: DisplayedMessage[]): number => {
     return -1;
 };
 
-const withoutPendingPlaceholder = (messages: DisplayedMessage[]): DisplayedMessage[] => {
-    const last = messages[messages.length - 1];
-    return last && last.role === 'assistant' && last.content === ''
-        ? messages.slice(0, -1)
-        : messages;
-};
+const withoutEmptyMessage = (
+    messages: DisplayedMessage[],
+    localKey: string
+): DisplayedMessage[] =>
+    messages.filter((message) => message.localKey !== localKey || message.content !== '');
+
+const withMessageReplaced = (
+    messages: DisplayedMessage[],
+    localKey: string,
+    replacement: DisplayedMessage
+): DisplayedMessage[] =>
+    messages.map((message) => (message.localKey === localKey ? replacement : message));
 
 const withoutLastUnsavedQuestion = (messages: DisplayedMessage[]): DisplayedMessage[] => {
     const index = lastUserMessageIndex(messages);
@@ -102,6 +109,20 @@ export const useAssistantChat = (): AssistantChatState => {
     const [input, setInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [chatFailure, setChatFailure] = useState<ChatFailure | null>(null);
+    const currentViewRef = useRef(0);
+    const nextLocalKeyRef = useRef(0);
+
+    const createLocalKey = useCallback(() => {
+        nextLocalKeyRef.current += 1;
+        return `local-${nextLocalKeyRef.current}`;
+    }, []);
+
+    const leaveCurrentView = useCallback(() => {
+        currentViewRef.current += 1;
+        setIsLoading(false);
+        setChatFailure(null);
+        return currentViewRef.current;
+    }, []);
 
     const [isLoadingConversations, setIsLoadingConversations] = useState(true);
     const [conversationsError, setConversationsError] = useState<ConversationsLoadFailure | null>(
@@ -133,22 +154,38 @@ export const useAssistantChat = (): AssistantChatState => {
         void loadInitialConversations();
     }, [refreshConversations]);
 
-    const selectConversation = useCallback(async (id: number) => {
-        setChatFailure(null);
-        try {
-            const stored = await getConversationMessages(id);
-            setConversationId(id);
-            setMessages(stored.map(({ id, role, content, status }) => ({ id, role, content, status })));
-        } catch {
-            setChatFailure({});
-        }
-    }, []);
+    const selectConversation = useCallback(
+        async (id: number) => {
+            const openedView = leaveCurrentView();
+            try {
+                const stored = await getConversationMessages(id);
+                if (openedView !== currentViewRef.current) {
+                    return;
+                }
+                setConversationId(id);
+                setMessages(
+                    stored.map(({ id: messageId, role, content, status }) => ({
+                        localKey: `server-${messageId}`,
+                        id: messageId,
+                        role,
+                        content,
+                        status,
+                    }))
+                );
+            } catch {
+                if (openedView === currentViewRef.current) {
+                    setChatFailure({});
+                }
+            }
+        },
+        [leaveCurrentView]
+    );
 
     const newConversation = useCallback(() => {
+        leaveCurrentView();
         setConversationId(null);
         setMessages([]);
-        setChatFailure(null);
-    }, []);
+    }, [leaveCurrentView]);
 
     const removeConversation = useCallback(
         async (id: number) => {
@@ -172,41 +209,62 @@ export const useAssistantChat = (): AssistantChatState => {
 
     const streamReply = useCallback(
         async (request: ChatRequest, onQuestionFailed: (failure: ChatFailure) => void) => {
-            setMessages((current) => [...current, { role: 'assistant', content: '' }]);
+            const streamView = currentViewRef.current;
+            const isStreamViewCurrent = () => streamView === currentViewRef.current;
+            const placeholderKey = createLocalKey();
+
+            setMessages((current) => [
+                ...current,
+                { localKey: placeholderKey, role: 'assistant', content: '' },
+            ]);
             setIsLoading(true);
             setChatFailure(null);
 
             let streamed = '';
-            const replaceLast = (message: DisplayedMessage) => {
-                setMessages((current) => {
-                    const next = [...current];
-                    next[next.length - 1] = message;
-                    return next;
-                });
-            };
 
             await streamChatMessage(request, {
                 onDelta: (delta) => {
+                    if (!isStreamViewCurrent()) {
+                        return;
+                    }
                     streamed += delta;
-                    replaceLast({ role: 'assistant', content: streamed });
+                    const partialReply: DisplayedMessage = {
+                        localKey: placeholderKey,
+                        role: 'assistant',
+                        content: streamed,
+                    };
+                    setMessages((current) => withMessageReplaced(current, placeholderKey, partialReply));
                 },
                 onDone: (response) => {
-                    replaceLast(response.message);
-                    setConversationId(response.conversation_id);
-                    setIsLoading(false);
                     if (request.conversationId === null) {
                         void refreshConversations();
                     }
+                    if (!isStreamViewCurrent()) {
+                        return;
+                    }
+                    const finalReply: DisplayedMessage = {
+                        ...response.message,
+                        localKey: placeholderKey,
+                    };
+                    setMessages((current) => withMessageReplaced(current, placeholderKey, finalReply));
+                    setConversationId(response.conversation_id);
+                    setIsLoading(false);
                 },
                 onError: (failure) => {
-                    setMessages(withoutPendingPlaceholder);
+                    if (request.conversationId === null && failure.conversationId !== undefined) {
+                        void refreshConversations();
+                    }
+                    if (!isStreamViewCurrent()) {
+                        return;
+                    }
+                    setMessages((current) => withoutEmptyMessage(current, placeholderKey));
                     onQuestionFailed(failure);
                     setChatFailure(failure);
                     setIsLoading(false);
                 },
             });
         },
-        [refreshConversations]
+        [createLocalKey, refreshConversations]
     );
 
     const send = useCallback(async () => {
@@ -215,7 +273,8 @@ export const useAssistantChat = (): AssistantChatState => {
             return;
         }
 
-        setMessages((current) => [...current, { role: 'user', content }]);
+        const questionKey = createLocalKey();
+        setMessages((current) => [...current, { localKey: questionKey, role: 'user', content }]);
         setInput('');
 
         await streamReply({ conversationId, message: content }, (failure) => {
@@ -228,10 +287,9 @@ export const useAssistantChat = (): AssistantChatState => {
             setMessages((current) => withLastQuestionFailed(current, savedMessageId));
             if (conversationId === null && failure.conversationId !== undefined) {
                 setConversationId(failure.conversationId);
-                void refreshConversations();
             }
         });
-    }, [input, isLoading, conversationId, refreshConversations, streamReply]);
+    }, [input, isLoading, conversationId, createLocalKey, streamReply]);
 
     const retryQuestion = useCallback(
         async (messageId: number) => {

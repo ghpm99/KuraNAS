@@ -61,14 +61,14 @@ const ChatScreen = () => {
                         {isEmpty ? (
                             <Typography className={styles.empty}>{t('ASSISTANT_EMPTY')}</Typography>
                         ) : (
-                            messages.map((message, index) => {
+                            messages.map((message) => {
                                 const failedMessageId =
                                     message.status === 'failed' ? message.id : undefined;
                                 const isPending =
                                     message.role === 'assistant' && message.content === '';
                                 return (
                                     <Box
-                                        key={message.id ?? `${index}-${message.role}`}
+                                        key={message.localKey}
                                         className={
                                             message.role === 'user'
                                                 ? styles.userRow
