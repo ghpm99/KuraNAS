@@ -123,3 +123,78 @@ func TestMoveToLibraryRefusesLibraryOutsideEveryRoot(t *testing.T) {
 		t.Fatalf("expected library root unavailable error, got %v", err)
 	}
 }
+
+func forceCrossVolumeMove(t *testing.T) {
+	t.Helper()
+	renameWithinVolume = func(string, string) error { return errors.New("invalid cross-device link") }
+	t.Cleanup(func() { renameWithinVolume = os.Rename })
+}
+
+func TestMoveFileAcrossVolumesCopiesThenRemovesSource(t *testing.T) {
+	forceCrossVolumeMove(t)
+	sourcePath := filepath.Join(t.TempDir(), "video.mp4")
+	if err := os.WriteFile(sourcePath, []byte("full-video-payload"), 0644); err != nil {
+		t.Fatalf("write source: %v", err)
+	}
+	targetDir := t.TempDir()
+	targetPath := filepath.Join(targetDir, "video.mp4")
+
+	if err := moveFile(sourcePath, targetPath); err != nil {
+		t.Fatalf("moveFile returned error: %v", err)
+	}
+
+	copiedContent, err := os.ReadFile(targetPath)
+	if err != nil || string(copiedContent) != "full-video-payload" {
+		t.Fatalf("expected the full content at the target, got %q (%v)", copiedContent, err)
+	}
+	if _, err := os.Stat(sourcePath); !os.IsNotExist(err) {
+		t.Fatalf("the source must be removed after a verified copy")
+	}
+	assertNoPartialLeft(t, targetDir)
+}
+
+func TestMoveFileAcrossVolumesKeepsSourceWhenTargetIsNotWritable(t *testing.T) {
+	forceCrossVolumeMove(t)
+	sourcePath := filepath.Join(t.TempDir(), "video.mp4")
+	if err := os.WriteFile(sourcePath, []byte("payload"), 0644); err != nil {
+		t.Fatalf("write source: %v", err)
+	}
+	missingTargetDir := filepath.Join(t.TempDir(), "missing")
+
+	if err := moveFile(sourcePath, filepath.Join(missingTargetDir, "video.mp4")); err == nil {
+		t.Fatalf("expected an error when the partial copy cannot be created")
+	}
+	if _, err := os.Stat(sourcePath); err != nil {
+		t.Fatalf("the source must stay when the copy fails: %v", err)
+	}
+}
+
+func TestVerifyCopyRejectsShortCopy(t *testing.T) {
+	err := verifyCopy(10, 20, nil, nil)
+	if !errors.Is(err, errIncompleteCopy) {
+		t.Fatalf("a copy shorter than the source must be rejected, got %v", err)
+	}
+}
+
+func TestVerifyCopyReportsCopyAndCloseErrors(t *testing.T) {
+	if err := verifyCopy(0, 0, errors.New("disk full"), nil); err == nil {
+		t.Fatalf("a copy error must be reported")
+	}
+	if err := verifyCopy(0, 0, nil, errors.New("close failed")); err == nil {
+		t.Fatalf("a close error must be reported")
+	}
+	if err := verifyCopy(5, 5, nil, nil); err != nil {
+		t.Fatalf("a complete copy must pass, got %v", err)
+	}
+}
+
+func assertNoPartialLeft(t *testing.T, targetDir string) {
+	t.Helper()
+	partialCopies, err := filepath.Glob(filepath.Join(targetDir, ".watch-import-*.part"))
+	if err != nil {
+		t.Fatalf("glob partial copies: %v", err)
+	}
+	if len(partialCopies) != 0 {
+		t.Fatalf("no partial copy may remain, found %v", partialCopies)
+	}
+}

@@ -52,33 +52,67 @@ func resolveFileConflict(targetPath string) (string, error) {
 	}
 }
 
+const partialCopyPattern = ".watch-import-*.part"
+
+var errIncompleteCopy = errors.New("incomplete copy")
+
+var renameWithinVolume = os.Rename
+
 func moveFile(sourcePath string, targetPath string) error {
-	if err := os.Rename(sourcePath, targetPath); err == nil {
+	if err := renameWithinVolume(sourcePath, targetPath); err == nil {
 		return nil
 	}
 
-	in, err := os.Open(sourcePath)
+	partialPath, err := copyToPartial(sourcePath, filepath.Dir(targetPath))
 	if err != nil {
-		return fmt.Errorf("open source file: %w", err)
+		return err
 	}
-	defer in.Close()
-
-	out, err := os.Create(targetPath)
-	if err != nil {
-		return fmt.Errorf("create target file: %w", err)
+	if err := os.Rename(partialPath, targetPath); err != nil {
+		os.Remove(partialPath)
+		return fmt.Errorf("rename partial copy: %w", err)
 	}
-
-	if _, err := io.Copy(out, in); err != nil {
-		out.Close()
-		return fmt.Errorf("copy file: %w", err)
-	}
-	if err := out.Close(); err != nil {
-		return fmt.Errorf("close target file: %w", err)
-	}
-
 	if err := os.Remove(sourcePath); err != nil {
 		return fmt.Errorf("remove source file: %w", err)
 	}
+	return nil
+}
 
+func copyToPartial(sourcePath string, targetDir string) (string, error) {
+	source, err := os.Open(sourcePath)
+	if err != nil {
+		return "", fmt.Errorf("open source file: %w", err)
+	}
+	defer source.Close()
+
+	sourceInfo, err := source.Stat()
+	if err != nil {
+		return "", fmt.Errorf("stat source file: %w", err)
+	}
+
+	partial, err := os.CreateTemp(targetDir, partialCopyPattern)
+	if err != nil {
+		return "", fmt.Errorf("create partial copy: %w", err)
+	}
+	partialPath := partial.Name()
+	copiedBytes, copyErr := io.Copy(partial, source)
+	closeErr := partial.Close()
+	verifyErr := verifyCopy(copiedBytes, sourceInfo.Size(), copyErr, closeErr)
+	if verifyErr != nil {
+		os.Remove(partialPath)
+		return "", verifyErr
+	}
+	return partialPath, nil
+}
+
+func verifyCopy(copiedBytes int64, sourceSize int64, copyErr error, closeErr error) error {
+	if copyErr != nil {
+		return fmt.Errorf("copy file: %w", copyErr)
+	}
+	if closeErr != nil {
+		return fmt.Errorf("close partial copy: %w", closeErr)
+	}
+	if copiedBytes != sourceSize {
+		return fmt.Errorf("%w: copied %d of %d bytes", errIncompleteCopy, copiedBytes, sourceSize)
+	}
 	return nil
 }
