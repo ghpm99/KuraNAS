@@ -2,11 +2,14 @@ package backup
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"nas-go/api/internal/api/v1/trash"
+	"nas-go/api/internal/storagevolume"
 	backupengine "nas-go/api/internal/worker/backup"
 	"nas-go/api/pkg/database"
 	"nas-go/api/pkg/i18n"
@@ -89,9 +92,10 @@ func TestUpdateSettingsPersistsValidConfig(t *testing.T) {
 	repo := &fakeRepo{}
 	service := newTestService(repo)
 
+	destination := t.TempDir()
 	settings, err := service.UpdateSettings(SettingsDto{
 		Enabled:         true,
-		DestinationPath: "/mnt/backup",
+		DestinationPath: destination,
 	})
 	if err != nil {
 		t.Fatalf("UpdateSettings: %v", err)
@@ -103,9 +107,29 @@ func TestUpdateSettingsPersistsValidConfig(t *testing.T) {
 		t.Fatalf("expected 1 upsert, got %d", len(repo.upserted))
 	}
 
-	// Disabled with empty destination is a valid way to turn the feature off.
+	if !storagevolume.IsPresent(destination) {
+		t.Fatal("saving enabled settings must write the volume marker")
+	}
 	if _, err := service.UpdateSettings(SettingsDto{Enabled: false}); err != nil {
 		t.Fatalf("disable: %v", err)
+	}
+}
+
+func TestUpdateSettingsRejectsMissingDestinationWithoutCreatingIt(t *testing.T) {
+	repo := &fakeRepo{}
+	service := newTestService(repo)
+	missingDestination := filepath.Join(t.TempDir(), "unmounted")
+
+	_, err := service.UpdateSettings(SettingsDto{Enabled: true, DestinationPath: missingDestination})
+
+	if !errors.Is(err, ErrDestinationUnavailable) {
+		t.Fatalf("expected ErrDestinationUnavailable, got %v", err)
+	}
+	if _, statErr := os.Stat(missingDestination); !os.IsNotExist(statErr) {
+		t.Fatal("the destination must not be created")
+	}
+	if len(repo.upserted) != 0 {
+		t.Fatal("nothing may be persisted")
 	}
 }
 

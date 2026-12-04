@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
+	"nas-go/api/internal/storagevolume"
 	tieringengine "nas-go/api/internal/worker/tiering"
 )
 
@@ -27,6 +29,9 @@ func (s *Service) PromoteFile(fileID int) (FileLocationDto, error) {
 	if !file.isCold() {
 		return FileLocationDto{}, ErrFileAlreadyHot
 	}
+	if err := s.ensureColdVolumePresent(file); err != nil {
+		return FileLocationDto{}, err
+	}
 	if _, statErr := os.Stat(file.PhysicalPath); statErr != nil {
 		return FileLocationDto{}, fmt.Errorf("%w: %w", ErrColdCopyUnavailable, statErr)
 	}
@@ -44,6 +49,21 @@ func (s *Service) PromoteFile(fileID int) (FileLocationDto, error) {
 	}
 
 	return FileLocationDto{FileID: file.FileID, Tier: tierHot, DiskPath: file.LogicalPath}, nil
+}
+
+func (s *Service) ensureColdVolumePresent(file TieredFileModel) error {
+	settings, err := s.loadSettings()
+	if err != nil {
+		return err
+	}
+	coldDir := filepath.Clean(settings.ColdDirPath)
+	if settings.ColdDirPath == "" || !strings.HasPrefix(file.PhysicalPath, coldDir+string(filepath.Separator)) {
+		return nil
+	}
+	if err := storagevolume.Require(coldDir); err != nil {
+		return fmt.Errorf("%w: %w", ErrColdCopyUnavailable, err)
+	}
+	return nil
 }
 
 func (s *Service) ensureHotSpaceFor(file TieredFileModel) error {

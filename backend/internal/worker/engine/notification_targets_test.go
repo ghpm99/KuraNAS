@@ -58,7 +58,7 @@ func TestBackupNotificationsCarryBackupScreenTarget(t *testing.T) {
 		NotificationService: completedNotifier,
 		BackupService: &fakeBackupService{enabled: true, opts: backupengine.Options{
 			Roots:         []backupengine.Root{{Label: "main", Path: sourceDir}},
-			Destination:   t.TempDir(),
+			Destination:   markedVolumeDir(t),
 			RetentionDays: 30,
 		}},
 	}
@@ -94,7 +94,7 @@ func TestTieringNotificationsCarryTieringScreenTarget(t *testing.T) {
 		NotificationService: completedNotifier,
 		TieringService: &fakeTieringService{
 			enabled:   true,
-			coldDir:   t.TempDir(),
+			coldDir:   markedVolumeDir(t),
 			demotions: []tieringengine.Demotion{{FileID: 1, HotPath: hotFile}},
 		},
 	}

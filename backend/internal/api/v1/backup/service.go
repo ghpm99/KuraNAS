@@ -2,17 +2,23 @@ package backup
 
 import (
 	"errors"
+	"fmt"
 	"time"
 
 	"nas-go/api/internal/api/v1/jobs"
 	"nas-go/api/internal/api/v1/trash"
 	"nas-go/api/internal/roots"
+	"nas-go/api/internal/storagevolume"
 	backupengine "nas-go/api/internal/worker/backup"
 )
 
 // ErrInvalidDestination flags a backup destination that is empty, relative or
 // inside an indexed root (which would make the backup index itself).
 var ErrInvalidDestination = errors.New("backup: invalid destination")
+
+// ErrDestinationUnavailable flags a destination folder that does not exist or
+// cannot be written, typically because its disk is not connected.
+var ErrDestinationUnavailable = errors.New("backup: destination is unavailable")
 
 type Service struct {
 	repository RepositoryInterface
@@ -63,6 +69,11 @@ func (s *Service) UpdateSettings(dto SettingsDto) (SettingsDto, error) {
 	if settings.Enabled || settings.DestinationPath != "" {
 		if err := backupengine.ValidateDestination(settings.DestinationPath, s.listRoots()); err != nil {
 			return SettingsDto{}, ErrInvalidDestination
+		}
+	}
+	if settings.Enabled {
+		if err := storagevolume.Initialize(settings.DestinationPath); err != nil {
+			return SettingsDto{}, fmt.Errorf("%w: %v", ErrDestinationUnavailable, err)
 		}
 	}
 

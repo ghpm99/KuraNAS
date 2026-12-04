@@ -4,12 +4,15 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	jobsapi "nas-go/api/internal/api/v1/jobs"
+	"nas-go/api/internal/storagevolume"
 	jobdomain "nas-go/api/internal/worker/job"
 	tieringengine "nas-go/api/internal/worker/tiering"
+	"nas-go/api/pkg/i18n"
 )
 
 type fakeTieringService struct {
@@ -74,7 +77,7 @@ func TestExecuteTierMigrationStepDemotesFile(t *testing.T) {
 
 	service := &fakeTieringService{
 		enabled:   true,
-		coldDir:   filepath.Join(dir, "cold"),
+		coldDir:   markedColdDir(t, dir),
 		demotions: []tieringengine.Demotion{{FileID: 1, HotPath: hot, ColdPath: cold}},
 	}
 
@@ -146,4 +149,52 @@ func TestMaybeEnqueueTierMigrationDoesNothingWhenNotDue(t *testing.T) {
 	if _, err := repo.GetJobByID(1); err == nil {
 		t.Fatalf("expected no job to be created")
 	}
+}
+
+func TestExecuteTierMigrationStepReportsUnavailableVolumeAsErrorNotification(t *testing.T) {
+	dir := t.TempDir()
+	hot := filepath.Join(dir, "hot.txt")
+	if err := os.WriteFile(hot, []byte("data"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	unmountedColdDir := filepath.Join(dir, "cold")
+	if err := os.Mkdir(unmountedColdDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	notifier := &fakeWorkerNotifSvc{}
+	context := &WorkerContext{
+		NotificationService: notifier,
+		TieringService: &fakeTieringService{
+			enabled:   true,
+			coldDir:   unmountedColdDir,
+			demotions: []tieringengine.Demotion{{FileID: 1, HotPath: hot, ColdPath: filepath.Join(unmountedColdDir, "hot.txt")}},
+		},
+	}
+
+	err := executeTierMigrationStep(context, jobsapi.StepModel{})
+
+	if !errors.Is(err, storagevolume.ErrVolumeUnavailable) {
+		t.Fatalf("expected ErrVolumeUnavailable, got %v", err)
+	}
+	if len(notifier.dtos) != 1 || notifier.dtos[0].Type != "error" {
+		t.Fatalf("expected one error notification, got %+v", notifier.dtos)
+	}
+	if !strings.Contains(notifier.dtos[0].Message, i18n.GetMessage("NOTIFICATION_TIERING_VOLUME_UNAVAILABLE")) {
+		t.Fatalf("notification must state the volume reason, got %q", notifier.dtos[0].Message)
+	}
+	if _, statErr := os.Stat(hot); statErr != nil {
+		t.Fatalf("hot file must stay intact: %v", statErr)
+	}
+}
+
+func markedColdDir(t *testing.T, dir string) string {
+	t.Helper()
+	coldDir := filepath.Join(dir, "cold")
+	if err := os.MkdirAll(coldDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := storagevolume.Initialize(coldDir); err != nil {
+		t.Fatalf("mark cold volume: %v", err)
+	}
+	return coldDir
 }

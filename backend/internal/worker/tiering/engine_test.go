@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"nas-go/api/internal/storagevolume"
 )
 
 func writeFile(t *testing.T, path string, content string) {
@@ -32,7 +34,7 @@ func TestRun_DemotesIdleFile(t *testing.T) {
 		return nil
 	}
 
-	stats := Run(filepath.Join(dir, "cold"), nil, []Demotion{
+	stats, _ := Run(coldVolume(t, dir), nil, []Demotion{
 		{FileID: 7, HotPath: hot, ColdPath: cold},
 	}, setPhysical)
 
@@ -66,7 +68,7 @@ func TestRun_PromotesFileBackToHot(t *testing.T) {
 		return nil
 	}
 
-	stats := Run(filepath.Join(dir, "cold"), []Promotion{
+	stats, _ := Run(coldVolume(t, dir), []Promotion{
 		{FileID: 3, HotPath: hot, ColdPath: cold},
 	}, nil, setPhysical)
 
@@ -95,7 +97,7 @@ func TestRun_DemotionDbFailureKeepsHotCopy(t *testing.T) {
 
 	setPhysical := func(int, string) error { return errors.New("db down") }
 
-	stats := Run(filepath.Join(dir, "cold"), nil, []Demotion{
+	stats, _ := Run(coldVolume(t, dir), nil, []Demotion{
 		{FileID: 1, HotPath: hot, ColdPath: cold},
 	}, setPhysical)
 
@@ -109,7 +111,7 @@ func TestRun_DemotionDbFailureKeepsHotCopy(t *testing.T) {
 
 func TestRun_MissingSourceCountsAsFailure(t *testing.T) {
 	dir := t.TempDir()
-	stats := Run(filepath.Join(dir, "cold"), nil, []Demotion{
+	stats, _ := Run(coldVolume(t, dir), nil, []Demotion{
 		{FileID: 1, HotPath: filepath.Join(dir, "nope.txt"), ColdPath: filepath.Join(dir, "cold", "nope.txt")},
 	}, func(int, string) error { return nil })
 
@@ -128,7 +130,7 @@ func TestRun_PromotionDbFailureKeepsColdCopy(t *testing.T) {
 
 	setPhysical := func(int, string) error { return errors.New("db down") }
 
-	stats := Run(filepath.Join(dir, "cold"), []Promotion{
+	stats, _ := Run(coldVolume(t, dir), []Promotion{
 		{FileID: 1, HotPath: hot, ColdPath: cold},
 	}, nil, setPhysical)
 
@@ -176,7 +178,7 @@ func TestColdPathFor(t *testing.T) {
 
 func TestRun_RemovesLeftoverTempFiles(t *testing.T) {
 	dir := t.TempDir()
-	coldDir := filepath.Join(dir, "cold")
+	coldDir := coldVolume(t, dir)
 	leftover := filepath.Join(coldDir, "sub", tmpPrefix+"orphan")
 	writeFile(t, leftover, "junk")
 
@@ -184,5 +186,81 @@ func TestRun_RemovesLeftoverTempFiles(t *testing.T) {
 
 	if _, err := os.Stat(leftover); !os.IsNotExist(err) {
 		t.Fatalf("leftover temp should be removed, stat err = %v", err)
+	}
+}
+
+func coldVolume(t *testing.T, dir string) string {
+	t.Helper()
+	coldDir := filepath.Join(dir, "cold")
+	if err := os.MkdirAll(coldDir, 0o755); err != nil {
+		t.Fatalf("mkdir cold: %v", err)
+	}
+	if err := storagevolume.Initialize(coldDir); err != nil {
+		t.Fatalf("mark cold volume: %v", err)
+	}
+	return coldDir
+}
+
+func TestRun_RefusesUnmarkedEmptyColdDirWithoutCopying(t *testing.T) {
+	dir := t.TempDir()
+	hot := filepath.Join(dir, "hot", "a.txt")
+	writeFile(t, hot, "keep me")
+	unmountedColdDir := filepath.Join(dir, "cold")
+	if err := os.Mkdir(unmountedColdDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	stats, err := Run(unmountedColdDir, nil, []Demotion{
+		{FileID: 1, HotPath: hot, ColdPath: filepath.Join(unmountedColdDir, "root", "a.txt")},
+	}, func(int, string) error { return nil })
+
+	if !errors.Is(err, storagevolume.ErrVolumeUnavailable) {
+		t.Fatalf("expected ErrVolumeUnavailable, got %v", err)
+	}
+	if stats.Demoted != 0 || stats.Failures != 0 {
+		t.Fatalf("unexpected stats %+v", stats)
+	}
+	if _, statErr := os.Stat(hot); statErr != nil {
+		t.Fatalf("hot file must stay intact: %v", statErr)
+	}
+	if _, statErr := os.Stat(filepath.Join(unmountedColdDir, "root")); !os.IsNotExist(statErr) {
+		t.Fatal("nothing may be created under the unmarked cold dir")
+	}
+}
+
+func TestRun_RefusesMissingColdDirWithoutCreatingIt(t *testing.T) {
+	dir := t.TempDir()
+	hot := filepath.Join(dir, "hot", "a.txt")
+	writeFile(t, hot, "keep me")
+	missingColdDir := filepath.Join(dir, "cold")
+
+	_, err := Run(missingColdDir, nil, []Demotion{
+		{FileID: 1, HotPath: hot, ColdPath: filepath.Join(missingColdDir, "a.txt")},
+	}, func(int, string) error { return nil })
+
+	if !errors.Is(err, storagevolume.ErrVolumeUnavailable) {
+		t.Fatalf("expected ErrVolumeUnavailable, got %v", err)
+	}
+	if _, statErr := os.Stat(missingColdDir); !os.IsNotExist(statErr) {
+		t.Fatal("the cold dir must not be created")
+	}
+}
+
+func TestRun_AdoptsLegacyColdDirWithContent(t *testing.T) {
+	dir := t.TempDir()
+	hot := filepath.Join(dir, "hot", "a.txt")
+	writeFile(t, hot, "move me")
+	legacyColdDir := filepath.Join(dir, "cold")
+	writeFile(t, filepath.Join(legacyColdDir, "root", "old.txt"), "already cold")
+
+	stats, err := Run(legacyColdDir, nil, []Demotion{
+		{FileID: 1, HotPath: hot, ColdPath: filepath.Join(legacyColdDir, "root", "a.txt")},
+	}, func(int, string) error { return nil })
+
+	if err != nil || stats.Demoted != 1 {
+		t.Fatalf("legacy cold dir must be adopted, stats %+v err %v", stats, err)
+	}
+	if !storagevolume.IsPresent(legacyColdDir) {
+		t.Fatal("marker must be written on adoption")
 	}
 }

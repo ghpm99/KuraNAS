@@ -42,6 +42,11 @@ func (h *Handler) UpdateSettingsHandler(c *gin.Context) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("TIERING_INVALID_COLD_DIR")})
 			return
 		}
+		if errors.Is(err, ErrColdDirUnavailable) {
+			applog.Warn("tiering: save settings refused, cold directory unavailable", "error", err, "ip", c.ClientIP())
+			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("TIERING_COLD_DIR_UNAVAILABLE")})
+			return
+		}
 		applog.ErrorWithStack("tiering: save settings failed", err, "ip", c.ClientIP())
 		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_TIERING_SETTINGS_SAVE")})
 		return

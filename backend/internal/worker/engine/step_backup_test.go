@@ -4,12 +4,15 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	jobsapi "nas-go/api/internal/api/v1/jobs"
+	"nas-go/api/internal/storagevolume"
 	backupengine "nas-go/api/internal/worker/backup"
 	jobdomain "nas-go/api/internal/worker/job"
+	"nas-go/api/pkg/i18n"
 )
 
 type fakeBackupService struct {
@@ -46,7 +49,7 @@ func TestExecuteBackupRunStepSkipsWhenDisabled(t *testing.T) {
 
 func TestExecuteBackupRunStepCopiesFiles(t *testing.T) {
 	sourceDir := t.TempDir()
-	destDir := t.TempDir()
+	destDir := markedVolumeDir(t)
 	sourceFile := filepath.Join(sourceDir, "doc.txt")
 	if err := os.WriteFile(sourceFile, []byte("payload"), 0o644); err != nil {
 		t.Fatalf("write source: %v", err)
@@ -73,7 +76,7 @@ func TestExecuteBackupRunStepCopiesFiles(t *testing.T) {
 
 func TestExecuteBackupRunStepSkipsWhenNothingChanged(t *testing.T) {
 	sourceDir := t.TempDir()
-	destDir := t.TempDir()
+	destDir := markedVolumeDir(t)
 	sourceFile := filepath.Join(sourceDir, "doc.txt")
 	if err := os.WriteFile(sourceFile, []byte("payload"), 0o644); err != nil {
 		t.Fatalf("write source: %v", err)
@@ -130,4 +133,41 @@ func TestMaybeEnqueueBackupRunDoesNothingWhenNotDue(t *testing.T) {
 	if _, err := repo.GetJobByID(1); err == nil {
 		t.Fatalf("expected no job to be created")
 	}
+}
+
+func TestExecuteBackupRunStepReportsUnavailableVolumeAsErrorNotification(t *testing.T) {
+	source := t.TempDir()
+	unmountedDestination := t.TempDir()
+	notifier := &fakeWorkerNotifSvc{}
+	context := &WorkerContext{
+		NotificationService: notifier,
+		BackupService: &fakeBackupService{
+			enabled: true,
+			opts: backupengine.Options{
+				Roots:       []backupengine.Root{{Label: "Casa", Path: source}},
+				Destination: unmountedDestination,
+			},
+		},
+	}
+
+	err := executeBackupRunStep(context, jobsapi.StepModel{})
+
+	if !errors.Is(err, storagevolume.ErrVolumeUnavailable) {
+		t.Fatalf("expected ErrVolumeUnavailable, got %v", err)
+	}
+	if len(notifier.dtos) != 1 || notifier.dtos[0].Type != "error" {
+		t.Fatalf("expected one error notification, got %+v", notifier.dtos)
+	}
+	if !strings.Contains(notifier.dtos[0].Message, i18n.GetMessage("NOTIFICATION_BACKUP_VOLUME_UNAVAILABLE")) {
+		t.Fatalf("notification must state the volume reason, got %q", notifier.dtos[0].Message)
+	}
+}
+
+func markedVolumeDir(t *testing.T) string {
+	t.Helper()
+	volumeDir := t.TempDir()
+	if err := storagevolume.Initialize(volumeDir); err != nil {
+		t.Fatalf("mark volume: %v", err)
+	}
+	return volumeDir
 }

@@ -16,6 +16,8 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
+
+	"nas-go/api/internal/storagevolume"
 )
 
 // Layout inside the destination directory.
@@ -83,6 +85,9 @@ func Run(opts Options) (Stats, error) {
 
 	currentDir := filepath.Join(destination, CurrentDirName)
 	versionsDir := filepath.Join(destination, VersionsDirName)
+	if err := storagevolume.Require(destination, CurrentDirName, VersionsDirName); err != nil {
+		return stats, err
+	}
 	if err := os.MkdirAll(currentDir, 0o755); err != nil {
 		return stats, fmt.Errorf("backup: cannot create destination: %w", err)
 	}

@@ -134,3 +134,19 @@ func TestNearestExistingDirectoryWalksUpToExistingAncestor(t *testing.T) {
 		t.Fatalf("expected %q, got %q", existing, resolved)
 	}
 }
+
+func TestPromoteFileReportsColdCopyUnavailableWhenColdVolumeHasNoMarker(t *testing.T) {
+	fixture := newPromoteFixture(t, 1<<30)
+	fixture.repository.hasDoc = true
+	emptyColdRoot := t.TempDir()
+	file := fixture.repository.files[10]
+	file.PhysicalPath = filepath.Join(emptyColdRoot, "Casa", "relatorio.pdf")
+	fixture.repository.files[10] = file
+	fixture.repository.document = `{"enabled":true,"cold_dir_path":"` + emptyColdRoot + `"}`
+
+	_, err := fixture.service.PromoteFile(10)
+
+	if !errors.Is(err, ErrColdCopyUnavailable) {
+		t.Fatalf("expected ErrColdCopyUnavailable, got %v", err)
+	}
+}

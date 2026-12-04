@@ -41,6 +41,11 @@ func (h *Handler) UpdateSettingsHandler(c *gin.Context) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("BACKUP_INVALID_DESTINATION")})
 			return
 		}
+		if errors.Is(err, ErrDestinationUnavailable) {
+			applog.Warn("backup: save settings refused, destination unavailable", "error", err, "ip", c.ClientIP())
+			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("BACKUP_DESTINATION_UNAVAILABLE")})
+			return
+		}
 		applog.ErrorWithStack("backup: save settings failed", err, "ip", c.ClientIP())
 		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_BACKUP_SETTINGS_SAVE")})
 		return

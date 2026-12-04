@@ -21,6 +21,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"nas-go/api/internal/storagevolume"
 )
 
 const tmpPrefix = ".kuranas-tier-tmp-"
@@ -91,13 +93,16 @@ type Stats struct {
 // Run executes one migration pass: promote files that came back into use, then
 // demote idle ones. Promotions run first so a freshly-used file never gets
 // demoted again in the very same pass. Per-file errors are counted and skipped
-// — one unreadable file never aborts the whole job.
-func Run(coldDir string, promotions []Promotion, demotions []Demotion, setPhysical SetPhysicalPath) Stats {
+// — one unreadable file never aborts the whole job. When the cold volume is
+// absent (no marker, see storagevolume) it returns ErrVolumeUnavailable before
+// touching any file.
+func Run(coldDir string, promotions []Promotion, demotions []Demotion, setPhysical SetPhysicalPath) (Stats, error) {
 	stats := Stats{}
 
-	if coldDir != "" {
-		removeLeftoverTempFiles(coldDir)
+	if err := storagevolume.Require(coldDir); err != nil {
+		return stats, err
 	}
+	removeLeftoverTempFiles(coldDir)
 
 	for _, item := range promotions {
 		if err := Promote(item, setPhysical); err != nil {
@@ -117,7 +122,7 @@ func Run(coldDir string, promotions []Promotion, demotions []Demotion, setPhysic
 		stats.Demoted++
 	}
 
-	return stats
+	return stats, nil
 }
 
 // demoteOne moves a hot file to the cold tier in the crash-safe order:

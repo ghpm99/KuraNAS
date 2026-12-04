@@ -2,11 +2,13 @@ package tiering
 
 import (
 	"errors"
+	"fmt"
 	"log"
 	"time"
 
 	"nas-go/api/internal/api/v1/jobs"
 	"nas-go/api/internal/roots"
+	"nas-go/api/internal/storagevolume"
 	tieringengine "nas-go/api/internal/worker/tiering"
 	"nas-go/api/pkg/diskspace"
 )
@@ -14,6 +16,10 @@ import (
 // ErrInvalidColdDir flags a cold directory that is empty, relative or inside an
 // indexed root (which would make the scanner index the cold copies).
 var ErrInvalidColdDir = errors.New("tiering: invalid cold directory")
+
+// ErrColdDirUnavailable flags a cold directory that does not exist or cannot be
+// written, typically because the cold disk is not connected.
+var ErrColdDirUnavailable = errors.New("tiering: cold directory is unavailable")
 
 type Service struct {
 	repository     RepositoryInterface
@@ -67,6 +73,11 @@ func (s *Service) UpdateSettings(dto SettingsDto) (SettingsDto, error) {
 	if settings.Enabled || settings.ColdDirPath != "" {
 		if err := tieringengine.ValidateColdDir(settings.ColdDirPath, s.rootPaths()); err != nil {
 			return SettingsDto{}, ErrInvalidColdDir
+		}
+	}
+	if settings.Enabled {
+		if err := storagevolume.Initialize(settings.ColdDirPath); err != nil {
+			return SettingsDto{}, fmt.Errorf("%w: %v", ErrColdDirUnavailable, err)
 		}
 	}
 

@@ -122,7 +122,7 @@ func TestBackupFailureNotificationStatesATranslatedReason(t *testing.T) {
 func TestTieringFailureNotificationStatesATranslatedReason(t *testing.T) {
 	notifier := &fakeWorkerNotifSvc{}
 
-	emitTieringFailure(&WorkerContext{NotificationService: notifier})
+	emitTieringFailure(&WorkerContext{NotificationService: notifier}, "NOTIFICATION_TIERING_FAILED_REASON_PLAN")
 
 	requireCleanNotificationText(t, "tiering", notifier.dtos[0], "")
 }

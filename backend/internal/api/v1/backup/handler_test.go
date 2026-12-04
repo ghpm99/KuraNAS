@@ -193,3 +193,16 @@ func TestBackupHandlersServerErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestUpdateSettingsHandlerUnavailableDestination(t *testing.T) {
+	router := newTestRouter(&mockService{
+		updateFn: func(dto SettingsDto) (SettingsDto, error) {
+			return SettingsDto{}, ErrDestinationUnavailable
+		},
+	})
+
+	response := performRequest(router, http.MethodPut, "/backup/settings", `{"enabled":true,"destination_path":"/mnt/backup"}`)
+	if response.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400, got %d", response.Code)
+	}
+}

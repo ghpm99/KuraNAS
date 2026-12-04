@@ -2,11 +2,14 @@ package tiering
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"nas-go/api/internal/roots"
+	"nas-go/api/internal/storagevolume"
 	"nas-go/api/pkg/database"
 	"nas-go/api/pkg/i18n"
 )
@@ -100,7 +103,8 @@ func TestUpdateSettingsPersistsValidConfig(t *testing.T) {
 	repo := &fakeRepo{}
 	service := newTestService(repo)
 
-	settings, err := service.UpdateSettings(SettingsDto{Enabled: true, ColdDirPath: "/mnt/cold"})
+	coldDir := t.TempDir()
+	settings, err := service.UpdateSettings(SettingsDto{Enabled: true, ColdDirPath: coldDir})
 	if err != nil {
 		t.Fatalf("UpdateSettings: %v", err)
 	}
@@ -110,8 +114,29 @@ func TestUpdateSettingsPersistsValidConfig(t *testing.T) {
 	if len(repo.upserted) != 1 {
 		t.Fatalf("expected 1 upsert, got %d", len(repo.upserted))
 	}
+	if !storagevolume.IsPresent(coldDir) {
+		t.Fatal("saving enabled settings must write the volume marker")
+	}
 	if _, err := service.UpdateSettings(SettingsDto{Enabled: false}); err != nil {
 		t.Fatalf("disable: %v", err)
+	}
+}
+
+func TestUpdateSettingsRejectsMissingColdDirWithoutCreatingIt(t *testing.T) {
+	repo := &fakeRepo{}
+	service := newTestService(repo)
+	missingColdDir := filepath.Join(t.TempDir(), "unmounted")
+
+	_, err := service.UpdateSettings(SettingsDto{Enabled: true, ColdDirPath: missingColdDir})
+
+	if !errors.Is(err, ErrColdDirUnavailable) {
+		t.Fatalf("expected ErrColdDirUnavailable, got %v", err)
+	}
+	if _, statErr := os.Stat(missingColdDir); !os.IsNotExist(statErr) {
+		t.Fatal("the cold dir must not be created")
+	}
+	if len(repo.upserted) != 0 {
+		t.Fatal("nothing may be persisted")
 	}
 }
 

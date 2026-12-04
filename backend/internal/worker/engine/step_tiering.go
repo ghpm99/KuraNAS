@@ -1,12 +1,14 @@
 package engine
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"time"
 
 	"nas-go/api/internal/api/v1/jobs"
 	"nas-go/api/internal/api/v1/notifications"
+	"nas-go/api/internal/storagevolume"
 	"nas-go/api/internal/worker/job"
 	tieringengine "nas-go/api/internal/worker/tiering"
 	"nas-go/api/pkg/applog"
@@ -27,7 +29,7 @@ func executeTierMigrationStep(context *WorkerContext, step jobs.StepModel) error
 	enabled, coldDir, promotions, demotions, err := context.TieringService.MigrationPlan(time.Now())
 	if err != nil {
 		applog.Error("tier migration plan failed", "error", err.Error())
-		emitTieringFailure(context)
+		emitTieringFailure(context, "NOTIFICATION_TIERING_FAILED_REASON_PLAN")
 		return err
 	}
 	if !enabled {
@@ -37,7 +39,12 @@ func executeTierMigrationStep(context *WorkerContext, step jobs.StepModel) error
 		return ErrStepSkipped
 	}
 
-	stats := tieringengine.Run(coldDir, promotions, demotions, context.TieringService.SetPhysicalPath)
+	stats, runErr := tieringengine.Run(coldDir, promotions, demotions, context.TieringService.SetPhysicalPath)
+	if runErr != nil {
+		applog.Error("tier migration run failed", "error", runErr.Error())
+		emitTieringFailure(context, tieringRunFailureReasonKey(runErr))
+		return runErr
+	}
 
 	emitScreenNotification(
 		context,
@@ -50,13 +57,20 @@ func executeTierMigrationStep(context *WorkerContext, step jobs.StepModel) error
 	return nil
 }
 
-func emitTieringFailure(context *WorkerContext) {
+func tieringRunFailureReasonKey(runErr error) string {
+	if errors.Is(runErr, storagevolume.ErrVolumeUnavailable) {
+		return "NOTIFICATION_TIERING_VOLUME_UNAVAILABLE"
+	}
+	return "NOTIFICATION_TIERING_FAILED_REASON_PLAN"
+}
+
+func emitTieringFailure(context *WorkerContext, reasonKey string) {
 	emitScreenNotification(
 		context,
 		notifications.NotificationScreenTiering,
 		"error",
 		i18n.GetMessage("NOTIFICATION_TIERING_FAILED_TITLE"),
-		i18n.Translate("NOTIFICATION_TIERING_FAILED_MESSAGE", i18n.GetMessage("NOTIFICATION_TIERING_FAILED_REASON_PLAN")),
+		i18n.Translate("NOTIFICATION_TIERING_FAILED_MESSAGE", i18n.GetMessage(reasonKey)),
 		"tier_migration",
 	)
 }

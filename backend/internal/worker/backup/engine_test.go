@@ -1,11 +1,14 @@
 package backup
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"nas-go/api/internal/storagevolume"
 )
 
 func writeFile(t *testing.T, path string, content string, mtime time.Time) {
@@ -36,6 +39,9 @@ func setup(t *testing.T) (Root, string) {
 	t.Helper()
 	source := t.TempDir()
 	dest := t.TempDir()
+	if err := storagevolume.Initialize(dest); err != nil {
+		t.Fatalf("mark destination: %v", err)
+	}
 	return Root{Label: "Casa", Path: source}, dest
 }
 
@@ -381,5 +387,54 @@ func TestRunStillVersionsFileDeletedEverywhereWhenColdFilesExist(t *testing.T) {
 	}
 	if readFile(t, filepath.Join(dest, CurrentDirName, root.Label, "film.mkv")) != "bytes-frios" {
 		t.Fatalf("cold file copy must remain")
+	}
+}
+
+func TestRunRefusesUnmarkedEmptyDestinationWithoutCreatingFolders(t *testing.T) {
+	source := t.TempDir()
+	writeFile(t, filepath.Join(source, "a.txt"), "data", time.Time{})
+	unmountedDestination := t.TempDir()
+
+	_, err := Run(Options{Roots: []Root{{Label: "Casa", Path: source}}, Destination: unmountedDestination, RetentionDays: 30})
+
+	if !errors.Is(err, storagevolume.ErrVolumeUnavailable) {
+		t.Fatalf("expected ErrVolumeUnavailable, got %v", err)
+	}
+	entries, readErr := os.ReadDir(unmountedDestination)
+	if readErr != nil || len(entries) != 0 {
+		t.Fatalf("destination must stay empty, got %v (err %v)", entries, readErr)
+	}
+}
+
+func TestRunRefusesMissingDestinationWithoutCreatingIt(t *testing.T) {
+	source := t.TempDir()
+	writeFile(t, filepath.Join(source, "a.txt"), "data", time.Time{})
+	missingDestination := filepath.Join(t.TempDir(), "mnt", "backup")
+
+	_, err := Run(Options{Roots: []Root{{Label: "Casa", Path: source}}, Destination: missingDestination, RetentionDays: 30})
+
+	if !errors.Is(err, storagevolume.ErrVolumeUnavailable) {
+		t.Fatalf("expected ErrVolumeUnavailable, got %v", err)
+	}
+	if _, statErr := os.Stat(filepath.Dir(missingDestination)); !os.IsNotExist(statErr) {
+		t.Fatal("no folder may be created for a missing destination")
+	}
+}
+
+func TestRunAdoptsLegacyDestinationWithCurrentFolder(t *testing.T) {
+	source := t.TempDir()
+	writeFile(t, filepath.Join(source, "a.txt"), "data", time.Time{})
+	legacyDestination := t.TempDir()
+	if err := os.Mkdir(filepath.Join(legacyDestination, CurrentDirName), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	stats, err := Run(Options{Roots: []Root{{Label: "Casa", Path: source}}, Destination: legacyDestination, RetentionDays: 30})
+
+	if err != nil || stats.Copied != 1 {
+		t.Fatalf("legacy destination must be adopted, stats %+v err %v", stats, err)
+	}
+	if !storagevolume.IsPresent(legacyDestination) {
+		t.Fatal("marker must be written on adoption")
 	}
 }

@@ -275,3 +275,16 @@ func TestPromoteFileHandlerMapsServiceErrorsToTranslatedStatuses(t *testing.T) {
 		})
 	}
 }
+
+func TestUpdateSettingsHandlerUnavailableColdDir(t *testing.T) {
+	router := newTestRouter(&mockService{
+		updateFn: func(dto SettingsDto) (SettingsDto, error) {
+			return SettingsDto{}, ErrColdDirUnavailable
+		},
+	})
+
+	response := performRequest(router, http.MethodPut, "/tiering/settings", `{"enabled":true,"cold_dir_path":"/mnt/cold"}`)
+	if response.Code != http.StatusBadRequest {
+		t.Fatalf("expected 400, got %d", response.Code)
+	}
+}

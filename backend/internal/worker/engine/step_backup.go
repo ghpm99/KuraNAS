@@ -10,6 +10,7 @@ import (
 
 	"nas-go/api/internal/api/v1/jobs"
 	"nas-go/api/internal/api/v1/notifications"
+	"nas-go/api/internal/storagevolume"
 	backupengine "nas-go/api/internal/worker/backup"
 	"nas-go/api/internal/worker/job"
 	"nas-go/api/pkg/applog"
@@ -60,6 +61,9 @@ func executeBackupRunStep(context *WorkerContext, step jobs.StepModel) error {
 }
 
 func backupRunFailureReasonKey(runErr error) string {
+	if errors.Is(runErr, storagevolume.ErrVolumeUnavailable) {
+		return "NOTIFICATION_BACKUP_VOLUME_UNAVAILABLE"
+	}
 	if errors.Is(runErr, syscall.ENOSPC) {
 		return "NOTIFICATION_BACKUP_FAILED_REASON_NO_SPACE"
 	}
