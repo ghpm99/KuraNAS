@@ -41,7 +41,7 @@ Spec: [`docs/especificacao/18-assistente.md`](../especificacao/18-assistente.md)
 - [x] 09. Excluir conversa com confirmação; falha com a mensagem do servidor e aviso de sucesso — `RN-09`, `CA-07`, `00/RN-33`, `RN-37`.
 - [x] 10. Lista de conversas com carregando, erro com "Recarregar" (não vira vazio); sai o comentário do corpo — `00/RN-10`, `RN-30`.
 - [x] 11. Trocar de conversa durante a resposta não a grava na conversa errada; mensagens com `id` estável como chave.
-- [ ] 12. Render sem mock de `ChatScreen`, `ConversationSidebar` e da página contra backend ausente — `00/RN-30`.
+- [x] 12. Render sem mock de `ChatScreen`, `ConversationSidebar` e da página contra backend ausente — `00/RN-30`.
 
 Ordem: backend 01–05 → frontend 06–12 (09, 10, 11 e 12 independentes).
 
