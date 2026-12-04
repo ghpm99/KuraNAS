@@ -56,6 +56,7 @@ func RegisterRoutes(router *gin.Engine, context *AppContext) {
 	RegisterAutoShutdownRoutes(routesV1, context)
 	RegisterVacuumRoutes(routesV1, context)
 	RegisterStorageRootsRoutes(routesV1, context)
+	RegisterStoragePathsRoutes(routesV1, context)
 	RegisterIndexingRoutes(routesV1, context)
 	RegisterEmailRoutes(routesV1, context)
 	registerReactRoutes(router)
@@ -103,6 +104,14 @@ func RegisterStorageRootsRoutes(router *gin.RouterGroup, context *AppContext) {
 	group.POST("", context.StorageRoots.Handler.CreateStorageRootHandler)
 	group.PUT("/:id", context.StorageRoots.Handler.UpdateStorageRootHandler)
 	group.DELETE("/:id", context.StorageRoots.Handler.DeleteStorageRootHandler)
+}
+
+func RegisterStoragePathsRoutes(router *gin.RouterGroup, context *AppContext) {
+	if context == nil || context.StoragePaths == nil || context.StoragePaths.Handler == nil {
+		return
+	}
+
+	router.POST("/storage-paths/check", context.StoragePaths.Handler.CheckPathHandler)
 }
 
 // RegisterEmailRoutes mounts the e-mail accounts feature. When the context is

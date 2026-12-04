@@ -2912,5 +2912,7 @@
 	"STORAGE_PATH_NOT_WRITABLE": "Sem permissão de escrita nesta pasta.",
 	"STORAGE_PATH_OVERLAPS_ROOT": "O caminho se sobrepõe à raiz de armazenamento \"%s\".",
 	"STORAGE_PATH_OVERLAPS_COLD_TIER": "O caminho se sobrepõe ao tier frio configurado.",
-	"STORAGE_PATH_OVERLAPS_BACKUP_DESTINATION": "O caminho se sobrepõe ao destino de backup configurado."
+	"STORAGE_PATH_OVERLAPS_BACKUP_DESTINATION": "O caminho se sobrepõe ao destino de backup configurado.",
+	"STORAGE_PATH_USABLE": "O caminho pode ser usado.",
+	"STORAGE_PATH_CHECK_FAILED": "Não foi possível verificar o caminho agora."
 }

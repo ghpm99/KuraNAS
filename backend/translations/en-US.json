@@ -2912,5 +2912,7 @@
 	"STORAGE_PATH_NOT_WRITABLE": "No write permission on this folder.",
 	"STORAGE_PATH_OVERLAPS_ROOT": "The path overlaps the storage root \"%s\".",
 	"STORAGE_PATH_OVERLAPS_COLD_TIER": "The path overlaps the configured cold tier.",
-	"STORAGE_PATH_OVERLAPS_BACKUP_DESTINATION": "The path overlaps the configured backup destination."
+	"STORAGE_PATH_OVERLAPS_BACKUP_DESTINATION": "The path overlaps the configured backup destination.",
+	"STORAGE_PATH_USABLE": "The path can be used.",
+	"STORAGE_PATH_CHECK_FAILED": "The path could not be checked right now."
 }

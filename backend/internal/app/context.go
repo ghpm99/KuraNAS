@@ -33,6 +33,7 @@ import (
 	"nas-go/api/internal/api/v1/notifications"
 	ollamamgmt "nas-go/api/internal/api/v1/ollama"
 	"nas-go/api/internal/api/v1/search"
+	"nas-go/api/internal/api/v1/storagepaths"
 	"nas-go/api/internal/api/v1/storageroots"
 	"nas-go/api/internal/api/v1/takeout"
 	"nas-go/api/internal/api/v1/tiering"
@@ -88,6 +89,7 @@ type AppContext struct {
 	Libraries     *LibrariesContext
 	WatchFolders  *WatchFoldersContext
 	StorageRoots  *StorageRootsContext
+	StoragePaths  *StoragePathsContext
 	Indexing      *IndexingContext
 	Email         *EmailContext
 	Takeout       *TakeoutContext
@@ -143,6 +145,11 @@ type VacuumContext struct {
 type IndexingContext struct {
 	Handler *indexing.Handler
 	Service indexing.ServiceInterface
+}
+
+type StoragePathsContext struct {
+	Handler *storagepaths.Handler
+	Service storagepaths.ServiceInterface
 }
 
 type StorageRootsContext struct {
@@ -391,6 +398,7 @@ func NewContext(db *sql.DB) *AppContext {
 		Libraries:     librariesContext,
 		WatchFolders:  watchFoldersContext,
 		StorageRoots:  storageRootsContext,
+		StoragePaths:  newStoragePathsContext(deferredStorageAreas),
 		Indexing:      indexingContext,
 		Email:         emailContext,
 		Takeout:       takeoutContext,
@@ -690,6 +698,14 @@ func newIndexingContext(
 
 	return &IndexingContext{
 		Handler: handler,
+		Service: service,
+	}
+}
+
+func newStoragePathsContext(areasProvider storagepath.AreasProvider) *StoragePathsContext {
+	service := storagepaths.NewService(areasProvider)
+	return &StoragePathsContext{
+		Handler: storagepaths.NewHandler(service),
 		Service: service,
 	}
 }
