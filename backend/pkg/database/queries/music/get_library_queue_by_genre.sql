@@ -14,6 +14,7 @@ WHERE
     am.catalog_genre_keys @> ARRAY[$2]::TEXT[]
     AND hf.format = ANY ($1)
     AND hf.deleted_at IS NULL
+    AND NOT EXISTS (SELECT 1 FROM disabled_storage_root_prefix disabled_root WHERE hf.path = disabled_root.root_path OR hf.path ^@ disabled_root.descendant_prefix)
 ORDER BY
     am.catalog_artist_label COLLATE "C" ASC,
     am.catalog_album_label COLLATE "C" ASC,

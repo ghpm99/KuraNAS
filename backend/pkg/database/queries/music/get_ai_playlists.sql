@@ -12,7 +12,7 @@ SELECT
     COALESCE((
         SELECT SUM(am.length)
         FROM playlist_track pt
-            INNER JOIN home_file hf ON hf.id = pt.file_id AND hf.deleted_at IS NULL
+            INNER JOIN home_file hf ON hf.id = pt.file_id AND hf.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM disabled_storage_root_prefix disabled_root WHERE hf.path = disabled_root.root_path OR hf.path ^@ disabled_root.descendant_prefix)
             INNER JOIN audio_metadata_effective am ON am.file_id = hf.id
         WHERE pt.playlist_id = p.id
     ), 0)::float8 AS total_length_seconds
