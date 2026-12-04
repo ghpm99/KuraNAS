@@ -92,10 +92,7 @@ func (p *Provider) Complete(ctx context.Context, req ai.Request) (ai.Response, e
 
 	httpResp, err := p.client.Do(httpReq)
 	if err != nil {
-		if ctx.Err() != nil {
-			return ai.Response{}, fmt.Errorf("%w: %v", ai.ErrProviderTimeout, err)
-		}
-		return ai.Response{}, fmt.Errorf("openai: request failed: %w", err)
+		return ai.Response{}, ai.ClassifyTransportError(ctx, fmt.Errorf("openai: request failed: %w", err))
 	}
 	defer httpResp.Body.Close()
 

@@ -174,3 +174,32 @@ func TestServiceExecuteChainAllFail(t *testing.T) {
 		t.Fatalf("expected error when every provider in the chain fails")
 	}
 }
+
+func TestServiceFallbackChainKeepsLastErrorSentinel(t *testing.T) {
+	primary := &providerMock{
+		name: "primary",
+		completeFn: func(ctx context.Context, req Request) (Response, error) {
+			return Response{}, ErrProviderTimeout
+		},
+	}
+	fallback := WithRetry(&providerMock{
+		name: "fallback",
+		completeFn: func(ctx context.Context, req Request) (Response, error) {
+			return Response{}, ErrModelNotInstalled
+		},
+	}, 2, 0)
+
+	router := NewRouter()
+	router.RegisterWithFallback(TaskGeneration, primary, fallback)
+	_, err := NewService(router).Execute(context.Background(), Request{TaskType: TaskGeneration, Prompt: "x"})
+	if !errors.Is(err, ErrModelNotInstalled) {
+		t.Fatalf("expected ErrModelNotInstalled through fallback chain, got %v", err)
+	}
+}
+
+func TestManagerWithoutProviderStreamIsServiceUnavailable(t *testing.T) {
+	_, err := NewManager(nil).ExecuteStream(context.Background(), Request{TaskType: TaskSimple, Prompt: "x"}, func(string) error { return nil })
+	if !errors.Is(err, ErrServiceUnavailable) {
+		t.Fatalf("expected ErrServiceUnavailable, got %v", err)
+	}
+}

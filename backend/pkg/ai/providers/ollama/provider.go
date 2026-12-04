@@ -9,6 +9,7 @@ import (
 	"io"
 	"nas-go/api/pkg/ai"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -99,8 +100,6 @@ func (p *Provider) Complete(ctx context.Context, req ai.Request) (ai.Response, e
 		Options:   buildOptions(req),
 		Tools:     buildTools(req),
 	}
-	// Structured output (format=json) is incompatible with tool calling; only
-	// request it when no tools are advertised.
 	if len(body.Tools) == 0 && wantsJSON(req.TaskType) {
 		body.Format = "json"
 	}
@@ -118,10 +117,7 @@ func (p *Provider) Complete(ctx context.Context, req ai.Request) (ai.Response, e
 
 	httpResp, err := p.client.Do(httpReq)
 	if err != nil {
-		if ctx.Err() != nil {
-			return ai.Response{}, fmt.Errorf("%w: %v", ai.ErrProviderTimeout, err)
-		}
-		return ai.Response{}, fmt.Errorf("ollama: request failed: %w", err)
+		return ai.Response{}, ai.ClassifyTransportError(ctx, fmt.Errorf("ollama: request failed: %w", err))
 	}
 	defer httpResp.Body.Close()
 
@@ -220,10 +216,7 @@ func (p *Provider) CompleteStream(ctx context.Context, req ai.Request, onChunk a
 
 	httpResp, err := p.client.Do(httpReq)
 	if err != nil {
-		if ctx.Err() != nil {
-			return ai.Response{}, fmt.Errorf("%w: %v", ai.ErrProviderTimeout, err)
-		}
-		return ai.Response{}, fmt.Errorf("ollama: request failed: %w", err)
+		return ai.Response{}, ai.ClassifyTransportError(ctx, fmt.Errorf("ollama: request failed: %w", err))
 	}
 	defer httpResp.Body.Close()
 
@@ -332,7 +325,14 @@ func mapHTTPError(statusCode int, body []byte) error {
 		Error string `json:"error"`
 	}
 	if err := json.Unmarshal(body, &errResp); err == nil && errResp.Error != "" {
+		if isModelNotFound(statusCode, errResp.Error) {
+			return fmt.Errorf("%w: ollama: API error (status %d): %s", ai.ErrModelNotInstalled, statusCode, errResp.Error)
+		}
 		return fmt.Errorf("ollama: API error (status %d): %s", statusCode, errResp.Error)
 	}
 	return fmt.Errorf("ollama: API error (status %d)", statusCode)
+}
+
+func isModelNotFound(statusCode int, message string) bool {
+	return statusCode == http.StatusNotFound && strings.Contains(strings.ToLower(message), "not found")
 }

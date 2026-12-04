@@ -1,6 +1,11 @@
 package ai
 
-import "errors"
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net"
+)
 
 var (
 	ErrNoProviderForTask  = errors.New("no provider configured for task type")
@@ -10,7 +15,23 @@ var (
 	ErrProviderAuth       = errors.New("provider authentication failed")
 	ErrAllAttemptsFailed  = errors.New("all retry attempts failed")
 	ErrServiceUnavailable = errors.New("ai service has no enabled providers")
+	ErrModelNotInstalled  = errors.New("ai model is not installed on the provider")
 	// ErrStreamingUnsupported means the active provider cannot stream; callers
 	// should fall back to a non-streaming Execute.
 	ErrStreamingUnsupported = errors.New("provider does not support streaming")
 )
+
+// ClassifyTransportError wraps err with ErrProviderTimeout when the request
+// ended because the context expired or was cancelled, or the HTTP client timed
+// out. The original error stays in the chain. Other errors are returned as is.
+func ClassifyTransportError(ctx context.Context, err error) error {
+	if err == nil {
+		return nil
+	}
+	var netErr net.Error
+	isClientTimeout := errors.As(err, &netErr) && netErr.Timeout()
+	if ctx.Err() != nil || errors.Is(err, context.DeadlineExceeded) || isClientTimeout {
+		return fmt.Errorf("%w: %w", ErrProviderTimeout, err)
+	}
+	return err
+}

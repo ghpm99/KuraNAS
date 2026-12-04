@@ -413,3 +413,79 @@ func TestCompleteWithToolsParsesToolCalls(t *testing.T) {
 		t.Fatalf("expected parsed tool call, got %+v", resp.ToolCalls)
 	}
 }
+
+func newModelMissingServer() *httptest.Server {
+	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+		w.Write([]byte(`{"error":"model \"llama3.1\" not found, try pulling it first"}`))
+	}))
+}
+
+func TestProviderCompleteModelNotInstalled(t *testing.T) {
+	server := newModelMissingServer()
+	defer server.Close()
+
+	provider := NewProvider(server.URL, "llama3.1", "5m", 5*time.Second)
+	_, err := provider.Complete(context.Background(), ai.Request{Prompt: "oi"})
+	if !errors.Is(err, ai.ErrModelNotInstalled) {
+		t.Fatalf("expected ErrModelNotInstalled, got %v", err)
+	}
+}
+
+func TestProviderCompleteStreamModelNotInstalled(t *testing.T) {
+	server := newModelMissingServer()
+	defer server.Close()
+
+	provider := NewProvider(server.URL, "llama3.1", "5m", 5*time.Second)
+	_, err := provider.CompleteStream(context.Background(), ai.Request{Prompt: "oi"}, func(string) error { return nil })
+	if !errors.Is(err, ai.ErrModelNotInstalled) {
+		t.Fatalf("expected ErrModelNotInstalled, got %v", err)
+	}
+}
+
+func TestProviderOtherNotFoundIsNotModelNotInstalled(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte(`{"error":"model not found"}`))
+	}))
+	defer server.Close()
+
+	provider := NewProvider(server.URL, "llama3.1", "5m", 5*time.Second)
+	_, err := provider.Complete(context.Background(), ai.Request{Prompt: "oi"})
+	if err == nil || errors.Is(err, ai.ErrModelNotInstalled) {
+		t.Fatalf("expected generic error, got %v", err)
+	}
+}
+
+func TestProviderContextDeadlineIsProviderTimeout(t *testing.T) {
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		<-release
+	}))
+	defer server.Close()
+	defer close(release)
+
+	provider := NewProvider(server.URL, "llama3.1", "5m", 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
+	defer cancel()
+
+	_, err := provider.Complete(ctx, ai.Request{Prompt: "oi"})
+	if !errors.Is(err, ai.ErrProviderTimeout) || !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("expected ErrProviderTimeout wrapping DeadlineExceeded, got %v", err)
+	}
+}
+
+func TestProviderHTTPClientTimeoutIsProviderTimeout(t *testing.T) {
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		<-release
+	}))
+	defer server.Close()
+	defer close(release)
+
+	provider := NewProvider(server.URL, "llama3.1", "5m", 30*time.Millisecond)
+	_, err := provider.Complete(context.Background(), ai.Request{Prompt: "oi"})
+	if !errors.Is(err, ai.ErrProviderTimeout) {
+		t.Fatalf("expected ErrProviderTimeout, got %v", err)
+	}
+}

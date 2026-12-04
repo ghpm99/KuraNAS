@@ -36,7 +36,7 @@ func (p *retryProvider) Complete(ctx context.Context, req Request) (Response, er
 		if attempt > 0 {
 			select {
 			case <-ctx.Done():
-				return Response{}, fmt.Errorf("%w: %v", ErrProviderTimeout, ctx.Err())
+				return Response{}, fmt.Errorf("%w: %w", ErrProviderTimeout, ctx.Err())
 			case <-time.After(p.backoff * time.Duration(attempt)):
 			}
 		}
@@ -52,7 +52,7 @@ func (p *retryProvider) Complete(ctx context.Context, req Request) (Response, er
 		}
 	}
 
-	return Response{}, fmt.Errorf("%w: %v", ErrAllAttemptsFailed, lastErr)
+	return Response{}, fmt.Errorf("%w: %w", ErrAllAttemptsFailed, lastErr)
 }
 
 // CompleteStream forwards streaming to the wrapped provider when it supports it.

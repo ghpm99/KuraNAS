@@ -3,6 +3,7 @@ package ai
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 )
@@ -108,5 +109,38 @@ func TestRetryProviderContextCancelled(t *testing.T) {
 	_, err := WithRetry(provider, 3, 500*time.Millisecond).Complete(ctx, Request{Prompt: "x"})
 	if err == nil {
 		t.Fatalf("expected error on cancelled context")
+	}
+}
+
+func TestRetryProviderDoesNotRetryModelNotInstalled(t *testing.T) {
+	calls := 0
+	provider := &providerMock{
+		name: "missing-model",
+		completeFn: func(ctx context.Context, req Request) (Response, error) {
+			calls++
+			return Response{}, fmt.Errorf("%w: llama3.1", ErrModelNotInstalled)
+		},
+	}
+
+	_, err := WithRetry(provider, 3, time.Millisecond).Complete(context.Background(), Request{Prompt: "x"})
+	if !errors.Is(err, ErrModelNotInstalled) {
+		t.Fatalf("expected ErrModelNotInstalled, got %v", err)
+	}
+	if calls != 1 {
+		t.Fatalf("expected a single attempt, got %d", calls)
+	}
+}
+
+func TestRetryProviderExhaustedKeepsLastErrorSentinel(t *testing.T) {
+	provider := &providerMock{
+		name: "always-timeout",
+		completeFn: func(ctx context.Context, req Request) (Response, error) {
+			return Response{}, ErrProviderTimeout
+		},
+	}
+
+	_, err := WithRetry(provider, 1, time.Millisecond).Complete(context.Background(), Request{Prompt: "x"})
+	if !errors.Is(err, ErrAllAttemptsFailed) || !errors.Is(err, ErrProviderTimeout) {
+		t.Fatalf("expected both ErrAllAttemptsFailed and ErrProviderTimeout, got %v", err)
 	}
 }
