@@ -53,7 +53,7 @@ O item junta quatro specs; a análise é feita por spec, em sequência, e cada u
 - [x] 19. Andamento da indexação da raiz nova — `RF-03`. O cadastro (e a reabilitação) indexa por um job de reindexação da raiz e devolve `indexing_job_id`; o job termina quando o processamento por arquivo foi enfileirado, como no reindex manual — a contagem de itens se completa logo depois.
 - [x] 20. Tiering e backup: erro de carga não mostra o formulário com padrões; status, uso e pendentes com estado próprio e atualização — `00/RN-30`, `RN-32`.
 - [x] 21. Campos numéricos validados, com o erro do servidor no campo — `00/RN-52`. Depende da 11.
-- [ ] 22. Datas pelo formatador comum — `00/RN-44`.
+- [x] 22. Datas pelo formatador comum — `00/RN-44`.
 - [ ] 23. Resultado da última execução (movidos, copiados, falhas com motivo, duração) e próxima execução — `RF-05`, `RF-08`. Depende da 12.
 - [ ] 24. "Executar agora" do backup — `RF-08`. Depende da 13.
 - [ ] 25. Como recuperar um arquivo do backup, passo a passo — `RF-09`.
