@@ -56,7 +56,7 @@ O item junta quatro specs; a análise é feita por spec, em sequência, e cada u
 - [x] 22. Datas pelo formatador comum — `00/RN-44`.
 - [x] 23. Resultado da última execução (movidos, copiados, falhas com motivo, duração) e próxima execução — `RF-05`, `RF-08`. Depende da 12.
 - [x] 24. "Executar agora" do backup — `RF-08`. Depende da 13.
-- [ ] 25. Como recuperar um arquivo do backup, passo a passo — `RF-09`.
+- [x] 25. Como recuperar um arquivo do backup, passo a passo — `RF-09`.
 - [ ] 26. Salvando trava só o controle envolvido; mutação de raiz invalida busca, bibliotecas, analytics e favoritos — `00/RN-34`, `RN-35`.
 - [ ] 27. `extractBackendError` dos três hooks sai para o `extractBackendErrorMessage` comum; saem os comentários do corpo.
 - [ ] 28. Render sem mock das três seções — `00/RN-30`.
