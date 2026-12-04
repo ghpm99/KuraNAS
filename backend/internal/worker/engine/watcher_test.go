@@ -9,7 +9,6 @@ import (
 
 	"nas-go/api/internal/api/v1/configuration"
 	"nas-go/api/internal/api/v1/files"
-	"nas-go/api/internal/config"
 	"nas-go/api/internal/worker/job"
 	"nas-go/api/pkg/utils"
 )
@@ -192,14 +191,6 @@ func TestWatcherVanishedPathYieldsMarkDeletedNotPersist(t *testing.T) {
 	if !foundMarkDeleted {
 		t.Fatalf("expected a mark_deleted step for the vanished file")
 	}
-}
-
-func TestStartRootWatchersWithoutAnyRootIsNoop(t *testing.T) {
-	previous := config.AppConfig.EntryPoint
-	t.Cleanup(func() { config.AppConfig.EntryPoint = previous })
-
-	config.AppConfig.EntryPoint = ""
-	startRootWatchers(&WorkerContext{})
 }
 
 func TestWatcherDispatchLoopDeliversNativeEventsAsJobs(t *testing.T) {

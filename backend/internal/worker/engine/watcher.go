@@ -57,34 +57,13 @@ func (b *eventBatcher) flush(now time.Time) []string {
 	return toDispatch
 }
 
-// startRootWatchers watches every enabled storage root with OS-native
-// filesystem events (fsnotify): near-zero CPU/IO at rest, so a mechanical disk
-// can spin down. Full-tree scans remain only as reconciliation — at boot (the
-// existing startup_scan) and at a low configurable frequency — plus the
-// automatic fallback when a native watcher reports an error/overflow.
+// startRootWatchers keeps one OS-native filesystem watcher (fsnotify) per
+// enabled and available storage root, following root registration, enabling,
+// disabling, removal and volumes that come back. Full-tree scans remain only
+// as reconciliation: at boot, at a low configurable frequency, when a volume
+// returns and when a native watcher reports an error or overflow.
 func startRootWatchers(context *WorkerContext) {
-	enabledRoots := roots.Enabled()
-	if len(enabledRoots) == 0 {
-		return
-	}
-
-	for _, root := range enabledRoots {
-		rootPath := root.Path
-		onWatcherError := func(error) {
-			// Events may have been lost: reconcile this root's whole tree.
-			if err := enqueueFilesystemEventJob(context, rootPath, job.JobPriorityNormal); err != nil {
-				log.Printf("[watcher] failed to enqueue overflow reconciliation for %q: %v\n", rootPath, err)
-			}
-		}
-
-		watcher, err := newRecursiveWatcher(rootPath, onWatcherError)
-		if err != nil {
-			log.Printf("[watcher] native watcher unavailable for %q (%v); relying on reconciliation scans only\n", rootPath, err)
-			continue
-		}
-		go watcherDispatchLoop(context, rootPath, watcher)
-	}
-
+	go newRootWatcherSupervisor(context).run()
 	go reconciliationLoop(context)
 }
 

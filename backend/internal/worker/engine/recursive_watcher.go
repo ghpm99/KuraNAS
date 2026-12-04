@@ -101,6 +101,7 @@ func (rw *recursiveWatcher) emit(path string) {
 }
 
 func (rw *recursiveWatcher) run() {
+	defer close(rw.events)
 	for {
 		select {
 		case <-rw.done:

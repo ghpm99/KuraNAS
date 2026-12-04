@@ -202,3 +202,29 @@ func TestIsAvailableAndAvailableOwnerOf(t *testing.T) {
 		t.Fatal("file under a missing root must have no available owner")
 	}
 }
+
+func drainPendingChange() {
+	select {
+	case <-Changes():
+	default:
+	}
+}
+
+func TestSetSignalsOneCoalescedChange(t *testing.T) {
+	t.Cleanup(Reset)
+	drainPendingChange()
+
+	Set([]Root{{ID: 1, Path: "/data", Enabled: true}})
+	Set([]Root{{ID: 1, Path: "/data", Enabled: false}})
+
+	select {
+	case <-Changes():
+	default:
+		t.Fatalf("Set must signal a change")
+	}
+	select {
+	case <-Changes():
+		t.Fatalf("consecutive Set calls must coalesce into one pending signal")
+	default:
+	}
+}

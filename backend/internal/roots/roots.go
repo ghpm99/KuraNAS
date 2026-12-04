@@ -30,7 +30,21 @@ type Root struct {
 var (
 	mu         sync.RWMutex
 	registered []Root
+	changed    = make(chan struct{}, 1)
 )
+
+// Changes signals after every Set. The signal is coalesced: a consumer that
+// was busy sees one pending signal for any number of Set calls meanwhile.
+func Changes() <-chan struct{} {
+	return changed
+}
+
+func signalChange() {
+	select {
+	case changed <- struct{}{}:
+	default:
+	}
+}
 
 // Set replaces the registry content. Paths are cleaned; order is preserved
 // (the first enabled root is the primary root — the seeded ENTRY_POINT).
@@ -49,6 +63,7 @@ func Set(list []Root) {
 	mu.Lock()
 	registered = cleaned
 	mu.Unlock()
+	signalChange()
 }
 
 // Reset clears the registry (tests).
