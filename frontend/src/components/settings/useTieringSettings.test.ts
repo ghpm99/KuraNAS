@@ -101,22 +101,44 @@ describe('components/settings/useTieringSettings', () => {
 		const { result } = renderHook(() => useTieringSettings());
 
 		expect(result.current.form).toEqual(sampleSettings);
-		expect(result.current.status).toEqual(sampleStatus);
-		expect(result.current.usage).toEqual(sampleUsage);
+		expect(result.current.statusQuery.data).toEqual(sampleStatus);
+		expect(result.current.usageQuery.data).toEqual(sampleUsage);
 		expect(result.current.hasUnsavedChanges).toBe(false);
 	});
 
-	it('falls back to the defaults before the settings load', () => {
-		mockQueries({ 'tiering-settings': { data: undefined } });
+	it('has no form and reports a load error when the settings query fails', () => {
+		mockQueries({ 'tiering-settings': { data: undefined, isError: true } });
 		const { result } = renderHook(() => useTieringSettings());
 
-		expect(result.current.form).toEqual({
-			enabled: false,
-			cold_dir_path: '',
-			min_age_days: 90,
-			min_size_bytes: 1048576,
-			interval_hours: 24,
-		});
+		expect(result.current.form).toBeNull();
+		expect(result.current.hasLoadError).toBe(true);
+	});
+
+	it('has no form and reports a load error when the settings payload is malformed', () => {
+		mockQueries({ 'tiering-settings': { data: { enabled: 'yes' } } });
+		const { result } = renderHook(() => useTieringSettings());
+
+		expect(result.current.form).toBeNull();
+		expect(result.current.hasLoadError).toBe(true);
+	});
+
+	it('is loading, not failed, while the settings are still loading', () => {
+		mockQueries({ 'tiering-settings': { data: undefined, isLoading: true } });
+		const { result } = renderHook(() => useTieringSettings());
+
+		expect(result.current.isLoading).toBe(true);
+		expect(result.current.hasLoadError).toBe(false);
+	});
+
+	it('refreshes the usage only when a running status becomes final', () => {
+		mockQueries({ 'tiering-status': { data: { ...sampleStatus, status: 'running' } } });
+		const { rerender } = renderHook(() => useTieringSettings());
+		expect(mockInvalidateQueries).not.toHaveBeenCalledWith({ queryKey: ['tiering-usage'] });
+
+		mockQueries({ 'tiering-status': { data: sampleStatus } });
+		rerender();
+
+		expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['tiering-usage'] });
 	});
 
 	it('tracks edits in the draft and saves them', async () => {
@@ -127,7 +149,7 @@ describe('components/settings/useTieringSettings', () => {
 			result.current.setField('cold_dir_path', '/mnt/frio');
 		});
 		expect(result.current.hasUnsavedChanges).toBe(true);
-		expect(result.current.form.cold_dir_path).toBe('/mnt/frio');
+		expect(result.current.form?.cold_dir_path).toBe('/mnt/frio');
 
 		await act(async () => {
 			await result.current.handleSave();

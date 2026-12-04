@@ -1,0 +1,10 @@
+.factError {
+	color: var(--app-color-text-secondary);
+	font-style: italic;
+}
+
+.factErrorWithRetry {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}

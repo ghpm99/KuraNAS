@@ -52,7 +52,9 @@ const sampleStatus = {
 	last_error: '',
 };
 
-const mockQueries = (overrides: Record<string, { data?: unknown; isLoading?: boolean; isError?: boolean }> = {}) => {
+const mockQueries = (
+	overrides: Record<string, { data?: unknown; isLoading?: boolean; isError?: boolean }> = {}
+) => {
 	mockedUseQuery.mockImplementation(({ queryKey }: { queryKey: string[] }) => {
 		const defaults: Record<string, unknown> = {
 			'backup-settings': sampleSettings,
@@ -97,21 +99,44 @@ describe('components/settings/useBackupSettings', () => {
 		const { result } = renderHook(() => useBackupSettings());
 
 		expect(result.current.form).toEqual(sampleSettings);
-		expect(result.current.status).toEqual(sampleStatus);
-		expect(result.current.pendingFiles).toBe(3);
+		expect(result.current.statusQuery.data).toEqual(sampleStatus);
+		expect(result.current.pendingQuery.data).toEqual({ pending_files: 3 });
 		expect(result.current.hasUnsavedChanges).toBe(false);
 	});
 
-	it('falls back to the defaults before the settings load', () => {
-		mockQueries({ 'backup-settings': { data: undefined } });
+	it('has no form and reports a load error when the settings query fails', () => {
+		mockQueries({ 'backup-settings': { data: undefined, isError: true } });
 		const { result } = renderHook(() => useBackupSettings());
 
-		expect(result.current.form).toEqual({
-			enabled: false,
-			destination_path: '',
-			retention_days: 30,
-			interval_hours: 24,
-		});
+		expect(result.current.form).toBeNull();
+		expect(result.current.hasLoadError).toBe(true);
+	});
+
+	it('has no form and reports a load error when the settings payload is malformed', () => {
+		mockQueries({ 'backup-settings': { data: { enabled: 'yes' } } });
+		const { result } = renderHook(() => useBackupSettings());
+
+		expect(result.current.form).toBeNull();
+		expect(result.current.hasLoadError).toBe(true);
+	});
+
+	it('is loading, not failed, while the settings are still loading', () => {
+		mockQueries({ 'backup-settings': { data: undefined, isLoading: true } });
+		const { result } = renderHook(() => useBackupSettings());
+
+		expect(result.current.isLoading).toBe(true);
+		expect(result.current.hasLoadError).toBe(false);
+	});
+
+	it('refreshes the pending only when a running status becomes final', () => {
+		mockQueries({ 'backup-status': { data: { ...sampleStatus, status: 'running' } } });
+		const { rerender } = renderHook(() => useBackupSettings());
+		expect(mockInvalidateQueries).not.toHaveBeenCalledWith({ queryKey: ['backup-pending'] });
+
+		mockQueries({ 'backup-status': { data: sampleStatus } });
+		rerender();
+
+		expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['backup-pending'] });
 	});
 
 	it('tracks edits in the draft and saves them', async () => {
@@ -122,7 +147,7 @@ describe('components/settings/useBackupSettings', () => {
 			result.current.setField('destination_path', '/mnt/cold');
 		});
 		expect(result.current.hasUnsavedChanges).toBe(true);
-		expect(result.current.form.destination_path).toBe('/mnt/cold');
+		expect(result.current.form?.destination_path).toBe('/mnt/cold');
 
 		await act(async () => {
 			await result.current.handleSave();

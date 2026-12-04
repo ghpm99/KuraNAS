@@ -1,5 +1,8 @@
-import { fireEvent, render as renderBare, screen } from '@testing-library/react';
+import { act, fireEvent, render as renderBare, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { SnackbarProvider } from 'notistack';
+import { apiBase } from '@/service';
 import TieringSettingsSection from './TieringSettingsSection';
 
 jest.mock('./TestPathAction', () => ({
@@ -7,160 +10,206 @@ jest.mock('./TestPathAction', () => ({
 	default: () => null,
 }));
 
-const render = (ui: React.ReactElement) => renderBare(<MemoryRouter>{ui}</MemoryRouter>);
-
-const mockSetField = jest.fn();
-const mockHandleSave = jest.fn();
-const mockUseTieringSettings = jest.fn();
-
-jest.mock('./useTieringSettings', () => ({
+jest.mock('@/components/i18n/provider/i18nContext', () => ({
 	__esModule: true,
-	default: () => mockUseTieringSettings(),
-	tieringStatusKey: (status: string) => `STATUS_${status.toUpperCase()}`,
+	default: () => ({
+		t: (key: string, variables?: Record<string, string>) =>
+			variables ? `${key} ${JSON.stringify(variables)}` : key,
+	}),
 }));
 
-jest.mock('@/utils', () => ({
-	formatSize: (bytes: number) => `${bytes}B`,
-}));
+const serverSettings = {
+	enabled: true,
+	cold_dir_path: '/mnt/cold',
+	min_age_days: 90,
+	min_size_bytes: 1048576,
+	interval_hours: 24,
+};
+const completedStatus = {
+	enabled: true,
+	has_run: true,
+	status: 'completed',
+	job_id: 7,
+	started_at: '2026-06-12T10:00:00Z',
+	ended_at: '2026-06-12T10:05:00Z',
+	last_error: '',
+};
+const runningStatus = { ...completedStatus, status: 'running', ended_at: null };
+const secondary = { hot_files: 10, hot_bytes: 1000, cold_files: 4, cold_bytes: 400 };
 
-const createState = (overrides: Record<string, unknown> = {}) => ({
-	t: (key: string) => key,
-	form: {
-		enabled: true,
-		cold_dir_path: '/mnt/cold',
-		min_age_days: 90,
-		min_size_bytes: 1048576,
-		interval_hours: 24,
-	},
-	status: {
-		enabled: true,
-		has_run: true,
-		status: 'completed',
-		job_id: 7,
-		started_at: '2026-06-12T10:00:00Z',
-		ended_at: '2026-06-12T10:05:00Z',
-		last_error: '',
-	},
-	usage: { hot_files: 10, hot_bytes: 1000, cold_files: 4, cold_bytes: 400 },
-	isLoading: false,
-	isSaving: false,
-	hasError: false,
-	hasUnsavedChanges: true,
-	setField: mockSetField,
-	handleSave: mockHandleSave,
-	...overrides,
+type Responses = Record<string, () => unknown>;
+
+const stubGet = (responses: Responses) =>
+	jest.spyOn(apiBase, 'get').mockImplementation(async (url: string) => {
+		const respond = responses[url];
+		if (!respond) throw new Error(`unexpected GET ${url}`);
+		return { data: respond() };
+	});
+
+const okResponses = (): Responses => ({
+	'/tiering/settings': () => serverSettings,
+	'/tiering/status': () => completedStatus,
+	'/tiering/usage': () => secondary,
 });
 
+const failure = (message: string) => () => {
+	throw { response: { data: { error: message } } };
+};
+
+const render = () =>
+	renderBare(
+		<QueryClientProvider client={new QueryClient()}>
+			<SnackbarProvider>
+				<MemoryRouter>
+					<TieringSettingsSection />
+				</MemoryRouter>
+			</SnackbarProvider>
+		</QueryClientProvider>
+	);
+
 describe('components/settings/TieringSettingsSection', () => {
-	beforeEach(() => {
-		jest.clearAllMocks();
-		mockUseTieringSettings.mockReturnValue(createState());
+	afterEach(() => {
+		jest.useRealTimers();
+		jest.restoreAllMocks();
 	});
 
-	it('renders the last run status and the hot/cold usage', () => {
-		render(<TieringSettingsSection />);
+	it('renders without a mocked backend and never shows the form with default values', async () => {
+		render();
 
 		expect(screen.getByText('SETTINGS_TIERING_TITLE')).toBeInTheDocument();
-		expect(screen.getByText(/STATUS_COMPLETED/)).toBeInTheDocument();
-		expect(screen.getByText('SETTINGS_TIERING_HOT_USAGE')).toBeInTheDocument();
-		expect(screen.getByText('SETTINGS_TIERING_COLD_USAGE')).toBeInTheDocument();
+		expect(await screen.findByText('SETTINGS_TIERING_LOAD_ERROR')).toBeInTheDocument();
+		expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+		expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+		expect(await screen.findByText('SETTINGS_TIERING_STATUS_ERROR')).toBeInTheDocument();
 	});
 
-	it('links the last run job detail when the status has a job id', () => {
-		render(<TieringSettingsSection />);
+	it('shows the server message and retry when the settings fail, then the real form after retry', async () => {
+		const responses = okResponses();
+		let hasFailed = false;
+		responses['/tiering/settings'] = () => {
+			if (!hasFailed) {
+				hasFailed = true;
+				return failure('configuração indisponível')();
+			}
+			return serverSettings;
+		};
+		stubGet(responses);
+		render();
 
+		expect(await screen.findByText('configuração indisponível')).toBeInTheDocument();
+		expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+		expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+		expect(screen.getByText(/SETTINGS_TIERING_HOT_USAGE/)).toBeInTheDocument();
+
+		fireEvent.click(screen.getByText('TRY_AGAIN'));
+
+		const field = await screen.findByRole('textbox');
+		await waitFor(() => expect((field as HTMLInputElement).value).toBe('/mnt/cold'));
+		expect(screen.getByRole('switch')).toBeChecked();
+	});
+
+	it('treats a settings payload out of format as a load error', async () => {
+		stubGet({
+			...okResponses(),
+			'/tiering/settings': () => ({ ...serverSettings, enabled: 'yes' }),
+		});
+		render();
+
+		expect(await screen.findByText('SETTINGS_TIERING_LOAD_ERROR')).toBeInTheDocument();
+		expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+	});
+
+	it('treats non-finite numbers in the settings as a load error', async () => {
+		stubGet({
+			...okResponses(),
+			'/tiering/settings': () => ({ ...serverSettings, interval_hours: null }),
+		});
+		render();
+
+		expect(await screen.findByText('SETTINGS_TIERING_LOAD_ERROR')).toBeInTheDocument();
+	});
+
+	it('keeps the form and shows the status error on its own when only status fails', async () => {
+		stubGet({ ...okResponses(), '/tiering/status': failure('status offline') });
+		render();
+
+		expect(await screen.findByText('status offline')).toBeInTheDocument();
+		expect(await screen.findByRole('switch')).toBeInTheDocument();
+		expect(screen.getByText(/SETTINGS_TIERING_HOT_USAGE/)).toBeInTheDocument();
+	});
+
+	it('keeps the form and shows the usage error on its own when only usage fails', async () => {
+		stubGet({ ...okResponses(), '/tiering/usage': failure('usage offline') });
+		render();
+
+		expect(await screen.findByText('usage offline')).toBeInTheDocument();
+		expect(await screen.findByRole('switch')).toBeInTheDocument();
+		expect(screen.getByText(/SETTINGS_TIERING_LAST_RUN/)).toBeInTheDocument();
+	});
+
+	it('uses the fallback key when the status payload is invalid', async () => {
+		stubGet({ ...okResponses(), '/tiering/status': () => ({ status: 5 }) });
+		render();
+
+		expect(await screen.findByText('SETTINGS_TIERING_STATUS_ERROR')).toBeInTheDocument();
+		expect(await screen.findByRole('switch')).toBeInTheDocument();
+	});
+
+	it('links the last run job and shows the last error', async () => {
+		stubGet({
+			...okResponses(),
+			'/tiering/status': () => ({ ...completedStatus, last_error: 'falhou no meio' }),
+		});
+		render();
+
+		expect(await screen.findByText('falhou no meio')).toBeInTheDocument();
 		expect(screen.getByRole('link', { name: 'JOBS_VIEW_TASK' })).toHaveAttribute(
 			'href',
 			'/jobs/7'
 		);
 	});
 
-	it('shows no job link when the status has no job id', () => {
-		mockUseTieringSettings.mockReturnValue(
-			createState({
-				status: {
-					enabled: true,
-					has_run: false,
-					status: '',
-					job_id: null,
-					started_at: null,
-					ended_at: null,
-					last_error: '',
-				},
-			})
+	it('shows the never-ran state when the status says no run happened', async () => {
+		stubGet({
+			...okResponses(),
+			'/tiering/status': () => ({ ...completedStatus, has_run: false, job_id: null }),
+		});
+		render();
+
+		expect(await screen.findByText('SETTINGS_TIERING_NEVER_RAN')).toBeInTheDocument();
+		expect(screen.queryByRole('link', { name: 'JOBS_VIEW_TASK' })).not.toBeInTheDocument();
+	});
+
+	it('polls the status while running and refetches the usage once it completes', async () => {
+		jest.useFakeTimers();
+		let statusCalls = 0;
+		const spy = stubGet({
+			...okResponses(),
+			'/tiering/status': () => {
+				statusCalls += 1;
+				return statusCalls === 1 ? runningStatus : completedStatus;
+			},
+		});
+		render();
+
+		await waitFor(() =>
+			expect(screen.getByText(/SETTINGS_TIERING_STATUS_RUNNING/)).toBeInTheDocument()
 		);
-		render(<TieringSettingsSection />);
+		const secondaryCallsBefore = spy.mock.calls.filter(
+			([url]) => url === '/tiering/usage'
+		).length;
 
-		expect(screen.queryByRole('link', { name: 'JOBS_VIEW_TASK' })).toBeNull();
-	});
+		await act(async () => {
+			jest.advanceTimersByTime(2000);
+		});
 
-	it('saves the edited settings', () => {
-		render(<TieringSettingsSection />);
-
-		fireEvent.click(screen.getByText('SETTINGS_TIERING_SAVE'));
-		expect(mockHandleSave).toHaveBeenCalled();
-	});
-
-	it('forwards form edits to the hook, converting MiB to bytes', () => {
-		render(<TieringSettingsSection />);
-
-		fireEvent.click(screen.getByRole('switch'));
-		expect(mockSetField).toHaveBeenCalledWith('enabled', false);
-
-		const coldDir = screen.getByRole('textbox');
-		fireEvent.change(coldDir, { target: { value: '/mnt/frio' } });
-		expect(mockSetField).toHaveBeenCalledWith('cold_dir_path', '/mnt/frio');
-
-		const [age, sizeMib, interval] = screen.getAllByRole('spinbutton');
-		fireEvent.change(age!, { target: { value: '30' } });
-		expect(mockSetField).toHaveBeenCalledWith('min_age_days', 30);
-		fireEvent.change(sizeMib!, { target: { value: '5' } });
-		expect(mockSetField).toHaveBeenCalledWith('min_size_bytes', 5 * 1024 * 1024);
-		fireEvent.change(interval!, { target: { value: '12' } });
-		expect(mockSetField).toHaveBeenCalledWith('interval_hours', 12);
-	});
-
-	it('disables the save button without unsaved changes', () => {
-		mockUseTieringSettings.mockReturnValue(createState({ hasUnsavedChanges: false }));
-		render(<TieringSettingsSection />);
-
-		expect(screen.getByText('SETTINGS_TIERING_SAVE')).toBeDisabled();
-	});
-
-	it('shows the never-ran state and the last error verbatim', () => {
-		mockUseTieringSettings.mockReturnValue(
-			createState({
-				status: {
-					enabled: true,
-					has_run: false,
-					status: '',
-					job_id: null,
-					started_at: null,
-					ended_at: null,
-					last_error: 'volume frio offline',
-				},
-				usage: undefined,
-			})
+		await waitFor(() =>
+			expect(screen.getByText(/SETTINGS_TIERING_STATUS_COMPLETED/)).toBeInTheDocument()
 		);
-		render(<TieringSettingsSection />);
-
-		expect(screen.getByText('SETTINGS_TIERING_NEVER_RAN')).toBeInTheDocument();
-		expect(screen.getByText('volume frio offline')).toBeInTheDocument();
-		expect(screen.queryByText('SETTINGS_TIERING_HOT_USAGE')).not.toBeInTheDocument();
-	});
-
-	it('renders the loading state', () => {
-		mockUseTieringSettings.mockReturnValue(createState({ isLoading: true }));
-		render(<TieringSettingsSection />);
-
-		expect(screen.getByRole('progressbar')).toBeInTheDocument();
-		expect(screen.queryByText('SETTINGS_TIERING_SAVE')).not.toBeInTheDocument();
-	});
-
-	it('renders the load error alert', () => {
-		mockUseTieringSettings.mockReturnValue(createState({ hasError: true }));
-		render(<TieringSettingsSection />);
-
-		expect(screen.getByText('SETTINGS_TIERING_LOAD_ERROR')).toBeInTheDocument();
+		await waitFor(() =>
+			expect(spy.mock.calls.filter(([url]) => url === '/tiering/usage').length).toBe(
+				secondaryCallsBefore + 1
+			)
+		);
 	});
 });

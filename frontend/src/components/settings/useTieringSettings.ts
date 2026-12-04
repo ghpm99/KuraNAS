@@ -5,18 +5,45 @@ import {
 	getTieringUsage,
 	updateTieringSettings,
 } from '@/service/tiering';
-import type { TieringSettings } from '@/types/tiering';
+import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
+import type { TieringSettings, TieringStatus, TieringUsage } from '@/types/tiering';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSnackbar } from 'notistack';
 import { useCallback, useState } from 'react';
 import { settingsStaleTimeMs } from '@/components/providers/queryFreshness';
+import { runStatusRefetchInterval, useRefreshWhenRunFinishes } from './runStatusPolling';
 
-const defaultSettings: TieringSettings = {
-	enabled: false,
-	cold_dir_path: '',
-	min_age_days: 90,
-	min_size_bytes: 1024 * 1024,
-	interval_hours: 24,
+const isFiniteNumber = (candidate: unknown): candidate is number =>
+	typeof candidate === 'number' && Number.isFinite(candidate);
+
+export const isTieringSettings = (settings: unknown): settings is TieringSettings => {
+	const candidate = settings as Partial<TieringSettings> | null | undefined;
+	return (
+		typeof candidate?.enabled === 'boolean' &&
+		typeof candidate.cold_dir_path === 'string' &&
+		isFiniteNumber(candidate.min_age_days) &&
+		isFiniteNumber(candidate.min_size_bytes) &&
+		isFiniteNumber(candidate.interval_hours)
+	);
+};
+
+export const isTieringStatus = (status: unknown): status is TieringStatus => {
+	const candidate = status as Partial<TieringStatus> | null | undefined;
+	return (
+		typeof candidate?.has_run === 'boolean' &&
+		typeof candidate.status === 'string' &&
+		typeof candidate.last_error === 'string'
+	);
+};
+
+export const isTieringUsage = (usage: unknown): usage is TieringUsage => {
+	const candidate = usage as Partial<TieringUsage> | null | undefined;
+	return (
+		isFiniteNumber(candidate?.hot_files) &&
+		isFiniteNumber(candidate?.hot_bytes) &&
+		isFiniteNumber(candidate?.cold_files) &&
+		isFiniteNumber(candidate?.cold_bytes)
+	);
 };
 
 const statusKeyByValue: Record<string, string> = {
@@ -43,7 +70,6 @@ const useTieringSettings = () => {
 	const { t } = useI18n();
 	const { enqueueSnackbar } = useSnackbar();
 	const queryClient = useQueryClient();
-	// draft holds unsaved edits; while null the form mirrors the server state.
 	const [draft, setDraft] = useState<TieringSettings | null>(null);
 
 	const settingsQuery = useQuery({
@@ -56,6 +82,7 @@ const useTieringSettings = () => {
 	const statusQuery = useQuery({
 		queryKey: ['tiering-status'],
 		queryFn: getTieringStatus,
+		refetchInterval: runStatusRefetchInterval,
 		retry: false,
 	});
 	const usageQuery = useQuery({
@@ -64,10 +91,21 @@ const useTieringSettings = () => {
 		retry: false,
 	});
 
-	const form = draft ?? settingsQuery.data ?? defaultSettings;
+	const refreshUsage = useCallback(() => {
+		void queryClient.invalidateQueries({ queryKey: ['tiering-usage'] });
+	}, [queryClient]);
+	useRefreshWhenRunFinishes(
+		isTieringStatus(statusQuery.data) ? statusQuery.data.status : undefined,
+		refreshUsage
+	);
+
+	const persistedSettings = isTieringSettings(settingsQuery.data) ? settingsQuery.data : null;
+	const form = draft ?? persistedSettings;
+	const hasLoadError = settingsQuery.isError || (!settingsQuery.isLoading && form === null);
 
 	const setField = useCallback(
 		<K extends keyof TieringSettings>(field: K, value: TieringSettings[K]) => {
+			if (form === null) return;
 			setDraft({ ...form, [field]: value });
 		},
 		[form]
@@ -83,12 +121,12 @@ const useTieringSettings = () => {
 	});
 
 	const handleSave = useCallback(async () => {
+		if (form === null) return;
 		try {
 			await saveMutation.mutateAsync(form);
 			setDraft(null);
 			enqueueSnackbar(t('SETTINGS_TIERING_SAVED'), { variant: 'success' });
 		} catch (error) {
-			// Backend errors arrive already translated — show them verbatim.
 			const backendMessage = extractBackendError(error);
 			enqueueSnackbar(backendMessage ?? t('SETTINGS_TIERING_SAVE_ERROR'), {
 				variant: 'error',
@@ -99,11 +137,13 @@ const useTieringSettings = () => {
 	return {
 		t,
 		form,
-		status: statusQuery.data,
-		usage: usageQuery.data,
+		statusQuery,
+		usageQuery,
 		isLoading: settingsQuery.isLoading,
 		isSaving: saveMutation.isPending,
-		hasError: settingsQuery.isError,
+		hasLoadError,
+		loadErrorMessage: extractBackendErrorMessage(settingsQuery.error),
+		refetchSettings: settingsQuery.refetch,
 		hasUnsavedChanges: draft !== null,
 		setField,
 		handleSave,

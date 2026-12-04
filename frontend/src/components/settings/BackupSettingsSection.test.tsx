@@ -1,5 +1,8 @@
-import { fireEvent, render as renderBare, screen } from '@testing-library/react';
+import { act, fireEvent, render as renderBare, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { SnackbarProvider } from 'notistack';
+import { apiBase } from '@/service';
 import BackupSettingsSection from './BackupSettingsSection';
 
 jest.mock('./TestPathAction', () => ({
@@ -7,152 +10,205 @@ jest.mock('./TestPathAction', () => ({
 	default: () => null,
 }));
 
-const render = (ui: React.ReactElement) => renderBare(<MemoryRouter>{ui}</MemoryRouter>);
-
-const mockSetField = jest.fn();
-const mockHandleSave = jest.fn();
-const mockUseBackupSettings = jest.fn();
-
-jest.mock('./useBackupSettings', () => ({
+jest.mock('@/components/i18n/provider/i18nContext', () => ({
 	__esModule: true,
-	default: () => mockUseBackupSettings(),
-	backupStatusKey: (status: string) => `STATUS_${status.toUpperCase()}`,
+	default: () => ({
+		t: (key: string, variables?: Record<string, string>) =>
+			variables ? `${key} ${JSON.stringify(variables)}` : key,
+	}),
 }));
 
-const createState = (overrides: Record<string, unknown> = {}) => ({
-	t: (key: string) => key,
-	form: {
-		enabled: true,
-		destination_path: '/mnt/backup',
-		retention_days: 30,
-		interval_hours: 24,
-	},
-	status: {
-		enabled: true,
-		has_run: true,
-		status: 'completed',
-		job_id: 7,
-		started_at: '2026-06-12T10:00:00Z',
-		ended_at: '2026-06-12T10:05:00Z',
-		last_error: '',
-	},
-	pendingFiles: 5,
-	isLoading: false,
-	isSaving: false,
-	hasError: false,
-	hasUnsavedChanges: true,
-	setField: mockSetField,
-	handleSave: mockHandleSave,
-	...overrides,
+const serverSettings = {
+	enabled: true,
+	destination_path: '/mnt/backup',
+	retention_days: 30,
+	interval_hours: 24,
+};
+const completedStatus = {
+	enabled: true,
+	has_run: true,
+	status: 'completed',
+	job_id: 7,
+	started_at: '2026-06-12T10:00:00Z',
+	ended_at: '2026-06-12T10:05:00Z',
+	last_error: '',
+};
+const runningStatus = { ...completedStatus, status: 'running', ended_at: null };
+const secondary = { pending_files: 5 };
+
+type Responses = Record<string, () => unknown>;
+
+const stubGet = (responses: Responses) =>
+	jest.spyOn(apiBase, 'get').mockImplementation(async (url: string) => {
+		const respond = responses[url];
+		if (!respond) throw new Error(`unexpected GET ${url}`);
+		return { data: respond() };
+	});
+
+const okResponses = (): Responses => ({
+	'/backup/settings': () => serverSettings,
+	'/backup/status': () => completedStatus,
+	'/backup/pending': () => secondary,
 });
 
+const failure = (message: string) => () => {
+	throw { response: { data: { error: message } } };
+};
+
+const render = () =>
+	renderBare(
+		<QueryClientProvider client={new QueryClient()}>
+			<SnackbarProvider>
+				<MemoryRouter>
+					<BackupSettingsSection />
+				</MemoryRouter>
+			</SnackbarProvider>
+		</QueryClientProvider>
+	);
+
 describe('components/settings/BackupSettingsSection', () => {
-	beforeEach(() => {
-		jest.clearAllMocks();
-		mockUseBackupSettings.mockReturnValue(createState());
+	afterEach(() => {
+		jest.useRealTimers();
+		jest.restoreAllMocks();
 	});
 
-	it('renders the last run status and pending counter', () => {
-		render(<BackupSettingsSection />);
+	it('renders without a mocked backend and never shows the form with default values', async () => {
+		render();
 
 		expect(screen.getByText('SETTINGS_BACKUP_TITLE')).toBeInTheDocument();
-		expect(screen.getByText(/STATUS_COMPLETED/)).toBeInTheDocument();
-		expect(screen.getByText('SETTINGS_BACKUP_PENDING_FILES')).toBeInTheDocument();
+		expect(await screen.findByText('SETTINGS_BACKUP_LOAD_ERROR')).toBeInTheDocument();
+		expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+		expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+		expect(await screen.findByText('SETTINGS_BACKUP_STATUS_ERROR')).toBeInTheDocument();
 	});
 
-	it('links the last run job detail when the status has a job id', () => {
-		render(<BackupSettingsSection />);
+	it('shows the server message and retry when the settings fail, then the real form after retry', async () => {
+		const responses = okResponses();
+		let hasFailed = false;
+		responses['/backup/settings'] = () => {
+			if (!hasFailed) {
+				hasFailed = true;
+				return failure('configuração indisponível')();
+			}
+			return serverSettings;
+		};
+		stubGet(responses);
+		render();
 
+		expect(await screen.findByText('configuração indisponível')).toBeInTheDocument();
+		expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+		expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+		expect(screen.getByText(/SETTINGS_BACKUP_PENDING_FILES/)).toBeInTheDocument();
+
+		fireEvent.click(screen.getByText('TRY_AGAIN'));
+
+		const field = await screen.findByRole('textbox');
+		await waitFor(() => expect((field as HTMLInputElement).value).toBe('/mnt/backup'));
+		expect(screen.getByRole('switch')).toBeChecked();
+	});
+
+	it('treats a settings payload out of format as a load error', async () => {
+		stubGet({
+			...okResponses(),
+			'/backup/settings': () => ({ ...serverSettings, enabled: 'yes' }),
+		});
+		render();
+
+		expect(await screen.findByText('SETTINGS_BACKUP_LOAD_ERROR')).toBeInTheDocument();
+		expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+	});
+
+	it('treats non-finite numbers in the settings as a load error', async () => {
+		stubGet({
+			...okResponses(),
+			'/backup/settings': () => ({ ...serverSettings, interval_hours: null }),
+		});
+		render();
+
+		expect(await screen.findByText('SETTINGS_BACKUP_LOAD_ERROR')).toBeInTheDocument();
+	});
+
+	it('keeps the form and shows the status error on its own when only status fails', async () => {
+		stubGet({ ...okResponses(), '/backup/status': failure('status offline') });
+		render();
+
+		expect(await screen.findByText('status offline')).toBeInTheDocument();
+		expect(await screen.findByRole('switch')).toBeInTheDocument();
+		expect(screen.getByText(/SETTINGS_BACKUP_PENDING_FILES/)).toBeInTheDocument();
+	});
+
+	it('keeps the form and shows the pending error on its own when only pending fails', async () => {
+		stubGet({ ...okResponses(), '/backup/pending': failure('pending offline') });
+		render();
+
+		expect(await screen.findByText('pending offline')).toBeInTheDocument();
+		expect(await screen.findByRole('switch')).toBeInTheDocument();
+		expect(screen.getByText(/SETTINGS_BACKUP_LAST_RUN/)).toBeInTheDocument();
+	});
+
+	it('uses the fallback key when the status payload is invalid', async () => {
+		stubGet({ ...okResponses(), '/backup/status': () => ({ status: 5 }) });
+		render();
+
+		expect(await screen.findByText('SETTINGS_BACKUP_STATUS_ERROR')).toBeInTheDocument();
+		expect(await screen.findByRole('switch')).toBeInTheDocument();
+	});
+
+	it('links the last run job and shows the last error', async () => {
+		stubGet({
+			...okResponses(),
+			'/backup/status': () => ({ ...completedStatus, last_error: 'falhou no meio' }),
+		});
+		render();
+
+		expect(await screen.findByText('falhou no meio')).toBeInTheDocument();
 		expect(screen.getByRole('link', { name: 'JOBS_VIEW_TASK' })).toHaveAttribute(
 			'href',
 			'/jobs/7'
 		);
 	});
 
-	it('shows no job link when the status has no job id', () => {
-		mockUseBackupSettings.mockReturnValue(
-			createState({
-				status: {
-					enabled: true,
-					has_run: false,
-					status: '',
-					job_id: null,
-					started_at: null,
-					ended_at: null,
-					last_error: '',
-				},
-			})
+	it('shows the never-ran state when the status says no run happened', async () => {
+		stubGet({
+			...okResponses(),
+			'/backup/status': () => ({ ...completedStatus, has_run: false, job_id: null }),
+		});
+		render();
+
+		expect(await screen.findByText('SETTINGS_BACKUP_NEVER_RAN')).toBeInTheDocument();
+		expect(screen.queryByRole('link', { name: 'JOBS_VIEW_TASK' })).not.toBeInTheDocument();
+	});
+
+	it('polls the status while running and refetches the pending once it completes', async () => {
+		jest.useFakeTimers();
+		let statusCalls = 0;
+		const spy = stubGet({
+			...okResponses(),
+			'/backup/status': () => {
+				statusCalls += 1;
+				return statusCalls === 1 ? runningStatus : completedStatus;
+			},
+		});
+		render();
+
+		await waitFor(() =>
+			expect(screen.getByText(/SETTINGS_BACKUP_STATUS_RUNNING/)).toBeInTheDocument()
 		);
-		render(<BackupSettingsSection />);
+		const secondaryCallsBefore = spy.mock.calls.filter(
+			([url]) => url === '/backup/pending'
+		).length;
 
-		expect(screen.queryByRole('link', { name: 'JOBS_VIEW_TASK' })).toBeNull();
-	});
+		await act(async () => {
+			jest.advanceTimersByTime(2000);
+		});
 
-	it('saves the edited settings', () => {
-		render(<BackupSettingsSection />);
-
-		fireEvent.click(screen.getByText('SETTINGS_BACKUP_SAVE'));
-		expect(mockHandleSave).toHaveBeenCalled();
-	});
-
-	it('forwards form edits to the hook', () => {
-		render(<BackupSettingsSection />);
-
-		fireEvent.click(screen.getByRole('switch'));
-		expect(mockSetField).toHaveBeenCalledWith('enabled', false);
-
-		const destination = screen.getByRole('textbox');
-		fireEvent.change(destination, { target: { value: '/mnt/cold' } });
-		expect(mockSetField).toHaveBeenCalledWith('destination_path', '/mnt/cold');
-
-		const [retention, interval] = screen.getAllByRole('spinbutton');
-		fireEvent.change(retention!, { target: { value: '15' } });
-		expect(mockSetField).toHaveBeenCalledWith('retention_days', 15);
-		fireEvent.change(interval!, { target: { value: '12' } });
-		expect(mockSetField).toHaveBeenCalledWith('interval_hours', 12);
-	});
-
-	it('disables the save button without unsaved changes', () => {
-		mockUseBackupSettings.mockReturnValue(createState({ hasUnsavedChanges: false }));
-		render(<BackupSettingsSection />);
-
-		expect(screen.getByText('SETTINGS_BACKUP_SAVE')).toBeDisabled();
-	});
-
-	it('shows the never-ran state and the last error verbatim', () => {
-		mockUseBackupSettings.mockReturnValue(
-			createState({
-				status: {
-					enabled: true,
-					has_run: false,
-					status: '',
-					job_id: null,
-					started_at: null,
-					ended_at: null,
-					last_error: 'disco cheio',
-				},
-				pendingFiles: undefined,
-			})
+		await waitFor(() =>
+			expect(screen.getByText(/SETTINGS_BACKUP_STATUS_COMPLETED/)).toBeInTheDocument()
 		);
-		render(<BackupSettingsSection />);
-
-		expect(screen.getByText('SETTINGS_BACKUP_NEVER_RAN')).toBeInTheDocument();
-		expect(screen.getByText('disco cheio')).toBeInTheDocument();
-		expect(screen.queryByText('SETTINGS_BACKUP_PENDING_FILES')).not.toBeInTheDocument();
-	});
-
-	it('renders the loading state', () => {
-		mockUseBackupSettings.mockReturnValue(createState({ isLoading: true }));
-		render(<BackupSettingsSection />);
-
-		expect(screen.getByRole('progressbar')).toBeInTheDocument();
-		expect(screen.queryByText('SETTINGS_BACKUP_SAVE')).not.toBeInTheDocument();
-	});
-
-	it('renders the load error alert', () => {
-		mockUseBackupSettings.mockReturnValue(createState({ hasError: true }));
-		render(<BackupSettingsSection />);
-
-		expect(screen.getByText('SETTINGS_BACKUP_LOAD_ERROR')).toBeInTheDocument();
+		await waitFor(() =>
+			expect(spy.mock.calls.filter(([url]) => url === '/backup/pending').length).toBe(
+				secondaryCallsBefore + 1
+			)
+		);
 	});
 });

@@ -1,7 +1,5 @@
 import Chip from '@mui/material/Chip';
-import CircularProgress from '@mui/material/CircularProgress';
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { settingsStaleTimeMs } from '@/components/providers/queryFreshness';
 import {
@@ -9,7 +7,6 @@ import {
 	getStorageRootSituation,
 	getStorageRootVolumeSpace,
 } from '@/service/storageRoots';
-import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 import { formatSize } from '@/shared/utils/formatSize';
 import type {
 	StorageRootIndexedItemsDto,
@@ -18,6 +15,7 @@ import type {
 	StorageRootVolumeSpaceDto,
 } from '@/types/storageRoots';
 import styles from './StorageRootsSettingsSection.module.css';
+import SettingsFactSlot from './SettingsFactSlot';
 
 type StorageRootFactsProps = {
 	rootId: number;
@@ -54,28 +52,6 @@ const useRootFactQuery = <TFact,>(
 		retry: false,
 	});
 
-type FactSlotProps<TFact> = {
-	query: UseQueryResult<TFact>;
-	isValid: (fact: TFact | undefined) => fact is TFact;
-	fallbackErrorKey: string;
-	children: (fact: TFact) => ReactNode;
-};
-
-const FactSlot = <TFact,>({ query, isValid, fallbackErrorKey, children }: FactSlotProps<TFact>) => {
-	const { t } = useI18n();
-	if (query.isLoading) {
-		return <CircularProgress size={12} aria-label={t('LOADING')} />;
-	}
-	if (query.isError || !isValid(query.data)) {
-		return (
-			<span className={styles.factError}>
-				{extractBackendErrorMessage(query.error) ?? t(fallbackErrorKey)}
-			</span>
-		);
-	}
-	return <>{children(query.data)}</>;
-};
-
 const isSituationFact = (fact: unknown): fact is StorageRootSituationDto =>
 	isKnownSituation((fact as Partial<StorageRootSituationDto> | undefined)?.situation);
 
@@ -101,7 +77,7 @@ const StorageRootFacts = ({ rootId }: StorageRootFactsProps) => {
 
 	return (
 		<div className={styles.facts}>
-			<FactSlot
+			<SettingsFactSlot
 				query={situationQuery}
 				isValid={isSituationFact}
 				fallbackErrorKey="SETTINGS_STORAGE_ROOTS_SITUATION_ERROR"
@@ -113,8 +89,8 @@ const StorageRootFacts = ({ rootId }: StorageRootFactsProps) => {
 						label={t(situationLabelKeys[situation])}
 					/>
 				)}
-			</FactSlot>
-			<FactSlot
+			</SettingsFactSlot>
+			<SettingsFactSlot
 				query={indexedItemsQuery}
 				isValid={isIndexedItemsFact}
 				fallbackErrorKey="SETTINGS_STORAGE_ROOTS_ITEMS_ERROR"
@@ -127,8 +103,8 @@ const StorageRootFacts = ({ rootId }: StorageRootFactsProps) => {
 						})}
 					</span>
 				)}
-			</FactSlot>
-			<FactSlot
+			</SettingsFactSlot>
+			<SettingsFactSlot
 				query={volumeSpaceQuery}
 				isValid={isVolumeSpaceFact}
 				fallbackErrorKey="SETTINGS_STORAGE_ROOTS_SPACE_ERROR"
@@ -142,7 +118,7 @@ const StorageRootFacts = ({ rootId }: StorageRootFactsProps) => {
 						})}
 					</span>
 				)}
-			</FactSlot>
+			</SettingsFactSlot>
 		</div>
 	);
 };

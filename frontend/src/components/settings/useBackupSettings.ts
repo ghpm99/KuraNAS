@@ -5,18 +5,38 @@ import {
 	getBackupStatus,
 	updateBackupSettings,
 } from '@/service/backup';
-import type { BackupSettings } from '@/types/backup';
+import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
+import type { BackupPending, BackupSettings, BackupStatus } from '@/types/backup';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSnackbar } from 'notistack';
 import { useCallback, useState } from 'react';
 import { settingsStaleTimeMs } from '@/components/providers/queryFreshness';
+import { runStatusRefetchInterval, useRefreshWhenRunFinishes } from './runStatusPolling';
 
-const defaultSettings: BackupSettings = {
-	enabled: false,
-	destination_path: '',
-	retention_days: 30,
-	interval_hours: 24,
+const isFiniteNumber = (candidate: unknown): candidate is number =>
+	typeof candidate === 'number' && Number.isFinite(candidate);
+
+export const isBackupSettings = (settings: unknown): settings is BackupSettings => {
+	const candidate = settings as Partial<BackupSettings> | null | undefined;
+	return (
+		typeof candidate?.enabled === 'boolean' &&
+		typeof candidate.destination_path === 'string' &&
+		isFiniteNumber(candidate.retention_days) &&
+		isFiniteNumber(candidate.interval_hours)
+	);
 };
+
+export const isBackupStatus = (status: unknown): status is BackupStatus => {
+	const candidate = status as Partial<BackupStatus> | null | undefined;
+	return (
+		typeof candidate?.has_run === 'boolean' &&
+		typeof candidate.status === 'string' &&
+		typeof candidate.last_error === 'string'
+	);
+};
+
+export const isBackupPending = (pending: unknown): pending is BackupPending =>
+	isFiniteNumber((pending as Partial<BackupPending> | null | undefined)?.pending_files);
 
 const statusKeyByValue: Record<string, string> = {
 	queued: 'SETTINGS_BACKUP_STATUS_QUEUED',
@@ -42,7 +62,6 @@ const useBackupSettings = () => {
 	const { t } = useI18n();
 	const { enqueueSnackbar } = useSnackbar();
 	const queryClient = useQueryClient();
-	// draft holds unsaved edits; while null the form mirrors the server state.
 	const [draft, setDraft] = useState<BackupSettings | null>(null);
 
 	const settingsQuery = useQuery({
@@ -55,6 +74,7 @@ const useBackupSettings = () => {
 	const statusQuery = useQuery({
 		queryKey: ['backup-status'],
 		queryFn: getBackupStatus,
+		refetchInterval: runStatusRefetchInterval,
 		retry: false,
 	});
 	const pendingQuery = useQuery({
@@ -63,10 +83,21 @@ const useBackupSettings = () => {
 		retry: false,
 	});
 
-	const form = draft ?? settingsQuery.data ?? defaultSettings;
+	const refreshPending = useCallback(() => {
+		void queryClient.invalidateQueries({ queryKey: ['backup-pending'] });
+	}, [queryClient]);
+	useRefreshWhenRunFinishes(
+		isBackupStatus(statusQuery.data) ? statusQuery.data.status : undefined,
+		refreshPending
+	);
+
+	const persistedSettings = isBackupSettings(settingsQuery.data) ? settingsQuery.data : null;
+	const form = draft ?? persistedSettings;
+	const hasLoadError = settingsQuery.isError || (!settingsQuery.isLoading && form === null);
 
 	const setField = useCallback(
 		<K extends keyof BackupSettings>(field: K, value: BackupSettings[K]) => {
+			if (form === null) return;
 			setDraft({ ...form, [field]: value });
 		},
 		[form]
@@ -82,12 +113,12 @@ const useBackupSettings = () => {
 	});
 
 	const handleSave = useCallback(async () => {
+		if (form === null) return;
 		try {
 			await saveMutation.mutateAsync(form);
 			setDraft(null);
 			enqueueSnackbar(t('SETTINGS_BACKUP_SAVED'), { variant: 'success' });
 		} catch (error) {
-			// Backend errors arrive already translated — show them verbatim.
 			const backendMessage = extractBackendError(error);
 			enqueueSnackbar(backendMessage ?? t('SETTINGS_BACKUP_SAVE_ERROR'), {
 				variant: 'error',
@@ -98,11 +129,13 @@ const useBackupSettings = () => {
 	return {
 		t,
 		form,
-		status: statusQuery.data,
-		pendingFiles: pendingQuery.data?.pending_files,
+		statusQuery,
+		pendingQuery,
 		isLoading: settingsQuery.isLoading,
 		isSaving: saveMutation.isPending,
-		hasError: settingsQuery.isError,
+		hasLoadError,
+		loadErrorMessage: extractBackendErrorMessage(settingsQuery.error),
+		refetchSettings: settingsQuery.refetch,
 		hasUnsavedChanges: draft !== null,
 		setField,
 		handleSave,
