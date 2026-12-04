@@ -3,7 +3,7 @@ import { useSnackbar } from 'notistack';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { setVideoPlaylistWatched } from '@/service/videoPlayback';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
-import { invalidateVideoViews } from './invalidateVideoViews';
+import { invalidateVideoViews } from '@/shared/queryKeys/invalidateVideoViews';
 
 type SeriesWatchedVariables = { watched: boolean; season?: number };
 

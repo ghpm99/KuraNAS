@@ -4,7 +4,7 @@ import useI18n from '@/components/i18n/provider/i18nContext';
 import { setVideoEpisode } from '@/service/videoPlayback';
 import { extractBackendErrorField } from '@/shared/utils/extractBackendErrorField';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
-import { invalidateVideoViews } from './invalidateVideoViews';
+import { invalidateVideoViews } from '@/shared/queryKeys/invalidateVideoViews';
 
 type EpisodeCorrection = { season: number | null; episode: number | null };
 

@@ -1,7 +1,7 @@
 import { useCallback, useContext, useSyncExternalStore } from 'react';
 import { QueryClientContext } from '@tanstack/react-query';
 import { toggleStarredFile } from '@/service/files';
-import { isMusicMetadataDependentQuery } from '@/features/music/queryKeys/isMusicMetadataDependentQuery';
+import { isMusicMetadataDependentQuery } from '@/shared/queryKeys/isMusicMetadataDependentQuery';
 import { invalidateStarredViews } from '@/shared/queryKeys/invalidateStarredViews';
 import {
     clearStarredOverride,

@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { isMusicMetadataDependentQuery } from './isMusicMetadataDependentQuery';
+import { isMusicMetadataDependentQuery } from '@/shared/queryKeys/isMusicMetadataDependentQuery';
 
 const globalSearchQueryRoots = ['global-search', 'global-search-ai'];
 

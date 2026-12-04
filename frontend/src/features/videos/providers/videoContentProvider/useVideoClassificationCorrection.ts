@@ -4,7 +4,7 @@ import useI18n from '@/components/i18n/provider/i18nContext';
 import { setVideoClassification, type VideoManualClassification } from '@/service/videoPlayback';
 import { extractBackendErrorField } from '@/shared/utils/extractBackendErrorField';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
-import { invalidateVideoViews } from './invalidateVideoViews';
+import { invalidateVideoViews } from '@/shared/queryKeys/invalidateVideoViews';
 
 export const useVideoClassificationCorrection = (fileId: number, onCorrected: () => void) => {
     const { t } = useI18n();
