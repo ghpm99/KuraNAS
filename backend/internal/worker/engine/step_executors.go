@@ -564,6 +564,9 @@ func executeMarkDeletedStep(context *WorkerContext, step jobs.StepModel) error {
 			}
 			_, statErr := os.Stat(file.ResolveContentPath())
 			missing := statErr != nil && errors.Is(statErr, os.ErrNotExist)
+			if missing && isOnDisconnectedColdVolume(file) {
+				continue
+			}
 
 			if missing && !file.DeletedAt.HasValue {
 				file.DeletedAt = utils.Optional[time.Time]{
@@ -604,6 +607,10 @@ func executeMarkDeletedStep(context *WorkerContext, step jobs.StepModel) error {
 	}
 
 	return nil
+}
+
+func isOnDisconnectedColdVolume(file files.FileDto) bool {
+	return file.PhysicalPath != "" && !storagevolume.IsInsidePresentVolume(file.PhysicalPath)
 }
 
 func buildFileProcessingPlan(

@@ -167,3 +167,17 @@ func TestIsMarkerFile(t *testing.T) {
 		t.Fatal("regular files are not markers")
 	}
 }
+
+func TestIsInsidePresentVolumeFindsMarkerAboveMissingFile(t *testing.T) {
+	base := t.TempDir()
+	missingFile := filepath.Join(base, "root", "album", "song.flac")
+	if IsInsidePresentVolume(missingFile) {
+		t.Fatal("path under a folder without marker must not be on a present volume")
+	}
+	if err := Initialize(base); err != nil {
+		t.Fatalf("Initialize: %v", err)
+	}
+	if !IsInsidePresentVolume(missingFile) {
+		t.Fatal("path under the marked folder must be on a present volume")
+	}
+}

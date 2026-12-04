@@ -23,6 +23,19 @@ func IsPresent(baseDir string) bool {
 	return isMarked(baseDir, MarkerFileName)
 }
 
+// IsInsidePresentVolume reports whether some folder above path holds the
+// volume marker, that is, whether path lives on a connected KuraNAS volume.
+func IsInsidePresentVolume(path string) bool {
+	for folder := filepath.Dir(path); ; folder = filepath.Dir(folder) {
+		if IsPresent(folder) {
+			return true
+		}
+		if filepath.Dir(folder) == folder {
+			return false
+		}
+	}
+}
+
 // IsRootPresent reports whether rootDir exists, is a directory and holds the
 // storage root marker.
 func IsRootPresent(rootDir string) bool {

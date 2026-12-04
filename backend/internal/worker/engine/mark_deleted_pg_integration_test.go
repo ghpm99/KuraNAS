@@ -9,6 +9,7 @@ import (
 
 	"nas-go/api/internal/api/v1/files"
 	"nas-go/api/internal/api/v1/jobs"
+	"nas-go/api/internal/storagevolume"
 	"nas-go/api/internal/testutil"
 	"nas-go/api/pkg/database"
 )
@@ -140,6 +141,9 @@ func TestMarkDeletedStep_KeepsTieredFileActive_Postgres(t *testing.T) {
 	root := t.TempDir()
 	mountStorageRoot(t, root)
 	coldDir := t.TempDir()
+	if err := storagevolume.Initialize(coldDir); err != nil {
+		t.Fatalf("mark cold volume: %v", err)
+	}
 	filesSvc := files.NewService(files.NewRepository(dbCtx), jobs.NewRepository(dbCtx), nil)
 	workerCtx := &WorkerContext{FilesService: filesSvc}
 
@@ -261,5 +265,44 @@ func TestMarkDeletedStep_SkipsUnmountedRootAndKeepsRowsActive_Postgres(t *testin
 	}
 	if isMarkedDeleted(t, dbCtx, ghostPath) {
 		t.Fatalf("rows of an unmounted root must stay active")
+	}
+}
+
+func TestMarkDeletedStep_SkipsColdFilesWhileColdVolumeIsDisconnected_Postgres(t *testing.T) {
+	dbCtx := testutil.NewPostgresDB(t, "kuranas_worker_it")
+	truncateWorkerAndFiles(t, dbCtx)
+
+	root := t.TempDir()
+	mountStorageRoot(t, root)
+	disconnectedColdDir := t.TempDir()
+	filesSvc := files.NewService(files.NewRepository(dbCtx), jobs.NewRepository(dbCtx), nil)
+	workerCtx := &WorkerContext{FilesService: filesSvc}
+
+	activeLogical := filepath.Join(root, "active.mkv")
+	insertHomeFile(t, dbCtx, "active.mkv", activeLogical, root)
+	setPhysicalPath(t, dbCtx, activeLogical, filepath.Join(disconnectedColdDir, "active.mkv"))
+
+	deletedLogical := filepath.Join(root, "deleted.mkv")
+	insertHomeFile(t, dbCtx, "deleted.mkv", deletedLogical, root)
+	setPhysicalPath(t, dbCtx, deletedLogical, filepath.Join(disconnectedColdDir, "deleted.mkv"))
+	markErr := dbCtx.ExecTx(func(tx *sql.Tx) error {
+		_, e := tx.Exec("UPDATE home_file SET deleted_at = now() WHERE path = $1", deletedLogical)
+		return e
+	})
+	if markErr != nil {
+		t.Fatalf("soft-delete row: %v", markErr)
+	}
+
+	payload, _ := marshalPayload(StepFilePayload{Path: root})
+	err := executeMarkDeletedStep(workerCtx, jobs.StepModel{Payload: payload})
+	if err != ErrStepSkipped {
+		t.Fatalf("expected ErrStepSkipped, got %v", err)
+	}
+
+	if isMarkedDeleted(t, dbCtx, activeLogical) {
+		t.Fatalf("cold file must stay active while the cold volume is disconnected")
+	}
+	if !isMarkedDeleted(t, dbCtx, deletedLogical) {
+		t.Fatalf("already deleted cold file must stay deleted while the cold volume is disconnected")
 	}
 }
