@@ -3,7 +3,6 @@ package storageroots
 import (
 	"database/sql"
 	"fmt"
-	"log"
 	"path/filepath"
 	"strings"
 
@@ -84,7 +83,7 @@ func (s *Service) seedFromEntryPoint() ([]StorageRootModel, error) {
 		return nil, fmt.Errorf("seed storage root from ENTRY_POINT: %w", err)
 	}
 
-	log.Printf("storageroots: seeded %q as the primary storage root", cleanPath)
+	applog.Info("storageroots: seeded the primary storage root from ENTRY_POINT", "path", cleanPath)
 	return []StorageRootModel{created}, nil
 }
 
@@ -191,7 +190,7 @@ func (s *Service) CreateRoot(request CreateStorageRootDto) (StorageRootDto, erro
 	}
 
 	if reloadErr := s.ReloadRegistry(); reloadErr != nil {
-		log.Printf("storageroots: registry reload after create failed: %v", reloadErr)
+		applog.ErrorWithStack("storageroots: registry reload after create failed", reloadErr)
 	}
 
 	if enabled {
@@ -249,7 +248,7 @@ func (s *Service) UpdateRoot(id int, request UpdateStorageRootDto) (StorageRootD
 	}
 
 	if reloadErr := s.ReloadRegistry(); reloadErr != nil {
-		log.Printf("storageroots: registry reload after update failed: %v", reloadErr)
+		applog.ErrorWithStack("storageroots: registry reload after update failed", reloadErr)
 	}
 
 	isReenabled := !current.Enabled && updated.Enabled
@@ -295,7 +294,7 @@ func (s *Service) DeleteRoot(id int) error {
 	}
 
 	if reloadErr := s.ReloadRegistry(); reloadErr != nil {
-		log.Printf("storageroots: registry reload after delete failed: %v", reloadErr)
+		applog.ErrorWithStack("storageroots: registry reload after delete failed", reloadErr)
 	}
 
 	return nil

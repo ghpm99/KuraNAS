@@ -33,10 +33,12 @@ func scanStorageRoot(scanner interface{ Scan(...any) error }) (StorageRootModel,
 	return model, err
 }
 
+func (r *Repository) hasDatabase() bool {
+	return r.DbContext != nil && r.DbContext.GetDatabase() != nil
+}
+
 func (r *Repository) GetAll() ([]StorageRootModel, error) {
-	// Runs at boot before anything else; a context without a real database
-	// (tests) must fail soft, not panic.
-	if r.DbContext == nil || r.DbContext.GetDatabase() == nil {
+	if !r.hasDatabase() {
 		return nil, sql.ErrConnDone
 	}
 

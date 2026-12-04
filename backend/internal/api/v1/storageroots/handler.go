@@ -42,9 +42,12 @@ func (handler *Handler) completeSuccess(logModel logger.LoggerModel) {
 
 func (handler *Handler) completeError(logModel logger.LoggerModel, err error) {
 	if handler.logService == nil {
+		applog.ErrorWithStack("storageroots: "+logModel.Name+" failed", err, "ip", logModel.IPAddress)
 		return
 	}
-	_ = handler.logService.CompleteWithErrorLog(logModel, err)
+	if logErr := handler.logService.CompleteWithErrorLog(logModel, err); logErr != nil {
+		applog.ErrorWithStack("storageroots: "+logModel.Name+" failed", err, "ip", logModel.IPAddress, "log_error", logErr)
+	}
 }
 
 func (handler *Handler) respondServiceError(c *gin.Context, err error) {
