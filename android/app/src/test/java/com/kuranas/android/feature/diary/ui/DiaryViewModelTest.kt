@@ -4,6 +4,7 @@ import com.kuranas.android.core.network.AppResult
 import com.kuranas.android.core.paging.ListPage
 import com.kuranas.android.feature.diary.data.DiaryEntryDto
 import com.kuranas.android.feature.diary.data.DiaryRepository
+import com.kuranas.android.feature.diary.data.DiarySummaryDto
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -20,6 +21,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DiaryViewModelTest {
@@ -31,6 +33,7 @@ class DiaryViewModelTest {
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
+        coEvery { repository.getSummary(any()) } returns AppResult.Success(DiarySummaryDto())
     }
 
     @After
@@ -439,5 +442,94 @@ class DiaryViewModelTest {
 
         assertNull(viewModel.state.value.runningActivity)
         assertEquals(listOf(1), viewModel.listedIds())
+    }
+
+    @Test
+    fun `loads the summary of today with today's date`() {
+        firstPage(reading)
+        val today = LocalDate.now()
+        coEvery { repository.getSummary(today.toString()) } returns AppResult.Success(DiarySummaryDto(date = today.toString(), totalActivities = 3))
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
+
+        assertEquals(today, viewModel.state.value.selectedDay)
+        assertTrue(viewModel.state.value.isSelectedDayToday)
+        assertEquals(3, viewModel.state.value.summary?.totalActivities)
+        assertFalse(viewModel.state.value.isLoadingSummary)
+    }
+
+    @Test
+    fun `previous day asks the summary of the day before`() {
+        firstPage(reading)
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
+
+        viewModel.selectPreviousDay()
+
+        val yesterday = LocalDate.now().minusDays(1)
+        assertEquals(yesterday, viewModel.state.value.selectedDay)
+        assertFalse(viewModel.state.value.isSelectedDayToday)
+        coVerify(exactly = 1) { repository.getSummary(yesterday.toString()) }
+        coVerify(exactly = 1) { repository.getActivities(1) }
+    }
+
+    @Test
+    fun `next day never goes past today`() {
+        firstPage(reading)
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
+
+        viewModel.selectNextDay()
+
+        assertEquals(LocalDate.now(), viewModel.state.value.selectedDay)
+        coVerify(exactly = 1) { repository.getSummary(any()) }
+    }
+
+    @Test
+    fun `next day and today return from a past day`() {
+        firstPage(reading)
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
+        viewModel.selectPreviousDay()
+        viewModel.selectPreviousDay()
+
+        viewModel.selectNextDay()
+        assertEquals(LocalDate.now().minusDays(1), viewModel.state.value.selectedDay)
+
+        viewModel.selectToday()
+        assertTrue(viewModel.state.value.isSelectedDayToday)
+    }
+
+    @Test
+    fun `a summary failure exposes the server message without touching the list`() {
+        firstPage(reading)
+        coEvery { repository.getSummary(any()) } returns AppResult.Error("data inválida")
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
+
+        assertEquals("data inválida", viewModel.state.value.summaryError)
+        assertNull(viewModel.state.value.error)
+        assertEquals(listOf(1), viewModel.listedIds())
+    }
+
+    @Test
+    fun `a successful mutation reloads the summary`() {
+        firstPage(reading)
+        coEvery { repository.createActivity("Nova", "texto") } returns AppResult.Success(running)
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
+
+        viewModel.createEntry("Nova", "texto")
+
+        coVerify(exactly = 2) { repository.getSummary(LocalDate.now().toString()) }
+    }
+
+    @Test
+    fun `a late response of the old day does not overwrite the new day`() {
+        firstPage(reading)
+        val today = LocalDate.now()
+        val pendingToday = CompletableDeferred<AppResult<DiarySummaryDto>>()
+        coEvery { repository.getSummary(today.toString()) } coAnswers { pendingToday.await() }
+        coEvery { repository.getSummary(today.minusDays(1).toString()) } returns AppResult.Success(DiarySummaryDto(totalActivities = 7))
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
+
+        viewModel.selectPreviousDay()
+        pendingToday.complete(AppResult.Success(DiarySummaryDto(totalActivities = 1)))
+
+        assertEquals(7, viewModel.state.value.summary?.totalActivities)
     }
 }

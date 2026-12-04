@@ -9,13 +9,13 @@ fun formatElapsedSince(startTime: String, now: Instant): String {
     val startedAt = try {
         OffsetDateTime.parse(startTime).toInstant()
     } catch (_: DateTimeParseException) {
-        return formatClock(0)
+        return formatDuration(0)
     }
     val elapsedSeconds = Duration.between(startedAt, now).seconds.coerceAtLeast(0)
-    return formatClock(elapsedSeconds)
+    return formatDuration(elapsedSeconds)
 }
 
-private fun formatClock(totalSeconds: Long): String {
+fun formatDuration(totalSeconds: Long): String {
     val hours = totalSeconds / 3600
     val minutes = (totalSeconds % 3600) / 60
     val seconds = totalSeconds % 60

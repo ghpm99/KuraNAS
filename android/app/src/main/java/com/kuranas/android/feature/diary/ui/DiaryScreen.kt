@@ -120,6 +120,19 @@ fun DiaryScreen(onNavigateBack: () -> Unit, viewModel: DiaryViewModel = hiltView
                         contentPadding = PaddingValues(bottom = 80.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
+                        item {
+                            DiarySummaryCard(
+                                selectedDay = state.selectedDay,
+                                isSelectedDayToday = state.isSelectedDayToday,
+                                summary = state.summary,
+                                isLoading = state.isLoadingSummary,
+                                errorMessage = state.summaryError,
+                                onPreviousDay = viewModel::selectPreviousDay,
+                                onNextDay = viewModel::selectNextDay,
+                                onToday = viewModel::selectToday,
+                                onRetry = viewModel::loadSummary,
+                            )
+                        }
                         items(state.entries, key = { it.id }) { entry ->
                             DiaryEntryCard(
                                 entry = entry,

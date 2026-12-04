@@ -61,6 +61,16 @@
     <string name="diary_delete_confirm_title">Delete activity?</string>
     <string name="diary_delete_confirm_message">\"%1$s\" will be permanently deleted.</string>
     <string name="diary_delete_confirm_action">Delete</string>
+    <string name="diary_summary_title">Day summary</string>
+    <string name="diary_summary_empty">No activities on this day</string>
+    <string name="diary_summary_total_activities">Activities</string>
+    <string name="diary_summary_total_time">Total time</string>
+    <string name="diary_summary_longest">Longest activity</string>
+    <string name="diary_summary_longest_value">%1$s (%2$s)</string>
+    <string name="diary_summary_occurrences">×%1$d</string>
+    <string name="diary_previous_day">Previous day</string>
+    <string name="diary_next_day">Next day</string>
+    <string name="diary_today">Today</string>
 
     <!-- Files -->
     <string name="files_root">Root</string>

@@ -59,6 +59,16 @@
     <string name="diary_delete_confirm_title">Excluir atividade?</string>
     <string name="diary_delete_confirm_message">\"%1$s\" será excluída definitivamente.</string>
     <string name="diary_delete_confirm_action">Excluir</string>
+    <string name="diary_summary_title">Resumo do dia</string>
+    <string name="diary_summary_empty">Nenhuma atividade neste dia</string>
+    <string name="diary_summary_total_activities">Atividades</string>
+    <string name="diary_summary_total_time">Tempo total</string>
+    <string name="diary_summary_longest">Atividade mais longa</string>
+    <string name="diary_summary_longest_value">%1$s (%2$s)</string>
+    <string name="diary_summary_occurrences">×%1$d</string>
+    <string name="diary_previous_day">Dia anterior</string>
+    <string name="diary_next_day">Próximo dia</string>
+    <string name="diary_today">Hoje</string>
 
     <!-- Files -->
     <string name="files_root">Raiz</string>

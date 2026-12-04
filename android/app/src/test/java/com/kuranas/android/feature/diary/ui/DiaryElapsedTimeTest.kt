@@ -28,4 +28,14 @@ class DiaryElapsedTimeTest {
     fun `unparseable start shows zero`() {
         assertEquals("0:00", formatElapsedSince("garbage", startInstant))
     }
+
+    @Test
+    fun `duration formatter shows minutes and seconds under one hour`() {
+        assertEquals("2:05", formatDuration(125))
+    }
+
+    @Test
+    fun `duration formatter shows hours from one hour on`() {
+        assertEquals("1:01:01", formatDuration(3661))
+    }
 }

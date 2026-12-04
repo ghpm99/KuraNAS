@@ -6,7 +6,9 @@ import com.kuranas.android.core.network.AppResult
 import com.kuranas.android.core.paging.PagedListLoader
 import com.kuranas.android.feature.diary.data.DiaryRepository
 import com.kuranas.android.feature.diary.data.DiaryEntryDto
+import com.kuranas.android.feature.diary.data.DiarySummaryDto
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -14,6 +16,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import javax.inject.Inject
 
 data class DiaryUiState(
@@ -35,6 +38,11 @@ data class DiaryUiState(
     val repeatingActivityId: Int? = null,
     val actionErrorMessage: String? = null,
     val activityPendingDeletion: DiaryEntryDto? = null,
+    val selectedDay: LocalDate = LocalDate.now(),
+    val isSelectedDayToday: Boolean = true,
+    val summary: DiarySummaryDto? = null,
+    val isLoadingSummary: Boolean = false,
+    val summaryError: String? = null,
 )
 
 @HiltViewModel
@@ -42,8 +50,10 @@ class DiaryViewModel @Inject constructor(private val repository: DiaryRepository
 
     private val activitiesLoader = PagedListLoader<DiaryEntryDto>(viewModelScope) { it.id }
     private val interaction = MutableStateFlow(DiaryInteraction())
+    private val summaryState = MutableStateFlow(DaySummaryState())
+    private var summaryJob: Job? = null
 
-    val state: StateFlow<DiaryUiState> = combine(activitiesLoader.state, interaction) { activities, currentInteraction ->
+    val state: StateFlow<DiaryUiState> = combine(activitiesLoader.state, interaction, summaryState) { activities, currentInteraction, daySummary ->
         DiaryUiState(
             isLoading = activities.isLoading,
             isRefreshing = activities.isRefreshing,
@@ -63,12 +73,51 @@ class DiaryViewModel @Inject constructor(private val repository: DiaryRepository
             repeatingActivityId = currentInteraction.repeatingActivityId,
             actionErrorMessage = currentInteraction.actionErrorMessage,
             activityPendingDeletion = currentInteraction.activityPendingDeletion,
+            selectedDay = daySummary.selectedDay,
+            isSelectedDayToday = daySummary.selectedDay == LocalDate.now(),
+            summary = daySummary.summary,
+            isLoadingSummary = daySummary.isLoading,
+            summaryError = daySummary.error,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, DiaryUiState())
 
-    fun loadActivities() = activitiesLoader.load { page -> repository.getActivities(page) }
+    fun loadActivities() {
+        activitiesLoader.load { page -> repository.getActivities(page) }
+        loadSummary()
+    }
 
-    fun refresh() = activitiesLoader.refresh()
+    fun refresh() {
+        activitiesLoader.refresh()
+        loadSummary()
+    }
+
+    fun loadSummary() {
+        summaryJob?.cancel()
+        val requestedDay = summaryState.value.selectedDay
+        summaryState.update { it.copy(isLoading = true, error = null) }
+        summaryJob = viewModelScope.launch {
+            when (val loading = repository.getSummary(requestedDay.toString())) {
+                is AppResult.Success -> summaryState.update { it.copy(summary = loading.data, isLoading = false) }
+                is AppResult.Error -> summaryState.update { it.copy(summary = null, isLoading = false, error = loading.message) }
+            }
+        }
+    }
+
+    fun selectPreviousDay() = selectDay(summaryState.value.selectedDay.minusDays(1))
+
+    fun selectNextDay() {
+        val nextDay = summaryState.value.selectedDay.plusDays(1)
+        if (nextDay.isAfter(LocalDate.now())) return
+        selectDay(nextDay)
+    }
+
+    fun selectToday() = selectDay(LocalDate.now())
+
+    private fun selectDay(day: LocalDate) {
+        if (day == summaryState.value.selectedDay) return
+        summaryState.update { it.copy(selectedDay = day, summary = null) }
+        loadSummary()
+    }
 
     fun loadMore() = activitiesLoader.loadMore()
 
@@ -103,6 +152,7 @@ class DiaryViewModel @Inject constructor(private val repository: DiaryRepository
                 is AppResult.Success -> {
                     activitiesLoader.replaceItem(edition.data)
                     interaction.update { it.copy(editingEntry = null, isSavingEdit = false) }
+                    loadSummary()
                 }
                 is AppResult.Error -> interaction.update { it.copy(isSavingEdit = false, editError = edition.message) }
             }
@@ -117,6 +167,7 @@ class DiaryViewModel @Inject constructor(private val repository: DiaryRepository
                 is AppResult.Success -> {
                     activitiesLoader.replaceItem(stopping.data)
                     interaction.update { it.copy(isStopping = false) }
+                    loadSummary()
                 }
                 is AppResult.Error -> interaction.update { it.copy(isStopping = false, actionErrorMessage = stopping.message) }
             }
@@ -152,7 +203,10 @@ class DiaryViewModel @Inject constructor(private val repository: DiaryRepository
         if (removedIndex < 0) return
         viewModelScope.launch {
             val deletion = repository.deleteActivity(entry.id)
-            if (deletion !is AppResult.Error) return@launch
+            if (deletion !is AppResult.Error) {
+                loadSummary()
+                return@launch
+            }
             activitiesLoader.reinsertItem(removedIndex, entry)
             interaction.update { it.copy(actionErrorMessage = deletion.message) }
         }
@@ -175,4 +229,11 @@ private data class DiaryInteraction(
     val repeatingActivityId: Int? = null,
     val actionErrorMessage: String? = null,
     val activityPendingDeletion: DiaryEntryDto? = null,
+)
+
+private data class DaySummaryState(
+    val selectedDay: LocalDate = LocalDate.now(),
+    val summary: DiarySummaryDto? = null,
+    val isLoading: Boolean = false,
+    val error: String? = null,
 )
