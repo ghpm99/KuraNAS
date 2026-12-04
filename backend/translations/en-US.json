@@ -2880,5 +2880,12 @@
 	"JOB_STEP_TYPE_VIDEO_METADATA_RECONCILE": "Video metadata reconciliation",
 	"JOB_STEP_TYPE_VIDEO_PLAYLIST_REBUILD": "Video playlist rebuild",
 	"JOB_STEP_TYPE_FILL_MISSING_STAGES": "Completing pending stages",
-	"JOB_STEP_TYPE_UNKNOWN": "Task step"
+	"JOB_STEP_TYPE_UNKNOWN": "Task step",
+	"ERROR_ASSISTANT_AI_UNAVAILABLE": "No AI provider is available. Set one up in Settings → AI.",
+	"ERROR_ASSISTANT_AI_TIMEOUT": "The AI took too long to respond.",
+	"ERROR_ASSISTANT_MODEL_NOT_INSTALLED": "The configured AI model is not installed.",
+	"ERROR_ASSISTANT_CONVERSATION_NOT_FOUND": "Conversation not found.",
+	"ERROR_ASSISTANT_REPLY_FAILED": "Could not generate the reply.",
+	"ERROR_ASSISTANT_CONVERSATIONS_LOAD": "Could not load the conversations.",
+	"ERROR_ASSISTANT_CONVERSATION_DELETE": "Could not delete the conversation."
 }

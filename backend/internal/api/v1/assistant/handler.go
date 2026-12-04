@@ -4,12 +4,31 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"nas-go/api/pkg/ai"
 	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/i18n"
 	"net/http"
 	"strconv"
 
 	"github.com/gin-gonic/gin"
+)
+
+type assistantOperation int
+
+const (
+	operationChat assistantOperation = iota
+	operationLoadConversations
+	operationDeleteConversation
+)
+
+const (
+	messageKeyAIUnavailable        = "ERROR_ASSISTANT_AI_UNAVAILABLE"
+	messageKeyAITimeout            = "ERROR_ASSISTANT_AI_TIMEOUT"
+	messageKeyModelNotInstalled    = "ERROR_ASSISTANT_MODEL_NOT_INSTALLED"
+	messageKeyConversationNotFound = "ERROR_ASSISTANT_CONVERSATION_NOT_FOUND"
+	messageKeyReplyFailed          = "ERROR_ASSISTANT_REPLY_FAILED"
+	messageKeyConversationsLoad    = "ERROR_ASSISTANT_CONVERSATIONS_LOAD"
+	messageKeyConversationDelete   = "ERROR_ASSISTANT_CONVERSATION_DELETE"
 )
 
 type Handler struct {
@@ -34,16 +53,13 @@ func (handler *Handler) ChatHandler(c *gin.Context) {
 
 	response, err := handler.service.Chat(req)
 	if err != nil {
-		writeServiceError(c, err)
+		writeServiceError(c, err, operationChat)
 		return
 	}
 
 	c.JSON(http.StatusOK, response)
 }
 
-// ChatStreamHandler answers over Server-Sent Events: one `delta` event per
-// content chunk, then a final `done` event with the full message (or an `error`
-// event if generation fails after the stream has started).
 func (handler *Handler) ChatStreamHandler(c *gin.Context) {
 	if handler.service == nil {
 		handler.serviceUnavailable(c)
@@ -59,7 +75,7 @@ func (handler *Handler) ChatStreamHandler(c *gin.Context) {
 	flusher, ok := c.Writer.(http.Flusher)
 	if !ok {
 		applog.Error("assistant: response writer is not a flusher", "ip", c.ClientIP())
-		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_CONFIGURATION_LOAD_FAILED")})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage(messageKeyReplyFailed)})
 		return
 	}
 
@@ -78,8 +94,9 @@ func (handler *Handler) ChatStreamHandler(c *gin.Context) {
 
 	response, err := handler.service.ChatStream(req, onDelta)
 	if err != nil {
+		_, messageKey := resolveErrorResponse(err, operationChat)
 		applog.ErrorWithStack("assistant: chat stream failed", err, "ip", c.ClientIP())
-		writeSSE(c.Writer, "error", StreamErrorDto{Error: i18n.GetMessage("ERROR_CONFIGURATION_LOAD_FAILED")})
+		writeSSE(c.Writer, "error", StreamErrorDto{Error: i18n.GetMessage(messageKey)})
 		flusher.Flush()
 		return
 	}
@@ -96,8 +113,7 @@ func (handler *Handler) ListConversationsHandler(c *gin.Context) {
 
 	conversations, err := handler.service.ListConversations()
 	if err != nil {
-		applog.ErrorWithStack("assistant: list conversations failed", err, "ip", c.ClientIP())
-		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_CONFIGURATION_LOAD_FAILED")})
+		writeServiceError(c, err, operationLoadConversations)
 		return
 	}
 
@@ -118,7 +134,7 @@ func (handler *Handler) GetMessagesHandler(c *gin.Context) {
 
 	messages, err := handler.service.GetMessages(id)
 	if err != nil {
-		writeServiceError(c, err)
+		writeServiceError(c, err, operationLoadConversations)
 		return
 	}
 
@@ -138,33 +154,55 @@ func (handler *Handler) DeleteConversationHandler(c *gin.Context) {
 	}
 
 	if err := handler.service.DeleteConversation(id); err != nil {
-		writeServiceError(c, err)
+		writeServiceError(c, err, operationDeleteConversation)
 		return
 	}
 
 	c.JSON(http.StatusOK, gin.H{"id": id})
 }
 
-// serviceUnavailable answers 500 when the assistant has no AI service wired
-// (config-time issue). It is logged because a silently 500-ing assistant is
-// otherwise invisible in the forensic log.
 func (handler *Handler) serviceUnavailable(c *gin.Context) {
 	applog.Error("assistant: service unavailable (AI not configured)", "path", c.FullPath(), "ip", c.ClientIP())
-	c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_CONFIGURATION_LOAD_FAILED")})
+	c.JSON(http.StatusServiceUnavailable, gin.H{"error": i18n.GetMessage(messageKeyAIUnavailable)})
 }
 
-func writeServiceError(c *gin.Context, err error) {
+func writeServiceError(c *gin.Context, err error, operation assistantOperation) {
+	status, messageKey := resolveErrorResponse(err, operation)
+	logServerError(c, err, status)
+	c.JSON(status, gin.H{"error": i18n.GetMessage(messageKey)})
+}
+
+func logServerError(c *gin.Context, err error, status int) {
+	if status < http.StatusInternalServerError {
+		return
+	}
+	applog.ErrorWithStack("assistant: service error", err, "path", c.FullPath(), "ip", c.ClientIP())
+}
+
+func resolveErrorResponse(err error, operation assistantOperation) (int, string) {
 	switch {
 	case errors.Is(err, ErrInvalidConversation):
-		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_INVALID_REQUEST")})
+		return http.StatusBadRequest, "ERROR_INVALID_REQUEST"
 	case errors.Is(err, ErrConversationNotFound):
-		c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("ERROR_INVALID_REQUEST")})
-	case errors.Is(err, ErrAIUnavailable):
-		c.JSON(http.StatusServiceUnavailable, gin.H{"error": i18n.GetMessage("ERROR_CONFIGURATION_LOAD_FAILED")})
-	default:
-		applog.ErrorWithStack("assistant: service error", err, "path", c.FullPath(), "ip", c.ClientIP())
-		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_CONFIGURATION_LOAD_FAILED")})
+		return http.StatusNotFound, messageKeyConversationNotFound
+	case errors.Is(err, ai.ErrServiceUnavailable):
+		return http.StatusServiceUnavailable, messageKeyAIUnavailable
+	case errors.Is(err, ai.ErrProviderTimeout):
+		return http.StatusGatewayTimeout, messageKeyAITimeout
+	case errors.Is(err, ai.ErrModelNotInstalled):
+		return http.StatusConflict, messageKeyModelNotInstalled
 	}
+	return http.StatusInternalServerError, internalErrorMessageKey(operation)
+}
+
+func internalErrorMessageKey(operation assistantOperation) string {
+	switch operation {
+	case operationLoadConversations:
+		return messageKeyConversationsLoad
+	case operationDeleteConversation:
+		return messageKeyConversationDelete
+	}
+	return messageKeyReplyFailed
 }
 
 func writeSSE(w http.ResponseWriter, event string, payload any) {

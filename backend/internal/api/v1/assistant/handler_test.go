@@ -3,6 +3,7 @@ package assistant
 import (
 	"bytes"
 	"encoding/json"
+	"nas-go/api/pkg/ai"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -70,8 +71,8 @@ func do(router *gin.Engine, method, path, body string) *httptest.ResponseRecorde
 
 func TestChatHandlerNilService(t *testing.T) {
 	rec := do(newRouter(NewHandler(nil)), http.MethodPost, "/assistant/chat", `{"message":"oi"}`)
-	if rec.Code != http.StatusInternalServerError {
-		t.Fatalf("expected 500, got %d", rec.Code)
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503, got %d", rec.Code)
 	}
 }
 
@@ -97,7 +98,7 @@ func TestChatHandlerNotFound(t *testing.T) {
 }
 
 func TestChatHandlerAIUnavailable(t *testing.T) {
-	rec := do(newRouter(NewHandler(&fakeService{err: ErrAIUnavailable})), http.MethodPost, "/assistant/chat", `{"message":"oi"}`)
+	rec := do(newRouter(NewHandler(&fakeService{err: ai.ErrServiceUnavailable})), http.MethodPost, "/assistant/chat", `{"message":"oi"}`)
 	if rec.Code != http.StatusServiceUnavailable {
 		t.Fatalf("expected 503, got %d", rec.Code)
 	}
@@ -132,8 +133,8 @@ func TestChatHandlerSuccess(t *testing.T) {
 
 func TestChatStreamHandlerNilService(t *testing.T) {
 	rec := do(newRouter(NewHandler(nil)), http.MethodPost, "/assistant/chat/stream", `{"message":"oi"}`)
-	if rec.Code != http.StatusInternalServerError {
-		t.Fatalf("expected 500, got %d", rec.Code)
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503, got %d", rec.Code)
 	}
 }
 
@@ -182,8 +183,8 @@ func TestListConversationsHandler(t *testing.T) {
 
 func TestListConversationsHandlerNilService(t *testing.T) {
 	rec := do(newRouter(NewHandler(nil)), http.MethodGet, "/assistant/conversations", "")
-	if rec.Code != http.StatusInternalServerError {
-		t.Fatalf("expected 500, got %d", rec.Code)
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("expected 503, got %d", rec.Code)
 	}
 }
 

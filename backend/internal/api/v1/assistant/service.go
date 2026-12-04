@@ -154,7 +154,7 @@ func (s *Service) DeleteConversation(conversationID int) error {
 // new turn. It is shared by the streaming and non-streaming paths.
 func (s *Service) prepare(input ChatRequestDto) (int, generationInput, error) {
 	if s.AIService == nil {
-		return 0, generationInput{}, ErrAIUnavailable
+		return 0, generationInput{}, ai.ErrServiceUnavailable
 	}
 
 	message := strings.TrimSpace(input.Message)

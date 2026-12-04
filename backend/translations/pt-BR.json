@@ -2880,5 +2880,12 @@
 	"JOB_STEP_TYPE_VIDEO_METADATA_RECONCILE": "Reconciliação de metadados de vídeos",
 	"JOB_STEP_TYPE_VIDEO_PLAYLIST_REBUILD": "Reconstrução das playlists de vídeo",
 	"JOB_STEP_TYPE_FILL_MISSING_STAGES": "Conclusão de etapas pendentes",
-	"JOB_STEP_TYPE_UNKNOWN": "Etapa da tarefa"
+	"JOB_STEP_TYPE_UNKNOWN": "Etapa da tarefa",
+	"ERROR_ASSISTANT_AI_UNAVAILABLE": "Nenhum provedor de IA está disponível. Configure um em Configurações → IA.",
+	"ERROR_ASSISTANT_AI_TIMEOUT": "A IA demorou demais para responder.",
+	"ERROR_ASSISTANT_MODEL_NOT_INSTALLED": "O modelo de IA configurado não está instalado.",
+	"ERROR_ASSISTANT_CONVERSATION_NOT_FOUND": "Conversa não encontrada.",
+	"ERROR_ASSISTANT_REPLY_FAILED": "Não foi possível gerar a resposta.",
+	"ERROR_ASSISTANT_CONVERSATIONS_LOAD": "Não foi possível carregar as conversas.",
+	"ERROR_ASSISTANT_CONVERSATION_DELETE": "Não foi possível excluir a conversa."
 }

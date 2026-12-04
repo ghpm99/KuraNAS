@@ -166,8 +166,8 @@ func TestChatNilAIService(t *testing.T) {
 
 	_, err := service.Chat(ChatRequestDto{Message: "oi"})
 
-	if !errors.Is(err, ErrAIUnavailable) {
-		t.Fatalf("expected ErrAIUnavailable, got %v", err)
+	if !errors.Is(err, ai.ErrServiceUnavailable) {
+		t.Fatalf("expected ai.ErrServiceUnavailable, got %v", err)
 	}
 }
 
