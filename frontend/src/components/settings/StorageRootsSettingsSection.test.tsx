@@ -47,7 +47,8 @@ const createState = (overrides: Record<string, unknown> = {}) => ({
     roots: sampleRoots,
     primaryRootId: 1,
     isLoading: false,
-    isSaving: false,
+    isAddingRoot: false,
+    isRootBusy: () => false,
     hasError: false,
     loadErrorMessage: undefined,
     retryLoad: mockRetryLoad,
@@ -93,6 +94,29 @@ describe('components/settings/StorageRootsSettingsSection', () => {
 
         fireEvent.click(removeButtons[1]!);
         expect(mockRequestRemoval).toHaveBeenCalledWith(sampleRoots[1]);
+    });
+
+    it('disables only the add form while a root is being added', () => {
+        mockUseStorageRootsSettings.mockReturnValue(
+            createState({ isAddingRoot: true, path: '/mnt/novo' })
+        );
+        render(<StorageRootsSettingsSection />);
+
+        screen.getAllByRole('textbox').forEach((input) => expect(input).toBeDisabled());
+        expect(screen.getByText('SETTINGS_STORAGE_ROOTS_ADD')).toBeDisabled();
+        expect(screen.getAllByRole('switch')[1]).not.toBeDisabled();
+        expect(screen.getAllByText('SETTINGS_STORAGE_ROOTS_REMOVE')[1]).not.toBeDisabled();
+    });
+
+    it('disables only the busy root row controls', () => {
+        mockUseStorageRootsSettings.mockReturnValue(
+            createState({ isRootBusy: (rootId: number) => rootId === 2 })
+        );
+        render(<StorageRootsSettingsSection />);
+
+        expect(screen.getAllByRole('switch')[1]).toBeDisabled();
+        expect(screen.getAllByText('SETTINGS_STORAGE_ROOTS_REMOVE')[1]).toBeDisabled();
+        screen.getAllByRole('textbox').forEach((input) => expect(input).not.toBeDisabled());
     });
 
     it('shows the empty state with an add action that focuses the path field', () => {

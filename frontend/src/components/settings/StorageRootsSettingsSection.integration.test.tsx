@@ -89,4 +89,67 @@ describe('components/settings/StorageRootsSettingsSection (seam)', () => {
 
 		await waitFor(() => expect(mockedApi.delete).toHaveBeenCalledWith('/storage-roots/2'));
 	});
+
+	describe('pending mutations lock only what they touch', () => {
+		const threeRoots = [
+			...roots,
+			{ id: 3, path: '/mnt/backup', label: 'Backup', enabled: true, created_at: '2026-01-01T00:00:00Z' },
+		];
+
+		beforeEach(() => {
+			mockedApi.get.mockImplementation(async (url: string) =>
+				url === '/storage-roots' ? { data: threeRoots } : { data: { situation: 'active' } }
+			);
+		});
+
+		it('keeps the rows usable and locks the add form while the POST is pending', async () => {
+			mockedApi.post.mockReturnValue(new Promise(() => undefined));
+			renderSection();
+			await screen.findByText('/mnt/midia');
+
+			const [path, label] = screen.getAllByRole('textbox');
+			fireEvent.change(path!, { target: { value: '/mnt/novo' } });
+			fireEvent.click(screen.getByText('SETTINGS_STORAGE_ROOTS_ADD'));
+
+			await waitFor(() => expect(path).toBeDisabled());
+			expect(label).toBeDisabled();
+			expect(screen.getByText('SETTINGS_STORAGE_ROOTS_ADD')).toBeDisabled();
+			const switches = screen.getAllByLabelText('SETTINGS_STORAGE_ROOTS_ENABLED');
+			expect(switches[1]).not.toBeDisabled();
+			expect(switches[2]).not.toBeDisabled();
+		});
+
+		it('locks only root 2 while its PUT is pending', async () => {
+			mockedApi.put.mockReturnValue(new Promise(() => undefined));
+			renderSection();
+			await screen.findByText('/mnt/midia');
+
+			fireEvent.click(screen.getAllByLabelText('SETTINGS_STORAGE_ROOTS_ENABLED')[1]!);
+
+			const switches = screen.getAllByLabelText('SETTINGS_STORAGE_ROOTS_ENABLED');
+			const removeButtons = screen.getAllByText('SETTINGS_STORAGE_ROOTS_REMOVE');
+			await waitFor(() => expect(switches[1]).toBeDisabled());
+			expect(removeButtons[1]).toBeDisabled();
+			expect(switches[2]).not.toBeDisabled();
+			expect(removeButtons[2]).not.toBeDisabled();
+			screen.getAllByRole('textbox').forEach((input) => expect(input).not.toBeDisabled());
+		});
+
+		it('locks only root 2 while its DELETE is pending', async () => {
+			mockedApi.delete.mockReturnValue(new Promise(() => undefined));
+			renderSection();
+			await screen.findByText('/mnt/midia');
+
+			fireEvent.click(screen.getAllByText('SETTINGS_STORAGE_ROOTS_REMOVE')[1]!);
+			const dialog = await screen.findByRole('dialog');
+			fireEvent.click(within(dialog).getByRole('button', { name: 'SETTINGS_STORAGE_ROOTS_REMOVE' }));
+
+			const switches = screen.getAllByLabelText('SETTINGS_STORAGE_ROOTS_ENABLED');
+			await waitFor(() => expect(switches[1]).toBeDisabled());
+			expect(switches[2]).not.toBeDisabled();
+			screen
+				.getAllByRole('textbox', { hidden: true })
+				.forEach((input) => expect(input).not.toBeDisabled());
+		});
+	});
 });

@@ -24,14 +24,14 @@ type StorageRootsState = ReturnType<typeof useStorageRootsSettings>;
 
 type AddRootFormProps = Pick<
 	StorageRootsState,
-	't' | 'isSaving' | 'path' | 'label' | 'setPath' | 'setLabel' | 'handleAdd'
+	't' | 'isAddingRoot' | 'path' | 'label' | 'setPath' | 'setLabel' | 'handleAdd'
 > & {
 	pathInputRef: RefObject<HTMLInputElement | null>;
 };
 
 const AddRootForm = ({
 	t,
-	isSaving,
+	isAddingRoot,
 	path,
 	label,
 	setPath,
@@ -46,27 +46,27 @@ const AddRootForm = ({
 			inputRef={pathInputRef}
 			value={path}
 			onChange={(event) => setPath(event.target.value)}
-			disabled={isSaving}
+			disabled={isAddingRoot}
 		/>
 		<TextField
 			size="small"
 			label={t('SETTINGS_STORAGE_ROOTS_LABEL_LABEL')}
 			value={label}
 			onChange={(event) => setLabel(event.target.value)}
-			disabled={isSaving}
+			disabled={isAddingRoot}
 		/>
-		<TestPathAction path={path} kind="storage_root" isDisabled={isSaving} />
+		<TestPathAction path={path} kind="storage_root" isDisabled={isAddingRoot} />
 		<Button
 			variant="contained"
 			onClick={() => void handleAdd()}
-			disabled={isSaving || path.trim().length === 0}
+			disabled={isAddingRoot || path.trim().length === 0}
 		>
 			{t('SETTINGS_STORAGE_ROOTS_ADD')}
 		</Button>
 	</div>
 );
 
-type RootRowProps = Pick<StorageRootsState, 't' | 'isSaving' | 'handleToggle' | 'requestRemoval'> & {
+type RootRowProps = Pick<StorageRootsState, 't' | 'isRootBusy' | 'handleToggle' | 'requestRemoval'> & {
 	root: StorageRootDto;
 	isPrimary: boolean;
 	indexingJobId?: number;
@@ -74,7 +74,7 @@ type RootRowProps = Pick<StorageRootsState, 't' | 'isSaving' | 'handleToggle' | 
 
 const RootRow = ({
 	t,
-	isSaving,
+	isRootBusy,
 	handleToggle,
 	requestRemoval,
 	root,
@@ -109,7 +109,7 @@ const RootRow = ({
 		<Switch
 			checked={root.enabled}
 			onChange={(_, checked) => void handleToggle(root.id, checked)}
-			disabled={isSaving || isPrimary}
+			disabled={isRootBusy(root.id) || isPrimary}
 			slotProps={{
 				input: { 'aria-label': t('SETTINGS_STORAGE_ROOTS_ENABLED') },
 			}}
@@ -118,7 +118,7 @@ const RootRow = ({
 			variant="text"
 			color="error"
 			onClick={() => requestRemoval(root)}
-			disabled={isSaving || isPrimary}
+			disabled={isRootBusy(root.id) || isPrimary}
 		>
 			{t('SETTINGS_STORAGE_ROOTS_REMOVE')}
 		</Button>

@@ -20,6 +20,17 @@ const useStorageRootsSettings = () => {
 	const [label, setLabel] = useState('');
 	const [rootPendingRemoval, setRootPendingRemoval] = useState<StorageRootDto | null>(null);
 	const [indexingJobIdsByRootId, setIndexingJobIdsByRootId] = useState<Record<number, number>>({});
+	const [busyRootIds, setBusyRootIds] = useState<number[]>([]);
+
+	const markRootBusy = useCallback((rootId: number) => {
+		setBusyRootIds((current) => [...current, rootId]);
+	}, []);
+
+	const releaseRootBusy = useCallback((rootId: number) => {
+		setBusyRootIds((current) => current.filter((busyRootId) => busyRootId !== rootId));
+	}, []);
+
+	const isRootBusy = useCallback((rootId: number) => busyRootIds.includes(rootId), [busyRootIds]);
 
 	const trackIndexingJob = useCallback((savedRoot: StorageRootDto | undefined) => {
 		const indexingJobId = savedRoot?.indexing_job_id;
@@ -84,15 +95,18 @@ const useStorageRootsSettings = () => {
 
 	const handleToggle = useCallback(
 		async (id: number, enabled: boolean) => {
+			markRootBusy(id);
 			try {
 				const updatedRoot = await updateMutation.mutateAsync({ id, enabled });
 				trackIndexingJob(updatedRoot);
 				enqueueSnackbar(t('SETTINGS_STORAGE_ROOTS_SAVED'), { variant: 'success' });
 			} catch (error) {
 				notifyError(error);
+			} finally {
+				releaseRootBusy(id);
 			}
 		},
-		[enqueueSnackbar, notifyError, t, trackIndexingJob, updateMutation]
+		[enqueueSnackbar, markRootBusy, notifyError, releaseRootBusy, t, trackIndexingJob, updateMutation]
 	);
 
 	const requestRemoval = useCallback((root: StorageRootDto) => setRootPendingRemoval(root), []);
@@ -102,15 +116,18 @@ const useStorageRootsSettings = () => {
 		if (rootPendingRemoval === null) {
 			return;
 		}
+		const removedRootId = rootPendingRemoval.id;
+		markRootBusy(removedRootId);
 		try {
-			await deleteMutation.mutateAsync(rootPendingRemoval.id);
+			await deleteMutation.mutateAsync(removedRootId);
 			enqueueSnackbar(t('SETTINGS_STORAGE_ROOTS_REMOVED'), { variant: 'success' });
 		} catch (error) {
 			notifyError(error);
 		} finally {
+			releaseRootBusy(removedRootId);
 			setRootPendingRemoval(null);
 		}
-	}, [deleteMutation, enqueueSnackbar, notifyError, rootPendingRemoval, t]);
+	}, [deleteMutation, enqueueSnackbar, markRootBusy, notifyError, releaseRootBusy, rootPendingRemoval, t]);
 
 	const hasInvalidPayload = rootsQuery.isSuccess === true && !Array.isArray(rootsQuery.data);
 	const roots = Array.isArray(rootsQuery.data) ? rootsQuery.data : [];
@@ -120,7 +137,8 @@ const useStorageRootsSettings = () => {
 		roots,
 		primaryRootId: roots[0]?.id,
 		isLoading: rootsQuery.isLoading,
-		isSaving: createMutation.isPending || updateMutation.isPending || deleteMutation.isPending,
+		isAddingRoot: createMutation.isPending === true,
+		isRootBusy,
 		hasError: rootsQuery.isError === true || hasInvalidPayload,
 		loadErrorMessage: extractBackendErrorMessage(rootsQuery.error),
 		retryLoad: () => void rootsQuery.refetch(),
