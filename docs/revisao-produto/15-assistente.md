@@ -28,7 +28,7 @@ Spec: [`docs/especificacao/18-assistente.md`](../especificacao/18-assistente.md)
 
 ### Backend
 - [x] 01. Erros do provedor tipados em `pkg/ai` (indisponível, tempo esgotado, modelo não instalado — este detectado no `404` do Ollama) — E1, `RN-07`.
-- [ ] 02. Handler do assistente com chaves próprias: `503` IA indisponível, `504` tempo esgotado, `409` modelo não instalado, `404` conversa inexistente, `500` do assistente; sai o ramo morto `ErrAIUnavailable`/`AIService == nil` — `RN-07`, `RN-01`. Depende da 01.
+- [x] 02. Handler do assistente com chaves próprias: `503` IA indisponível, `504` tempo esgotado, `409` modelo não instalado, `404` conversa inexistente, `500` do assistente; sai o ramo morto `ErrAIUnavailable`/`AIService == nil` — `RN-07`, `RN-01`. Depende da 01.
 - [ ] 03. Stream valida antes de abrir o SSE e o `event: error` leva a mensagem traduzida — E2, `RN-07`. Depende da 02.
 - [ ] 04. Pergunta com `status` e `retry_message_id` em `/chat` e `/chat/stream`; histórico sem perguntas `failed`; mensagens expõem `status` — E3, `RN-06`, `CA-04`.
 - [ ] 05. Testes de handler com decode do corpo (`conversation_id`, `message`, `retry_message_id`) e dos campos de `/conversations/:id/messages` — `00/CA-16`. Depende da 04.
