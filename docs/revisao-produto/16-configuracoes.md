@@ -26,7 +26,7 @@ O item junta quatro specs; a análise é feita por spec, em sequência, e cada u
 
 ### Backend — risco de dados
 - [x] 01. Backup copia arquivos frios pelo caminho físico e só versiona como excluído o que o índice marca excluído — E3, `RN-20`, `CA-13`.
-- [ ] 02. Destino do backup e frio ausentes falham sem criar pastas nem tocar a origem (marcador de volume, sem `MkdirAll` da base) e notificam como erro — E1, `CA-14`, §9.
+- [x] 02. Destino do backup e frio ausentes falham sem criar pastas nem tocar a origem (marcador de volume, sem `MkdirAll` da base) e notificam como erro — E1, `CA-14`, §9.
 - [ ] 03. Raiz indisponível (sem pasta ou sem marcador) é pulada por scan, `mark_deleted`, backup e tiering — E2, `RN-07`, `CA-05`.
 
 ### Backend — raízes
