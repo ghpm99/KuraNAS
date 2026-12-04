@@ -41,7 +41,7 @@ O item junta quatro specs; a análise é feita por spec, em sequência, e cada u
 
 ### Backend — tiering e backup
 - [x] 11. Configuração com valores inválidos (`<= 0`, fora de faixa) responde `400` com o campo, sem cair no padrão — `00/RN-52`.
-- [ ] 12. Resultado de cada execução persistido (movidos para cada lado, copiados, versionados, falhas com motivo, duração) e exposto no status com a próxima execução; conclusão com falhas não é "Concluído" e notifica como aviso — `RF-05`, `RF-08`, `RN-19`.
+- [x] 12. Resultado de cada execução persistido (movidos para cada lado, copiados, versionados, falhas com motivo, duração) e exposto no status com a próxima execução; conclusão com falhas não é "Concluído" e notifica como aviso — `RF-05`, `RF-08`, `RN-19`.
 - [ ] 13. `POST /backup/run` (`202 {"job_id"}`, `409` desligado ou em andamento) — `RF-08`.
 - [ ] 14. Pendentes do backup só de raízes habilitadas e disponíveis — `CA-11`.
 
