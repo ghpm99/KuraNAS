@@ -9,6 +9,7 @@ import (
 
 	"nas-go/api/internal/api/v1/configuration"
 	"nas-go/api/internal/api/v1/files"
+	"nas-go/api/internal/roots"
 	"nas-go/api/internal/worker/job"
 	"nas-go/api/pkg/utils"
 )
@@ -266,32 +267,87 @@ func (reader *mutableIndexingPreferences) IndexingPreferences() configuration.In
 	return reader.preferences
 }
 
-func TestReconciliationLoopRereadsIntervalEveryCycle(t *testing.T) {
-	reader := &mutableIndexingPreferences{preferences: configuration.IndexingPreferences{ScanInterval: 6 * time.Hour}}
-	context := &WorkerContext{IndexingPreferences: reader}
+type reconcileLoopHarness struct {
+	clock           time.Time
+	checks          int
+	maxChecks       int
+	reconcileChecks []int
+	onCheck         func(elapsed time.Duration)
+	startedAt       time.Time
+}
 
-	var observedWaits []time.Duration
+func (harness *reconcileLoopHarness) now() time.Time { return harness.clock }
+
+func (harness *reconcileLoopHarness) wait(wait time.Duration) bool {
+	if harness.checks == harness.maxChecks {
+		return false
+	}
+	harness.checks++
+	harness.clock = harness.clock.Add(wait)
+	if harness.onCheck != nil {
+		harness.onCheck(harness.clock.Sub(harness.startedAt))
+	}
+	return true
+}
+
+func runReconcileHarness(t *testing.T, context *WorkerContext, maxChecks int, onCheck func(elapsed time.Duration)) []time.Duration {
+	t.Helper()
+	root := t.TempDir()
+	roots.Set([]roots.Root{{ID: 1, Path: root, Enabled: true}})
+	t.Cleanup(roots.Reset)
+	repository := newFakeJobsRepository()
+	context.JobOrchestrator = NewJobOrchestrator(repository, nil)
+
+	start := time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC)
+	harness := &reconcileLoopHarness{clock: start, startedAt: start, maxChecks: maxChecks, onCheck: onCheck}
+	reconcileTimes := []time.Duration{}
+	jobsBefore := 0
 	runReconciliationLoop(context, func(wait time.Duration) bool {
-		observedWaits = append(observedWaits, wait)
-		switch len(observedWaits) {
-		case 1:
-			reader.preferences.ScanInterval = 48 * time.Hour
-		case 2:
-			reader.preferences.ScanInterval = 0
-		case 3:
-			return false
+		if len(repository.jobs) > jobsBefore {
+			reconcileTimes = append(reconcileTimes, harness.clock.Sub(start))
+			jobsBefore = len(repository.jobs)
 		}
-		return true
+		return harness.wait(wait)
+	}, harness.now)
+	if len(repository.jobs) > jobsBefore {
+		reconcileTimes = append(reconcileTimes, harness.clock.Sub(start))
+	}
+	return reconcileTimes
+}
+
+func TestReconciliationLoopRunsEveryInterval(t *testing.T) {
+	reader := &mutableIndexingPreferences{preferences: configuration.IndexingPreferences{ScanInterval: 6 * time.Hour}}
+	reconcileTimes := runReconcileHarness(t, &WorkerContext{IndexingPreferences: reader}, 13*60, nil)
+
+	want := []time.Duration{6 * time.Hour, 12 * time.Hour}
+	if len(reconcileTimes) != len(want) || reconcileTimes[0] != want[0] || reconcileTimes[1] != want[1] {
+		t.Fatalf("expected reconciliations at %v, got %v", want, reconcileTimes)
+	}
+}
+
+func TestReconciliationLoopAppliesShorterIntervalWithinAMinute(t *testing.T) {
+	reader := &mutableIndexingPreferences{preferences: configuration.IndexingPreferences{ScanInterval: 48 * time.Hour}}
+	reconcileTimes := runReconcileHarness(t, &WorkerContext{IndexingPreferences: reader}, 8*60, func(elapsed time.Duration) {
+		if elapsed == 7*time.Hour {
+			reader.preferences.ScanInterval = 6 * time.Hour
+		}
 	})
 
-	wantWaits := []time.Duration{6 * time.Hour, 48 * time.Hour, 24 * time.Hour}
-	if len(observedWaits) != len(wantWaits) {
-		t.Fatalf("expected waits %v, got %v", wantWaits, observedWaits)
+	if len(reconcileTimes) != 1 || reconcileTimes[0] != 7*time.Hour {
+		t.Fatalf("a shorter interval saved after 7 h must reconcile right away, got %v", reconcileTimes)
 	}
-	for index, want := range wantWaits {
-		if observedWaits[index] != want {
-			t.Fatalf("wait %d: expected %v, got %v (all: %v)", index, want, observedWaits[index], observedWaits)
+}
+
+func TestReconciliationLoopAppliesLongerIntervalWithoutWaitingTheOldOne(t *testing.T) {
+	reader := &mutableIndexingPreferences{preferences: configuration.IndexingPreferences{ScanInterval: 6 * time.Hour}}
+	reconcileTimes := runReconcileHarness(t, &WorkerContext{IndexingPreferences: reader}, 30*60, func(elapsed time.Duration) {
+		if elapsed == time.Hour {
+			reader.preferences.ScanInterval = 24 * time.Hour
 		}
+	})
+
+	if len(reconcileTimes) != 1 || reconcileTimes[0] != 24*time.Hour {
+		t.Fatalf("a longer interval saved after 1 h must postpone the next reconciliation to 24 h, got %v", reconcileTimes)
 	}
 }
 

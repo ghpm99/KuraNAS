@@ -102,14 +102,16 @@ func nextReconcileWait(context *WorkerContext) time.Duration {
 	return scanInterval
 }
 
+const reconcileIntervalPoll = time.Minute
+
 // reconciliationLoop enqueues a low-priority full-tree fs_event per enabled
-// root every scan_interval_hours preference (default 24h) to capture
-// anything the native watchers missed. The interval is re-read after every
-// cycle, so a changed preference applies without restart. Boot reconciliation
-// is the existing startup_scan. The roots are re-read every cycle, so roots
-// registered after boot are reconciled too.
+// root every scan_interval_hours preference (default 24h) to capture anything
+// the native watchers missed. Elapsed time is checked against the current
+// preference every minute, so a changed interval applies right away instead
+// of after the sleep already in progress. Boot reconciliation is the existing
+// startup_scan.
 func reconciliationLoop(context *WorkerContext) {
-	runReconciliationLoop(context, sleepUnlessStopped)
+	runReconciliationLoop(context, sleepUnlessStopped, time.Now)
 }
 
 func sleepUnlessStopped(wait time.Duration) bool {
@@ -117,12 +119,21 @@ func sleepUnlessStopped(wait time.Duration) bool {
 	return true
 }
 
-func runReconciliationLoop(context *WorkerContext, waitForNextCycle func(wait time.Duration) bool) {
-	for waitForNextCycle(nextReconcileWait(context)) {
-		for _, root := range roots.Enabled() {
-			if err := enqueueFilesystemEventJob(context, root.Path, job.JobPriorityLow); err != nil {
-				log.Printf("[watcher] failed to enqueue periodic reconciliation for %q: %v\n", root.Path, err)
-			}
+func runReconciliationLoop(context *WorkerContext, waitForNextCheck func(wait time.Duration) bool, now func() time.Time) {
+	lastReconcileAt := now()
+	for waitForNextCheck(reconcileIntervalPoll) {
+		if now().Sub(lastReconcileAt) < nextReconcileWait(context) {
+			continue
+		}
+		lastReconcileAt = now()
+		enqueuePeriodicReconciliation(context)
+	}
+}
+
+func enqueuePeriodicReconciliation(context *WorkerContext) {
+	for _, root := range roots.Enabled() {
+		if err := enqueueFilesystemEventJob(context, root.Path, job.JobPriorityLow); err != nil {
+			log.Printf("[watcher] failed to enqueue periodic reconciliation for %q: %v\n", root.Path, err)
 		}
 	}
 }

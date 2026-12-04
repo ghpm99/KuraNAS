@@ -100,7 +100,7 @@ Ordem: 01–03 → 04–14 → 15–28.
 - [x] 36. `GET /libraries` não grava: caminho salvo ausente (volume offline) não re-aponta a biblioteca — `RN-17`, `20/RN-07`.
 - [x] 37. Arquivos ocultos de sistema (E7) fora do diff, do watcher e da pasta monitorada — `RN-07`, `CA-15`.
 - [x] 37.1. Linhas já indexadas de arquivos ocultos de sistema (E7) antes da 37 saem do índice (varredura ou migração) — `RN-07`, `CA-15`.
-- [ ] 38. Mudança de `scan_interval_hours` vale na hora (o loop reage ao salvar) — `RN-14`, `RN-03`.
+- [x] 38. Mudança de `scan_interval_hours` vale na hora (o loop reage ao salvar) — `RN-14`, `RN-03`.
 
 ### Backend — contrato e qualidade
 - [ ] 39. Pasta monitorada: validação completa (fora de todas as raízes e de frio/backup nos dois sentidos, sem conter nem repetir outra pasta monitorada, sem diferenciar maiúsculas no Windows), conflito `409`, chaves i18n próprias; `kind: "watch_folder"` no `/storage-paths/check` (E11) — `RN-18`, `00/RN-40`.
