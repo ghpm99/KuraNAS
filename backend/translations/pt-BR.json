@@ -419,6 +419,8 @@
 	"ASSISTANT_OPEN_AI_SETTINGS": "Abrir configurações de IA",
 	"ASSISTANT_NEW_CONVERSATION": "Nova conversa",
 	"ASSISTANT_NO_CONVERSATIONS": "Nenhuma conversa ainda.",
+	"ASSISTANT_CONVERSATIONS_LOADING": "Carregando conversas",
+	"ASSISTANT_CONVERSATIONS_LOAD_ERROR": "Não foi possível carregar as conversas",
 	"ASSISTANT_UNTITLED": "Sem título",
 	"ASSISTANT_DELETE_CONVERSATION": "Excluir conversa",
 	"ASSISTANT_DELETE_CONFIRM_TITLE": "Excluir conversa?",

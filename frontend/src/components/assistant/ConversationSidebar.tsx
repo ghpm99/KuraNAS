@@ -1,13 +1,18 @@
-import { Box, Button, IconButton, List, ListItemButton, Typography } from '@mui/material';
+import { Box, Button, CircularProgress, IconButton, List, ListItemButton, Typography } from '@mui/material';
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
+import ErrorState from '@/components/errorState/errorState';
 import ConfirmDialog from '@/components/confirmDialog/ConfirmDialog';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import type { Conversation } from '@/service/assistant';
+import type { ConversationsLoadFailure } from './useAssistantChat';
 import styles from './ConversationSidebar.module.css';
 
 interface ConversationSidebarProps {
     conversations: Conversation[];
+    isLoading?: boolean;
+    loadError?: ConversationsLoadFailure | null;
+    onReload?: () => void;
     activeId: number | null;
     onSelect: (id: number) => void;
     onNew: () => void;
@@ -16,6 +21,9 @@ interface ConversationSidebarProps {
 
 const ConversationSidebar = ({
     conversations,
+    isLoading = false,
+    loadError = null,
+    onReload,
     activeId,
     onSelect,
     onNew,
@@ -46,7 +54,17 @@ const ConversationSidebar = ({
                 {t('ASSISTANT_NEW_CONVERSATION')}
             </Button>
 
-            {conversations.length === 0 ? (
+            {conversations.length === 0 && isLoading ? (
+                <Box className={styles.loading}>
+                    <CircularProgress size={20} aria-label={t('ASSISTANT_CONVERSATIONS_LOADING')} />
+                </Box>
+            ) : conversations.length === 0 && loadError ? (
+                <ErrorState
+                    title={t('ASSISTANT_CONVERSATIONS_LOAD_ERROR')}
+                    backendMessage={loadError.message}
+                    onRetry={onReload}
+                />
+            ) : conversations.length === 0 ? (
                 <Typography className={styles.empty}>{t('ASSISTANT_NO_CONVERSATIONS')}</Typography>
             ) : (
                 <List className={styles.list} disablePadding>

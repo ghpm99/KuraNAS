@@ -14,6 +14,9 @@ const ChatScreen = () => {
     const { t } = useI18n();
     const {
         conversations,
+        isLoadingConversations,
+        conversationsError,
+        reloadConversations,
         conversationId,
         messages,
         input,
@@ -44,6 +47,9 @@ const ChatScreen = () => {
             <Box className={styles.layout}>
                 <ConversationSidebar
                     conversations={conversations}
+                    isLoading={isLoadingConversations}
+                    loadError={conversationsError}
+                    onReload={() => void reloadConversations()}
                     activeId={conversationId}
                     onSelect={(id) => void selectConversation(id)}
                     onNew={newConversation}

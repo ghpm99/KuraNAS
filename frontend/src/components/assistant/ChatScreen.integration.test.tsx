@@ -38,6 +38,21 @@ describe('components/assistant/ChatScreen (seam)', () => {
 		}) as unknown as typeof fetch;
 	});
 
+	it('a failed conversations GET shows the server message and retry issues a new GET', async () => {
+		mockedApi.get.mockRejectedValueOnce({
+			response: { status: 500, data: { error: 'Não foi possível carregar as conversas.' } },
+		});
+		render(<ChatScreen />);
+
+		expect(await screen.findByText('Não foi possível carregar as conversas.')).toBeInTheDocument();
+		expect(mockedApi.get).toHaveBeenCalledTimes(1);
+
+		fireEvent.click(screen.getByText('TRY_AGAIN'));
+
+		await waitFor(() => expect(mockedApi.get).toHaveBeenCalledTimes(2));
+		expect(await screen.findByText('Conversa')).toBeInTheDocument();
+	});
+
 	it('sending a message POSTs the message body to /assistant/chat/stream', async () => {
 		render(<ChatScreen />);
 

@@ -65,8 +65,15 @@ const withQuestionStatus = (
 ): DisplayedMessage[] =>
     messages.map((message) => (message.id === messageId ? { ...message, status } : message));
 
+export interface ConversationsLoadFailure {
+    message?: string;
+}
+
 export interface AssistantChatState {
     conversations: Conversation[];
+    isLoadingConversations: boolean;
+    conversationsError: ConversationsLoadFailure | null;
+    reloadConversations: () => Promise<void>;
     conversationId: number | null;
     messages: DisplayedMessage[];
     input: string;
@@ -96,16 +103,34 @@ export const useAssistantChat = (): AssistantChatState => {
     const [isLoading, setIsLoading] = useState(false);
     const [chatFailure, setChatFailure] = useState<ChatFailure | null>(null);
 
+    const [isLoadingConversations, setIsLoadingConversations] = useState(true);
+    const [conversationsError, setConversationsError] = useState<ConversationsLoadFailure | null>(
+        null
+    );
+
     const refreshConversations = useCallback(async () => {
         try {
-            setConversations(await listConversations());
-        } catch {
-            // A failed list should not block chatting; leave the current list.
+            const storedConversations = await listConversations();
+            setConversations(storedConversations);
+            setConversationsError(null);
+        } catch (error) {
+            setConversationsError({ message: extractBackendErrorMessage(error) });
+        } finally {
+            setIsLoadingConversations(false);
         }
     }, []);
 
+    const reloadConversations = useCallback(async () => {
+        setIsLoadingConversations(true);
+        setConversationsError(null);
+        await refreshConversations();
+    }, [refreshConversations]);
+
     useEffect(() => {
-        void refreshConversations();
+        const loadInitialConversations = async () => {
+            await refreshConversations();
+        };
+        void loadInitialConversations();
     }, [refreshConversations]);
 
     const selectConversation = useCallback(async (id: number) => {
@@ -226,6 +251,9 @@ export const useAssistantChat = (): AssistantChatState => {
 
     return {
         conversations,
+        isLoadingConversations,
+        conversationsError,
+        reloadConversations,
         conversationId,
         messages,
         input,

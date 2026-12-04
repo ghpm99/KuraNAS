@@ -26,6 +26,9 @@ const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>
 
 const baseState = {
     conversations: [],
+    isLoadingConversations: false,
+    conversationsError: null,
+    reloadConversations: jest.fn(),
     conversationId: null,
     messages: [],
     input: '',

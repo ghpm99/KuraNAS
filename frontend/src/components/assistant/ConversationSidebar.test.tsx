@@ -28,6 +28,54 @@ describe('components/assistant/ConversationSidebar', () => {
         jest.clearAllMocks();
     });
 
+    it('renders with only the required props', () => {
+        render(
+            <ConversationSidebar
+                conversations={[]}
+                activeId={null}
+                onSelect={jest.fn()}
+                onNew={jest.fn()}
+                onDelete={jest.fn()}
+            />
+        );
+
+        expect(screen.getByText('ASSISTANT_NEW_CONVERSATION')).toBeInTheDocument();
+    });
+
+    it('shows a loading indicator while the list loads', () => {
+        render(<ConversationSidebar {...baseProps} conversations={[]} isLoading />);
+
+        expect(screen.getByLabelText('ASSISTANT_CONVERSATIONS_LOADING')).toBeInTheDocument();
+        expect(screen.queryByText('ASSISTANT_NO_CONVERSATIONS')).not.toBeInTheDocument();
+    });
+
+    it('shows the error with the server message and retries through onReload', () => {
+        const onReload = jest.fn();
+        render(
+            <ConversationSidebar
+                {...baseProps}
+                conversations={[]}
+                loadError={{ message: 'Falha do servidor' }}
+                onReload={onReload}
+            />
+        );
+
+        expect(screen.getByText('ASSISTANT_CONVERSATIONS_LOAD_ERROR')).toBeInTheDocument();
+        expect(screen.getByText('Falha do servidor')).toBeInTheDocument();
+        expect(screen.queryByText('ASSISTANT_NO_CONVERSATIONS')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByText('TRY_AGAIN'));
+
+        expect(onReload).toHaveBeenCalled();
+    });
+
+    it('keeps the listed conversations when a load error exists', () => {
+        render(<ConversationSidebar {...baseProps} loadError={{}} />);
+
+        expect(screen.getByText('Primeira')).toBeInTheDocument();
+        expect(screen.queryByText('ASSISTANT_CONVERSATIONS_LOAD_ERROR')).not.toBeInTheDocument();
+    });
+
     it('shows the empty state when there are no conversations', () => {
         render(<ConversationSidebar {...baseProps} conversations={[]} />);
 

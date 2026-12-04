@@ -51,12 +51,65 @@ describe('components/assistant/useAssistantChat', () => {
         expect(result.current.conversationId).toBeNull();
     });
 
-    it('tolerates a failed conversation list', async () => {
+    it('exposes the server message and an empty list when the initial load fails', async () => {
+        mockedList.mockRejectedValue({ response: { data: { error: 'Falha do servidor' } } });
+        const { result } = renderHook(() => useAssistantChat());
+
+        await waitFor(() => expect(result.current.isLoadingConversations).toBe(false));
+        expect(result.current.conversations).toEqual([]);
+        expect(result.current.conversationsError).toEqual({ message: 'Falha do servidor' });
+    });
+
+    it('exposes an error marker without message when the server sends none', async () => {
         mockedList.mockRejectedValue(new Error('down'));
         const { result } = renderHook(() => useAssistantChat());
 
-        await waitFor(() => expect(mockedList).toHaveBeenCalled());
-        expect(result.current.conversations).toEqual([]);
+        await waitFor(() => expect(result.current.conversationsError).toEqual({ message: undefined }));
+    });
+
+    it('is loading during the initial load', async () => {
+        const { result } = renderHook(() => useAssistantChat());
+
+        expect(result.current.isLoadingConversations).toBe(true);
+        await waitFor(() => expect(result.current.isLoadingConversations).toBe(false));
+        expect(result.current.conversationsError).toBeNull();
+    });
+
+    it('reloadConversations clears the error, shows loading and reloads', async () => {
+        mockedList.mockRejectedValueOnce(new Error('down'));
+        const { result } = renderHook(() => useAssistantChat());
+        await waitFor(() => expect(result.current.conversationsError).not.toBeNull());
+
+        let resolveList: (value: ReturnType<typeof conversation>[]) => void = () => undefined;
+        mockedList.mockReturnValueOnce(new Promise((resolve) => (resolveList = resolve)));
+        let reloading: Promise<void> = Promise.resolve();
+        act(() => {
+            reloading = result.current.reloadConversations();
+        });
+
+        expect(result.current.isLoadingConversations).toBe(true);
+        expect(result.current.conversationsError).toBeNull();
+
+        await act(async () => {
+            resolveList([conversation(1)]);
+            await reloading;
+        });
+
+        expect(result.current.isLoadingConversations).toBe(false);
+        expect(result.current.conversations).toHaveLength(1);
+    });
+
+    it('keeps the listed conversations when a background refresh fails', async () => {
+        mockedList.mockResolvedValueOnce([conversation(1)]);
+        const { result } = renderHook(() => useAssistantChat());
+        await waitFor(() => expect(result.current.conversations).toHaveLength(1));
+
+        mockedList.mockRejectedValueOnce(new Error('down'));
+        await act(async () => {
+            await result.current.removeConversation(1);
+        });
+
+        expect(result.current.conversations).toHaveLength(1);
     });
 
     it('streams deltas, finalizes and adopts the conversation id', async () => {

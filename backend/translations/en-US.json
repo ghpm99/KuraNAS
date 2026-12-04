@@ -419,6 +419,8 @@
 	"ASSISTANT_OPEN_AI_SETTINGS": "Open AI settings",
 	"ASSISTANT_NEW_CONVERSATION": "New conversation",
 	"ASSISTANT_NO_CONVERSATIONS": "No conversations yet.",
+	"ASSISTANT_CONVERSATIONS_LOADING": "Loading conversations",
+	"ASSISTANT_CONVERSATIONS_LOAD_ERROR": "Could not load conversations",
 	"ASSISTANT_UNTITLED": "Untitled",
 	"ASSISTANT_DELETE_CONVERSATION": "Delete conversation",
 	"ASSISTANT_DELETE_CONFIRM_TITLE": "Delete conversation?",
