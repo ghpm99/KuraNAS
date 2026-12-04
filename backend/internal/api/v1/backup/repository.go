@@ -9,6 +9,8 @@ import (
 	backupengine "nas-go/api/internal/worker/backup"
 	"nas-go/api/pkg/database"
 	queries "nas-go/api/pkg/database/queries/backup"
+
+	"github.com/lib/pq"
 )
 
 type Repository struct {
@@ -53,11 +55,11 @@ func (r *Repository) UpsertSettingsDocument(document string) error {
 	return nil
 }
 
-func (r *Repository) CountPendingFiles() (int, error) {
+func (r *Repository) CountPendingFiles(rootPaths []string) (int, error) {
 	var pending int
 
 	err := r.DbContext.QueryTx(func(tx *sql.Tx) error {
-		return tx.QueryRow(queries.CountPendingBackupQuery).Scan(&pending)
+		return tx.QueryRow(queries.CountPendingBackupQuery, pq.Array(rootPaths)).Scan(&pending)
 	})
 
 	if err != nil {

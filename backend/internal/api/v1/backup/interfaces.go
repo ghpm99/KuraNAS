@@ -13,7 +13,9 @@ type RepositoryInterface interface {
 	// GetSettingsDocument returns the raw JSON document and whether it exists.
 	GetSettingsDocument() (string, bool, error)
 	UpsertSettingsDocument(document string) error
-	CountPendingFiles() (int, error)
+	// CountPendingFiles counts live files under rootPaths not yet backed up
+	// since their last change.
+	CountPendingFiles(rootPaths []string) (int, error)
 	// GetLastRun returns the latest backup_run job and whether one exists.
 	GetLastRun() (LastRunModel, bool, error)
 	StampLastBackup(path string, at time.Time) error

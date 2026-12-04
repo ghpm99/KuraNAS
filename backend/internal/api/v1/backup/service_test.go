@@ -27,6 +27,8 @@ type fakeRepo struct {
 	stamps     []string
 	loadErr    error
 	coldFiles  []backupengine.ColdFile
+
+	pendingRootPaths []string
 }
 
 func (f *fakeRepo) GetDbContext() *database.DbContext { return nil }
@@ -37,7 +39,10 @@ func (f *fakeRepo) UpsertSettingsDocument(document string) error {
 	f.upserted = append(f.upserted, document)
 	return nil
 }
-func (f *fakeRepo) CountPendingFiles() (int, error) { return f.pending, nil }
+func (f *fakeRepo) CountPendingFiles(rootPaths []string) (int, error) {
+	f.pendingRootPaths = rootPaths
+	return f.pending, nil
+}
 func (f *fakeRepo) GetLastRun() (LastRunModel, bool, error) {
 	return f.lastRun, f.hasLastRun, nil
 }
@@ -357,5 +362,23 @@ func TestUpdateSettingsRejectsOutOfRangeNumbersNamingTheField(t *testing.T) {
 	}
 	if len(repo.upserted) != 0 {
 		t.Fatalf("invalid settings must not be persisted, got %d upserts", len(repo.upserted))
+	}
+}
+
+func TestPendingCountsOnlyEnabledAvailableRoots(t *testing.T) {
+	repo := &fakeRepo{pending: 7}
+	service := NewService(repo)
+	service.listRoots = func() []backupengine.Root {
+		return []backupengine.Root{{Label: "Casa", Path: "/mnt/dados"}, {Label: "Externo", Path: "/mnt/externo"}}
+	}
+	service.isRootAvailable = func(rootPath string) bool { return rootPath == "/mnt/dados" }
+
+	pending, err := service.Pending()
+
+	if err != nil || pending.PendingFiles != 7 {
+		t.Fatalf("pending=%+v err=%v", pending, err)
+	}
+	if len(repo.pendingRootPaths) != 1 || repo.pendingRootPaths[0] != "/mnt/dados" {
+		t.Fatalf("expected only the available root, got %v", repo.pendingRootPaths)
 	}
 }

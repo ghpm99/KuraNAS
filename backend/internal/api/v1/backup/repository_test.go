@@ -10,6 +10,7 @@ import (
 	queries "nas-go/api/pkg/database/queries/backup"
 
 	"github.com/DATA-DOG/go-sqlmock"
+	"github.com/lib/pq"
 )
 
 func newRepoWithMock(t *testing.T) (*Repository, sqlmock.Sqlmock, *sql.DB) {
@@ -78,10 +79,11 @@ func TestRepositoryCountPendingFiles(t *testing.T) {
 
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(queries.CountPendingBackupQuery)).
+		WithArgs(pq.Array([]string{"/mnt/dados"})).
 		WillReturnRows(sqlmock.NewRows([]string{"count"}).AddRow(42))
 	mock.ExpectRollback()
 
-	pending, err := repo.CountPendingFiles()
+	pending, err := repo.CountPendingFiles([]string{"/mnt/dados"})
 	if err != nil || pending != 42 {
 		t.Fatalf("unexpected result: %d %v", pending, err)
 	}

@@ -28,8 +28,9 @@ type Service struct {
 	jobEnqueuer JobEnqueuer
 	clock       func() time.Time
 	// listRoots is injectable for tests; production reads the live registry.
-	listRoots     func() []backupengine.Root
-	areasProvider storagepath.AreasProvider
+	listRoots       func() []backupengine.Root
+	isRootAvailable func(rootPath string) bool
+	areasProvider   storagepath.AreasProvider
 }
 
 // SetAreasProvider sets the source of storage areas checked for overlap on save.
@@ -51,10 +52,15 @@ func (s *Service) now() time.Time {
 
 func NewService(repository RepositoryInterface) *Service {
 	return &Service{
-		repository: repository,
-		clock:      time.Now,
-		listRoots:  enabledRoots,
+		repository:      repository,
+		clock:           time.Now,
+		listRoots:       enabledRoots,
+		isRootAvailable: isStorageRootAvailable,
 	}
+}
+
+func isStorageRootAvailable(rootPath string) bool {
+	return roots.IsAvailable(roots.Root{Path: rootPath})
 }
 
 func enabledRoots() []backupengine.Root {
@@ -64,6 +70,16 @@ func enabledRoots() []backupengine.Root {
 		list = append(list, backupengine.Root{Label: root.Label, Path: root.Path})
 	}
 	return list
+}
+
+func (s *Service) backedUpRootPaths() []string {
+	rootPaths := []string{}
+	for _, root := range s.listRoots() {
+		if s.isRootAvailable(root.Path) {
+			rootPaths = append(rootPaths, root.Path)
+		}
+	}
+	return rootPaths
 }
 
 func (s *Service) loadSettings() (SettingsModel, error) {
@@ -178,7 +194,7 @@ func (s *Service) LastRunReport() (storagerunreport.LastRunReportDto, error) {
 }
 
 func (s *Service) Pending() (PendingDto, error) {
-	pending, err := s.repository.CountPendingFiles()
+	pending, err := s.repository.CountPendingFiles(s.backedUpRootPaths())
 	if err != nil {
 		return PendingDto{}, err
 	}
