@@ -20,7 +20,7 @@ O item junta quatro specs; a análise é feita por spec, em sequência, e cada u
 - E1. Volume presente = um marcador `.kuranas-volume` na pasta-base do destino do backup e do frio, criado ao salvar a configuração. Sem o marcador, a execução falha sem tocar a origem nem criar pastas; `MkdirAll` só abaixo da pasta-base existente.
 - E2. Raiz disponível = pasta existe, é pasta e tem o marcador `.kuranas-root` (criado ao cadastrar; raízes antigas recebem o marcador na subida quando a pasta existe e não está vazia). Raiz indisponível é pulada por scan, `mark_deleted`, backup e tiering — nada é marcado como excluído nem versionado.
 - E3. O backup lê o conteúdo pelo caminho físico (`ResolveContentPath`) e decide "excluído na origem" pelo índice (`deleted_at`), não pelo `stat` do caminho lógico.
-- E4. Remover raiz agenda um job que retira do índice os itens sob o caminho (mesmo efeito de exclusão do índice usado pelo `mark_deleted`); arquivos no disco não são tocados.
+- E4. Remover raiz retira do índice os itens sob o caminho antes de apagar a raiz (soft-delete do subtree num único `UPDATE`, o mesmo efeito do `mark_deleted`; síncrono, sem job — um comando indexado pelo prefixo); se a retirada falhar, a raiz fica cadastrada. Arquivos no disco não são tocados; favoritos e playlists continuam apontando para as linhas (D7).
 
 ## A. Armazenamento — lacunas
 
@@ -31,7 +31,7 @@ O item junta quatro specs; a análise é feita por spec, em sequência, e cada u
   - [x] 03.1. `mark_deleted` de arquivo no tier frio com o volume frio desconectado (sem `.kuranas-volume`): hoje o `stat` do caminho físico dá `ErrNotExist` e o arquivo é marcado excluído; deve ser pulado — `CA-14`, §9.
 
 ### Backend — raízes
-- [ ] 04. Remover raiz retira os itens do índice (job) — E4, `RN-06`, `CA-04`.
+- [x] 04. Remover raiz retira os itens do índice — E4, `RN-06`, `CA-04`.
 - [ ] 05. Raiz desabilitada fora de busca, bibliotecas (imagens, música, vídeos, documentos) e analytics — `RN-05`, `CA-03`.
 - [ ] 06. Reabilitar raiz dispara a indexação — `RN-04`.
 - [ ] 07. Validação de caminho com motivo próprio (vazio, relativo, inexistente, não é pasta, sem leitura/escrita) e sobreposição cruzada raiz × frio × backup nos dois sentidos, citando o conflito; conflito `409` — `RN-02`, `RN-03`, `RN-09`, `RN-15`, `00/RN-40`.
