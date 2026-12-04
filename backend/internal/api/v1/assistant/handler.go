@@ -1,9 +1,7 @@
 package assistant
 
 import (
-	"encoding/json"
 	"errors"
-	"fmt"
 	"nas-go/api/pkg/ai"
 	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/i18n"
@@ -79,30 +77,29 @@ func (handler *Handler) ChatStreamHandler(c *gin.Context) {
 		return
 	}
 
-	c.Writer.Header().Set("Content-Type", "text/event-stream")
-	c.Writer.Header().Set("Cache-Control", "no-cache")
-	c.Writer.Header().Set("Connection", "keep-alive")
-	c.Writer.Header().Set("X-Accel-Buffering", "no")
-	c.Writer.WriteHeader(http.StatusOK)
-	flusher.Flush()
-
+	stream := newSSEStream(c.Writer, flusher)
 	onDelta := func(delta string) error {
-		writeSSE(c.Writer, "delta", StreamDeltaDto{Content: delta})
-		flusher.Flush()
+		stream.send("delta", StreamDeltaDto{Content: delta})
 		return nil
 	}
 
 	response, err := handler.service.ChatStream(req, onDelta)
 	if err != nil {
-		_, messageKey := resolveErrorResponse(err, operationChat)
-		applog.ErrorWithStack("assistant: chat stream failed", err, "ip", c.ClientIP())
-		writeSSE(c.Writer, "error", StreamErrorDto{Error: i18n.GetMessage(messageKey)})
-		flusher.Flush()
+		handler.failChatStream(c, stream, err)
 		return
 	}
 
-	writeSSE(c.Writer, "done", response)
-	flusher.Flush()
+	stream.send("done", response)
+}
+
+func (handler *Handler) failChatStream(c *gin.Context, stream *sseStream, err error) {
+	if !stream.isOpen {
+		writeServiceError(c, err, operationChat)
+		return
+	}
+	_, messageKey := resolveErrorResponse(err, operationChat)
+	applog.ErrorWithStack("assistant: chat stream failed", err, "ip", c.ClientIP())
+	stream.send("error", StreamErrorDto{Error: i18n.GetMessage(messageKey)})
 }
 
 func (handler *Handler) ListConversationsHandler(c *gin.Context) {
@@ -203,12 +200,4 @@ func internalErrorMessageKey(operation assistantOperation) string {
 		return messageKeyConversationDelete
 	}
 	return messageKeyReplyFailed
-}
-
-func writeSSE(w http.ResponseWriter, event string, payload any) {
-	data, err := json.Marshal(payload)
-	if err != nil {
-		return
-	}
-	fmt.Fprintf(w, "event: %s\ndata: %s\n\n", event, data)
 }

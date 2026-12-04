@@ -154,19 +154,15 @@ func TestChatStreamHandlerStreamsDeltasThenDone(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d", rec.Code)
 	}
+	if contentType := rec.Header().Get("Content-Type"); contentType != "text/event-stream" {
+		t.Fatalf("expected event-stream, got %q", contentType)
+	}
 	body := rec.Body.String()
 	if !strings.Contains(body, "event: delta") || !strings.Contains(body, `"content":"Olá"`) {
 		t.Fatalf("expected delta events, got %q", body)
 	}
 	if !strings.Contains(body, "event: done") || !strings.Contains(body, "Olá, mundo") {
 		t.Fatalf("expected a done event, got %q", body)
-	}
-}
-
-func TestChatStreamHandlerEmitsErrorEvent(t *testing.T) {
-	rec := do(newRouter(NewHandler(&fakeService{err: ErrEmptyResponse})), http.MethodPost, "/assistant/chat/stream", `{"message":"oi"}`)
-	if !strings.Contains(rec.Body.String(), "event: error") {
-		t.Fatalf("expected error event, got %q", rec.Body.String())
 	}
 }
 

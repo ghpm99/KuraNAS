@@ -62,13 +62,55 @@ func TestChatHandlerMapsErrorsToStatusAndMessage(t *testing.T) {
 	}
 }
 
-func TestChatStreamErrorEventUsesMappedMessage(t *testing.T) {
+func TestChatStreamErrorBeforeFirstDeltaUsesStatusAndJSON(t *testing.T) {
+	loadEnglishTranslations(t)
+	cases := []struct {
+		name       string
+		err        error
+		wantStatus int
+		wantKey    string
+	}{
+		{"ai unavailable", ai.ErrServiceUnavailable, http.StatusServiceUnavailable, "ERROR_ASSISTANT_AI_UNAVAILABLE"},
+		{"timeout", ai.ErrProviderTimeout, http.StatusGatewayTimeout, "ERROR_ASSISTANT_AI_TIMEOUT"},
+		{"model not installed", ai.ErrModelNotInstalled, http.StatusConflict, "ERROR_ASSISTANT_MODEL_NOT_INSTALLED"},
+		{"conversation not found", ErrConversationNotFound, http.StatusNotFound, "ERROR_ASSISTANT_CONVERSATION_NOT_FOUND"},
+		{"invalid conversation", ErrInvalidConversation, http.StatusBadRequest, "ERROR_INVALID_REQUEST"},
+		{"generic", errors.New("boom"), http.StatusInternalServerError, "ERROR_ASSISTANT_REPLY_FAILED"},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			wrapped := fmt.Errorf("stream: %w", testCase.err)
+			rec := do(newRouter(NewHandler(&fakeService{err: wrapped})), http.MethodPost, "/assistant/chat/stream", `{"message":"oi"}`)
+			assertErrorResponse(t, rec.Body.String(), rec.Code, testCase.wantStatus, testCase.wantKey)
+			if contentType := rec.Header().Get("Content-Type"); !strings.HasPrefix(contentType, "application/json") {
+				t.Fatalf("expected JSON content type, got %q", contentType)
+			}
+			if strings.Contains(rec.Body.String(), "event:") {
+				t.Fatalf("expected no SSE framing, got %q", rec.Body.String())
+			}
+		})
+	}
+}
+
+func TestChatStreamErrorAfterFirstDeltaIsErrorEvent(t *testing.T) {
 	loadEnglishTranslations(t)
 	wrapped := fmt.Errorf("stream: %w", ai.ErrProviderTimeout)
-	rec := do(newRouter(NewHandler(&fakeService{err: wrapped})), http.MethodPost, "/assistant/chat/stream", `{"message":"oi"}`)
+	svc := &fakeService{deltas: []string{"Olá"}, err: wrapped}
+	rec := do(newRouter(NewHandler(svc)), http.MethodPost, "/assistant/chat/stream", `{"message":"oi"}`)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+	if contentType := rec.Header().Get("Content-Type"); contentType != "text/event-stream" {
+		t.Fatalf("expected event-stream, got %q", contentType)
+	}
 	body := rec.Body.String()
-	if !strings.Contains(body, "event: error") || !strings.Contains(body, i18n.GetMessage("ERROR_ASSISTANT_AI_TIMEOUT")) {
-		t.Fatalf("expected timeout error event, got %q", body)
+	deltaIndex := strings.Index(body, "event: delta")
+	errorIndex := strings.Index(body, "event: error")
+	if deltaIndex < 0 || errorIndex < deltaIndex {
+		t.Fatalf("expected delta then error, got %q", body)
+	}
+	if !strings.Contains(body, i18n.GetMessage("ERROR_ASSISTANT_AI_TIMEOUT")) {
+		t.Fatalf("expected timeout message, got %q", body)
 	}
 }
 
