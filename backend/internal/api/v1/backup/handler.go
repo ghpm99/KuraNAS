@@ -84,6 +84,26 @@ func (h *Handler) GetLastRunReportHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, report)
 }
 
+// RunNowHandler answers POST /backup/run: 202 with the queued job id, 409 when
+// backup is off or a run is already queued or running.
+func (h *Handler) RunNowHandler(c *gin.Context) {
+	jobID, err := h.service.RunNow()
+	if errors.Is(err, ErrBackupDisabled) {
+		c.JSON(http.StatusConflict, gin.H{"error": i18n.GetMessage("BACKUP_RUN_DISABLED")})
+		return
+	}
+	if errors.Is(err, ErrBackupInProgress) {
+		c.JSON(http.StatusConflict, gin.H{"error": i18n.GetMessage("BACKUP_RUN_IN_PROGRESS")})
+		return
+	}
+	if err != nil {
+		applog.ErrorWithStack("backup: run now failed", err, "ip", c.ClientIP())
+		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("BACKUP_RUN_FAILED_TO_START")})
+		return
+	}
+	c.JSON(http.StatusAccepted, gin.H{"job_id": jobID})
+}
+
 func (h *Handler) GetPendingHandler(c *gin.Context) {
 	pending, err := h.service.Pending()
 	if err != nil {

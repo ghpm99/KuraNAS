@@ -2928,5 +2928,8 @@
 	"NOTIFICATION_TIERING_COMPLETED_WITH_FAILURES_TITLE": "Tier migration completed with failures",
 	"NOTIFICATION_TIERING_COMPLETED_WITH_FAILURES_MESSAGE": "%d file(s) moved to cold, %d promoted to hot, %d failure(s).",
 	"ERROR_BACKUP_LAST_RUN_REPORT_LOAD": "Failed to load the last backup run report.",
-	"ERROR_TIERING_LAST_RUN_REPORT_LOAD": "Failed to load the last tier migration report."
+	"ERROR_TIERING_LAST_RUN_REPORT_LOAD": "Failed to load the last tier migration report.",
+	"BACKUP_RUN_DISABLED": "Turn backup on and choose a destination before running it.",
+	"BACKUP_RUN_IN_PROGRESS": "A backup is already queued or running.",
+	"BACKUP_RUN_FAILED_TO_START": "The backup could not be started right now."
 }

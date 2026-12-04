@@ -362,7 +362,7 @@ func NewContext(db *sql.DB) *AppContext {
 	}
 	indexingContext := newIndexingContext(loggerService, jobsContext.Repository, storageRootsContext.Service, fileContext.Service)
 	runReportsRepository := storagerunreport.NewRepository(dbContext)
-	backupContext := newBackupContext(dbContext, deferredStorageAreas, runReportsRepository)
+	backupContext := newBackupContext(dbContext, deferredStorageAreas, runReportsRepository, jobsContext.Repository)
 	tieringContext := newTieringContext(dbContext, deferredStorageAreas, runReportsRepository)
 	storageAreasProvider = newStorageAreasProvider(storageRootsContext.Repository, tieringContext.Service, backupContext.Service)
 	autoShutdownContext := newAutoShutdownContext(dbContext)
@@ -748,9 +748,10 @@ func newTrashContext(
 	}
 }
 
-func newBackupContext(dbContext *database.DbContext, areasProvider storagepath.AreasProvider, runReports storagerunreport.ReaderInterface) *BackupContext {
+func newBackupContext(dbContext *database.DbContext, areasProvider storagepath.AreasProvider, runReports storagerunreport.ReaderInterface, jobEnqueuer backup.JobEnqueuer) *BackupContext {
 	repository := backup.NewRepository(dbContext)
 	service := backup.NewService(repository)
+	service.SetJobEnqueuer(jobEnqueuer)
 	service.SetAreasProvider(areasProvider)
 	service.SetRunReportReader(runReports)
 	handler := backup.NewHandler(service)

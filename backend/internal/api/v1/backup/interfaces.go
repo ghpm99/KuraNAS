@@ -28,6 +28,7 @@ type ServiceInterface interface {
 	Status() (StatusDto, error)
 	Pending() (PendingDto, error)
 	LastRunReport() (storagerunreport.LastRunReportDto, error)
+	RunNow() (int, error)
 	WorkerInterface
 }
 

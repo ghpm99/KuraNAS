@@ -22,7 +22,10 @@ type mockService struct {
 	statusFn  func() (StatusDto, error)
 	pendingFn func() (PendingDto, error)
 	reportFn  func() (storagerunreport.LastRunReportDto, error)
+	runNowFn  func() (int, error)
 }
+
+func (m *mockService) RunNow() (int, error) { return m.runNowFn() }
 
 func (m *mockService) GetSettings() (SettingsDto, error)                   { return m.getFn() }
 func (m *mockService) UpdateSettings(dto SettingsDto) (SettingsDto, error) { return m.updateFn(dto) }
@@ -46,6 +49,7 @@ func newTestRouter(service ServiceInterface) *gin.Engine {
 	router.GET("/backup/status", handler.GetStatusHandler)
 	router.GET("/backup/last-run-report", handler.GetLastRunReportHandler)
 	router.GET("/backup/pending", handler.GetPendingHandler)
+	router.POST("/backup/run", handler.RunNowHandler)
 	return router
 }
 
@@ -292,5 +296,31 @@ func TestGetLastRunReportHandlerServerError(t *testing.T) {
 
 	if response.Code != http.StatusInternalServerError || strings.Contains(response.Body.String(), "boom") {
 		t.Fatalf("unexpected response: %d %s", response.Code, response.Body.String())
+	}
+}
+
+func TestRunNowHandlerAnswers202WithJobIDOr409(t *testing.T) {
+	testCases := []struct {
+		label          string
+		runNowFn       func() (int, error)
+		expectedStatus int
+		expectedBody   string
+	}{
+		{"queued", func() (int, error) { return 42, nil }, http.StatusAccepted, `"job_id":42`},
+		{"disabled", func() (int, error) { return 0, ErrBackupDisabled }, http.StatusConflict, `"error"`},
+		{"in progress", func() (int, error) { return 0, ErrBackupInProgress }, http.StatusConflict, `"error"`},
+		{"failure", func() (int, error) { return 0, errors.New("db down") }, http.StatusInternalServerError, `"error"`},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.label, func(t *testing.T) {
+			router := newTestRouter(&mockService{runNowFn: testCase.runNowFn})
+			response := performRequest(router, http.MethodPost, "/backup/run", "")
+			if response.Code != testCase.expectedStatus || !strings.Contains(response.Body.String(), testCase.expectedBody) {
+				t.Fatalf("status=%d body=%s", response.Code, response.Body.String())
+			}
+			if strings.Contains(response.Body.String(), "db down") {
+				t.Fatalf("raw error leaked: %s", response.Body.String())
+			}
+		})
 	}
 }

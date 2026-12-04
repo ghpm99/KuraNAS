@@ -23,9 +23,10 @@ var ErrInvalidDestination = errors.New("backup: invalid destination")
 var ErrDestinationUnavailable = errors.New("backup: destination is unavailable")
 
 type Service struct {
-	repository RepositoryInterface
-	reports    storagerunreport.ReaderInterface
-	clock      func() time.Time
+	repository  RepositoryInterface
+	reports     storagerunreport.ReaderInterface
+	jobEnqueuer JobEnqueuer
+	clock       func() time.Time
 	// listRoots is injectable for tests; production reads the live registry.
 	listRoots     func() []backupengine.Root
 	areasProvider storagepath.AreasProvider

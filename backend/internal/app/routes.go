@@ -177,6 +177,7 @@ func RegisterBackupRoutes(router *gin.RouterGroup, context *AppContext) {
 	group.GET("/status", context.Backup.Handler.GetStatusHandler)
 	group.GET("/pending", context.Backup.Handler.GetPendingHandler)
 	group.GET("/last-run-report", context.Backup.Handler.GetLastRunReportHandler)
+	group.POST("/run", context.Backup.Handler.RunNowHandler)
 }
 
 func RegisterTieringRoutes(router *gin.RouterGroup, context *AppContext) {
