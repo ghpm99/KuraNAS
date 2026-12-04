@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-func TestScanWatchFolderFiltersByExtensionAndMtime(t *testing.T) {
+func TestScanWatchFolderFiltersByExtension(t *testing.T) {
 	root := t.TempDir()
 	image := filepath.Join(root, "photo.jpg")
 	music := filepath.Join(root, "song.mp3")
@@ -70,7 +70,6 @@ func TestScanWatchFolderWithoutThresholdRecursesAndSorts(t *testing.T) {
 	if err := os.MkdirAll(sub, 0755); err != nil {
 		t.Fatalf("mkdir sub: %v", err)
 	}
-	// Sem LastScanAt o threshold é zero: todos os arquivos de mídia entram, inclusive em subpastas.
 	for _, p := range []string{filepath.Join(root, "b.mp4"), filepath.Join(root, "a.jpg"), filepath.Join(sub, "c.mp3")} {
 		if err := os.WriteFile(p, []byte("x"), 0644); err != nil {
 			t.Fatalf("write %s: %v", p, err)
@@ -84,7 +83,6 @@ func TestScanWatchFolderWithoutThresholdRecursesAndSorts(t *testing.T) {
 	if len(files) != 3 {
 		t.Fatalf("expected 3 files (recursive), got %d", len(files))
 	}
-	// Resultado deve vir ordenado por caminho.
 	for i := 1; i < len(files); i++ {
 		if files[i-1].SourcePath > files[i].SourcePath {
 			t.Fatalf("expected sorted by path, got %s before %s", files[i-1].SourcePath, files[i].SourcePath)
@@ -110,5 +108,26 @@ func TestScanWatchFolderSkipsTrashDir(t *testing.T) {
 	}
 	if len(files) != 1 || filepath.Base(files[0].SourcePath) != "a.jpg" {
 		t.Fatalf("expected only the library file, got %+v", files)
+	}
+}
+
+func TestScanWatchFolderKeepsFilesOlderThanLastScan(t *testing.T) {
+	root := t.TempDir()
+	copiedWithOriginalDate := filepath.Join(root, "old-photo.jpg")
+	if err := os.WriteFile(copiedWithOriginalDate, []byte("x"), 0644); err != nil {
+		t.Fatalf("write old photo: %v", err)
+	}
+	originalDate := time.Now().Add(-48 * time.Hour)
+	if err := os.Chtimes(copiedWithOriginalDate, originalDate, originalDate); err != nil {
+		t.Fatalf("set old mtime: %v", err)
+	}
+
+	lastScan := time.Now()
+	files, err := ScanWatchFolder(watchfolders.WatchFolderModel{Path: root, LastScanAt: &lastScan, Enabled: true})
+	if err != nil {
+		t.Fatalf("ScanWatchFolder returned error: %v", err)
+	}
+	if len(files) != 1 || files[0].SourcePath != copiedWithOriginalDate {
+		t.Fatalf("a file dated before the last scan must still be a candidate, got %+v", files)
 	}
 }

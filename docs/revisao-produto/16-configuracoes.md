@@ -91,7 +91,7 @@ Ordem: 01–03 → 04–14 → 15–28.
 
 ### Backend — risco de dados
 - [ ] 29. Pasta monitorada só importa arquivo estável (tamanho e data inalterados há 10 s, estado por arquivo entre passagens); E8 — `RN-19`, `CA-14`.
-- [ ] 30. Sai o filtro `ModTime > last_scan_at`: todo arquivo presente é candidato (cópia com data antiga e importação que falhou voltam a ser tentadas) — `RN-19`, `RN-08`, `CA-13`.
+- [x] 30. Sai o filtro `ModTime > last_scan_at`: todo arquivo presente é candidato (cópia com data antiga e importação que falhou voltam a ser tentadas) — `RN-19`, `RN-08`, `CA-13`.
 - [ ] 31. Mover para a biblioteca não cria o destino em volume desconectado (raiz da biblioteca indisponível → arquivo fica na pasta monitorada) — `RN-05`, `CA-07`.
 - [ ] 32. Mover entre volumes copia para nome temporário, confere o tamanho e só então renomeia e apaga a origem; erro apaga o parcial — `RN-08`, `RN-20`.
 - [ ] 33. Subpastas da pasta monitorada preservadas no destino — `RN-21`.

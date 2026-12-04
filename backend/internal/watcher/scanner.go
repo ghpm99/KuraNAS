@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-	"time"
 )
 
 type ScannedFile struct {
@@ -18,30 +17,15 @@ type ScannedFile struct {
 }
 
 func ScanWatchFolder(watchFolder watchfolders.WatchFolderModel) ([]ScannedFile, error) {
-	threshold := time.Time{}
-	if watchFolder.LastScanAt != nil {
-		threshold = *watchFolder.LastScanAt
-	}
-
 	files := make([]ScannedFile, 0)
 	err := filepath.WalkDir(watchFolder.Path, func(path string, d fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return nil
 		}
 		if d.IsDir() {
-			// A watch folder may be (or sit inside) the entry point; its
-			// trash dir holds deleted bytes, never auto-organization input.
 			if d.Name() == trash.DirName {
 				return fs.SkipDir
 			}
-			return nil
-		}
-
-		info, err := d.Info()
-		if err != nil {
-			return nil
-		}
-		if !threshold.IsZero() && !info.ModTime().After(threshold) {
 			return nil
 		}
 
