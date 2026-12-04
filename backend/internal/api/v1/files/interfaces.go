@@ -81,6 +81,7 @@ type ServiceInterface interface {
 	CheckFileExists(fileId int) bool
 	CheckFileExistsByPath(path string) bool
 	DeleteFile(file FileDto, bySystem bool) error
+	RemoveSubtreeFromIndex(path string) error
 	RestoreSubtree(path string) error
 	PurgeDeletedSubtree(path string) error
 	UploadFiles(targetFolderID int, files []*multipart.FileHeader) (UploadFilesResult, error)

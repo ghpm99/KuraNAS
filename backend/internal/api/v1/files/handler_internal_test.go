@@ -138,6 +138,7 @@ func (m *filesHandlerServiceMock) CheckFileExistsByPath(path string) bool       
 func (m *filesHandlerServiceMock) DeleteFile(file FileDto, bySystem bool) error { return nil }
 func (m *filesHandlerServiceMock) RestoreSubtree(path string) error             { return nil }
 func (m *filesHandlerServiceMock) PurgeDeletedSubtree(path string) error        { return nil }
+func (m *filesHandlerServiceMock) RemoveSubtreeFromIndex(path string) error     { return nil }
 func (m *filesHandlerServiceMock) UploadFiles(targetFolderID int, files []*multipart.FileHeader) (UploadFilesResult, error) {
 	return UploadFilesResult{}, nil
 }

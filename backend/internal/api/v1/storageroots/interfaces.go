@@ -30,3 +30,9 @@ type ServiceInterface interface {
 type IndexTrigger interface {
 	ScanDirTask(path string)
 }
+
+// IndexRemover is the slice of the files domain a removed root needs: its
+// items leave the index while the files on disk stay untouched.
+type IndexRemover interface {
+	RemoveSubtreeFromIndex(path string) error
+}

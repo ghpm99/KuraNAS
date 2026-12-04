@@ -97,8 +97,20 @@ func (m *rootsRepoMock) Delete(tx *sql.Tx, id int) error {
 }
 
 type indexTriggerMock struct {
-	mu    sync.Mutex
-	paths []string
+	mu           sync.Mutex
+	paths        []string
+	removedPaths []string
+	removeErr    error
+}
+
+func (m *indexTriggerMock) RemoveSubtreeFromIndex(path string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.removeErr != nil {
+		return m.removeErr
+	}
+	m.removedPaths = append(m.removedPaths, path)
+	return nil
 }
 
 func (m *indexTriggerMock) ScanDirTask(path string) {
@@ -124,7 +136,7 @@ func newServiceForTest(t *testing.T) (*Service, *rootsRepoMock, *indexTriggerMoc
 
 	repo := newRootsRepoMock()
 	trigger := &indexTriggerMock{}
-	return NewService(repo, trigger), repo, trigger
+	return NewService(repo, trigger, trigger), repo, trigger
 }
 
 func TestReloadRegistrySeedsEntryPointOnEmptyTable(t *testing.T) {
@@ -343,7 +355,7 @@ func TestPrimaryRootCannotBeDisabledOrDeleted(t *testing.T) {
 }
 
 func TestDeleteSecondaryRootRemovesFromRegistry(t *testing.T) {
-	service, repo, _ := newServiceForTest(t)
+	service, repo, trigger := newServiceForTest(t)
 	config.AppConfig.EntryPoint = ""
 
 	if _, err := service.CreateRoot(CreateStorageRootDto{Path: t.TempDir(), Label: "primary"}); err != nil {
@@ -362,6 +374,46 @@ func TestDeleteSecondaryRootRemovesFromRegistry(t *testing.T) {
 	}
 	if enabled := roots.Enabled(); len(enabled) != 1 || enabled[0].Label != "primary" {
 		t.Fatalf("registry should hold only the primary, got %+v", enabled)
+	}
+	if len(trigger.removedPaths) != 1 || trigger.removedPaths[0] != secondary.Path {
+		t.Fatalf("expected the secondary path to leave the index, got %+v", trigger.removedPaths)
+	}
+}
+
+func TestDeleteRootKeepsRootWhenIndexRemovalFails(t *testing.T) {
+	service, repo, trigger := newServiceForTest(t)
+	config.AppConfig.EntryPoint = ""
+
+	if _, err := service.CreateRoot(CreateStorageRootDto{Path: t.TempDir(), Label: "primary"}); err != nil {
+		t.Fatalf("CreateRoot primary: %v", err)
+	}
+	secondary, err := service.CreateRoot(CreateStorageRootDto{Path: t.TempDir(), Label: "secondary"})
+	if err != nil {
+		t.Fatalf("CreateRoot secondary: %v", err)
+	}
+	trigger.removeErr = errors.New("index unavailable")
+
+	if err := service.DeleteRoot(secondary.ID); err == nil {
+		t.Fatalf("DeleteRoot: expected error")
+	}
+	if registered, _ := repo.GetAll(); len(registered) != 2 {
+		t.Fatalf("root must stay registered when its items could not leave the index, got %+v", registered)
+	}
+}
+
+func TestDeleteUnknownRootReturnsNotFoundWithoutTouchingIndex(t *testing.T) {
+	service, _, trigger := newServiceForTest(t)
+	config.AppConfig.EntryPoint = ""
+
+	if _, err := service.CreateRoot(CreateStorageRootDto{Path: t.TempDir(), Label: "primary"}); err != nil {
+		t.Fatalf("CreateRoot primary: %v", err)
+	}
+
+	if err := service.DeleteRoot(999); !errors.Is(err, ErrRootNotFound) {
+		t.Fatalf("expected ErrRootNotFound, got %v", err)
+	}
+	if len(trigger.removedPaths) != 0 {
+		t.Fatalf("unknown root must not touch the index, got %+v", trigger.removedPaths)
 	}
 }
 

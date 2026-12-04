@@ -17,10 +17,11 @@ import (
 type Service struct {
 	Repository   RepositoryInterface
 	IndexTrigger IndexTrigger
+	IndexRemover IndexRemover
 }
 
-func NewService(repository RepositoryInterface, indexTrigger IndexTrigger) *Service {
-	return &Service{Repository: repository, IndexTrigger: indexTrigger}
+func NewService(repository RepositoryInterface, indexTrigger IndexTrigger, indexRemover IndexRemover) *Service {
+	return &Service{Repository: repository, IndexTrigger: indexTrigger, IndexRemover: indexRemover}
 }
 
 func (s *Service) withTransaction(fn func(tx *sql.Tx) error) error {
@@ -242,6 +243,17 @@ func (s *Service) DeleteRoot(id int) error {
 	}
 	if isPrimary(id, registered) {
 		return ErrPrimaryRootImmutable
+	}
+
+	removedRoot, found, err := s.Repository.GetByID(id)
+	if err != nil {
+		return err
+	}
+	if !found {
+		return ErrRootNotFound
+	}
+	if err := s.IndexRemover.RemoveSubtreeFromIndex(removedRoot.Path); err != nil {
+		return fmt.Errorf("remove root items from index: %w", err)
 	}
 
 	err = s.withTransaction(func(tx *sql.Tx) error {

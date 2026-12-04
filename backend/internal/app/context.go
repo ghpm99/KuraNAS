@@ -696,7 +696,7 @@ func newStorageRootsContext(
 	filesService files.ServiceInterface,
 ) *StorageRootsContext {
 	repository := storageroots.NewRepository(dbContext)
-	service := storageroots.NewService(repository, filesService)
+	service := storageroots.NewService(repository, filesService, filesService)
 	handler := storageroots.NewHandler(service, loggerService)
 
 	return &StorageRootsContext{

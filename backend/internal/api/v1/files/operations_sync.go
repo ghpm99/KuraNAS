@@ -157,6 +157,12 @@ func (s *Service) syncDeletedRows(path string) error {
 	})
 }
 
+// RemoveSubtreeFromIndex takes the row at path and its whole subtree out of the
+// index by soft-deleting them. Nothing on disk is touched.
+func (s *Service) RemoveSubtreeFromIndex(path string) error {
+	return s.syncDeletedRows(path)
+}
+
 // RestoreSubtree revives the home_file rows of a subtree that came back from
 // the trash, so listings show it again before the reconciliation scan runs.
 func (s *Service) RestoreSubtree(path string) error {
