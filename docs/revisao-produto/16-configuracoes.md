@@ -33,7 +33,7 @@ O item junta quatro specs; a análise é feita por spec, em sequência, e cada u
 ### Backend — raízes
 - [x] 04. Remover raiz retira os itens do índice — E4, `RN-06`, `CA-04`.
 - [x] 05. Raiz desabilitada fora de busca, bibliotecas (imagens, música, vídeos, documentos) e analytics — `RN-05`, `CA-03`. View `disabled_storage_root_prefix` (migração 0085) + `NOT EXISTS` nas consultas de leitura; fila do player, reconstrução das playlists automáticas e workers seguem vendo as linhas.
-- [ ] 06. Reabilitar raiz dispara a indexação — `RN-04`.
+- [x] 06. Reabilitar raiz dispara a indexação — `RN-04`.
 - [ ] 07. Validação de caminho com motivo próprio (vazio, relativo, inexistente, não é pasta, sem leitura/escrita) e sobreposição cruzada raiz × frio × backup nos dois sentidos, citando o conflito; conflito `409` — `RN-02`, `RN-03`, `RN-09`, `RN-15`, `00/RN-40`.
 - [ ] 08. Testar caminho acessível da LAN para as telas de armazenamento, com o mesmo motivo da 07 — `RF-02`, `RF-04`, `RF-07`.
 - [ ] 09. Situação (ativa, desabilitada, indisponível), itens indexados e espaço usado/livre do volume por raiz, em endpoints pequenos — `RF-01`.
