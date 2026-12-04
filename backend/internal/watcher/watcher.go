@@ -18,6 +18,7 @@ type FolderWatcher struct {
 	filesService       files.ServiceInterface
 	notification       notifications.ServiceInterface
 	interval           time.Duration
+	stability          *fileStabilityTracker
 	stopChan           chan struct{}
 	doneChan           chan struct{}
 	mu                 sync.Mutex
@@ -46,6 +47,7 @@ func NewFolderWatcher(
 		filesService:       filesService,
 		notification:       notificationService,
 		interval:           interval,
+		stability:          newFileStabilityTracker(),
 		stopChan:           make(chan struct{}),
 		doneChan:           make(chan struct{}),
 	}
@@ -113,7 +115,7 @@ func (fw *FolderWatcher) scanOnce() {
 			continue
 		}
 
-		_, processErr := fw.ProcessScannedFiles(watchFolder, scannedFiles)
+		_, processErr := fw.ProcessScannedFiles(watchFolder, fw.selectStableFiles(watchFolder, scannedFiles))
 		if processErr != nil {
 			log.Printf("[watcher] process scanned files for %s: %v", watchFolder.Path, processErr)
 		}
@@ -124,4 +126,17 @@ func (fw *FolderWatcher) scanOnce() {
 
 		log.Println(i18n.Translate("WATCH_FOLDER_SCAN_COMPLETED", len(scannedFiles), watchFolder.Path))
 	}
+}
+
+func (fw *FolderWatcher) selectStableFiles(watchFolder watchfolders.WatchFolderModel, scannedFiles []ScannedFile) []ScannedFile {
+	stableFiles := make([]ScannedFile, 0, len(scannedFiles))
+	seenPaths := make(map[string]bool, len(scannedFiles))
+	for _, scannedFile := range scannedFiles {
+		seenPaths[scannedFile.SourcePath] = true
+		if fw.stability.isStable(scannedFile.SourcePath, scannedFile.Size, scannedFile.ModTime) {
+			stableFiles = append(stableFiles, scannedFile)
+		}
+	}
+	fw.stability.forgetUnder(watchFolder.Path, seenPaths)
+	return stableFiles
 }

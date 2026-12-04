@@ -9,11 +9,14 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 )
 
 type ScannedFile struct {
 	SourcePath string
 	Category   libraries.LibraryCategory
+	Size       int64
+	ModTime    time.Time
 }
 
 func ScanWatchFolder(watchFolder watchfolders.WatchFolderModel) ([]ScannedFile, error) {
@@ -29,14 +32,21 @@ func ScanWatchFolder(watchFolder watchfolders.WatchFolderModel) ([]ScannedFile, 
 			return nil
 		}
 
-		category, ok := classifyWatchFile(path)
-		if !ok {
+		category, isMedia := classifyWatchFile(path)
+		if !isMedia {
+			return nil
+		}
+
+		info, err := d.Info()
+		if err != nil {
 			return nil
 		}
 
 		files = append(files, ScannedFile{
 			SourcePath: path,
 			Category:   category,
+			Size:       info.Size(),
+			ModTime:    info.ModTime(),
 		})
 		return nil
 	})

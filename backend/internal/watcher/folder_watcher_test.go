@@ -14,11 +14,6 @@ import (
 	"nas-go/api/internal/api/v1/watchfolders"
 )
 
-// Doubles mínimos: as interfaces pequenas (WatchFolderService, libraries) são
-// implementadas de verdade; as gigantes (files com 39 métodos, notifications)
-// são embutidas e só o método realmente usado pelo fluxo é sobrescrito. O teste
-// exercita o código real do FolderWatcher movendo arquivos de verdade.
-
 type fakeWatchFolderSvc struct {
 	folders    []watchfolders.WatchFolderModel
 	lastScanID int
@@ -103,27 +98,23 @@ func TestFolderWatcherScanOnceImportsAndEnqueues(t *testing.T) {
 	nSvc := &fakeNotifSvc{}
 
 	fw := NewFolderWatcher(wfSvc, &fakeLibrariesSvc{base: libBase}, fSvc, nSvc, time.Minute)
-	fw.scanOnce()
+	scanAcrossStabilityWindow(fw)
 
-	// Os arquivos devem ter saído da pasta monitorada (move, não cópia).
 	if _, err := os.Stat(img); !os.IsNotExist(err) {
 		t.Fatalf("expected image moved out of watch folder")
 	}
 	if _, err := os.Stat(vid); !os.IsNotExist(err) {
 		t.Fatalf("expected video moved out of watch folder")
 	}
-	// E aterrissado na biblioteca da categoria correta.
 	if _, err := os.Stat(filepath.Join(libBase, string(libraries.LibraryCategoryImages), "a.jpg")); err != nil {
 		t.Fatalf("expected image in images library: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(libBase, string(libraries.LibraryCategoryVideos), "b.mp4")); err != nil {
 		t.Fatalf("expected video in videos library: %v", err)
 	}
-	// Cada arquivo importado enfileira um job de processamento/indexação.
 	if len(fSvc.jobs) != 2 {
 		t.Fatalf("expected 2 upload-process jobs, got %d", len(fSvc.jobs))
 	}
-	// last_scan_at atualizado para a pasta certa.
 	if wfSvc.lastScanID != 7 {
 		t.Fatalf("expected last scan update for folder 7, got %d", wfSvc.lastScanID)
 	}
@@ -152,7 +143,7 @@ func TestFolderWatcherTenFilesShareOneGroupKey(t *testing.T) {
 	watchFoldersService := &fakeWatchFolderSvc{folders: []watchfolders.WatchFolderModel{{ID: 3, Path: watchDir, Enabled: true}}}
 	notificationService := &fakeNotifSvc{}
 	fw := NewFolderWatcher(watchFoldersService, &fakeLibrariesSvc{base: t.TempDir()}, &fakeFilesSvc{}, notificationService, time.Minute)
-	fw.scanOnce()
+	scanAcrossStabilityWindow(fw)
 
 	if len(notificationService.dtos) != 10 {
 		t.Fatalf("expected 10 grouped calls, got %d", len(notificationService.dtos))
@@ -172,7 +163,7 @@ func TestFolderWatcherImportNotificationCarriesNoServerPath(t *testing.T) {
 	watchFoldersService := &fakeWatchFolderSvc{folders: []watchfolders.WatchFolderModel{{ID: 4, Path: watchDir, Label: "Câmera", Enabled: true}}}
 	notificationService := &fakeNotifSvc{}
 	fw := NewFolderWatcher(watchFoldersService, &fakeLibrariesSvc{base: t.TempDir()}, &fakeFilesSvc{}, notificationService, time.Minute)
-	fw.scanOnce()
+	scanAcrossStabilityWindow(fw)
 
 	if len(notificationService.dtos) != 1 {
 		t.Fatalf("expected one notification, got %d", len(notificationService.dtos))
@@ -188,11 +179,80 @@ func TestFolderWatcherImportNotificationCarriesNoServerPath(t *testing.T) {
 }
 
 func TestFolderWatcherStartStopLifecycle(t *testing.T) {
-	wfSvc := &fakeWatchFolderSvc{} // nenhuma pasta habilitada
+	wfSvc := &fakeWatchFolderSvc{}
 	fw := NewFolderWatcher(wfSvc, &fakeLibrariesSvc{base: t.TempDir()}, &fakeFilesSvc{}, &fakeNotifSvc{}, 10*time.Millisecond)
 
 	fw.Start()
-	fw.Start() // idempotente: já rodando, não dispara segunda goroutine
+	fw.Start()
 	fw.Stop()
-	fw.Stop() // idempotente: já parado
+	fw.Stop()
+}
+
+func scanAcrossStabilityWindow(fw *FolderWatcher) *manualClock {
+	clock := &manualClock{current: time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)}
+	fw.stability.now = clock.now
+	fw.scanOnce()
+	clock.advance(stableFileWindow)
+	fw.scanOnce()
+	return clock
+}
+
+func TestFolderWatcherWaitsForFileToStopGrowing(t *testing.T) {
+	watchDir := t.TempDir()
+	libBase := t.TempDir()
+	growingVideo := filepath.Join(watchDir, "big.mp4")
+	if err := os.WriteFile(growingVideo, []byte("part"), 0644); err != nil {
+		t.Fatalf("write video: %v", err)
+	}
+
+	filesService := &fakeFilesSvc{}
+	fw := NewFolderWatcher(&fakeWatchFolderSvc{folders: []watchfolders.WatchFolderModel{{ID: 1, Path: watchDir, Enabled: true}}}, &fakeLibrariesSvc{base: libBase}, filesService, &fakeNotifSvc{}, time.Minute)
+	clock := &manualClock{current: time.Date(2026, 12, 4, 10, 0, 0, 0, time.UTC)}
+	fw.stability.now = clock.now
+
+	fw.scanOnce()
+	if _, err := os.Stat(growingVideo); err != nil {
+		t.Fatalf("a file seen for the first time must stay in the watch folder: %v", err)
+	}
+
+	clock.advance(time.Minute)
+	if err := os.WriteFile(growingVideo, []byte("part-and-more-bytes"), 0644); err != nil {
+		t.Fatalf("grow video: %v", err)
+	}
+	fw.scanOnce()
+	if _, err := os.Stat(growingVideo); err != nil {
+		t.Fatalf("a file still being copied must stay in the watch folder: %v", err)
+	}
+
+	clock.advance(stableFileWindow)
+	fw.scanOnce()
+	if _, err := os.Stat(growingVideo); !os.IsNotExist(err) {
+		t.Fatalf("a file unchanged for the stability window must be imported")
+	}
+	if len(filesService.jobs) != 1 {
+		t.Fatalf("expected exactly one import, got %d", len(filesService.jobs))
+	}
+}
+
+func TestFolderWatcherNeverImportsPartialDownloads(t *testing.T) {
+	watchDir := t.TempDir()
+	partialNames := []string{"movie.mp4.part", "photo.jpg.crdownload", "song.mp3.tmp"}
+	for _, partialName := range partialNames {
+		if err := os.WriteFile(filepath.Join(watchDir, partialName), []byte("payload"), 0644); err != nil {
+			t.Fatalf("write %s: %v", partialName, err)
+		}
+	}
+
+	filesService := &fakeFilesSvc{}
+	fw := NewFolderWatcher(&fakeWatchFolderSvc{folders: []watchfolders.WatchFolderModel{{ID: 1, Path: watchDir, Enabled: true}}}, &fakeLibrariesSvc{base: t.TempDir()}, filesService, &fakeNotifSvc{}, time.Minute)
+	scanAcrossStabilityWindow(fw)
+
+	for _, partialName := range partialNames {
+		if _, err := os.Stat(filepath.Join(watchDir, partialName)); err != nil {
+			t.Fatalf("%s must stay in the watch folder: %v", partialName, err)
+		}
+	}
+	if len(filesService.jobs) != 0 {
+		t.Fatalf("partial downloads must never be imported, got %d jobs", len(filesService.jobs))
+	}
 }

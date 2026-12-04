@@ -147,7 +147,7 @@ Detecção de mudanças no disco, varredura de reconciliação, reindexação ma
 - [ ] **CA-11** — "Reindexar esta pasta" reindexa só aquela pasta, mostra progresso e a listagem se atualiza ao concluir.
 - [ ] **CA-12** — Desligar "gerar miniaturas" faz arquivos novos não terem miniatura gerada; religar volta a gerar.
 - [ ] **CA-13** — Um arquivo colocado em uma pasta monitorada é movido para a biblioteca do tipo e aparece no sistema; um arquivo de mesmo nome já existente não é sobrescrito.
-- [ ] **CA-14** — Um arquivo grande ainda sendo copiado para a pasta monitorada só é movido depois de completo.
+- [x] **CA-14** — Um arquivo grande ainda sendo copiado para a pasta monitorada só é movido depois de completo.
 - [ ] **CA-15** — Lixeira, área de backup e temporários não aparecem em nenhuma tela de conteúdo.
 - [ ] **CA-16** — A detecção por eventos funciona no servidor Windows de produção.
 
