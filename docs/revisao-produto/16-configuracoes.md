@@ -59,7 +59,7 @@ O item junta quatro specs; a análise é feita por spec, em sequência, e cada u
 - [x] 25. Como recuperar um arquivo do backup, passo a passo — `RF-09`.
 - [x] 26. Salvando trava só o controle envolvido; mutação de raiz invalida busca, bibliotecas, analytics e favoritos — `00/RN-34`, `RN-35`.
 - [x] 27. `extractBackendError` dos três hooks sai para o `extractBackendErrorMessage` comum; saem os comentários do corpo. As cópias em `useTrashScreen`, `useAutoShutdownSettings`, `useEmailSettings`, `useAccessControlSettings`, `useImageClassificationBackfill` e `useSettingsScreen` ficam para a análise da spec 23 (seção D).
-- [ ] 28. Render sem mock das três seções — `00/RN-30`.
+- [x] 28. Render sem mock das três seções — `00/RN-30`.
 
 Ordem: 01–03 → 04–14 → 15–28.
 
