@@ -8,12 +8,4 @@ FROM home_file
 WHERE deleted_at IS NULL
 	AND path !~ '[\\/]\.(takeout_uploads|files-uploads|uploads)[\\/]'
 	AND path !~ '[\\/](\.takeout-[^\\/]*\.part|\.[^\\/]*\.kuranas-part)$'
-	AND NOT EXISTS (
-		SELECT 1
-		FROM storage_root disabled_root
-		WHERE NOT disabled_root.enabled
-			AND (
-				home_file.path = disabled_root.path
-				OR left(home_file.path, length(disabled_root.path) + 1) IN (disabled_root.path || '/', disabled_root.path || '\')
-			)
-	);
+	AND NOT EXISTS (SELECT 1 FROM disabled_storage_root_prefix disabled_root WHERE home_file.path = disabled_root.root_path OR home_file.path ^@ disabled_root.descendant_prefix);

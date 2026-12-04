@@ -5,7 +5,7 @@ WITH grouped AS (
 		COUNT(*) AS copies
 	FROM home_file
 	WHERE type = 2
-		AND deleted_at IS NULL
+		AND deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM disabled_storage_root_prefix disabled_root WHERE home_file.path = disabled_root.root_path OR home_file.path ^@ disabled_root.descendant_prefix)
 		AND checksum IS NOT NULL
 		AND checksum <> ''
 	GROUP BY checksum

@@ -25,7 +25,7 @@ func newDuplicateGroupsRepository(t *testing.T) *Repository {
 	t.Helper()
 	repo := NewRepository(testutil.NewPostgresDB(t, "kuranas_analytics_it"))
 	err := repo.DbContext.ExecTx(func(tx *sql.Tx) error {
-		_, execErr := tx.Exec("TRUNCATE home_file RESTART IDENTITY CASCADE")
+		_, execErr := tx.Exec("TRUNCATE home_file, storage_root RESTART IDENTITY CASCADE")
 		return execErr
 	})
 	if err != nil {

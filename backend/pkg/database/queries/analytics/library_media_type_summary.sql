@@ -42,7 +42,7 @@ media_files AS (
 		END AS media_type
 	FROM home_file file
 	WHERE file.type = 2
-		AND file.deleted_at IS NULL
+		AND file.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM disabled_storage_root_prefix disabled_root WHERE file.path = disabled_root.root_path OR file.path ^@ disabled_root.descendant_prefix)
 ),
 classified_media_files AS (
 	SELECT
