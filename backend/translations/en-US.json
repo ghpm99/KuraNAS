@@ -1792,7 +1792,6 @@
 	"SETTINGS_BACKUP_STATUS_FAILED": "Failed",
 	"SETTINGS_BACKUP_STATUS_PARTIAL_FAIL": "Completed with failures",
 	"SETTINGS_BACKUP_STATUS_CANCELED": "Canceled",
-	"SETTINGS_BACKUP_HELP": "Files replaced or deleted at the source stay recoverable in the destination's _versions folder for the retention period. The destination must live outside the indexed folders.",
 	"SETTINGS_TIERING_TITLE": "Tiered storage",
 	"SETTINGS_TIERING_DESCRIPTION": "Rarely used files move to the cold volume without changing place in the tree; they return to the fast volume when used again.",
 	"SETTINGS_TIERING_ENABLED": "Automatic migration",
@@ -2969,5 +2968,15 @@
 	"SETTINGS_STORAGE_ROOTS_INDEXING_UNKNOWN": "Indexing progress unavailable",
 	"SETTINGS_BACKUP_RUN_NOW": "Run now",
 	"SETTINGS_BACKUP_RUN_NOW_QUEUED": "Backup queued",
-	"SETTINGS_BACKUP_RUN_NOW_ERROR": "Could not start the backup"
+	"SETTINGS_BACKUP_RUN_NOW_ERROR": "Could not start the backup",
+	"SETTINGS_BACKUP_RECOVERY_TITLE": "How to recover a file from the backup",
+	"SETTINGS_BACKUP_RECOVERY_STEP_OPEN": "Open the backup destination folder ({{destination}}) on the server or through the network share.",
+	"SETTINGS_BACKUP_RECOVERY_STEP_CURRENT": "The latest copy of each file is in {{path}}, under the same path it had inside the root.",
+	"SETTINGS_BACKUP_RECOVERY_STEP_VERSIONS": "Versions replaced or deleted at the source are in {{path}}, one folder per run, named after the date and time (UTC) the version was kept.",
+	"SETTINGS_BACKUP_RECOVERY_RETENTION": "They are kept for {{days}} days and then deleted.",
+	"SETTINGS_BACKUP_RECOVERY_STEP_COPY_BACK": "Copy the file back to its source folder (or another indexed folder); the next indexing picks it up.",
+	"SETTINGS_BACKUP_RECOVERY_DESTINATION_NOTE": "The destination must live outside the indexed folders.",
+	"SETTINGS_BACKUP_RECOVERY_DESTINATION_PLACEHOLDER": "<destination>",
+	"SETTINGS_BACKUP_RECOVERY_ROOT_PLACEHOLDER": "<root name>",
+	"SETTINGS_BACKUP_RECOVERY_STAMP_PLACEHOLDER": "<YYYYMMDD-HHMMSS>"
 }

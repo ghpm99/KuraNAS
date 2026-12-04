@@ -18,6 +18,7 @@ import useBackupSettings, {
 import SettingsFactSlot from './SettingsFactSlot';
 import StorageRunReportBlock from './StorageRunReportBlock';
 import styles from './BackupSettingsSection.module.css';
+import BackupRecoveryHelp from './BackupRecoveryHelp';
 import BackupRunNowAction from './BackupRunNowAction';
 import { isRunInProgress } from './runStatusPolling';
 import TestPathAction from './TestPathAction';
@@ -231,7 +232,10 @@ const BackupSettingsSection = ({ className = '' }: BackupSettingsSectionProps) =
                 </SettingsFactSlot>
             </div>
             {renderSettingsForm()}
-            <Alert severity="info">{t('SETTINGS_BACKUP_HELP')}</Alert>
+            <BackupRecoveryHelp
+                destinationPath={form?.destination_path}
+                retentionDays={form?.retention_days}
+            />
         </section>
     );
 };

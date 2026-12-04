@@ -1792,7 +1792,6 @@
 	"SETTINGS_BACKUP_STATUS_FAILED": "Falhou",
 	"SETTINGS_BACKUP_STATUS_PARTIAL_FAIL": "Concluído com falhas",
 	"SETTINGS_BACKUP_STATUS_CANCELED": "Cancelado",
-	"SETTINGS_BACKUP_HELP": "Arquivos substituídos ou excluídos na origem permanecem recuperáveis na pasta _versions do destino pelo período de retenção. O destino precisa ficar fora das pastas indexadas.",
 	"SETTINGS_TIERING_TITLE": "Armazenamento em camadas",
 	"SETTINGS_TIERING_DESCRIPTION": "Arquivos pouco usados migram para o volume frio sem mudar de lugar na árvore; voltam ao volume rápido quando usados de novo.",
 	"SETTINGS_TIERING_ENABLED": "Migração automática",
@@ -2969,5 +2968,15 @@
 	"SETTINGS_STORAGE_ROOTS_INDEXING_UNKNOWN": "Andamento da indexação indisponível",
 	"SETTINGS_BACKUP_RUN_NOW": "Executar agora",
 	"SETTINGS_BACKUP_RUN_NOW_QUEUED": "Backup enfileirado",
-	"SETTINGS_BACKUP_RUN_NOW_ERROR": "Não foi possível iniciar o backup"
+	"SETTINGS_BACKUP_RUN_NOW_ERROR": "Não foi possível iniciar o backup",
+	"SETTINGS_BACKUP_RECOVERY_TITLE": "Como recuperar um arquivo do backup",
+	"SETTINGS_BACKUP_RECOVERY_STEP_OPEN": "Abra a pasta de destino do backup ({{destination}}) no servidor ou pelo compartilhamento de rede.",
+	"SETTINGS_BACKUP_RECOVERY_STEP_CURRENT": "A cópia mais recente de cada arquivo fica em {{path}}, com o mesmo caminho que tinha dentro da raiz.",
+	"SETTINGS_BACKUP_RECOVERY_STEP_VERSIONS": "Versões substituídas ou excluídas na origem ficam em {{path}}, uma pasta por execução, nomeada pela data e hora (UTC) em que a versão foi guardada.",
+	"SETTINGS_BACKUP_RECOVERY_RETENTION": "Elas são mantidas por {{days}} dias e depois apagadas.",
+	"SETTINGS_BACKUP_RECOVERY_STEP_COPY_BACK": "Copie o arquivo de volta para a pasta de origem (ou outra pasta indexada); a próxima indexação o reconhece.",
+	"SETTINGS_BACKUP_RECOVERY_DESTINATION_NOTE": "O destino precisa ficar fora das pastas indexadas.",
+	"SETTINGS_BACKUP_RECOVERY_DESTINATION_PLACEHOLDER": "<destino>",
+	"SETTINGS_BACKUP_RECOVERY_ROOT_PLACEHOLDER": "<nome da raiz>",
+	"SETTINGS_BACKUP_RECOVERY_STAMP_PLACEHOLDER": "<AAAAMMDD-HHMMSS>"
 }
