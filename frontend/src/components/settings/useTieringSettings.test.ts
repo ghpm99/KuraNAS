@@ -139,6 +139,9 @@ describe('components/settings/useTieringSettings', () => {
 		rerender();
 
 		expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['tiering-usage'] });
+		expect(mockInvalidateQueries).toHaveBeenCalledWith({
+			queryKey: ['tiering-last-run-report'],
+		});
 	});
 
 	it('tracks edits in the draft and saves them', async () => {

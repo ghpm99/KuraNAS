@@ -13,6 +13,7 @@ export type BackupStatus = {
 	started_at: string | null;
 	ended_at: string | null;
 	last_error: string;
+	next_run_at: string | null;
 };
 
 export type BackupPending = {

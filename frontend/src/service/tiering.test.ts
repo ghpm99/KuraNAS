@@ -12,6 +12,7 @@ import {
 	promoteFileToHot,
 	getTieringStatus,
 	getTieringUsage,
+	getTieringLastRunReport,
 	updateTieringSettings,
 } from './tiering';
 import type { TieringSettings } from '@/types/tiering';
@@ -79,5 +80,13 @@ describe('service/tiering', () => {
 		const result = await getTieringUsage();
 		expect(mockedApi.get).toHaveBeenCalledWith('/tiering/usage');
 		expect(result).toEqual(usage);
+	});
+
+	it('loads the last run report', async () => {
+		const report = { has_report: false, failed_items: [] };
+		mockedApi.get.mockResolvedValue({ data: report });
+		const result = await getTieringLastRunReport();
+		expect(mockedApi.get).toHaveBeenCalledWith('/tiering/last-run-report');
+		expect(result).toEqual(report);
 	});
 });

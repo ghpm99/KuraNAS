@@ -1,5 +1,6 @@
 import useI18n from '@/components/i18n/provider/i18nContext';
 import {
+    getBackupLastRunReport,
     getBackupPending,
     getBackupSettings,
     getBackupStatus,
@@ -93,12 +94,19 @@ const useBackupSettings = () => {
         retry: false,
     });
 
-    const refreshPending = useCallback(() => {
+    const lastRunReportQuery = useQuery({
+        queryKey: ['backup-last-run-report'],
+        queryFn: getBackupLastRunReport,
+        retry: false,
+    });
+
+    const refreshPendingAndReport = useCallback(() => {
         void queryClient.invalidateQueries({ queryKey: ['backup-pending'] });
+        void queryClient.invalidateQueries({ queryKey: ['backup-last-run-report'] });
     }, [queryClient]);
     useRefreshWhenRunFinishes(
         isBackupStatus(statusQuery.data) ? statusQuery.data.status : undefined,
-        refreshPending
+        refreshPendingAndReport
     );
 
     const persistedSettings = isBackupSettings(settingsQuery.data) ? settingsQuery.data : null;
@@ -120,6 +128,7 @@ const useBackupSettings = () => {
             void queryClient.invalidateQueries({ queryKey: ['backup-settings'] });
             void queryClient.invalidateQueries({ queryKey: ['backup-status'] });
             void queryClient.invalidateQueries({ queryKey: ['backup-pending'] });
+            void queryClient.invalidateQueries({ queryKey: ['backup-last-run-report'] });
         },
     });
 
@@ -152,6 +161,7 @@ const useBackupSettings = () => {
         form,
         statusQuery,
         pendingQuery,
+        lastRunReportQuery,
         isLoading: settingsQuery.isLoading,
         isSaving: saveMutation.isPending,
         hasLoadError,

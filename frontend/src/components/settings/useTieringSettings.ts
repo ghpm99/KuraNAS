@@ -1,5 +1,6 @@
 import useI18n from '@/components/i18n/provider/i18nContext';
 import {
+    getTieringLastRunReport,
     getTieringSettings,
     getTieringStatus,
     getTieringUsage,
@@ -101,12 +102,19 @@ const useTieringSettings = () => {
         retry: false,
     });
 
-    const refreshUsage = useCallback(() => {
+    const lastRunReportQuery = useQuery({
+        queryKey: ['tiering-last-run-report'],
+        queryFn: getTieringLastRunReport,
+        retry: false,
+    });
+
+    const refreshUsageAndReport = useCallback(() => {
         void queryClient.invalidateQueries({ queryKey: ['tiering-usage'] });
+        void queryClient.invalidateQueries({ queryKey: ['tiering-last-run-report'] });
     }, [queryClient]);
     useRefreshWhenRunFinishes(
         isTieringStatus(statusQuery.data) ? statusQuery.data.status : undefined,
-        refreshUsage
+        refreshUsageAndReport
     );
 
     const persistedSettings = isTieringSettings(settingsQuery.data) ? settingsQuery.data : null;
@@ -128,6 +136,7 @@ const useTieringSettings = () => {
             void queryClient.invalidateQueries({ queryKey: ['tiering-settings'] });
             void queryClient.invalidateQueries({ queryKey: ['tiering-status'] });
             void queryClient.invalidateQueries({ queryKey: ['tiering-usage'] });
+            void queryClient.invalidateQueries({ queryKey: ['tiering-last-run-report'] });
         },
     });
 
@@ -160,6 +169,7 @@ const useTieringSettings = () => {
         form,
         statusQuery,
         usageQuery,
+        lastRunReportQuery,
         isLoading: settingsQuery.isLoading,
         isSaving: saveMutation.isPending,
         hasLoadError,

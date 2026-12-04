@@ -35,6 +35,20 @@ const completedStatus = {
 	ended_at: '2026-06-12T10:05:00Z',
 	last_error: '',
 };
+const noReport = {
+	has_report: false,
+	outcome: '',
+	started_at: null,
+	ended_at: null,
+	duration_ms: 0,
+	copied: 0,
+	versioned: 0,
+	purged: 0,
+	demoted: 0,
+	promoted: 0,
+	failures: 0,
+	failed_items: [],
+};
 const runningStatus = { ...completedStatus, status: 'running', ended_at: null };
 const secondary = { hot_files: 10, hot_bytes: 1000, cold_files: 4, cold_bytes: 400 };
 
@@ -51,6 +65,7 @@ const okResponses = (): Responses => ({
 	'/tiering/settings': () => serverSettings,
 	'/tiering/status': () => completedStatus,
 	'/tiering/usage': () => secondary,
+	'/tiering/last-run-report': () => noReport,
 });
 
 const failure = (message: string) => () => {
@@ -193,6 +208,27 @@ describe('components/settings/TieringSettingsSection', () => {
 		expect(screen.queryByRole('link', { name: 'JOBS_VIEW_TASK' })).not.toBeInTheDocument();
 	});
 
+	it('shows the next run only when the server schedules one', async () => {
+		stubGet({
+			...okResponses(),
+			'/tiering/status': () => ({ ...completedStatus, next_run_at: '2026-06-13T10:00:00Z' }),
+		});
+		render();
+
+		expect(await screen.findByText(/SETTINGS_RUN_REPORT_NEXT_RUN/)).toBeInTheDocument();
+	});
+
+	it.each([[null], [undefined]])('hides the next run when it is %s', async (nextRunAt) => {
+		stubGet({
+			...okResponses(),
+			'/tiering/status': () => ({ ...completedStatus, next_run_at: nextRunAt }),
+		});
+		render();
+
+		await screen.findByText(/SETTINGS_TIERING_STATUS_COMPLETED/);
+		expect(screen.queryByText(/SETTINGS_RUN_REPORT_NEXT_RUN/)).not.toBeInTheDocument();
+	});
+
 	it('polls the status while running and refetches the usage once it completes', async () => {
 		jest.useFakeTimers();
 		let statusCalls = 0;
@@ -211,6 +247,9 @@ describe('components/settings/TieringSettingsSection', () => {
 		const secondaryCallsBefore = spy.mock.calls.filter(
 			([url]) => url === '/tiering/usage'
 		).length;
+		const reportCallsBefore = spy.mock.calls.filter(
+			([url]) => url === '/tiering/last-run-report'
+		).length;
 
 		await act(async () => {
 			jest.advanceTimersByTime(2000);
@@ -223,6 +262,11 @@ describe('components/settings/TieringSettingsSection', () => {
 			expect(spy.mock.calls.filter(([url]) => url === '/tiering/usage').length).toBe(
 				secondaryCallsBefore + 1
 			)
+		);
+		await waitFor(() =>
+			expect(
+				spy.mock.calls.filter(([url]) => url === '/tiering/last-run-report').length
+			).toBe(reportCallsBefore + 1)
 		);
 	});
 });

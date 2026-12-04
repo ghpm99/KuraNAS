@@ -1,4 +1,5 @@
 import { apiBase } from '@/service';
+import type { StorageRunReport } from '@/types/storageRunReport';
 import type {
 	TieringFileLocation,
 	TieringSettings,
@@ -18,6 +19,11 @@ export const updateTieringSettings = async (settings: TieringSettings): Promise<
 
 export const getTieringStatus = async (): Promise<TieringStatus> => {
 	const response = await apiBase.get<TieringStatus>('/tiering/status');
+	return response.data;
+};
+
+export const getTieringLastRunReport = async (): Promise<StorageRunReport> => {
+	const response = await apiBase.get<StorageRunReport>('/tiering/last-run-report');
 	return response.data;
 };
 

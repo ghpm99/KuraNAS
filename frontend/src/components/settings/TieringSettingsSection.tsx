@@ -6,6 +6,8 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import JobDetailLink from '@/components/jobs/JobDetailLink';
+import { useAppLanguageTag } from '@/components/layout/documentMetadata/documentLanguage';
+import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
 import { formatSize } from '@/utils';
 import ErrorState from '@/components/errorState/errorState';
@@ -15,6 +17,7 @@ import useTieringSettings, {
     tieringStatusKey,
 } from './useTieringSettings';
 import SettingsFactSlot from './SettingsFactSlot';
+import StorageRunReportBlock from './StorageRunReportBlock';
 import styles from './TieringSettingsSection.module.css';
 import TestPathAction from './TestPathAction';
 import {
@@ -52,8 +55,10 @@ const TieringSettingsSection = ({ className = '' }: TieringSettingsSectionProps)
         serverFieldErrors,
         setField,
         handleSave,
+        lastRunReportQuery,
     } = useTieringSettings();
 
+    const appLanguageTag = useAppLanguageTag();
     const sectionClassName = `${className} ${styles.section}`.trim();
 
     const rangeFieldProps = (
@@ -204,6 +209,17 @@ const TieringSettingsSection = ({ className = '' }: TieringSettingsSectionProps)
                                         label={t('SETTINGS_TIERING_NEVER_RAN')}
                                     />
                                 )}
+                                {status.next_run_at ? (
+                                    <Chip
+                                        variant="outlined"
+                                        label={t('SETTINGS_RUN_REPORT_NEXT_RUN', {
+                                            date: formatDateTime(
+                                                status.next_run_at,
+                                                appLanguageTag
+                                            ),
+                                        })}
+                                    />
+                                ) : null}
                                 <JobDetailLink jobId={status.job_id} />
                                 {status.last_error ? (
                                     <Alert severity="error">{status.last_error}</Alert>
@@ -212,6 +228,7 @@ const TieringSettingsSection = ({ className = '' }: TieringSettingsSectionProps)
                         );
                     }}
                 </SettingsFactSlot>
+                <StorageRunReportBlock query={lastRunReportQuery} kind="tiering" />
             </div>
             <div className={styles.summary}>
                 <SettingsFactSlot

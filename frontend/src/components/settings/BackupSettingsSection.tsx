@@ -6,6 +6,8 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import JobDetailLink from '@/components/jobs/JobDetailLink';
+import { useAppLanguageTag } from '@/components/layout/documentMetadata/documentLanguage';
+import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
 import ErrorState from '@/components/errorState/errorState';
 import useBackupSettings, {
@@ -14,6 +16,7 @@ import useBackupSettings, {
     isBackupStatus,
 } from './useBackupSettings';
 import SettingsFactSlot from './SettingsFactSlot';
+import StorageRunReportBlock from './StorageRunReportBlock';
 import styles from './BackupSettingsSection.module.css';
 import TestPathAction from './TestPathAction';
 import {
@@ -46,8 +49,10 @@ const BackupSettingsSection = ({ className = '' }: BackupSettingsSectionProps) =
         serverFieldErrors,
         setField,
         handleSave,
+        lastRunReportQuery,
     } = useBackupSettings();
 
+    const appLanguageTag = useAppLanguageTag();
     const sectionClassName = `${className} ${styles.section}`.trim();
 
     const rangeFieldProps = (
@@ -182,6 +187,17 @@ const BackupSettingsSection = ({ className = '' }: BackupSettingsSectionProps) =
                                         label={t('SETTINGS_BACKUP_NEVER_RAN')}
                                     />
                                 )}
+                                {status.next_run_at ? (
+                                    <Chip
+                                        variant="outlined"
+                                        label={t('SETTINGS_RUN_REPORT_NEXT_RUN', {
+                                            date: formatDateTime(
+                                                status.next_run_at,
+                                                appLanguageTag
+                                            ),
+                                        })}
+                                    />
+                                ) : null}
                                 <JobDetailLink jobId={status.job_id} />
                                 {status.last_error ? (
                                     <Alert severity="error">{status.last_error}</Alert>
@@ -190,6 +206,7 @@ const BackupSettingsSection = ({ className = '' }: BackupSettingsSectionProps) =
                         );
                     }}
                 </SettingsFactSlot>
+                <StorageRunReportBlock query={lastRunReportQuery} kind="backup" />
             </div>
             <div className={styles.summary}>
                 <SettingsFactSlot

@@ -1,4 +1,5 @@
 import { apiBase } from '@/service';
+import type { StorageRunReport } from '@/types/storageRunReport';
 import type { BackupPending, BackupSettings, BackupStatus } from '@/types/backup';
 
 export const getBackupSettings = async (): Promise<BackupSettings> => {
@@ -18,5 +19,10 @@ export const getBackupStatus = async (): Promise<BackupStatus> => {
 
 export const getBackupPending = async (): Promise<BackupPending> => {
 	const response = await apiBase.get<BackupPending>('/backup/pending');
+	return response.data;
+};
+
+export const getBackupLastRunReport = async (): Promise<StorageRunReport> => {
+	const response = await apiBase.get<StorageRunReport>('/backup/last-run-report');
 	return response.data;
 };

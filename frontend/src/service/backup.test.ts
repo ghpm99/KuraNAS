@@ -7,6 +7,7 @@ jest.mock('./index', () => ({
 
 import { apiBase } from './index';
 import {
+    getBackupLastRunReport,
     getBackupPending,
     getBackupSettings,
     getBackupStatus,
@@ -66,5 +67,13 @@ describe('service/backup', () => {
         const result = await getBackupPending();
         expect(mockedApi.get).toHaveBeenCalledWith('/backup/pending');
         expect(result).toEqual({ pending_files: 12 });
+    });
+
+    it('loads the last run report', async () => {
+        const report = { has_report: false, failed_items: [] };
+        mockedApi.get.mockResolvedValue({ data: report });
+        const result = await getBackupLastRunReport();
+        expect(mockedApi.get).toHaveBeenCalledWith('/backup/last-run-report');
+        expect(result).toEqual(report);
     });
 });

@@ -137,6 +137,9 @@ describe('components/settings/useBackupSettings', () => {
 		rerender();
 
 		expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['backup-pending'] });
+		expect(mockInvalidateQueries).toHaveBeenCalledWith({
+			queryKey: ['backup-last-run-report'],
+		});
 	});
 
 	it('tracks edits in the draft and saves them', async () => {
