@@ -31,7 +31,7 @@ Spec: [`docs/especificacao/18-assistente.md`](../especificacao/18-assistente.md)
 - [x] 02. Handler do assistente com chaves próprias: `503` IA indisponível, `504` tempo esgotado, `409` modelo não instalado, `404` conversa inexistente, `500` do assistente; sai o ramo morto `ErrAIUnavailable`/`AIService == nil` — `RN-07`, `RN-01`. Depende da 01.
 - [x] 03. Stream valida antes de abrir o SSE e o `event: error` leva a mensagem traduzida — E2, `RN-07`. Depende da 02.
 - [x] 04. Pergunta com `status` e `retry_message_id` em `/chat` e `/chat/stream`; histórico sem perguntas `failed`; mensagens expõem `status` — E3, `RN-06`, `CA-04`.
-- [ ] 04.1. Datas de conversas e mensagens no fuso do servidor: as colunas são `TIMESTAMP` sem fuso com a hora local, mas saem rotuladas `Z` (visto `22:55:10Z` para 22:55 em −03:00) — mesmo defeito da revisão 14, lacuna 05.1; `00/RN-44`.
+- [x] 04.1. Datas de conversas e mensagens no fuso do servidor: as colunas são `TIMESTAMP` sem fuso com a hora local, mas saem rotuladas `Z` (visto `22:55:10Z` para 22:55 em −03:00) — mesmo defeito da revisão 14, lacuna 05.1; `00/RN-44`.
 - [ ] 05. Testes de handler com decode do corpo (`conversation_id`, `message`, `retry_message_id`) e dos campos de `/conversations/:id/messages` — `00/CA-16`. Depende da 04.
 
 ### Frontend
