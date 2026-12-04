@@ -1,4 +1,7 @@
+import { useSnackbar } from 'notistack';
 import { useCallback, useEffect, useState } from 'react';
+import useI18n from '@/components/i18n/provider/i18nContext';
+import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 import {
     deleteConversation as deleteConversationRequest,
     getConversationMessages,
@@ -84,6 +87,8 @@ export interface AssistantChatState {
  * client sends only the new message plus the conversation id.
  */
 export const useAssistantChat = (): AssistantChatState => {
+    const { t } = useI18n();
+    const { enqueueSnackbar } = useSnackbar();
     const [conversations, setConversations] = useState<Conversation[]>([]);
     const [conversationId, setConversationId] = useState<number | null>(null);
     const [messages, setMessages] = useState<DisplayedMessage[]>([]);
@@ -124,17 +129,20 @@ export const useAssistantChat = (): AssistantChatState => {
         async (id: number) => {
             try {
                 await deleteConversationRequest(id);
-            } catch {
-                setChatFailure({});
+            } catch (error) {
+                enqueueSnackbar(extractBackendErrorMessage(error) ?? t('ASSISTANT_DELETE_ERROR'), {
+                    variant: 'error',
+                });
                 return;
             }
             if (id === conversationId) {
                 setConversationId(null);
                 setMessages([]);
             }
+            enqueueSnackbar(t('ASSISTANT_DELETE_SUCCESS'), { variant: 'success' });
             await refreshConversations();
         },
-        [conversationId, refreshConversations]
+        [conversationId, enqueueSnackbar, refreshConversations, t]
     );
 
     const streamReply = useCallback(

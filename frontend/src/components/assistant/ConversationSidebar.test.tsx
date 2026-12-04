@@ -59,15 +59,36 @@ describe('components/assistant/ConversationSidebar', () => {
         expect(onSelect).toHaveBeenCalledWith(1);
     });
 
-    it('calls onDelete without selecting when the trash icon is clicked', () => {
+    it('asks for confirmation with the conversation title before deleting', () => {
         const onSelect = jest.fn();
         const onDelete = jest.fn();
         render(<ConversationSidebar {...baseProps} onSelect={onSelect} onDelete={onDelete} />);
 
-        const deleteButtons = screen.getAllByLabelText('ASSISTANT_DELETE_CONVERSATION');
-        fireEvent.click(deleteButtons[0]!);
+        fireEvent.click(screen.getAllByLabelText('ASSISTANT_DELETE_CONVERSATION')[0]!);
 
-        expect(onDelete).toHaveBeenCalledWith(1);
+        expect(screen.getByText('ASSISTANT_DELETE_CONFIRM_TITLE')).toBeInTheDocument();
+        expect(onDelete).not.toHaveBeenCalled();
         expect(onSelect).not.toHaveBeenCalled();
     });
+
+    it('does not delete when the confirmation is cancelled', () => {
+        const onDelete = jest.fn();
+        render(<ConversationSidebar {...baseProps} onDelete={onDelete} />);
+
+        fireEvent.click(screen.getAllByLabelText('ASSISTANT_DELETE_CONVERSATION')[0]!);
+        fireEvent.click(screen.getByText('ACTION_CANCEL'));
+
+        expect(onDelete).not.toHaveBeenCalled();
+    });
+
+    it('deletes the conversation once the confirmation is accepted', () => {
+        const onDelete = jest.fn();
+        render(<ConversationSidebar {...baseProps} onDelete={onDelete} />);
+
+        fireEvent.click(screen.getAllByLabelText('ASSISTANT_DELETE_CONVERSATION')[0]!);
+        fireEvent.click(screen.getByText('ASSISTANT_DELETE_CONFIRM_ACTION'));
+
+        expect(onDelete).toHaveBeenCalledWith(1);
+    });
+
 });

@@ -1,5 +1,7 @@
 import { Box, Button, IconButton, List, ListItemButton, Typography } from '@mui/material';
 import { Plus, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import ConfirmDialog from '@/components/confirmDialog/ConfirmDialog';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import type { Conversation } from '@/service/assistant';
 import styles from './ConversationSidebar.module.css';
@@ -20,6 +22,17 @@ const ConversationSidebar = ({
     onDelete,
 }: ConversationSidebarProps) => {
     const { t } = useI18n();
+    const [conversationPendingDeletion, setConversationPendingDeletion] =
+        useState<Conversation | null>(null);
+
+    const cancelDeletion = () => setConversationPendingDeletion(null);
+
+    const confirmDeletion = () => {
+        if (conversationPendingDeletion) {
+            onDelete(conversationPendingDeletion.id);
+        }
+        setConversationPendingDeletion(null);
+    };
 
     return (
         <Box className={styles.sidebar}>
@@ -52,7 +65,7 @@ const ConversationSidebar = ({
                                 aria-label={t('ASSISTANT_DELETE_CONVERSATION')}
                                 onClick={(event) => {
                                     event.stopPropagation();
-                                    onDelete(conversation.id);
+                                    setConversationPendingDeletion(conversation);
                                 }}
                             >
                                 <Trash2 size={15} />
@@ -61,6 +74,19 @@ const ConversationSidebar = ({
                     ))}
                 </List>
             )}
+
+            <ConfirmDialog
+                isOpen={conversationPendingDeletion !== null}
+                title={t('ASSISTANT_DELETE_CONFIRM_TITLE')}
+                message={t('ASSISTANT_DELETE_CONFIRM_MESSAGE', {
+                    title:
+                        conversationPendingDeletion?.title || t('ASSISTANT_UNTITLED'),
+                })}
+                confirmLabel={t('ASSISTANT_DELETE_CONFIRM_ACTION')}
+                isDestructive
+                onCancel={cancelDeletion}
+                onConfirm={confirmDeletion}
+            />
         </Box>
     );
 };

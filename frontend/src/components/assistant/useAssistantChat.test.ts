@@ -1,5 +1,16 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 
+const mockEnqueueSnackbar = jest.fn();
+
+jest.mock('notistack', () => ({
+    useSnackbar: () => ({ enqueueSnackbar: mockEnqueueSnackbar }),
+}));
+
+jest.mock('@/components/i18n/provider/i18nContext', () => ({
+    __esModule: true,
+    default: () => ({ t: (key: string) => key }),
+}));
+
 jest.mock('@/service/assistant', () => ({
     streamChatMessage: jest.fn(),
     listConversations: jest.fn(),
@@ -381,9 +392,40 @@ describe('components/assistant/useAssistantChat', () => {
         expect(mockedDelete).toHaveBeenCalledWith(5);
         expect(result.current.conversationId).toBeNull();
         expect(result.current.messages).toEqual([]);
+        expect(mockEnqueueSnackbar).toHaveBeenCalledWith('ASSISTANT_DELETE_SUCCESS', {
+            variant: 'success',
+        });
     });
 
-    it('flags error when deletion fails', async () => {
+    it('reloads the conversation list after a successful deletion', async () => {
+        const { result } = renderHook(() => useAssistantChat());
+        await waitFor(() => expect(mockedList).toHaveBeenCalledTimes(1));
+
+        await act(async () => {
+            await result.current.removeConversation(5);
+        });
+
+        expect(mockedList).toHaveBeenCalledTimes(2);
+    });
+
+    it('shows the server message on a failed deletion without touching the chat failure', async () => {
+        mockedDelete.mockRejectedValue({
+            response: { data: { error: 'Conversa não encontrada.' } },
+        });
+        const { result } = renderHook(() => useAssistantChat());
+        await waitFor(() => expect(mockedList).toHaveBeenCalled());
+
+        await act(async () => {
+            await result.current.removeConversation(9);
+        });
+
+        expect(result.current.chatFailure).toBeNull();
+        expect(mockEnqueueSnackbar).toHaveBeenCalledWith('Conversa não encontrada.', {
+            variant: 'error',
+        });
+    });
+
+    it('falls back to the generic deletion error when the server sends no message', async () => {
         mockedDelete.mockRejectedValue(new Error('boom'));
         const { result } = renderHook(() => useAssistantChat());
         await waitFor(() => expect(mockedList).toHaveBeenCalled());
@@ -392,7 +434,10 @@ describe('components/assistant/useAssistantChat', () => {
             await result.current.removeConversation(9);
         });
 
-        expect(result.current.chatFailure).toEqual({});
+        expect(result.current.chatFailure).toBeNull();
+        expect(mockEnqueueSnackbar).toHaveBeenCalledWith('ASSISTANT_DELETE_ERROR', {
+            variant: 'error',
+        });
     });
 
     it('does not send while a previous request is in flight', async () => {

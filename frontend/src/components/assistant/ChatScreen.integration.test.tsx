@@ -1,5 +1,6 @@
 import { fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react';
 import type { ReactElement } from 'react';
+import { SnackbarProvider } from 'notistack';
 import { MemoryRouter } from 'react-router-dom';
 import ChatScreen from './ChatScreen';
 import { apiBase } from '@/service';
@@ -18,7 +19,11 @@ jest.mock('@/components/i18n/provider/i18nContext', () => ({
 	default: () => ({ t: (key: string) => key }),
 }));
 
-const render = (ui: ReactElement) => rtlRender(<MemoryRouter>{ui}</MemoryRouter>);
+const render = (ui: ReactElement) => rtlRender(
+		<SnackbarProvider>
+			<MemoryRouter>{ui}</MemoryRouter>
+		</SnackbarProvider>
+	);
 
 const mockedApi = apiBase as unknown as { get: jest.Mock; post: jest.Mock; delete: jest.Mock };
 
@@ -80,10 +85,27 @@ describe('components/assistant/ChatScreen (seam)', () => {
 		await screen.findByText('Conversa');
 
 		fireEvent.click(screen.getByLabelText('ASSISTANT_DELETE_CONVERSATION'));
+		expect(mockedApi.delete).not.toHaveBeenCalled();
+		fireEvent.click(screen.getByText('ASSISTANT_DELETE_CONFIRM_ACTION'));
 
 		await waitFor(() =>
 			expect(mockedApi.delete).toHaveBeenCalledWith('/assistant/conversations/3')
 		);
+		expect(await screen.findByText('ASSISTANT_DELETE_SUCCESS')).toBeInTheDocument();
+	});
+
+	it('a 404 on deleting a conversation shows the server message', async () => {
+		mockedApi.delete.mockRejectedValue({
+			response: { status: 404, data: { error: 'Conversa não encontrada.' } },
+		});
+		render(<ChatScreen />);
+		await screen.findByText('Conversa');
+
+		fireEvent.click(screen.getByLabelText('ASSISTANT_DELETE_CONVERSATION'));
+		fireEvent.click(screen.getByText('ASSISTANT_DELETE_CONFIRM_ACTION'));
+
+		expect(await screen.findByText('Conversa não encontrada.')).toBeInTheDocument();
+		expect(screen.queryByText('ASSISTANT_ERROR')).not.toBeInTheDocument();
 	});
 
 	it('a 503 from the stream shows the server message and the link to the AI settings', async () => {
