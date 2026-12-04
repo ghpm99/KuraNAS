@@ -61,7 +61,7 @@ Spec: [`docs/especificacao/17-diario-de-atividades.md`](../especificacao/17-diar
 - [x] 25. Atividade em andamento com Encerrar; Repetir por item; falhas de criar visíveis — `RF-06`, `RN-03`, `RN-04`, `CA-02`. Depende da 23.
 - [x] 26. Edição de todos os campos com falha visível — `RF-06`, `CA-10`. Depende da 23.
 - [x] 27. Excluir com confirmação — `RN-06`, `CA-07`. Depende da 23.
-- [ ] 28. Resumo do dia com seletor de dia — `RF-06`, `RN-07`. Depende da 23.
+- [x] 28. Resumo do dia com seletor de dia — `RF-06`, `RN-07`. Depende da 23.
 
 Ordem: backend 01–11 → frontend 12–22 (13, 14 e 21 independentes) → Android 23–28.
 
