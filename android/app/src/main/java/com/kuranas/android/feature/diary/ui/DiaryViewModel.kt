@@ -34,6 +34,7 @@ data class DiaryUiState(
     val isStopping: Boolean = false,
     val repeatingActivityId: Int? = null,
     val actionErrorMessage: String? = null,
+    val activityPendingDeletion: DiaryEntryDto? = null,
 )
 
 @HiltViewModel
@@ -61,6 +62,7 @@ class DiaryViewModel @Inject constructor(private val repository: DiaryRepository
             isStopping = currentInteraction.isStopping,
             repeatingActivityId = currentInteraction.repeatingActivityId,
             actionErrorMessage = currentInteraction.actionErrorMessage,
+            activityPendingDeletion = currentInteraction.activityPendingDeletion,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, DiaryUiState())
 
@@ -135,6 +137,27 @@ class DiaryViewModel @Inject constructor(private val repository: DiaryRepository
         }
     }
 
+    fun requestDeletion(entry: DiaryEntryDto) {
+        interaction.update { it.copy(activityPendingDeletion = entry) }
+    }
+
+    fun cancelDeletion() {
+        interaction.update { it.copy(activityPendingDeletion = null) }
+    }
+
+    fun confirmDeletion() {
+        val entry = interaction.value.activityPendingDeletion ?: return
+        interaction.update { it.copy(activityPendingDeletion = null) }
+        val removedIndex = activitiesLoader.removeItem(entry.id)
+        if (removedIndex < 0) return
+        viewModelScope.launch {
+            val deletion = repository.deleteActivity(entry.id)
+            if (deletion !is AppResult.Error) return@launch
+            activitiesLoader.reinsertItem(removedIndex, entry)
+            interaction.update { it.copy(actionErrorMessage = deletion.message) }
+        }
+    }
+
     fun dismissActionError() { interaction.update { it.copy(actionErrorMessage = null) } }
 
     fun toggleCreateDialog(show: Boolean) { interaction.update { it.copy(showCreateDialog = show, createError = null) } }
@@ -151,4 +174,5 @@ private data class DiaryInteraction(
     val isStopping: Boolean = false,
     val repeatingActivityId: Int? = null,
     val actionErrorMessage: String? = null,
+    val activityPendingDeletion: DiaryEntryDto? = null,
 )

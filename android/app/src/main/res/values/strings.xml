@@ -57,6 +57,10 @@
     <string name="diary_running_toggle">Still running</string>
     <string name="diary_stop_activity">Stop</string>
     <string name="diary_repeat_activity">Repeat activity</string>
+    <string name="diary_delete_activity">Delete activity</string>
+    <string name="diary_delete_confirm_title">Delete activity?</string>
+    <string name="diary_delete_confirm_message">\"%1$s\" will be permanently deleted.</string>
+    <string name="diary_delete_confirm_action">Delete</string>
 
     <!-- Files -->
     <string name="files_root">Root</string>

@@ -372,4 +372,72 @@ class DiaryViewModelTest {
         assertNull(viewModel.state.value.repeatingActivityId)
         coVerify(exactly = 1) { repository.repeatActivity(1) }
     }
+
+    @Test
+    fun `requesting deletion opens the confirmation with the item`() {
+        firstPage(reading)
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
+
+        viewModel.requestDeletion(reading)
+
+        assertEquals(reading, viewModel.state.value.activityPendingDeletion)
+    }
+
+    @Test
+    fun `cancelling the deletion does not call the server and keeps the item`() {
+        firstPage(reading)
+        coEvery { repository.deleteActivity(1) } returns AppResult.Success(Unit)
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
+
+        viewModel.requestDeletion(reading)
+        viewModel.cancelDeletion()
+
+        assertNull(viewModel.state.value.activityPendingDeletion)
+        assertEquals(listOf(1), viewModel.listedIds())
+        coVerify(exactly = 0) { repository.deleteActivity(any()) }
+    }
+
+    @Test
+    fun `confirming the deletion removes the item and deletes it on the server`() {
+        val finishedMeeting = reading.copy(id = 3, name = "Reuniao")
+        firstPage(reading, finishedMeeting)
+        coEvery { repository.deleteActivity(1) } returns AppResult.Success(Unit)
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
+
+        viewModel.requestDeletion(reading)
+        viewModel.confirmDeletion()
+
+        assertNull(viewModel.state.value.activityPendingDeletion)
+        assertEquals(listOf(3), viewModel.listedIds())
+        coVerify(exactly = 1) { repository.deleteActivity(1) }
+    }
+
+    @Test
+    fun `a failed deletion reinserts the item at the same index and exposes the server message`() {
+        val finishedMeeting = reading.copy(id = 3, name = "Reuniao")
+        firstPage(finishedMeeting, reading, running)
+        coEvery { repository.deleteActivity(1) } returns AppResult.Error("Atividade nao encontrada")
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
+
+        viewModel.requestDeletion(reading)
+        viewModel.confirmDeletion()
+
+        assertEquals(listOf(3, 1, 2), viewModel.listedIds())
+        assertEquals("Atividade nao encontrada", viewModel.state.value.actionErrorMessage)
+    }
+
+    @Test
+    fun `deleting the running activity clears the running activity`() {
+        val finishedReading = reading.copy(endedAt = "2026-12-01T10:30:00Z", duration = 1800)
+        firstPage(finishedReading, running)
+        coEvery { repository.deleteActivity(2) } returns AppResult.Success(Unit)
+        val viewModel = DiaryViewModel(repository).also { it.loadActivities() }
+        assertEquals(running, viewModel.state.value.runningActivity)
+
+        viewModel.requestDeletion(running)
+        viewModel.confirmDeletion()
+
+        assertNull(viewModel.state.value.runningActivity)
+        assertEquals(listOf(1), viewModel.listedIds())
+    }
 }

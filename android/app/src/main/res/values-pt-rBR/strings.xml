@@ -55,6 +55,10 @@
     <string name="diary_running_toggle">Em andamento</string>
     <string name="diary_stop_activity">Encerrar</string>
     <string name="diary_repeat_activity">Repetir atividade</string>
+    <string name="diary_delete_activity">Excluir atividade</string>
+    <string name="diary_delete_confirm_title">Excluir atividade?</string>
+    <string name="diary_delete_confirm_message">\"%1$s\" será excluída definitivamente.</string>
+    <string name="diary_delete_confirm_action">Excluir</string>
 
     <!-- Files -->
     <string name="files_root">Raiz</string>
