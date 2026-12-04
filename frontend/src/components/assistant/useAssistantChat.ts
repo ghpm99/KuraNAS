@@ -102,7 +102,7 @@ export const useAssistantChat = (): AssistantChatState => {
             });
         };
 
-        await streamChatMessage(conversationId, content, {
+        await streamChatMessage({ conversationId, message: content }, {
             onDelta: (delta) => {
                 streamed += delta;
                 replaceLast({ role: 'assistant', content: streamed });

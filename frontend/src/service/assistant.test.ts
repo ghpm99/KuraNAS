@@ -14,6 +14,7 @@ import {
     parseSSEBuffer,
     sendChatMessage,
     streamChatMessage,
+    type ChatFailure,
     type ChatStreamCallbacks,
 } from './assistant';
 
@@ -25,26 +26,38 @@ const makeCallbacks = (): ChatStreamCallbacks & {
     deltas: string[];
     done: unknown[];
     errors: number;
+    failures: ChatFailure[];
 } => {
     const deltas: string[] = [];
     const done: unknown[] = [];
+    const failures: ChatFailure[] = [];
     let errors = 0;
     return {
         deltas,
         done,
+        failures,
         get errors() {
             return errors;
         },
         onDelta: (delta) => deltas.push(delta),
         onDone: (response) => done.push(response),
-        onError: () => {
+        onError: (failure) => {
+            failures.push(failure);
             errors += 1;
         },
     };
 };
 
-const streamResponse = (chunks: string[], init: { ok?: boolean; hasBody?: boolean } = {}) => {
-    const { ok = true, hasBody = true } = init;
+const streamResponse = (
+    chunks: string[],
+    init: {
+        ok?: boolean;
+        hasBody?: boolean;
+        status?: number;
+        text?: () => Promise<string>;
+    } = {}
+) => {
+    const { ok = true, hasBody = true, status = 200, text = async () => '' } = init;
     let index = 0;
     const reader = {
         read: async () => {
@@ -54,7 +67,7 @@ const streamResponse = (chunks: string[], init: { ok?: boolean; hasBody?: boolea
             return { done: true, value: undefined };
         },
     };
-    return { ok, body: hasBody ? { getReader: () => reader } : null };
+    return { ok, status, text, body: hasBody ? { getReader: () => reader } : null };
 };
 
 describe('service/assistant REST', () => {
@@ -71,7 +84,7 @@ describe('service/assistant REST', () => {
         };
         mockedPost.mockResolvedValue({ data: response });
 
-        const result = await sendChatMessage(4, 'tudo bem?');
+        const result = await sendChatMessage({ conversationId: 4, message: 'tudo bem?' });
 
         expect(mockedPost).toHaveBeenCalledWith('/assistant/chat', {
             conversation_id: 4,
@@ -83,11 +96,23 @@ describe('service/assistant REST', () => {
     it('omits the conversation id for a new conversation', async () => {
         mockedPost.mockResolvedValue({ data: {} });
 
-        await sendChatMessage(null, 'oi');
+        await sendChatMessage({ conversationId: null, message: 'oi' });
 
         expect(mockedPost).toHaveBeenCalledWith('/assistant/chat', {
             conversation_id: undefined,
             message: 'oi',
+        });
+    });
+
+    it('sends retry_message_id when defined', async () => {
+        mockedPost.mockResolvedValue({ data: {} });
+
+        await sendChatMessage({ conversationId: 4, message: 'oi', retryMessageId: 9 });
+
+        expect(mockedPost).toHaveBeenCalledWith('/assistant/chat', {
+            conversation_id: 4,
+            message: 'oi',
+            retry_message_id: 9,
         });
     });
 
@@ -148,7 +173,7 @@ describe('service/assistant streamChatMessage', () => {
         );
         global.fetch = fetchMock;
 
-        await streamChatMessage(2, 'oi', makeCallbacks());
+        await streamChatMessage({ conversationId: 2, message: 'oi' }, makeCallbacks());
 
         expect(fetchMock).toHaveBeenCalledWith(
             expect.stringContaining('/assistant/chat/stream'),
@@ -166,7 +191,7 @@ describe('service/assistant streamChatMessage', () => {
         global.fetch = jest.fn().mockResolvedValue(streamResponse([sse]));
 
         const callbacks = makeCallbacks();
-        await streamChatMessage(null, 'oi', callbacks);
+        await streamChatMessage({ conversationId: null, message: 'oi' }, callbacks);
 
         expect(callbacks.deltas).toEqual(['Olá', ', mundo']);
         expect(callbacks.done).toHaveLength(1);
@@ -184,7 +209,7 @@ describe('service/assistant streamChatMessage', () => {
             );
 
         const callbacks = makeCallbacks();
-        await streamChatMessage(null, 'oi', callbacks);
+        await streamChatMessage({ conversationId: null, message: 'oi' }, callbacks);
 
         expect(callbacks.deltas).toEqual(['hi']);
         expect(callbacks.done).toHaveLength(1);
@@ -193,31 +218,140 @@ describe('service/assistant streamChatMessage', () => {
     it('calls onError when fetch rejects', async () => {
         global.fetch = jest.fn().mockRejectedValue(new Error('network'));
         const callbacks = makeCallbacks();
-        await streamChatMessage(null, 'oi', callbacks);
+        await streamChatMessage({ conversationId: null, message: 'oi' }, callbacks);
         expect(callbacks.errors).toBe(1);
     });
 
-    it('calls onError on a non-ok response', async () => {
-        global.fetch = jest.fn().mockResolvedValue(streamResponse([], { ok: false }));
+    it('passes the status and server message of a rejected request', async () => {
+        global.fetch = jest.fn().mockResolvedValue(
+            streamResponse([], {
+                ok: false,
+                status: 503,
+                text: async () => '{"error":"provedor indisponivel"}',
+            })
+        );
         const callbacks = makeCallbacks();
-        await streamChatMessage(null, 'oi', callbacks);
-        expect(callbacks.errors).toBe(1);
+        await streamChatMessage({ conversationId: null, message: 'oi' }, callbacks);
+        expect(callbacks.failures).toEqual([{ message: 'provedor indisponivel', status: 503 }]);
     });
 
-    it('calls onError when the body is missing', async () => {
+    it('passes only the status when the error body is not JSON', async () => {
+        global.fetch = jest.fn().mockResolvedValue(
+            streamResponse([], { ok: false, status: 500, text: async () => '<html>' })
+        );
+        const callbacks = makeCallbacks();
+        await streamChatMessage({ conversationId: null, message: 'oi' }, callbacks);
+        expect(callbacks.failures).toEqual([{ status: 500 }]);
+    });
+
+    it('passes only the status when the error body cannot be read', async () => {
+        global.fetch = jest.fn().mockResolvedValue(
+            streamResponse([], {
+                ok: false,
+                status: 504,
+                text: async () => {
+                    throw new Error('unreadable');
+                },
+            })
+        );
+        const callbacks = makeCallbacks();
+        await streamChatMessage({ conversationId: null, message: 'oi' }, callbacks);
+        expect(callbacks.failures).toEqual([{ status: 504 }]);
+    });
+
+    it('calls onError with an empty failure when the body is missing', async () => {
         global.fetch = jest.fn().mockResolvedValue(streamResponse([], { hasBody: false }));
         const callbacks = makeCallbacks();
-        await streamChatMessage(null, 'oi', callbacks);
-        expect(callbacks.errors).toBe(1);
+        await streamChatMessage({ conversationId: null, message: 'oi' }, callbacks);
+        expect(callbacks.failures).toEqual([{}]);
     });
 
-    it('calls onError when an error event arrives', async () => {
+    it('passes the server message of an error event', async () => {
         global.fetch = jest
             .fn()
             .mockResolvedValue(streamResponse(['event: error\ndata: {"error":"boom"}\n\n']));
         const callbacks = makeCallbacks();
-        await streamChatMessage(null, 'oi', callbacks);
-        expect(callbacks.errors).toBe(1);
+        await streamChatMessage({ conversationId: null, message: 'oi' }, callbacks);
+        expect(callbacks.failures).toEqual([{ message: 'boom' }]);
+    });
+
+    it('calls onError with an empty failure when the error event is unreadable', async () => {
+        global.fetch = jest
+            .fn()
+            .mockResolvedValue(streamResponse(['event: error\ndata: nope\n\n']));
+        const callbacks = makeCallbacks();
+        await streamChatMessage({ conversationId: null, message: 'oi' }, callbacks);
+        expect(callbacks.failures).toEqual([{}]);
+    });
+
+    it('calls onError with an empty failure when the network drops mid-stream', async () => {
+        const reader = {
+            read: jest
+                .fn()
+                .mockResolvedValueOnce({
+                    done: false,
+                    value: new TextEncoder().encode('event: delta\ndata: {"content":"x"}\n\n'),
+                })
+                .mockRejectedValueOnce(new Error('network')),
+        };
+        global.fetch = jest
+            .fn()
+            .mockResolvedValue({ ok: true, status: 200, body: { getReader: () => reader } });
+        const callbacks = makeCallbacks();
+        await streamChatMessage({ conversationId: null, message: 'oi' }, callbacks);
+        expect(callbacks.deltas).toEqual(['x']);
+        expect(callbacks.failures).toEqual([{}]);
+    });
+
+    it('turns an invalid delta payload into an empty failure', async () => {
+        global.fetch = jest
+            .fn()
+            .mockResolvedValue(streamResponse(['event: delta\ndata: {not json\n\n']));
+        const callbacks = makeCallbacks();
+        await streamChatMessage({ conversationId: null, message: 'oi' }, callbacks);
+        expect(callbacks.deltas).toEqual([]);
+        expect(callbacks.failures).toEqual([{}]);
+    });
+
+    it('turns a delta without content into an empty failure', async () => {
+        global.fetch = jest
+            .fn()
+            .mockResolvedValue(streamResponse(['event: delta\ndata: {"other":1}\n\n']));
+        const callbacks = makeCallbacks();
+        await streamChatMessage({ conversationId: null, message: 'oi' }, callbacks);
+        expect(callbacks.failures).toEqual([{}]);
+    });
+
+    it('turns an invalid done payload into an empty failure', async () => {
+        global.fetch = jest
+            .fn()
+            .mockResolvedValue(streamResponse(['event: done\ndata: {oops\n\n']));
+        const callbacks = makeCallbacks();
+        await streamChatMessage({ conversationId: null, message: 'oi' }, callbacks);
+        expect(callbacks.done).toEqual([]);
+        expect(callbacks.failures).toEqual([{}]);
+    });
+
+    it('sends retry_message_id in the stream body only when defined', async () => {
+        const fetchMock = jest.fn().mockResolvedValue(streamResponse([]));
+        global.fetch = fetchMock;
+
+        await streamChatMessage(
+            { conversationId: 2, message: 'oi', retryMessageId: 5 },
+            makeCallbacks()
+        );
+        await streamChatMessage({ conversationId: 2, message: 'oi' }, makeCallbacks());
+
+        expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+            conversation_id: 2,
+            message: 'oi',
+            retry_message_id: 5,
+        });
+        expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({
+            conversation_id: 2,
+            message: 'oi',
+        });
+        expect(fetchMock.mock.calls[1][1].body).not.toContain('retry_message_id');
     });
 
     it('calls onError when the stream ends without a done event', async () => {
@@ -225,8 +359,8 @@ describe('service/assistant streamChatMessage', () => {
             .fn()
             .mockResolvedValue(streamResponse(['event: delta\ndata: {"content":"x"}\n\n']));
         const callbacks = makeCallbacks();
-        await streamChatMessage(null, 'oi', callbacks);
+        await streamChatMessage({ conversationId: null, message: 'oi' }, callbacks);
         expect(callbacks.deltas).toEqual(['x']);
-        expect(callbacks.errors).toBe(1);
+        expect(callbacks.failures).toEqual([{}]);
     });
 });

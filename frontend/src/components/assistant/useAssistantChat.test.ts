@@ -49,7 +49,7 @@ describe('components/assistant/useAssistantChat', () => {
     });
 
     it('streams deltas, finalizes and adopts the conversation id', async () => {
-        mockedStream.mockImplementation(async (_id, _msg, callbacks: ChatStreamCallbacks) => {
+        mockedStream.mockImplementation(async (_request, callbacks: ChatStreamCallbacks) => {
             callbacks.onDelta('Olá');
             callbacks.onDone({
                 conversation_id: 42,
@@ -66,7 +66,7 @@ describe('components/assistant/useAssistantChat', () => {
             await result.current.send();
         });
 
-        expect(mockedStream).toHaveBeenCalledWith(null, 'oi', expect.any(Object));
+        expect(mockedStream).toHaveBeenCalledWith({ conversationId: null, message: 'oi' }, expect.any(Object));
         expect(result.current.messages).toEqual([
             { role: 'user', content: 'oi' },
             { role: 'assistant', content: 'Olá!' },
@@ -89,8 +89,8 @@ describe('components/assistant/useAssistantChat', () => {
     });
 
     it('drops the placeholder and flags error when the stream fails', async () => {
-        mockedStream.mockImplementation(async (_id, _msg, callbacks: ChatStreamCallbacks) => {
-            callbacks.onError();
+        mockedStream.mockImplementation(async (_request, callbacks: ChatStreamCallbacks) => {
+            callbacks.onError({});
         });
         const { result } = renderHook(() => useAssistantChat());
         await waitFor(() => expect(mockedList).toHaveBeenCalled());
@@ -105,9 +105,9 @@ describe('components/assistant/useAssistantChat', () => {
     });
 
     it('keeps partial content when an error arrives mid-stream', async () => {
-        mockedStream.mockImplementation(async (_id, _msg, callbacks: ChatStreamCallbacks) => {
+        mockedStream.mockImplementation(async (_request, callbacks: ChatStreamCallbacks) => {
             callbacks.onDelta('parcial');
-            callbacks.onError();
+            callbacks.onError({});
         });
         const { result } = renderHook(() => useAssistantChat());
         await waitFor(() => expect(mockedList).toHaveBeenCalled());

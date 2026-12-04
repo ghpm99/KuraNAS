@@ -26,7 +26,21 @@ export interface StoredMessage {
     id: number;
     role: ChatRole;
     content: string;
+    status: StoredMessageStatus;
     created_at: string;
+}
+
+export type StoredMessageStatus = 'ok' | 'failed';
+
+export interface ChatRequest {
+    conversationId: number | null;
+    message: string;
+    retryMessageId?: number;
+}
+
+export interface ChatFailure {
+    message?: string;
+    status?: number;
 }
 
 /**
@@ -34,16 +48,19 @@ export interface StoredMessage {
  * the assistant reply in one shot. Kept as a non-streaming fallback; the UI
  * prefers streamChatMessage.
  */
-export const sendChatMessage = async (
-    conversationId: number | null,
-    message: string
-): Promise<ChatResponse> => {
-    const response = await apiBase.post<ChatResponse>('/assistant/chat', {
-        conversation_id: conversationId ?? undefined,
-        message,
-    });
+export const sendChatMessage = async (request: ChatRequest): Promise<ChatResponse> => {
+    const response = await apiBase.post<ChatResponse>(
+        '/assistant/chat',
+        buildChatRequestBody(request)
+    );
     return response.data;
 };
+
+const buildChatRequestBody = ({ conversationId, message, retryMessageId }: ChatRequest) => ({
+    conversation_id: conversationId ?? undefined,
+    message,
+    ...(retryMessageId !== undefined ? { retry_message_id: retryMessageId } : {}),
+});
 
 export const listConversations = async (): Promise<Conversation[]> => {
     const response = await apiBase.get<Conversation[]>('/assistant/conversations');
@@ -64,7 +81,7 @@ export const deleteConversation = async (conversationId: number): Promise<void> 
 export interface ChatStreamCallbacks {
     onDelta: (delta: string) => void;
     onDone: (response: ChatResponse) => void;
-    onError: () => void;
+    onError: (failure: ChatFailure) => void;
 }
 
 interface SSEEvent {
@@ -106,14 +123,43 @@ const parseSSEEvent = (raw: string): SSEEvent | null => {
     return { event, data: dataLines.join('\n') };
 };
 
+const readFailureMessage = (rawJson: string): string | undefined => {
+    try {
+        const parsed = JSON.parse(rawJson) as { error?: unknown };
+        return typeof parsed?.error === 'string' && parsed.error !== '' ? parsed.error : undefined;
+    } catch {
+        return undefined;
+    }
+};
+
+const readHttpFailure = async (response: Response): Promise<ChatFailure> => {
+    try {
+        const message = readFailureMessage(await response.text());
+        return message === undefined
+            ? { status: response.status }
+            : { message, status: response.status };
+    } catch {
+        return { status: response.status };
+    }
+};
+
+const readStreamFailure = (rawJson: string): ChatFailure => {
+    const message = readFailureMessage(rawJson);
+    return message === undefined ? {} : { message };
+};
+
+const isDeltaPayload = (payload: unknown): payload is { content: string } =>
+    typeof (payload as { content?: unknown } | null)?.content === 'string';
+
 /**
  * Streams the assistant reply over Server-Sent Events, invoking onDelta for each
- * content chunk and onDone with the final message. Any failure (network, bad
- * status, or a stream that ends without a `done` event) calls onError.
+ * content chunk and onDone with the final message. Any failure calls onError with
+ * a ChatFailure: the HTTP status and server message for a rejected request, the
+ * server message for an `error` event, and an empty failure for network errors,
+ * malformed events or a stream that ends without a `done` event.
  */
 export const streamChatMessage = async (
-    conversationId: number | null,
-    message: string,
+    request: ChatRequest,
     callbacks: ChatStreamCallbacks
 ): Promise<void> => {
     let response: Response;
@@ -121,15 +167,19 @@ export const streamChatMessage = async (
         response = await fetch(`${getApiV1BaseUrl()}/assistant/chat/stream`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ conversation_id: conversationId ?? undefined, message }),
+            body: JSON.stringify(buildChatRequestBody(request)),
         });
     } catch {
-        callbacks.onError();
+        callbacks.onError({});
         return;
     }
 
-    if (!response.ok || !response.body) {
-        callbacks.onError();
+    if (!response.ok) {
+        callbacks.onError(await readHttpFailure(response));
+        return;
+    }
+    if (!response.body) {
+        callbacks.onError({});
         return;
     }
 
@@ -149,24 +199,29 @@ export const streamChatMessage = async (
             buffer = rest;
             for (const evt of events) {
                 if (evt.event === 'delta') {
-                    callbacks.onDelta((JSON.parse(evt.data) as { content: string }).content);
+                    const payload: unknown = JSON.parse(evt.data);
+                    if (!isDeltaPayload(payload)) {
+                        throw new Error('invalid delta payload');
+                    }
+                    callbacks.onDelta(payload.content);
                 } else if (evt.event === 'done') {
-                    callbacks.onDone(JSON.parse(evt.data) as ChatResponse);
+                    const payload = JSON.parse(evt.data) as ChatResponse;
                     finished = true;
+                    callbacks.onDone(payload);
                 } else if (evt.event === 'error') {
-                    callbacks.onError();
                     finished = true;
+                    callbacks.onError(readStreamFailure(evt.data));
                 }
             }
         }
     } catch {
         if (!finished) {
-            callbacks.onError();
+            callbacks.onError({});
         }
         return;
     }
 
     if (!finished) {
-        callbacks.onError();
+        callbacks.onError({});
     }
 };

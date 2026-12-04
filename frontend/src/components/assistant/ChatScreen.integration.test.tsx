@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import ChatScreen from './ChatScreen';
 import { apiBase } from '@/service';
+import { sendChatMessage, streamChatMessage } from '@/service/assistant';
 
 // Seam test: apiBase is mocked for the conversations list + delete; the chat
 // send goes through the real streamChatMessage (fetch). The real ChatScreen +
@@ -41,6 +42,33 @@ describe('components/assistant/ChatScreen (seam)', () => {
 		expect(String(url)).toContain('/assistant/chat/stream');
 		expect(init.method).toBe('POST');
 		expect(JSON.parse(init.body)).toEqual({ message: 'Olá assistente' });
+	});
+
+	it('streaming a message in a conversation with a retry POSTs conversation_id and retry_message_id', async () => {
+		await streamChatMessage(
+			{ conversationId: 3, message: 'Olá', retryMessageId: 11 },
+			{ onDelta: jest.fn(), onDone: jest.fn(), onError: jest.fn() }
+		);
+
+		const [url, init] = (global.fetch as jest.Mock).mock.calls[0];
+		expect(String(url)).toContain('/assistant/chat/stream');
+		expect(JSON.parse(init.body)).toEqual({
+			conversation_id: 3,
+			message: 'Olá',
+			retry_message_id: 11,
+		});
+	});
+
+	it('sending a retry through the non-streaming endpoint POSTs the same body', async () => {
+		mockedApi.post.mockResolvedValue({ data: {} });
+
+		await sendChatMessage({ conversationId: 3, message: 'Olá', retryMessageId: 11 });
+
+		expect(mockedApi.post).toHaveBeenCalledWith('/assistant/chat', {
+			conversation_id: 3,
+			message: 'Olá',
+			retry_message_id: 11,
+		});
 	});
 
 	it('deleting a conversation issues DELETE /assistant/conversations/:id', async () => {
