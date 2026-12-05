@@ -171,7 +171,7 @@ describe('features/files/fileProvider (seam)', () => {
 		expect(updatedIds).toEqual([4, 5]);
 	});
 
-	it('reindexOpenedFolder POSTs scope all when no folder is open', async () => {
+	it('reindexOpenedFolder sends no request when no folder is open', async () => {
 		mockedApi.post.mockResolvedValue({ data: { job_id: 4 } });
 		const { result } = renderHook(() => useFile(), { wrapper });
 
@@ -179,7 +179,7 @@ describe('features/files/fileProvider (seam)', () => {
 			result.current.reindexOpenedFolder();
 		});
 
-		expect(mockedApi.post).toHaveBeenCalledWith('/indexing/reindex', { scope: 'all' });
+		expect(mockedApi.post).not.toHaveBeenCalled();
 	});
 
 	it('exposes the items of every loaded page after fetchNextPage', async () => {

@@ -27,7 +27,14 @@ import ActionBarMoreMenu, { type ActionBarMenuEntry } from './actionBarMoreMenu'
 import useActionBarLayout from './useActionBarLayout';
 
 export const ActionBar = () => {
-    const { selectedItem, reindexOpenedFolder, isReindexing, fileListFilter } = useFile();
+    const {
+        selectedItem,
+        reindexOpenedFolder,
+        canReindexOpenedFolder,
+        isReindexing,
+        reindexProgressPercent,
+        fileListFilter,
+    } = useFile();
     const { t } = useI18n();
     const navigate = useNavigate();
     const { openFilePicker, openFolderPicker, pickerInputs } = useUploadPickers();
@@ -104,15 +111,20 @@ export const ActionBar = () => {
 
     const rescanEntry: ActionBarMenuEntry = {
         key: 'reindex',
-        label: t(isReindexing ? 'FILES_REINDEX_FOLDER_RUNNING' : 'FILES_REINDEX_FOLDER'),
+        label: isReindexing
+            ? t('FILES_REINDEX_FOLDER_RUNNING', {
+                  percent: String(Math.round(reindexProgressPercent)),
+              })
+            : t('FILES_REINDEX_FOLDER'),
         icon: isReindexing ? <CircularProgress size={16} /> : <RefreshCcw size={16} />,
         onSelect: reindexOpenedFolder,
         isDisabled: isReindexing,
     };
 
+    const reindexEntries = canReindexOpenedFolder ? [rescanEntry] : [];
     const moreMenuEntries = isSecondaryCollapsed
-        ? [...openedItemEntries, rescanEntry]
-        : [rescanEntry];
+        ? [...openedItemEntries, ...reindexEntries]
+        : reindexEntries;
 
     return (
         <Box

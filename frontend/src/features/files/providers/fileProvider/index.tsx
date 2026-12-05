@@ -44,6 +44,7 @@ import { listingStaleTimeMs } from '@/components/providers/queryFreshness';
 import { invalidateStarredViews } from '@/shared/queryKeys/invalidateStarredViews';
 import useRetryFailedPage from '@/shared/hooks/useRetryFailedPage';
 import useReindexJob from '@/shared/hooks/useReindexJob';
+import { invalidateStorageRootDependentViews } from '@/shared/queryKeys/invalidateStorageRootDependentViews';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { useSnackbar } from 'notistack';
 import {
@@ -305,19 +306,24 @@ const FileProvider = ({ children }: { children: React.ReactNode }) => {
         [invalidateFileQueries]
     );
 
-    const { start: startReindex, isRunning: isReindexing } = useReindexJob({
+    const {
+        start: startReindex,
+        isRunning: isReindexing,
+        progress: reindexProgressPercent,
+    } = useReindexJob({
         onFinished: () => {
-            void refetch();
+            void invalidateStorageRootDependentViews(queryClient);
         },
     });
 
+    const openedFolderId =
+        selectedItemSnapshot?.type === FileType.Directory ? selectedItemSnapshot.id : undefined;
+    const canReindexOpenedFolder = openedFolderId !== undefined;
+
     const reindexOpenedFolder = useCallback(() => {
-        if (selectedItemSnapshot?.type === FileType.Directory) {
-            void startReindex({ scope: 'folder', folderId: selectedItemSnapshot.id });
-            return;
-        }
-        void startReindex({ scope: 'all' });
-    }, [selectedItemSnapshot, startReindex]);
+        if (openedFolderId === undefined) return;
+        void startReindex({ scope: 'folder', folderId: openedFolderId });
+    }, [openedFolderId, startReindex]);
 
     const createFolder = useCallback(
         async (name: string, parentId?: number) => {
@@ -510,7 +516,9 @@ const FileProvider = ({ children }: { children: React.ReactNode }) => {
             deleteFile,
             promoteFileToHot,
             reindexOpenedFolder,
+            canReindexOpenedFolder,
             isReindexing,
+            reindexProgressPercent,
             fetchNextPage: () => {
                 fetchNextPage();
             },
@@ -544,7 +552,9 @@ const FileProvider = ({ children }: { children: React.ReactNode }) => {
             deleteFile,
             promoteFileToHot,
             reindexOpenedFolder,
+            canReindexOpenedFolder,
             isReindexing,
+            reindexProgressPercent,
             fetchNextPage,
             hasNextPage,
             isFetchingNextPage,

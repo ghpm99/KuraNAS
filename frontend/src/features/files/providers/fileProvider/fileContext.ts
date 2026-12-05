@@ -57,7 +57,9 @@ export type FileContextType = {
     deleteFile: (id: number, permanent?: boolean) => Promise<void>;
     promoteFileToHot: (id: number) => Promise<void>;
     reindexOpenedFolder: () => void;
+    canReindexOpenedFolder: boolean;
     isReindexing: boolean;
+    reindexProgressPercent: number;
     fetchNextPage: () => void;
     hasNextPage: boolean;
     isFetchingNextPage: boolean;

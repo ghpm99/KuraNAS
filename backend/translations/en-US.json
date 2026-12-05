@@ -2486,7 +2486,7 @@
 	"VACUUM_ROOM_RENAMED": "Room name saved.",
 	"LIST_REFRESH_FAILED": "Could not refresh the list. Showing what was already loaded.",
 	"FILES_REINDEX_FOLDER": "Reindex this folder",
-	"FILES_REINDEX_FOLDER_RUNNING": "Reindexing…",
+	"FILES_REINDEX_FOLDER_RUNNING": "Reindexing… {{percent}}%",
 	"REINDEX_STARTED": "Reindexing started.",
 	"REINDEX_ALREADY_RUNNING": "A reindex is already in progress; following it.",
 	"REINDEX_FINISHED": "Reindexing finished.",

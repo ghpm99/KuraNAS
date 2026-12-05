@@ -1,5 +1,6 @@
 import { render, screen, act, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { FileType } from '@/utils';
 import {
     addChildrenToTree,
     extractFilePath,
@@ -786,7 +787,7 @@ describe('FileProvider', () => {
         });
     });
 
-    it('reindexOpenedFolder reindexes everything when no folder is open', async () => {
+    it('reindexOpenedFolder sends no request when no folder is open', async () => {
         renderProvider();
         await waitFor(() => expect(capturedContext).not.toBeNull());
 
@@ -794,21 +795,68 @@ describe('FileProvider', () => {
             capturedContext!.reindexOpenedFolder();
         });
 
-        expect(mockStartReindex).toHaveBeenCalledWith({ scope: 'all' });
+        expect(capturedContext!.canReindexOpenedFolder).toBe(false);
+        expect(mockStartReindex).not.toHaveBeenCalled();
     });
 
-    it('reloads the listing only when the reindex job finishes', async () => {
+    it('reindexOpenedFolder sends no request when the opened item is a file', async () => {
+        mockPathname = '/files/docs/report.pdf';
+        mockGetFileByPath.mockResolvedValue(
+            createNode(8, {
+                type: FileType.File,
+                name: 'report.pdf',
+                path: '/docs/report.pdf',
+                parent_path: '/docs',
+            })
+        );
+        mockGetFilesTree.mockResolvedValue(makePaginationResponse([]));
         renderProvider();
+        await waitFor(() => expect(capturedContext!.selectedItem?.id).toBe(8));
+
+        act(() => {
+            capturedContext!.reindexOpenedFolder();
+        });
+
+        expect(capturedContext!.canReindexOpenedFolder).toBe(false);
+        expect(mockStartReindex).not.toHaveBeenCalled();
+    });
+
+    it('reindexOpenedFolder requests the folder scope with the opened folder id', async () => {
+        mockPathname = '/files/docs/report';
+        mockGetFileByPath.mockResolvedValue(
+            createNode(7, {
+                type: FileType.Directory,
+                name: 'report',
+                path: '/docs/report',
+                parent_path: '/docs',
+            })
+        );
+        mockGetFilesTree.mockResolvedValue(makePaginationResponse([]));
+        renderProvider();
+        await waitFor(() => expect(capturedContext!.selectedItem?.id).toBe(7));
+
+        act(() => {
+            capturedContext!.reindexOpenedFolder();
+        });
+
+        expect(capturedContext!.canReindexOpenedFolder).toBe(true);
+        expect(mockStartReindex).toHaveBeenCalledWith({ scope: 'folder', folderId: 7 });
+    });
+
+    it('invalidates the indexed content views when the reindex job finishes', async () => {
+        const queryClient = createQueryClient();
+        const invalidateSpy = jest.spyOn(queryClient, 'invalidateQueries');
+        renderProvider(queryClient);
         await waitFor(() => expect(capturedContext).not.toBeNull());
-        const listingCallsBeforeFinish = mockGetFilesTree.mock.calls.length;
+        invalidateSpy.mockClear();
 
         await act(async () => {
             mockOnReindexFinished?.();
         });
 
-        await waitFor(() =>
-            expect(mockGetFilesTree.mock.calls.length).toBeGreaterThan(listingCallsBeforeFinish)
-        );
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['files'] });
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['images'] });
+        expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['analytics'] });
     });
 
     it('setFileListFilter updates the filter state', async () => {

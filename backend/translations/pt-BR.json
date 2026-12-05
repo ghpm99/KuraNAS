@@ -2486,7 +2486,7 @@
 	"VACUUM_ROOM_RENAMED": "Nome do cômodo salvo.",
 	"LIST_REFRESH_FAILED": "Não foi possível atualizar a lista. Mostrando o que já estava carregado.",
 	"FILES_REINDEX_FOLDER": "Reindexar esta pasta",
-	"FILES_REINDEX_FOLDER_RUNNING": "Reindexando…",
+	"FILES_REINDEX_FOLDER_RUNNING": "Reindexando… {{percent}}%",
 	"REINDEX_STARTED": "Reindexação iniciada.",
 	"REINDEX_ALREADY_RUNNING": "Já existe uma reindexação em andamento; acompanhando.",
 	"REINDEX_FINISHED": "Reindexação concluída.",

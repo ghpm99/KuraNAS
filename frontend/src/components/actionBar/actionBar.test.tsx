@@ -46,7 +46,9 @@ const createFileContext = (overrides = {}) => ({
     renameFile: jest.fn().mockResolvedValue(undefined),
     deleteFile: jest.fn().mockResolvedValue(undefined),
     reindexOpenedFolder: jest.fn(),
+    canReindexOpenedFolder: true,
     isReindexing: false,
+    reindexProgressPercent: 0,
     fileListFilter: 'recent',
     ...overrides,
 });
@@ -59,7 +61,10 @@ jest.mock('@/features/files/providers/fileProvider/fileContext', () => ({
 jest.mock('../i18n/provider/i18nContext', () => ({
     __esModule: true,
     default: () => ({
-        t: (key: string) => {
+        t: (key: string, options?: Record<string, string>) => {
+            if (key === 'FILES_REINDEX_FOLDER_RUNNING') {
+                return `FILES_REINDEX_FOLDER_RUNNING ${options?.percent}%`;
+            }
             const map: Record<string, string> = {
                 FILES: 'FILES',
                 RECENT_FILES: 'RECENT_FILES',
@@ -799,9 +804,34 @@ describe('components/actionBar', () => {
         render(<ActionBar />);
 
         fireEvent.click(screen.getByRole('button', { name: 'FILES_MORE_ACTIONS' }));
-        const runningEntry = screen.getByRole('menuitem', { name: 'FILES_REINDEX_FOLDER_RUNNING' });
+        const runningEntry = screen.getByRole('menuitem', {
+            name: 'FILES_REINDEX_FOLDER_RUNNING 0%',
+        });
 
         expect(runningEntry).toHaveAttribute('aria-disabled', 'true');
+    });
+
+    it('shows the rounded progress percent on the reindex entry while the job runs', () => {
+        mockUseFile.mockReturnValue(
+            createFileContext({ isReindexing: true, reindexProgressPercent: 41.6 })
+        );
+
+        render(<ActionBar />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'FILES_MORE_ACTIONS' }));
+
+        expect(
+            screen.getByRole('menuitem', { name: 'FILES_REINDEX_FOLDER_RUNNING 42%' })
+        ).toBeInTheDocument();
+    });
+
+    it('hides the reindex entry when no folder is open', () => {
+        mockUseFile.mockReturnValue(createFileContext({ canReindexOpenedFolder: false }));
+
+        render(<ActionBar />);
+
+        expect(screen.queryByRole('button', { name: 'FILES_MORE_ACTIONS' })).toBeNull();
+        expect(screen.queryByRole('menuitem', { name: 'FILES_REINDEX_FOLDER' })).toBeNull();
     });
 
     describe('responsive layout', () => {
