@@ -337,3 +337,26 @@ func TestWebDAVSitsBehindTheIPWhitelist(t *testing.T) {
 		}
 	}
 }
+
+func TestRegisterRoutesFailsClosedWithoutAccessControlService(t *testing.T) {
+	routeContext := buildRouteContext()
+	routeContext.AccessControl = nil
+	router := SetUpRouter()
+	RegisterRoutes(router, routeContext)
+
+	remoteRequest := httptest.NewRequest(http.MethodGet, "/api/v1/jobs", nil)
+	remoteRequest.RemoteAddr = "192.168.1.50:51000"
+	remoteRecorder := httptest.NewRecorder()
+	router.ServeHTTP(remoteRecorder, remoteRequest)
+	if remoteRecorder.Code != http.StatusForbidden {
+		t.Fatalf("expected 403 for a remote client without access-control service, got %d", remoteRecorder.Code)
+	}
+
+	loopbackRequest := httptest.NewRequest(http.MethodGet, "/api/v1/jobs", nil)
+	loopbackRequest.RemoteAddr = "127.0.0.1:51000"
+	loopbackRecorder := httptest.NewRecorder()
+	router.ServeHTTP(loopbackRecorder, loopbackRequest)
+	if loopbackRecorder.Code == http.StatusForbidden {
+		t.Fatalf("expected loopback to pass the whitelist without access-control service")
+	}
+}

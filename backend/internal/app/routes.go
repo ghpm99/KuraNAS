@@ -241,12 +241,17 @@ func RegisterVacuumRoutes(router *gin.RouterGroup, context *AppContext) {
 
 // registerAccessControlMiddleware installs the IP whitelist in front of every
 // route — API, assets, SPA and Swagger alike. It runs before CORS so a blocked
-// origin gets its 403 straight away.
+// origin gets its 403 straight away. Without an access-control service it
+// still installs the middleware, failing closed: only loopback gets through.
 func registerAccessControlMiddleware(router *gin.Engine, context *AppContext) {
+	router.Use(accesscontrol.NewMiddleware(accessControlServiceOf(context)))
+}
+
+func accessControlServiceOf(context *AppContext) accesscontrol.ServiceInterface {
 	if context == nil || context.AccessControl == nil || context.AccessControl.Service == nil {
-		return
+		return nil
 	}
-	router.Use(accesscontrol.NewMiddleware(context.AccessControl.Service))
+	return context.AccessControl.Service
 }
 
 func RegisterAccessControlRoutes(router *gin.RouterGroup, context *AppContext) {
