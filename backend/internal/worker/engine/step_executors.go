@@ -202,15 +202,11 @@ func executeMetadataStep(context *WorkerContext, step jobs.StepModel) error {
 		return ErrStepSkipped
 	}
 
-	// If there is no persisted file ID yet, metadata extraction is still valid,
-	// but persistence will happen in a dedicated step.
 	if fileDto.ID <= 0 {
 		log.Printf("[metadata] metadata extracted but file not persisted yet, skipping update (path=%s)\n", fileDto.Path)
 		return nil
 	}
 
-	// Image metadata is owned by the image domain. Persist it directly via the
-	// image repository so files never imports image (one-directional dependency).
 	if imgMeta, ok := metadata.(imagedom.MetadataModel); ok {
 		imgMeta.FileId = fileDto.ID
 		applyTakeoutSidecarToImageMetadata(context, fileDto, &imgMeta)
@@ -228,8 +224,6 @@ func executeMetadataStep(context *WorkerContext, step jobs.StepModel) error {
 		return nil
 	}
 
-	// Audio metadata is owned by the music domain. Persist it directly via the
-	// music audio-metadata repository so files never imports music.
 	if audioMeta, ok := metadata.(musicdom.AudioMetadataModel); ok {
 		audioMeta.FileId = fileDto.ID
 		if context.AudioMetadataRepository != nil {
@@ -248,8 +242,6 @@ func executeMetadataStep(context *WorkerContext, step jobs.StepModel) error {
 		return nil
 	}
 
-	// Video metadata is owned by the video domain. Persist it directly via the
-	// video metadata repository so files never imports video.
 	if videoMeta, ok := metadata.(videodom.VideoMetadataModel); ok {
 		videoMeta.FileId = fileDto.ID
 		videoMeta.ApplyClassification(fileDto.Name, fileDto.Path, fileDto.ParentPath)

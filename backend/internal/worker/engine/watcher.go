@@ -16,11 +16,6 @@ const watcherMaxIndividualJobs = 50
 const watcherDebounceWindow = 2 * time.Second
 const watcherFlushPoll = 500 * time.Millisecond
 
-// eventBatcher coalesces the changed paths reported by the native watcher.
-// The debounce may only DEFER a dispatch, never drop it: changes seen during
-// the debounce window accumulate in pending and go out on the first allowed
-// flush. Each dispatched path must be resolved against the CURRENT disk state
-// by the caller (created × deleted may have flipped since the event fired).
 type eventBatcher struct {
 	pending        map[string]struct{}
 	lastDispatchAt time.Time
@@ -38,8 +33,6 @@ func (b *eventBatcher) add(path string) {
 	b.pending[path] = struct{}{}
 }
 
-// flush returns the paths to dispatch now — nil while debounced or when
-// nothing is pending.
 func (b *eventBatcher) flush(now time.Time) []string {
 	if len(b.pending) == 0 {
 		return nil
@@ -57,11 +50,6 @@ func (b *eventBatcher) flush(now time.Time) []string {
 	return toDispatch
 }
 
-// startRootWatchers keeps one OS-native filesystem watcher (fsnotify) per
-// enabled and available storage root, following root registration, enabling,
-// disabling, removal and volumes that come back. Full-tree scans remain only
-// as reconciliation: at boot, at a low configurable frequency, when a volume
-// returns and when a native watcher reports an error or overflow.
 func startRootWatchers(context *WorkerContext) {
 	go newRootWatcherSupervisor(context).run()
 	go reconciliationLoop(context)
@@ -104,12 +92,6 @@ func nextReconcileWait(context *WorkerContext) time.Duration {
 
 const reconcileIntervalPoll = time.Minute
 
-// reconciliationLoop enqueues a low-priority full-tree fs_event per enabled
-// root every scan_interval_hours preference (default 24h) to capture anything
-// the native watchers missed. Elapsed time is checked against the current
-// preference every minute, so a changed interval applies right away instead
-// of after the sleep already in progress. Boot reconciliation is the existing
-// startup_scan.
 func reconciliationLoop(context *WorkerContext) {
 	runReconciliationLoop(context, sleepUnlessStopped, time.Now)
 }
@@ -139,7 +121,6 @@ func enqueuePeriodicReconciliation(context *WorkerContext) {
 }
 
 func dispatchWatcherChanges(context *WorkerContext, rootPath string, changed []string) {
-	// If too many changes, fall back to a full scan job
 	if len(changed) > watcherMaxIndividualJobs {
 		if err := enqueueFilesystemEventJob(context, rootPath, job.JobPriorityNormal); err != nil {
 			log.Printf("[watcher] failed to enqueue full fs_event job: %v\n", err)
@@ -154,7 +135,6 @@ func dispatchWatcherChanges(context *WorkerContext, rootPath string, changed []s
 		info, statErr := os.Stat(path)
 
 		if statErr != nil {
-			// File was deleted — enqueue a targeted mark_deleted job
 			payload, err := marshalPayload(StepFilePayload{Path: path})
 			if err != nil {
 				log.Printf("[watcher] failed to marshal mark_deleted payload for %q: %v\n", path, err)
@@ -178,9 +158,6 @@ func dispatchWatcherChanges(context *WorkerContext, rootPath string, changed []s
 			continue
 		}
 
-		// New or renamed directory — persist its row directly so it becomes
-		// navigable in the tree; directories have no processing plan. Storage
-		// roots get a row too: they are the top-level nodes of the tree.
 		if info.IsDir() {
 			if context.FilesService == nil {
 				continue
@@ -191,7 +168,6 @@ func dispatchWatcherChanges(context *WorkerContext, rootPath string, changed []s
 			continue
 		}
 
-		// New or modified file — create a file processing job
 		fileDto := files.FileDto{
 			Path:       path,
 			ParentPath: filepath.Dir(path),

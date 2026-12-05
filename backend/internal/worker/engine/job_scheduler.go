@@ -19,12 +19,8 @@ import (
 
 var ErrStepSkipped = errors.New("step skipped")
 
-// stallHeartbeats is how many consecutive all-slots-busy / nothing-finishing
-// heartbeats must pass before the scheduler is declared stalled.
 const stallHeartbeats = 3
 
-// errStepDeferred signals that a step timed out and the whole job was sent to
-// the back of the queue. It is an internal control value, not a failure.
 var errStepDeferred = errors.New("step deferred to back of queue")
 
 type StepExecutor func(step jobs.StepModel) error
@@ -44,19 +40,10 @@ type JobScheduler struct {
 	jobSem chan struct{}
 	jobWg  sync.WaitGroup
 
-	// onJobFinished, when set, is called once a job reaches a terminal status in
-	// the normal finish path. It lets the composition root record audit/health
-	// events and emit notifications without the scheduler depending on those
-	// packages. Set it before Start(); it is read from job goroutines.
 	onJobFinished func(jobID int, jobType string, status job.JobStatus)
 
-	// onStall, when set, is called once per stall episode when every job slot
-	// has been busy with no job finishing across several heartbeats — the
-	// silent-freeze signature. Set it before Start().
 	onStall func(runningJobs int)
 
-	// finishedJobs counts terminal job finishes; the heartbeat watches it to
-	// tell "busy but progressing" from "wedged". Accessed atomically.
 	finishedJobs int64
 }
 
@@ -107,11 +94,6 @@ func (s *JobScheduler) Start() {
 	go s.runHeartbeat()
 }
 
-// runHeartbeat emits a periodic liveness record so a frozen scheduler is
-// visible in the forensic log: if the heartbeat stops, the loop is stuck.
-// Counts are read from the scheduler's in-memory state (cheap, no DB) and show
-// running jobs, free slots and queue backlog — enough to tell "idle" from
-// "wedged with work piled up".
 func (s *JobScheduler) runHeartbeat() {
 	defer s.stopWg.Done()
 
@@ -145,8 +127,6 @@ func (s *JobScheduler) runHeartbeat() {
 				"tracked", tracked,
 			)
 
-			// Stall = every slot busy and no job finished since last tick. After
-			// stallHeartbeats consecutive such ticks, raise the alarm once.
 			if slots > 0 && running >= slots && finished == lastFinished {
 				stallTicks++
 			} else {
@@ -166,10 +146,6 @@ func (s *JobScheduler) runHeartbeat() {
 	}
 }
 
-// runLoop owns the scheduler loop's lifetime: it runs loop() under panic
-// recovery and restarts it if it panics, so a single bad iteration cannot
-// permanently freeze job scheduling. It returns (releasing stopWg) only on a
-// normal stop via stopCh.
 func (s *JobScheduler) runLoop() {
 	defer s.stopWg.Done()
 	for {
@@ -240,20 +216,13 @@ func (s *JobScheduler) loop() {
 			delete(s.queued, jobID)
 			s.mu.Unlock()
 
-			// Acquire a job slot, but stay responsive to Stop() while all slots
-			// are busy: a stuck job must never make the loop deaf to shutdown.
-			select {
-			case s.jobSem <- struct{}{}:
-			case <-s.stopCh:
+			if !s.acquireJobSlotOrStop() {
 				return
 			}
 			s.jobWg.Add(1)
 			go func(id int) {
 				defer s.jobWg.Done()
 				defer func() { <-s.jobSem }()
-				// Recover so a panic inside a step executor is logged with its
-				// stack and only fails this job, instead of crashing the whole
-				// process (which would also leak the jobSem slot via os.Exit).
 				applog.Recover(fmt.Sprintf("job-%d", id), func() {
 					if err := s.processJob(id); err != nil {
 						applog.Error("processJob error", "job_id", id, "error", err.Error())
@@ -263,6 +232,15 @@ func (s *JobScheduler) loop() {
 		case <-pollTicker.C:
 			s.scheduleQueuedJobs()
 		}
+	}
+}
+
+func (s *JobScheduler) acquireJobSlotOrStop() bool {
+	select {
+	case s.jobSem <- struct{}{}:
+		return true
+	case <-s.stopCh:
+		return false
 	}
 }
 
@@ -283,7 +261,6 @@ func (s *JobScheduler) scheduleQueuedJobs() {
 
 		page := 1
 		for {
-			// Check if semaphore is full before loading more jobs
 			if len(s.jobSem) >= cap(s.jobSem) {
 				return
 			}
@@ -357,7 +334,6 @@ func (s *JobScheduler) processJob(jobID int) error {
 			return steps[i].ID < steps[j].ID
 		})
 
-		// Pre-parse all step dependencies (Fix 13)
 		parsedDeps := parseAllStepDependencies(steps)
 		statusByID := buildStatusMap(steps)
 
@@ -383,7 +359,6 @@ func (s *JobScheduler) processJob(jobID int) error {
 				if errors.Is(err, errStepDeferred) {
 					deferred = true
 				} else if firstStepErr == nil {
-					// executeStep already logged the failure with full context.
 					firstStepErr = err
 				}
 			}
@@ -401,7 +376,6 @@ func (s *JobScheduler) processJob(jobID int) error {
 							errMu.Unlock()
 							return
 						}
-						// executeStep already logged the failure with full context.
 						errMu.Lock()
 						if firstStepErr == nil {
 							firstStepErr = err
@@ -464,9 +438,6 @@ func (s *JobScheduler) processJob(jobID int) error {
 	return nil
 }
 
-// logJobFinished records the job outcome forensically: a failed or partially
-// failed job lands at ERROR (so it surfaces on a grep for failures), a healthy
-// one at INFO, both carrying duration and a per-status step breakdown.
 func logJobFinished(jobID int, jobType string, status job.JobStatus, duration time.Duration, steps []jobs.StepModel, lastError *string) {
 	completed, failed, skipped, canceled := 0, 0, 0, 0
 	for _, step := range steps {
@@ -510,7 +481,6 @@ func (s *JobScheduler) executeStep(step jobs.StepModel) error {
 
 	executor := s.executors[job.StepType(step.Type)]
 
-	// Acquire semaphore before marking as running (Fix 2)
 	var release func()
 	if executor != nil {
 		release = s.acquireStepSemaphore(job.StepType(step.Type))
@@ -561,10 +531,6 @@ func (s *JobScheduler) executeStep(step jobs.StepModel) error {
 		return err
 	}
 
-	// Timeout: don't fail the step. Return it to the queue (without consuming the
-	// retry budget) and bump timeout_count, then signal the job to go to the back
-	// of the line so the next file gets a turn — like stepping out of the picolé
-	// line to think about the flavor. Recurring offenders surface in analytics.
 	if errors.Is(runErr, context.DeadlineExceeded) {
 		if _, deferErr := s.deferStepForTimeout(step.ID, step.Attempts, runErr.Error()); deferErr != nil {
 			return deferErr
@@ -583,7 +549,6 @@ func (s *JobScheduler) executeStep(step jobs.StepModel) error {
 		applog.Warn("step failed, retry scheduled",
 			"job_id", step.JobID, "step_id", step.ID, "type", step.Type,
 			"attempt", step.Attempts+1, "max_attempts", step.MaxAttempts, "error", runErrMessage)
-		// Apply retry backoff (Fix 3)
 		backoff := time.Duration(config.AppConfig.WorkerRetryBackoffMS) * time.Millisecond * time.Duration(step.Attempts+1)
 		if backoff > 0 {
 			time.Sleep(backoff)
@@ -727,7 +692,6 @@ func allStepsTerminal(steps []jobs.StepModel) bool {
 	return true
 }
 
-// parseAllStepDependencies pre-parses all step DependsOn JSON into a map (Fix 13).
 func parseAllStepDependencies(steps []jobs.StepModel) map[int][]int {
 	result := make(map[int][]int, len(steps))
 	for _, step := range steps {
@@ -799,7 +763,6 @@ func resolveJobStatus(steps []jobs.StepModel) job.JobStatus {
 			hasSucceeded = true
 			allCanceled = false
 		case job.StepStatusCanceled:
-			// remains allCanceled = true
 		default:
 			allCanceled = false
 		}

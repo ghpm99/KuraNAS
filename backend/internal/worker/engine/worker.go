@@ -75,11 +75,7 @@ type WorkerContext struct {
 	VideoPlaylistRebuild    *VideoPlaylistRebuildCoordinator
 }
 
-// aiServiceForImageClassification returns the AI service only when image
-// classification is enabled in Settings; otherwise nil, which makes the
-// classifier fall back to its heuristic. When the toggle cannot be read it fails
-// open (keeps AI on) so a transient config read error never silently disables AI.
-func aiServiceForImageClassification(context *WorkerContext) ai.ServiceInterface {
+func aiServiceWhenImageClassificationEnabled(context *WorkerContext) ai.ServiceInterface {
 	if context == nil || context.AIService == nil || context.AISettings == nil {
 		if context == nil {
 			return nil
@@ -103,9 +99,6 @@ func StartWorkers(context *WorkerContext, numWorkers int) {
 		return
 	}
 
-	// The job orchestrator is the only indexing pipeline; without a jobs
-	// repository there is nothing to degrade to, so refuse to start instead
-	// of silently running a crippled worker subsystem.
 	if context == nil || context.JobsRepository == nil {
 		applog.Error("JobsRepository is required; worker subsystem not started")
 		return
@@ -140,11 +133,6 @@ func StartWorkers(context *WorkerContext, numWorkers int) {
 	}
 }
 
-// wireSchedulerObservers connects the scheduler's job-finished hook to the
-// audit/health log so failed jobs and completed scans show up in
-// system_event_log (the source the dashboard reads), without the scheduler
-// depending on the systemevent package. Descriptions are localized labels, not
-// error text — the forensic file log holds the details.
 func wireSchedulerObservers(context *WorkerContext) {
 	if context == nil || context.JobScheduler == nil {
 		return
@@ -155,8 +143,6 @@ func wireSchedulerObservers(context *WorkerContext) {
 		case job.JobStatusFailed, job.JobStatusPartialFail:
 			recordSystemEvent(context, systemevent.EventTypeJobFailed,
 				i18n.Translate("SYSTEM_EVENT_JOB_FAILED", jobID, jobType, string(status)))
-			// Notify the operator so a failed job is visible without reading the
-			// dashboard; grouped so a burst of failures collapses into one badge.
 			emitNotificationWithTarget(context, "error",
 				i18n.GetMessage("NOTIFICATION_JOB_FAILED_TITLE"),
 				i18n.Translate("NOTIFICATION_JOB_FAILED_MESSAGE", jobs.JobTypeLabel(jobType), jobFailureNotificationReason(status)),
@@ -171,8 +157,6 @@ func wireSchedulerObservers(context *WorkerContext) {
 	})
 
 	context.JobScheduler.SetOnStall(func(runningJobs int) {
-		// The scheduler already logged the stall forensically; surface it to the
-		// operator too, since a frozen pipeline produces no other signal.
 		emitNotification(context, "error",
 			i18n.GetMessage("NOTIFICATION_SCHEDULER_STALL_TITLE"),
 			i18n.Translate("NOTIFICATION_SCHEDULER_STALL_MESSAGE", runningJobs),
@@ -187,8 +171,6 @@ func jobFailureNotificationReason(status job.JobStatus) string {
 	return i18n.GetMessage("NOTIFICATION_JOB_FAILED_REASON_FAILED")
 }
 
-// recordSystemEvent writes an audit/health event when a recorder is wired,
-// logging (not failing) on error — observability must never break the worker.
 func recordSystemEvent(context *WorkerContext, eventType systemevent.EventType, description string) {
 	if context == nil || context.SystemEvents == nil {
 		return
@@ -198,9 +180,6 @@ func recordSystemEvent(context *WorkerContext, eventType systemevent.EventType, 
 	}
 }
 
-// recoverInterruptedWork revives jobs/steps left in 'running' by a previous
-// process that stopped mid-execution. Without this they would stay orphaned
-// forever, since the scheduler only picks up 'queued' work.
 func recoverInterruptedWork(context *WorkerContext) {
 	if context == nil || context.JobScheduler == nil {
 		return
@@ -342,8 +321,6 @@ func enqueueMetadataReconcileJobs(context *WorkerContext) {
 	}
 }
 
-// enqueueStartupScanJob enqueues one startup_scan job per enabled storage
-// root (the registry falls back to ENTRY_POINT while nothing is registered).
 func enqueueStartupScanJob(context *WorkerContext) error {
 	for _, root := range roots.Enabled() {
 		plan, planErr := buildScanPlan(root.Path, job.JobTypeStartupScan, job.JobPriorityLow)
@@ -361,10 +338,6 @@ func enqueueStartupScanJob(context *WorkerContext) error {
 	return nil
 }
 
-// enqueueAIPlaylistClusterJob schedules a low-priority background job that
-// (re)builds the AI-curated music playlists. It is a no-op when the worker has
-// no music service or job orchestrator wired in. RebuildAIClusters is itself
-// idempotent, so an occasional duplicate enqueue (e.g. a fast restart) is safe.
 func enqueueAIPlaylistClusterJob(context *WorkerContext) error {
 	if context == nil || context.JobOrchestrator == nil || context.MusicService == nil {
 		return nil
@@ -445,8 +418,6 @@ func buildScanPlan(rootPath string, jobType job.JobType, priority job.JobPriorit
 func worker(id int, context *WorkerContext) {
 	for task := range context.Tasks {
 		currentTask := task
-		// Recover per task so a panic in one task is logged with its stack and
-		// the worker keeps draining the queue instead of taking the process down.
 		applog.Recover(fmt.Sprintf("worker-%d", id), func() {
 			handleTask(id, context, currentTask)
 		})

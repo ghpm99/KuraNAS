@@ -35,7 +35,7 @@ func executeImageClassifyBatchStep(workerContext *WorkerContext, step jobs.StepM
 		return fmt.Errorf("image repository and files service are required for image classify step")
 	}
 
-	aiService := aiServiceForImageClassification(workerContext)
+	aiService := aiServiceWhenImageClassificationEnabled(workerContext)
 	if aiService == nil {
 		emitNotification(
 			workerContext,
@@ -162,7 +162,7 @@ func enqueueImageAIClassifyIfNeeded(workerContext *WorkerContext, classification
 	if classification.Confidence >= imagedom.AIClassificationConfidenceThreshold {
 		return
 	}
-	if aiServiceForImageClassification(workerContext) == nil {
+	if aiServiceWhenImageClassificationEnabled(workerContext) == nil {
 		return
 	}
 

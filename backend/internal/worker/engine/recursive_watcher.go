@@ -12,18 +12,6 @@ import (
 	"github.com/fsnotify/fsnotify"
 )
 
-// recursiveWatcher turns fsnotify's per-directory watches into a recursive
-// watch over a root tree. inotify (Linux) and fsnotify's portable use of
-// ReadDirectoryChangesW (Windows) are both non-recursive, so it keeps one
-// watch per directory: the initial tree is walked once at start, and
-// directories created later are watched as their Create events arrive.
-//
-// Consumers read changed paths from Events; whether a path was created,
-// modified or removed is resolved by the consumer against the filesystem at
-// dispatch time (the state may have flipped since the event fired). Any
-// watcher error (inotify queue overflow, RDCW buffer overrun, ...) means
-// events may have been lost and is reported through onError so the consumer
-// can fall back to a full reconciliation scan.
 type recursiveWatcher struct {
 	root    string
 	watcher *fsnotify.Watcher
@@ -65,10 +53,6 @@ func (rw *recursiveWatcher) Close() error {
 	return rw.watcher.Close()
 }
 
-// watchTree adds a watch for dir and every directory below it. With emitPaths
-// every path found is also emitted as an event — used for directories created
-// after the watcher started, whose contents may have appeared before the
-// watch was in place and therefore produced no events of their own.
 func (rw *recursiveWatcher) watchTree(dir string, emitPaths bool) error {
 	return filepath.WalkDir(dir, func(path string, entry os.DirEntry, err error) error {
 		if err != nil {
@@ -123,13 +107,10 @@ func (rw *recursiveWatcher) run() {
 }
 
 func (rw *recursiveWatcher) handleEvent(event fsnotify.Event) {
-	// Chmod-only events carry no content change.
 	if event.Op&(fsnotify.Create|fsnotify.Write|fsnotify.Remove|fsnotify.Rename) == 0 {
 		return
 	}
 
-	// A delete-to-trash shows up as a Create inside the trash dir; surfacing
-	// it would make the pipeline re-index what the user just deleted.
 	if trash.IsInsideTrash(rw.root, event.Name) {
 		return
 	}
@@ -139,8 +120,6 @@ func (rw *recursiveWatcher) handleEvent(event fsnotify.Event) {
 
 	if event.Op&fsnotify.Create != 0 {
 		if info, statErr := os.Stat(event.Name); statErr == nil && info.IsDir() {
-			// New directory: watch it, and surface anything already inside it
-			// (content may have raced ahead of the watch being added).
 			if err := rw.watchTree(event.Name, true); err != nil {
 				rw.handleError(err)
 			}
@@ -150,9 +129,6 @@ func (rw *recursiveWatcher) handleEvent(event fsnotify.Event) {
 	rw.emit(event.Name)
 }
 
-// handleError reports a watcher failure. An error means events may have been
-// dropped, so the consumer must reconcile with a full scan; fsnotify keeps
-// the existing watches alive, so event watching itself continues.
 func (rw *recursiveWatcher) handleError(err error) {
 	if err == nil {
 		return
