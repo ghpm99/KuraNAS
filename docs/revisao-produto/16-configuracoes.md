@@ -118,7 +118,7 @@ Ordem: 01–03 → 04–14 → 15–28.
 - [x] 48. Bibliotecas: erro de carga com "Tentar de novo" (não lista vazia editável), erro do servidor no campo, testar caminho, trava só a linha — `RF-04`, `00/RN-10`, `RN-34`, `RN-41`.
   - [x] 48.1. `POST /libraries/:category/check` (`{"ok", "message"}`) com a mesma validação do `PUT` (dentro de raiz habilitada, existe, é pasta), para o "testar caminho" da tela — `RF-04`.
 - [x] 49. "Reindexar esta pasta" só com pasta aberta (nunca cai em `scope: all`), progresso em %, e ao concluir invalida as telas dependentes — `RN-15`, `RF-07`, `CA-11`, `00/RN-35`.
-- [ ] 50. Render sem mock de `IndexingSettingsSection` e `LibrarySettingsSection` — `00/RN-30`.
+- [x] 50. Render sem mock de `IndexingSettingsSection` e `LibrarySettingsSection` — `00/RN-30`.
 
 Ordem: 29–38 → 39–45 → 46–50.
 
