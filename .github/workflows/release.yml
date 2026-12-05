@@ -148,6 +148,7 @@ jobs:
         with:
           name: downloads
           path: downloads
+          retention-days: 1
 
   build-linux:
     name: Build on Linux
@@ -212,6 +213,7 @@ jobs:
         with:
           name: kuranas-linux
           path: kuranas-linux.zip
+          retention-days: 1
 
   build-windows:
     name: Build on Windows
@@ -276,6 +278,7 @@ jobs:
         with:
           name: kuranas-windows
           path: kuranas-windows.zip
+          retention-days: 1
 
   release:
     name: Release build artifacts
@@ -320,3 +323,8 @@ jobs:
             SHA256SUMS
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Manter só as 5 releases mais recentes
+        uses: ghpm99/ghpm99/.github/actions/limpar-releases@59db7cc83e5d0e58b42e982e9347c9d23c0447fd
+        with:
+          manter: 5
