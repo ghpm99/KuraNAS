@@ -15,9 +15,18 @@ import (
 )
 
 type fakeWatchFolderSvc struct {
-	folders    []watchfolders.WatchFolderModel
-	lastScanID int
-	lastScanAt time.Time
+	folders          []watchfolders.WatchFolderModel
+	lastScanID       int
+	lastScanAt       time.Time
+	importedByFolder map[int]int
+}
+
+func (f *fakeWatchFolderSvc) AddWatchFolderImportedFiles(id int, importedFiles int) error {
+	if f.importedByFolder == nil {
+		f.importedByFolder = map[int]int{}
+	}
+	f.importedByFolder[id] += importedFiles
+	return nil
 }
 
 func (f *fakeWatchFolderSvc) GetEnabledWatchFolders() ([]watchfolders.WatchFolderModel, error) {
@@ -117,6 +126,9 @@ func TestFolderWatcherScanOnceImportsAndEnqueues(t *testing.T) {
 	}
 	if wfSvc.lastScanID != 7 {
 		t.Fatalf("expected last scan update for folder 7, got %d", wfSvc.lastScanID)
+	}
+	if wfSvc.importedByFolder[7] != 2 {
+		t.Fatalf("expected 2 imports counted for folder 7, got %d", wfSvc.importedByFolder[7])
 	}
 	if got := nSvc.countByType(notifications.NotificationTypeInfo); got != 0 {
 		t.Fatalf("expected no per-file info notification, got %d", got)

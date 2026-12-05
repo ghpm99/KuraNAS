@@ -28,6 +28,7 @@ type FolderWatcher struct {
 type WatchFolderService interface {
 	GetEnabledWatchFolders() ([]watchfolders.WatchFolderModel, error)
 	UpdateWatchFolderLastScan(id int, lastScanAt time.Time) error
+	AddWatchFolderImportedFiles(id int, importedFiles int) error
 }
 
 func NewFolderWatcher(
@@ -115,9 +116,12 @@ func (fw *FolderWatcher) scanOnce() {
 			continue
 		}
 
-		_, processErr := fw.ProcessScannedFiles(watchFolder, fw.selectStableFiles(watchFolder, scannedFiles))
+		importedFiles, processErr := fw.ProcessScannedFiles(watchFolder, fw.selectStableFiles(watchFolder, scannedFiles))
 		if processErr != nil {
 			log.Printf("[watcher] process scanned files for %s: %v", watchFolder.Path, processErr)
+		}
+		if countErr := fw.watchFolderService.AddWatchFolderImportedFiles(watchFolder.ID, importedFiles); countErr != nil {
+			log.Printf("[watcher] add imported count for %s: %v", watchFolder.Path, countErr)
 		}
 
 		if updateErr := fw.watchFolderService.UpdateWatchFolderLastScan(watchFolder.ID, time.Now()); updateErr != nil {

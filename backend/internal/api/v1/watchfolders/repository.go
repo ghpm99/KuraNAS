@@ -38,6 +38,7 @@ func (r *Repository) GetAll() ([]WatchFolderModel, error) {
 				&model.Label,
 				&model.Enabled,
 				&model.LastScanAt,
+				&model.ImportedCount,
 				&model.CreatedAt,
 				&model.UpdatedAt,
 			); err != nil {
@@ -64,6 +65,7 @@ func (r *Repository) GetByID(id int) (WatchFolderModel, error) {
 			&model.Label,
 			&model.Enabled,
 			&model.LastScanAt,
+			&model.ImportedCount,
 			&model.CreatedAt,
 			&model.UpdatedAt,
 		)
@@ -89,6 +91,7 @@ func (r *Repository) Create(tx *sql.Tx, model WatchFolderModel) (WatchFolderMode
 		&result.Label,
 		&result.Enabled,
 		&result.LastScanAt,
+		&result.ImportedCount,
 		&result.CreatedAt,
 		&result.UpdatedAt,
 	)
@@ -113,6 +116,7 @@ func (r *Repository) Update(tx *sql.Tx, model WatchFolderModel) (WatchFolderMode
 		&result.Label,
 		&result.Enabled,
 		&result.LastScanAt,
+		&result.ImportedCount,
 		&result.CreatedAt,
 		&result.UpdatedAt,
 	)
@@ -149,6 +153,23 @@ func (r *Repository) UpdateLastScan(tx *sql.Tx, id int, lastScanAt time.Time) er
 	rowsAffected, err := result.RowsAffected()
 	if err != nil {
 		return fmt.Errorf("UpdateLastScan rows affected: %w", err)
+	}
+	if rowsAffected == 0 {
+		return sql.ErrNoRows
+	}
+
+	return nil
+}
+
+func (r *Repository) AddImportedCount(tx *sql.Tx, id int, importedFiles int) error {
+	result, err := tx.Exec(queries.AddWatchFolderImportedCountQuery, id, importedFiles)
+	if err != nil {
+		return fmt.Errorf("AddImportedCount: %w", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("AddImportedCount rows affected: %w", err)
 	}
 	if rowsAffected == 0 {
 		return sql.ErrNoRows

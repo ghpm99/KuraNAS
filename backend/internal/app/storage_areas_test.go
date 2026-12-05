@@ -59,6 +59,7 @@ func (stub watchFoldersRepositoryStub) Update(*sql.Tx, watchfolders.WatchFolderM
 }
 func (stub watchFoldersRepositoryStub) Delete(*sql.Tx, int) error                    { return nil }
 func (stub watchFoldersRepositoryStub) UpdateLastScan(*sql.Tx, int, time.Time) error { return nil }
+func (stub watchFoldersRepositoryStub) AddImportedCount(*sql.Tx, int, int) error     { return nil }
 
 func TestStorageAreasProviderListsEveryAreaIncludingWatchFolders(t *testing.T) {
 	provider := newStorageAreasProvider(

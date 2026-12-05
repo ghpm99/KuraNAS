@@ -54,6 +54,9 @@ func (m *handlerServiceMock) GetEnabledWatchFolders() ([]WatchFolderModel, error
 func (m *handlerServiceMock) UpdateWatchFolderLastScan(id int, lastScanAt time.Time) error {
 	return nil
 }
+func (m *handlerServiceMock) AddWatchFolderImportedFiles(id int, importedFiles int) error {
+	return nil
+}
 
 func newWatchFoldersContext(method string, url string, body *bytes.Buffer) (*gin.Context, *httptest.ResponseRecorder) {
 	gin.SetMode(gin.TestMode)

@@ -39,8 +39,8 @@ func TestRepositoryGetAllAndGetByID(t *testing.T) {
 
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(queries.GetWatchFoldersQuery)).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "path", "label", "enabled", "last_scan_at", "created_at", "updated_at"}).
-			AddRow(1, "/watch/a", "Folder A", true, now, now, now))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "path", "label", "enabled", "last_scan_at", "imported_count", "created_at", "updated_at"}).
+			AddRow(1, "/watch/a", "Folder A", true, now, 4, now, now))
 	mock.ExpectRollback()
 
 	all, err := repo.GetAll()
@@ -54,8 +54,8 @@ func TestRepositoryGetAllAndGetByID(t *testing.T) {
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(queries.GetWatchFolderByIDQuery)).
 		WithArgs(7).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "path", "label", "enabled", "last_scan_at", "created_at", "updated_at"}).
-			AddRow(7, "/watch/b", "Folder B", false, now, now, now))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "path", "label", "enabled", "last_scan_at", "imported_count", "created_at", "updated_at"}).
+			AddRow(7, "/watch/b", "Folder B", false, now, 4, now, now))
 	mock.ExpectRollback()
 
 	item, err := repo.GetByID(7)
@@ -118,8 +118,8 @@ func TestRepositoryCreateAndUpdate(t *testing.T) {
 
 	mock.ExpectQuery(regexp.QuoteMeta(queries.CreateWatchFolderQuery)).
 		WithArgs(model.Path, model.Label, model.Enabled, model.LastScanAt).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "path", "label", "enabled", "last_scan_at", "created_at", "updated_at"}).
-			AddRow(11, model.Path, model.Label, model.Enabled, now, now, now))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "path", "label", "enabled", "last_scan_at", "imported_count", "created_at", "updated_at"}).
+			AddRow(11, model.Path, model.Label, model.Enabled, now, 4, now, now))
 	created, err := repo.Create(txCreate, model)
 	if err != nil {
 		t.Fatalf("expected no create error, got %v", err)
@@ -138,8 +138,8 @@ func TestRepositoryCreateAndUpdate(t *testing.T) {
 
 	mock.ExpectQuery(regexp.QuoteMeta(queries.UpdateWatchFolderQuery)).
 		WithArgs(model.ID, model.Path, model.Label, model.Enabled).
-		WillReturnRows(sqlmock.NewRows([]string{"id", "path", "label", "enabled", "last_scan_at", "created_at", "updated_at"}).
-			AddRow(model.ID, model.Path, model.Label, model.Enabled, now, now, now))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "path", "label", "enabled", "last_scan_at", "imported_count", "created_at", "updated_at"}).
+			AddRow(model.ID, model.Path, model.Label, model.Enabled, now, 4, now, now))
 	updated, err := repo.Update(txUpdate, model)
 	if err != nil {
 		t.Fatalf("expected no update error, got %v", err)
@@ -260,6 +260,43 @@ func TestRepositoryMutationErrors(t *testing.T) {
 	mock.ExpectRollback()
 	_ = txLastScanNoRows.Rollback()
 
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("unmet sqlmock expectations: %v", err)
+	}
+}
+
+func TestRepositoryAddImportedCount(t *testing.T) {
+	repo, mock, db := newWatchFoldersRepoWithMock(t)
+	cases := []struct {
+		name        string
+		id          int
+		result      error
+		affected    int64
+		expectError bool
+	}{
+		{"adds to the counter", 3, nil, 1, false},
+		{"unknown folder", 99, nil, 0, true},
+		{"database failure", 1, errors.New("db down"), 0, true},
+	}
+	for _, testCase := range cases {
+		mock.ExpectBegin()
+		tx, err := db.Begin()
+		if err != nil {
+			t.Fatalf("failed to begin tx: %v", err)
+		}
+		expectation := mock.ExpectExec(regexp.QuoteMeta(queries.AddWatchFolderImportedCountQuery)).WithArgs(testCase.id, 5)
+		if testCase.result != nil {
+			expectation.WillReturnError(testCase.result)
+		} else {
+			expectation.WillReturnResult(sqlmock.NewResult(0, testCase.affected))
+		}
+		err = repo.AddImportedCount(tx, testCase.id, 5)
+		if (err != nil) != testCase.expectError {
+			t.Fatalf("%s: unexpected error state %v", testCase.name, err)
+		}
+		mock.ExpectRollback()
+		_ = tx.Rollback()
+	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatalf("unmet sqlmock expectations: %v", err)
 	}

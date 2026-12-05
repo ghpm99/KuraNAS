@@ -269,6 +269,9 @@ var CreateDisabledStorageRootPrefixViewQuery string
 //go:embed queries/0086_create_storage_run_report_table.sql
 var CreateStorageRunReportTableQuery string
 
+//go:embed queries/0087_add_watch_folder_imported_count.sql
+var AddWatchFolderImportedCountQuery string
+
 func defaultMigrationFunc(query string) func(tx *sql.Tx) error {
 	return func(tx *sql.Tx) error {
 		_, err := tx.Exec(query)
@@ -564,6 +567,10 @@ func aiProvidersMigrationList() {
 func watchFoldersMigrationList() {
 	addMigration("0026_create_watch_folders_table",
 		defaultMigrationFunc(CreateWatchFoldersTableQuery))
+
+	addMigrationRequiring("0087_add_watch_folder_imported_count",
+		[]string{"0026_create_watch_folders_table"},
+		defaultMigrationFunc(AddWatchFolderImportedCountQuery))
 }
 
 func assistantMigrationList() {

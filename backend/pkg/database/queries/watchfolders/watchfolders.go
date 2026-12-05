@@ -21,3 +21,6 @@ var DeleteWatchFolderQuery string
 
 //go:embed update_watch_folder_last_scan.sql
 var UpdateWatchFolderLastScanQuery string
+
+//go:embed add_watch_folder_imported_count.sql
+var AddWatchFolderImportedCountQuery string

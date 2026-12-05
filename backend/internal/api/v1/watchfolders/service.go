@@ -8,6 +8,7 @@ import (
 	"nas-go/api/internal/storagepath"
 	"nas-go/api/pkg/database"
 	"nas-go/api/pkg/i18n"
+	"os"
 	"strings"
 	"time"
 )
@@ -39,7 +40,7 @@ func (s *Service) GetWatchFolders() ([]WatchFolderDto, error) {
 
 	dtos := make([]WatchFolderDto, 0, len(models))
 	for _, model := range models {
-		dtos = append(dtos, model.ToDto())
+		dtos = append(dtos, toWatchFolderDto(model))
 	}
 	return dtos, nil
 }
@@ -67,7 +68,7 @@ func (s *Service) CreateWatchFolder(dto CreateWatchFolderDto) (WatchFolderDto, e
 	}
 
 	log.Println(i18n.Translate("WATCH_FOLDER_CREATED", created.Path))
-	return created.ToDto(), nil
+	return toWatchFolderDto(created), nil
 }
 
 func (s *Service) UpdateWatchFolder(id int, dto UpdateWatchFolderDto) (WatchFolderDto, error) {
@@ -112,7 +113,7 @@ func (s *Service) UpdateWatchFolder(id int, dto UpdateWatchFolderDto) (WatchFold
 	}
 
 	log.Println(i18n.Translate("WATCH_FOLDER_UPDATED", result.Path))
-	return result.ToDto(), nil
+	return toWatchFolderDto(result), nil
 }
 
 func (s *Service) DeleteWatchFolder(id int) error {
@@ -207,4 +208,41 @@ func (s *Service) checkNoOtherWatchFolderOverlap(cleanPath string, ignoreID int)
 		}
 	}
 	return nil
+}
+
+func (s *Service) AddWatchFolderImportedFiles(id int, importedFiles int) error {
+	if importedFiles <= 0 {
+		return nil
+	}
+	if id <= 0 {
+		return ErrInvalidWatchFolderID
+	}
+
+	err := s.withTransaction(func(tx *sql.Tx) error {
+		return s.Repository.AddImportedCount(tx, id, importedFiles)
+	})
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrWatchFolderNotFound
+		}
+		return fmt.Errorf("AddWatchFolderImportedFiles: %w", err)
+	}
+	return nil
+}
+
+func toWatchFolderDto(model WatchFolderModel) WatchFolderDto {
+	dto := model.ToDto()
+	dto.Situation = situationOf(model)
+	return dto
+}
+
+func situationOf(model WatchFolderModel) WatchFolderSituation {
+	if !model.Enabled {
+		return WatchFolderSituationPaused
+	}
+	info, err := os.Stat(model.Path)
+	if err != nil || !info.IsDir() {
+		return WatchFolderSituationUnavailable
+	}
+	return WatchFolderSituationActive
 }

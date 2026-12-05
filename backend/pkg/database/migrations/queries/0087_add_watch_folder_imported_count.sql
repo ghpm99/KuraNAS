@@ -1,0 +1,1 @@
+ALTER TABLE watch_folders ADD COLUMN IF NOT EXISTS imported_count BIGINT NOT NULL DEFAULT 0;

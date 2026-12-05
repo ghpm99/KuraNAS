@@ -81,6 +81,16 @@ func (m *serviceRepositoryMock) UpdateLastScan(tx *sql.Tx, id int, lastScanAt ti
 	return nil
 }
 
+func (m *serviceRepositoryMock) AddImportedCount(tx *sql.Tx, id int, importedFiles int) error {
+	model, ok := m.models[id]
+	if !ok {
+		return sql.ErrNoRows
+	}
+	model.ImportedCount += int64(importedFiles)
+	m.models[id] = model
+	return nil
+}
+
 func newServiceWithAreas(repository *serviceRepositoryMock, areas ...storagepath.Area) *Service {
 	service := NewService(repository)
 	service.SetAreasProvider(func() ([]storagepath.Area, error) { return areas, nil })
@@ -248,5 +258,70 @@ func TestGetEnabledWatchFolders(t *testing.T) {
 	}
 	if len(enabled) != 1 || enabled[0].ID != 1 {
 		t.Fatalf("expected only id=1 enabled, got %+v", enabled)
+	}
+}
+
+func TestGetWatchFoldersReportsSituationOfEachFolder(t *testing.T) {
+	activePath := t.TempDir()
+	repo := newServiceRepositoryMock()
+	repo.models[1] = WatchFolderModel{ID: 1, Path: activePath, Enabled: true, ImportedCount: 7}
+	repo.models[2] = WatchFolderModel{ID: 2, Path: t.TempDir(), Enabled: false}
+	repo.models[3] = WatchFolderModel{ID: 3, Path: filepath.Join(t.TempDir(), "unplugged"), Enabled: true}
+
+	watchFolders, err := newServiceWithAreas(repo).GetWatchFolders()
+	if err != nil {
+		t.Fatalf("GetWatchFolders returned error: %v", err)
+	}
+	watchFoldersByID := map[int]WatchFolderDto{}
+	for _, watchFolder := range watchFolders {
+		watchFoldersByID[watchFolder.ID] = watchFolder
+	}
+	if watchFoldersByID[1].Situation != WatchFolderSituationActive || watchFoldersByID[2].Situation != WatchFolderSituationPaused || watchFoldersByID[3].Situation != WatchFolderSituationUnavailable {
+		t.Fatalf("unexpected situations: %+v", watchFoldersByID)
+	}
+	if watchFoldersByID[1].ImportedCount != 7 {
+		t.Fatalf("expected imported count 7, got %d", watchFoldersByID[1].ImportedCount)
+	}
+}
+
+func TestUnavailableWatchFolderBecomesActiveWhenPathReturns(t *testing.T) {
+	returningPath := filepath.Join(t.TempDir(), "usb")
+	repo := newServiceRepositoryMock()
+	repo.models[1] = WatchFolderModel{ID: 1, Path: returningPath, Enabled: true}
+	service := newServiceWithAreas(repo)
+
+	before, _ := service.GetWatchFolders()
+	if err := os.MkdirAll(returningPath, 0755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	after, _ := service.GetWatchFolders()
+
+	if before[0].Situation != WatchFolderSituationUnavailable || after[0].Situation != WatchFolderSituationActive {
+		t.Fatalf("expected unavailable then active, got %s then %s", before[0].Situation, after[0].Situation)
+	}
+}
+
+func TestAddWatchFolderImportedFilesAccumulates(t *testing.T) {
+	repo := newServiceRepositoryMock()
+	repo.models[1] = WatchFolderModel{ID: 1, Path: t.TempDir(), Enabled: true}
+	service := newServiceWithAreas(repo)
+
+	if err := service.AddWatchFolderImportedFiles(1, 3); err != nil {
+		t.Fatalf("AddWatchFolderImportedFiles: %v", err)
+	}
+	if err := service.AddWatchFolderImportedFiles(1, 0); err != nil {
+		t.Fatalf("zero imports must be a no-op, got %v", err)
+	}
+	if err := service.AddWatchFolderImportedFiles(1, 2); err != nil {
+		t.Fatalf("AddWatchFolderImportedFiles: %v", err)
+	}
+	if repo.models[1].ImportedCount != 5 {
+		t.Fatalf("expected 5 imported, got %d", repo.models[1].ImportedCount)
+	}
+	if err := service.AddWatchFolderImportedFiles(99, 1); !errors.Is(err, ErrWatchFolderNotFound) {
+		t.Fatalf("expected ErrWatchFolderNotFound, got %v", err)
+	}
+	if err := service.AddWatchFolderImportedFiles(0, 1); !errors.Is(err, ErrInvalidWatchFolderID) {
+		t.Fatalf("expected ErrInvalidWatchFolderID, got %v", err)
 	}
 }
