@@ -9,6 +9,11 @@ type UpdateLibraryDto struct {
 	Path string `json:"path" binding:"required"`
 }
 
+type LibraryPathCheckDto struct {
+	IsUsable bool   `json:"ok"`
+	Message  string `json:"message"`
+}
+
 func (m *LibraryModel) ToDto() LibraryDto {
 	return LibraryDto{
 		Category: string(m.Category),

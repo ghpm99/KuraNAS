@@ -1492,6 +1492,7 @@
 	"LIBRARY_DOCUMENTS": "Documentos",
 	"LIBRARY_INVALID_CATEGORY": "Categoria de biblioteca invalida: %s",
 	"LIBRARY_PATH_OUTSIDE_ROOTS": "A biblioteca precisa ficar dentro de uma raiz de armazenamento habilitada.",
+	"LIBRARY_PATH_USABLE": "A pasta pode ser usada como biblioteca.",
 	"LIBRARY_PATH_NOT_EXISTS": "O caminho especificado nao existe",
 	"SETTINGS_LIBRARIES_TITLE": "Pastas Biblioteca",
 	"SETTINGS_LIBRARIES_DESCRIPTION": "Configure onde cada tipo de arquivo sera armazenado",

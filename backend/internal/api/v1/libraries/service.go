@@ -82,21 +82,9 @@ func (s *Service) UpdateLibrary(category LibraryCategory, dto UpdateLibraryDto) 
 		return LibraryDto{}, ErrInvalidCategory
 	}
 
-	cleanPath := filepath.Clean(dto.Path)
-
-	if err := validatePathInsideEnabledRoot(cleanPath); err != nil {
-		return LibraryDto{}, err
-	}
-
-	info, err := os.Stat(cleanPath)
-	if os.IsNotExist(err) {
-		return LibraryDto{}, ErrPathNotExists
-	}
+	cleanPath, err := validateLibraryPath(dto.Path)
 	if err != nil {
-		return LibraryDto{}, fmt.Errorf("UpdateLibrary stat path: %w", err)
-	}
-	if !info.IsDir() {
-		return LibraryDto{}, ErrPathNotExists
+		return LibraryDto{}, err
 	}
 
 	var result LibraryModel
@@ -115,6 +103,15 @@ func (s *Service) UpdateLibrary(category LibraryCategory, dto UpdateLibraryDto) 
 
 	applog.Info("library updated", "category", string(category), "path", cleanPath)
 	return result.ToDto(), nil
+}
+
+func (s *Service) CheckLibraryPath(category LibraryCategory, path string) error {
+	if !category.IsValid() {
+		return ErrInvalidCategory
+	}
+
+	_, err := validateLibraryPath(path)
+	return err
 }
 
 func (s *Service) ResolveLibraries() error {
@@ -163,4 +160,25 @@ func validatePathInsideEnabledRoot(path string) error {
 		return ErrPathOutsideRoots
 	}
 	return nil
+}
+
+func validateLibraryPath(path string) (string, error) {
+	cleanPath := filepath.Clean(path)
+
+	if err := validatePathInsideEnabledRoot(cleanPath); err != nil {
+		return "", err
+	}
+
+	info, err := os.Stat(cleanPath)
+	if os.IsNotExist(err) {
+		return "", ErrPathNotExists
+	}
+	if err != nil {
+		return "", fmt.Errorf("validateLibraryPath stat path: %w", err)
+	}
+	if !info.IsDir() {
+		return "", ErrPathNotExists
+	}
+
+	return cleanPath, nil
 }

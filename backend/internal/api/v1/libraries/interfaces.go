@@ -16,5 +16,6 @@ type ServiceInterface interface {
 	GetLibraries() ([]LibraryDto, error)
 	GetLibraryByCategory(category LibraryCategory) (LibraryDto, error)
 	UpdateLibrary(category LibraryCategory, dto UpdateLibraryDto) (LibraryDto, error)
+	CheckLibraryPath(category LibraryCategory, path string) error
 	ResolveLibraries() error
 }

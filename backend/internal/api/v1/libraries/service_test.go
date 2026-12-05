@@ -273,3 +273,48 @@ func TestValidatePathInsideEnabledRootAcceptsAnyEnabledRoot(t *testing.T) {
 		}
 	}
 }
+
+func TestServiceCheckLibraryPath(t *testing.T) {
+	root := t.TempDir()
+	usableFolder := filepath.Join(root, "Imagens")
+	if err := os.MkdirAll(usableFolder, 0755); err != nil {
+		t.Fatalf("failed to create folder: %v", err)
+	}
+	regularFile := filepath.Join(root, "arquivo.txt")
+	if err := os.WriteFile(regularFile, []byte("x"), 0644); err != nil {
+		t.Fatalf("failed to create file: %v", err)
+	}
+
+	originalEntryPoint := config.AppConfig.EntryPoint
+	t.Cleanup(func() {
+		config.AppConfig.EntryPoint = originalEntryPoint
+	})
+	config.AppConfig.EntryPoint = root
+
+	cases := map[string]struct {
+		category      LibraryCategory
+		path          string
+		expectedError error
+	}{
+		"usable folder":    {LibraryCategoryImages, usableFolder, nil},
+		"outside roots":    {LibraryCategoryImages, t.TempDir(), ErrPathOutsideRoots},
+		"missing folder":   {LibraryCategoryImages, filepath.Join(root, "missing"), ErrPathNotExists},
+		"file not folder":  {LibraryCategoryImages, regularFile, ErrPathNotExists},
+		"invalid category": {LibraryCategory("unknown"), usableFolder, ErrInvalidCategory},
+	}
+	for name, testCase := range cases {
+		t.Run(name, func(t *testing.T) {
+			repository := newServiceRepositoryMock()
+			service := NewService(repository)
+
+			err := service.CheckLibraryPath(testCase.category, testCase.path)
+
+			if !errors.Is(err, testCase.expectedError) {
+				t.Fatalf("expected %v, got %v", testCase.expectedError, err)
+			}
+			if repository.upserts != 0 {
+				t.Fatalf("check must not persist, got %d upserts", repository.upserts)
+			}
+		})
+	}
+}

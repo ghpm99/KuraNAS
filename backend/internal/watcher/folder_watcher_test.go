@@ -48,6 +48,9 @@ func (f *fakeLibrariesSvc) GetLibraryByCategory(category libraries.LibraryCatego
 func (f *fakeLibrariesSvc) UpdateLibrary(category libraries.LibraryCategory, dto libraries.UpdateLibraryDto) (libraries.LibraryDto, error) {
 	return libraries.LibraryDto{}, nil
 }
+func (f *fakeLibrariesSvc) CheckLibraryPath(category libraries.LibraryCategory, path string) error {
+	return nil
+}
 func (f *fakeLibrariesSvc) ResolveLibraries() error { return nil }
 
 type fakeFilesSvc struct {

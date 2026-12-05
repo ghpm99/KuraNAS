@@ -87,6 +87,33 @@ func (handler *Handler) UpdateLibraryHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, library)
 }
 
+func (handler *Handler) CheckLibraryPathHandler(c *gin.Context) {
+	category := LibraryCategory(c.Param("category"))
+	if !category.IsValid() {
+		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.Translate("LIBRARY_INVALID_CATEGORY", c.Param("category"))})
+		return
+	}
+
+	var request UpdateLibraryDto
+	if err := c.ShouldBindJSON(&request); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_INVALID_REQUEST")})
+		return
+	}
+
+	err := handler.service.CheckLibraryPath(category, request.Path)
+	switch {
+	case err == nil:
+		c.JSON(http.StatusOK, LibraryPathCheckDto{IsUsable: true, Message: i18n.GetMessage("LIBRARY_PATH_USABLE")})
+	case errors.Is(err, ErrPathOutsideRoots):
+		c.JSON(http.StatusOK, LibraryPathCheckDto{IsUsable: false, Message: i18n.GetMessage("LIBRARY_PATH_OUTSIDE_ROOTS")})
+	case errors.Is(err, ErrPathNotExists):
+		c.JSON(http.StatusOK, LibraryPathCheckDto{IsUsable: false, Message: i18n.GetMessage("LIBRARY_PATH_NOT_EXISTS")})
+	default:
+		applog.ErrorWithStack("check library path failed", err, "category", string(category), "ip", c.ClientIP())
+		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("STORAGE_PATH_CHECK_FAILED")})
+	}
+}
+
 func (handler *Handler) createLog(logModel logger.LoggerModel) logger.LoggerModel {
 	if handler.logService == nil {
 		return logModel

@@ -636,6 +636,7 @@ func RegisterLibrariesRoutes(router *gin.RouterGroup, context *AppContext) {
 	libraries.GET("", context.Libraries.Handler.GetLibrariesHandler)
 	libraries.GET("/", context.Libraries.Handler.GetLibrariesHandler)
 	libraries.PUT("/:category", context.Libraries.Handler.UpdateLibraryHandler)
+	libraries.POST("/:category/check", context.Libraries.Handler.CheckLibraryPathHandler)
 }
 
 func RegisterAIProvidersRoutes(router *gin.RouterGroup, context *AppContext) {

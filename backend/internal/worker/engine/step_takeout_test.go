@@ -36,6 +36,10 @@ func (m *librariesServiceMock) UpdateLibrary(category libraries.LibraryCategory,
 	return libraries.LibraryDto{}, nil
 }
 
+func (m *librariesServiceMock) CheckLibraryPath(category libraries.LibraryCategory, path string) error {
+	return nil
+}
+
 func (m *librariesServiceMock) ResolveLibraries() error {
 	return nil
 }

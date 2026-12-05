@@ -1492,6 +1492,7 @@
 	"LIBRARY_DOCUMENTS": "Documents",
 	"LIBRARY_INVALID_CATEGORY": "Invalid library category: %s",
 	"LIBRARY_PATH_OUTSIDE_ROOTS": "The library must be inside an enabled storage root.",
+	"LIBRARY_PATH_USABLE": "This folder can be used as a library.",
 	"LIBRARY_PATH_NOT_EXISTS": "The specified path does not exist",
 	"SETTINGS_LIBRARIES_TITLE": "Library Folders",
 	"SETTINGS_LIBRARIES_DESCRIPTION": "Configure where each type of file is stored",
