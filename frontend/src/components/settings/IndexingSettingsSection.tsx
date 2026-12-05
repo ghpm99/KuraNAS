@@ -6,6 +6,8 @@ import {
     maxScanIntervalHours,
     minScanIntervalHours,
 } from './scanIntervalHours';
+import IndexingPendingStages from './IndexingPendingStages';
+import IndexingScanStatus from './IndexingScanStatus';
 import ReindexScopeAction from './ReindexScopeAction';
 import styles from './SettingsScreen.module.css';
 
@@ -61,6 +63,8 @@ const IndexingSettingsSection = ({
                     {t('SETTINGS_SECTION_INDEXING_DESCRIPTION')}
                 </p>
             </div>
+            <IndexingScanStatus />
+            <IndexingPendingStages />
             <div className={styles.summary}>
                 {booleanPreferences.map(({ field, labelKey }) => (
                     <Chip

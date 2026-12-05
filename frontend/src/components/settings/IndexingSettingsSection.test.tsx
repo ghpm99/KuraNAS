@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import IndexingSettingsSection from './IndexingSettingsSection';
 
 const mockStartReindex = jest.fn();
@@ -18,13 +19,15 @@ const defaultIndexing = {
 const renderSection = (overrides: Partial<Parameters<typeof IndexingSettingsSection>[0]> = {}) => {
     const onChange = jest.fn();
     render(
-        <IndexingSettingsSection
-            indexing={defaultIndexing}
-            isWorkersEnabled
-            isDisabled={false}
-            onChange={onChange}
-            {...overrides}
-        />
+        <QueryClientProvider client={new QueryClient()}>
+            <IndexingSettingsSection
+                indexing={defaultIndexing}
+                isWorkersEnabled
+                isDisabled={false}
+                onChange={onChange}
+                {...overrides}
+            />
+        </QueryClientProvider>
     );
     return onChange;
 };
