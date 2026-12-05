@@ -82,7 +82,7 @@ Whitelist de IPs (listar, adicionar, editar, habilitar/desabilitar, remover, lib
 
 ## 9. Critérios de aceite
 
-- [ ] **CA-01** — Um dispositivo fora da lista recebe a página de bloqueio ao abrir o endereço e `403` em qualquer chamada de API.
+- [x] **CA-01** — Um dispositivo fora da lista recebe a página de bloqueio ao abrir o endereço e `403` em qualquer chamada de API.
 - [x] **CA-02** — Adicionar o IP desse dispositivo o libera na hora, sem reiniciar o servidor.
 - [ ] **CA-03** — No próprio servidor, o acesso funciona com a lista vazia.
 - [ ] **CA-04** — Cadastrar `192.168.1.0/24` libera todos os dispositivos dessa faixa.

@@ -3021,5 +3021,9 @@
 	"SETTINGS_WATCH_FOLDERS_REMOVE": "Remover",
 	"SETTINGS_WATCH_FOLDERS_REMOVE_HINT": "Remover uma pasta monitorada não apaga a pasta no disco nem os arquivos já importados.",
 	"SETTINGS_WATCH_FOLDERS_REMOVE_TITLE": "Remover pasta monitorada?",
-	"SETTINGS_WATCH_FOLDERS_REMOVE_MESSAGE": "A pasta \"{{label}}\" deixa de ser monitorada. Os arquivos já importados continuam na biblioteca e a pasta no disco não é apagada."
+	"SETTINGS_WATCH_FOLDERS_REMOVE_MESSAGE": "A pasta \"{{label}}\" deixa de ser monitorada. Os arquivos já importados continuam na biblioteca e a pasta no disco não é apagada.",
+	"ACCESS_BLOCKED_PAGE_TITLE": "Acesso não permitido",
+	"ACCESS_BLOCKED_PAGE_MESSAGE": "Este dispositivo não tem permissão para acessar este servidor.",
+	"ACCESS_BLOCKED_PAGE_IP_LABEL": "IP deste dispositivo",
+	"ACCESS_BLOCKED_PAGE_HINT": "Para liberar o acesso, cadastre este IP em Configurações → Acesso, a partir de um dispositivo já permitido ou no próprio servidor."
 }

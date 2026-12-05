@@ -3021,5 +3021,9 @@
 	"SETTINGS_WATCH_FOLDERS_REMOVE": "Remove",
 	"SETTINGS_WATCH_FOLDERS_REMOVE_HINT": "Removing a watched folder does not delete the folder on disk or the files already imported.",
 	"SETTINGS_WATCH_FOLDERS_REMOVE_TITLE": "Remove watched folder?",
-	"SETTINGS_WATCH_FOLDERS_REMOVE_MESSAGE": "The folder \"{{label}}\" stops being watched. Files already imported stay in the library and the folder on disk is not deleted."
+	"SETTINGS_WATCH_FOLDERS_REMOVE_MESSAGE": "The folder \"{{label}}\" stops being watched. Files already imported stay in the library and the folder on disk is not deleted.",
+	"ACCESS_BLOCKED_PAGE_TITLE": "Access not allowed",
+	"ACCESS_BLOCKED_PAGE_MESSAGE": "This device is not allowed to access this server.",
+	"ACCESS_BLOCKED_PAGE_IP_LABEL": "This device's IP",
+	"ACCESS_BLOCKED_PAGE_HINT": "To allow access, add this IP in Settings → Access from an already allowed device or on the server itself."
 }
