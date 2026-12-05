@@ -11,6 +11,7 @@ import (
 	queries "nas-go/api/pkg/database/queries/accesscontrol"
 
 	sqlmock "github.com/DATA-DOG/go-sqlmock"
+	"github.com/lib/pq"
 )
 
 func newRepoWithMock(t *testing.T) (*Repository, sqlmock.Sqlmock, *sql.DB) {
@@ -152,5 +153,42 @@ func TestRepositoryCreateUpdateDelete(t *testing.T) {
 
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatalf("unmet sqlmock expectations: %v", err)
+	}
+}
+
+func TestRepositoryMapsUniqueViolationToDuplicate(t *testing.T) {
+	repo, mock, db := newRepoWithMock(t)
+	defer db.Close()
+
+	uniqueViolation := &pq.Error{Code: uniqueViolationCode}
+
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(queries.CreateAllowedIPQuery)).
+		WithArgs("192.168.1.10/32", "notebook", true).
+		WillReturnError(uniqueViolation)
+	mock.ExpectRollback()
+	createErr := repo.GetDbContext().ExecTx(func(tx *sql.Tx) error {
+		_, err := repo.Create(tx, AllowedIPModel{CIDR: "192.168.1.10/32", Label: "notebook", Enabled: true})
+		return err
+	})
+	if !errors.Is(createErr, ErrDuplicateAllowedIP) {
+		t.Fatalf("expected ErrDuplicateAllowedIP on create, got %v", createErr)
+	}
+
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(queries.UpdateAllowedIPQuery)).
+		WithArgs(3, "192.168.1.10/32", "tablet", true).
+		WillReturnError(uniqueViolation)
+	mock.ExpectRollback()
+	updateErr := repo.GetDbContext().ExecTx(func(tx *sql.Tx) error {
+		_, err := repo.Update(tx, AllowedIPModel{ID: 3, CIDR: "192.168.1.10/32", Label: "tablet", Enabled: true})
+		return err
+	})
+	if !errors.Is(updateErr, ErrDuplicateAllowedIP) {
+		t.Fatalf("expected ErrDuplicateAllowedIP on update, got %v", updateErr)
+	}
+
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("unmet expectations: %v", err)
 	}
 }

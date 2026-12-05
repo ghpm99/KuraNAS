@@ -2,11 +2,16 @@ package accesscontrol
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 
 	"nas-go/api/pkg/database"
 	queries "nas-go/api/pkg/database/queries/accesscontrol"
+
+	"github.com/lib/pq"
 )
+
+const uniqueViolationCode = "23505"
 
 type Repository struct {
 	DbContext *database.DbContext
@@ -86,6 +91,9 @@ func (r *Repository) Create(tx *sql.Tx, model AllowedIPModel) (AllowedIPModel, e
 		model.Label,
 		model.Enabled,
 	))
+	if isUniqueViolation(err) {
+		return AllowedIPModel{}, ErrDuplicateAllowedIP
+	}
 	if err != nil {
 		return AllowedIPModel{}, fmt.Errorf("Create: %w", err)
 	}
@@ -100,6 +108,9 @@ func (r *Repository) Update(tx *sql.Tx, model AllowedIPModel) (AllowedIPModel, e
 		model.Label,
 		model.Enabled,
 	))
+	if isUniqueViolation(err) {
+		return AllowedIPModel{}, ErrDuplicateAllowedIP
+	}
 	if err != nil {
 		return AllowedIPModel{}, fmt.Errorf("Update: %w", err)
 	}
@@ -119,4 +130,9 @@ func (r *Repository) Delete(tx *sql.Tx, id int) error {
 		return sql.ErrNoRows
 	}
 	return nil
+}
+
+func isUniqueViolation(err error) bool {
+	var postgresError *pq.Error
+	return errors.As(err, &postgresError) && postgresError.Code == uniqueViolationCode
 }
