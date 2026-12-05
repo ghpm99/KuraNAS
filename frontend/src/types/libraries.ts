@@ -8,3 +8,8 @@ export type LibraryDto = {
 export type UpdateLibraryRequest = {
 	path: string;
 };
+
+export type CheckLibraryPathResultDto = {
+	ok: boolean;
+	message: string;
+};

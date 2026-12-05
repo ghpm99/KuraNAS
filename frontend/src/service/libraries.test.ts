@@ -2,15 +2,17 @@ jest.mock('./index', () => ({
 	apiBase: {
 		get: jest.fn(),
 		put: jest.fn(),
+		post: jest.fn(),
 	},
 }));
 
 import { apiBase } from './index';
-import { getLibraries, updateLibrary } from './libraries';
+import { checkLibraryPath, getLibraries, updateLibrary } from './libraries';
 
 const mockedApi = apiBase as unknown as {
 	get: jest.Mock;
 	put: jest.Mock;
+	post: jest.Mock;
 };
 
 describe('service/libraries', () => {
@@ -41,5 +43,17 @@ describe('service/libraries', () => {
 			path: '/data/Musicas',
 		});
 		expect(result).toEqual(response);
+	});
+
+	it('checks a library path with POST /libraries/:category/check and the exact body', async () => {
+		const verdict = { ok: true, message: 'usable' };
+		mockedApi.post.mockResolvedValue({ data: verdict });
+
+		const checkedVerdict = await checkLibraryPath('videos', '/data/Videos');
+
+		expect(mockedApi.post).toHaveBeenCalledWith('/libraries/videos/check', {
+			path: '/data/Videos',
+		});
+		expect(checkedVerdict).toEqual(verdict);
 	});
 });
