@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log"
 	"nas-go/api/internal/config"
+	"nas-go/api/internal/roots"
 	"nas-go/api/pkg/database"
 	"nas-go/api/pkg/i18n"
 	"os"
@@ -84,7 +85,7 @@ func (s *Service) UpdateLibrary(category LibraryCategory, dto UpdateLibraryDto) 
 
 	cleanPath := filepath.Clean(dto.Path)
 
-	if err := validatePathIsSubfolder(cleanPath); err != nil {
+	if err := validatePathInsideEnabledRoot(cleanPath); err != nil {
 		return LibraryDto{}, err
 	}
 
@@ -158,16 +159,9 @@ func (s *Service) resolveCategory(entryPoint string, category LibraryCategory) e
 	})
 }
 
-func validatePathIsSubfolder(path string) error {
-	entryPoint := filepath.Clean(config.AppConfig.EntryPoint)
-	cleanPath := filepath.Clean(path)
-	relative, err := filepath.Rel(entryPoint, cleanPath)
-	if err != nil {
-		return ErrPathNotSubfolder
+func validatePathInsideEnabledRoot(path string) error {
+	if _, isInsideRoot := roots.OwnerOf(path); !isInsideRoot {
+		return ErrPathOutsideRoots
 	}
-	if relative == "." || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
-		return ErrPathNotSubfolder
-	}
-
 	return nil
 }

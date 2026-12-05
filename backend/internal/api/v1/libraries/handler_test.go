@@ -120,7 +120,7 @@ func TestUpdateLibraryHandlerInvalidCategory(t *testing.T) {
 func TestUpdateLibraryHandlerInvalidPath(t *testing.T) {
 	handler := NewHandler(&handlerServiceMock{
 		updateFn: func(category LibraryCategory, dto UpdateLibraryDto) (LibraryDto, error) {
-			return LibraryDto{}, ErrPathNotSubfolder
+			return LibraryDto{}, ErrPathOutsideRoots
 		},
 	}, nil)
 

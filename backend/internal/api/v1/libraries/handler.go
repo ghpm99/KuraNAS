@@ -70,8 +70,8 @@ func (handler *Handler) UpdateLibraryHandler(c *gin.Context) {
 		switch {
 		case errors.Is(err, ErrInvalidCategory):
 			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.Translate("LIBRARY_INVALID_CATEGORY", c.Param("category"))})
-		case errors.Is(err, ErrPathNotSubfolder):
-			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("LIBRARY_PATH_NOT_SUBFOLDER")})
+		case errors.Is(err, ErrPathOutsideRoots):
+			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("LIBRARY_PATH_OUTSIDE_ROOTS")})
 		case errors.Is(err, ErrPathNotExists):
 			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("LIBRARY_PATH_NOT_EXISTS")})
 		default:

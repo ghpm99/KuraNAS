@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"nas-go/api/internal/config"
+	"nas-go/api/internal/roots"
 	"nas-go/api/pkg/database"
 	"os"
 	"path/filepath"
@@ -177,7 +178,7 @@ func TestServiceUpdateLibraryValid(t *testing.T) {
 	}
 }
 
-func TestServiceUpdateLibraryNotSubfolder(t *testing.T) {
+func TestServiceUpdateLibraryOutsideEveryRoot(t *testing.T) {
 	root := t.TempDir()
 	outside := t.TempDir()
 
@@ -189,8 +190,8 @@ func TestServiceUpdateLibraryNotSubfolder(t *testing.T) {
 
 	service := NewService(newServiceRepositoryMock())
 	_, err := service.UpdateLibrary(LibraryCategoryImages, UpdateLibraryDto{Path: outside})
-	if !errors.Is(err, ErrPathNotSubfolder) {
-		t.Fatalf("expected ErrPathNotSubfolder, got %v", err)
+	if !errors.Is(err, ErrPathOutsideRoots) {
+		t.Fatalf("expected ErrPathOutsideRoots, got %v", err)
 	}
 }
 
@@ -250,24 +251,25 @@ func TestServiceResolveLibrariesWithoutEntryPoint(t *testing.T) {
 	}
 }
 
-func TestValidatePathIsSubfolder(t *testing.T) {
-	root := t.TempDir()
-	valid := filepath.Join(root, "Imagens")
-	if err := os.MkdirAll(valid, 0755); err != nil {
-		t.Fatalf("failed to create folder: %v", err)
-	}
-
-	originalEntryPoint := config.AppConfig.EntryPoint
-	t.Cleanup(func() {
-		config.AppConfig.EntryPoint = originalEntryPoint
+func TestValidatePathInsideEnabledRootAcceptsAnyEnabledRoot(t *testing.T) {
+	primaryRoot := t.TempDir()
+	mediaRoot := t.TempDir()
+	disabledRoot := t.TempDir()
+	roots.Set([]roots.Root{
+		{ID: 1, Path: primaryRoot, Label: "Principal", Enabled: true},
+		{ID: 2, Path: mediaRoot, Label: "Midia", Enabled: true},
+		{ID: 3, Path: disabledRoot, Label: "Antigo", Enabled: false},
 	})
-	config.AppConfig.EntryPoint = root
+	t.Cleanup(roots.Reset)
 
-	if err := validatePathIsSubfolder(valid); err != nil {
-		t.Fatalf("expected valid subfolder, got %v", err)
+	for _, acceptedPath := range []string{filepath.Join(primaryRoot, "Imagens"), filepath.Join(mediaRoot, "Filmes"), mediaRoot} {
+		if err := validatePathInsideEnabledRoot(acceptedPath); err != nil {
+			t.Fatalf("%s must be accepted, got %v", acceptedPath, err)
+		}
 	}
-
-	if err := validatePathIsSubfolder(root); !errors.Is(err, ErrPathNotSubfolder) {
-		t.Fatalf("expected ErrPathNotSubfolder for root path, got %v", err)
+	for _, refusedPath := range []string{filepath.Join(disabledRoot, "Musicas"), t.TempDir()} {
+		if err := validatePathInsideEnabledRoot(refusedPath); !errors.Is(err, ErrPathOutsideRoots) {
+			t.Fatalf("%s must be refused, got %v", refusedPath, err)
+		}
 	}
 }

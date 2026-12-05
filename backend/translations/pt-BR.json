@@ -1492,7 +1492,7 @@
 	"LIBRARY_CREATED": "Pasta da biblioteca '%s' criada: %s",
 	"LIBRARY_UPDATE_SUCCESS": "Biblioteca '%s' atualizada para: %s",
 	"LIBRARY_INVALID_CATEGORY": "Categoria de biblioteca invalida: %s",
-	"LIBRARY_PATH_NOT_SUBFOLDER": "O caminho precisa ser uma subpasta do ponto de entrada",
+	"LIBRARY_PATH_OUTSIDE_ROOTS": "A biblioteca precisa ficar dentro de uma raiz de armazenamento habilitada.",
 	"LIBRARY_PATH_NOT_EXISTS": "O caminho especificado nao existe",
 	"SETTINGS_LIBRARIES_TITLE": "Pastas Biblioteca",
 	"SETTINGS_LIBRARIES_DESCRIPTION": "Configure onde cada tipo de arquivo sera armazenado",
