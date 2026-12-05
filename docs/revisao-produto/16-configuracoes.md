@@ -129,5 +129,53 @@ Ordem: 29–38 → 39–45 → 46–50.
 - 🚫 D11. Eventos do watcher criam um job por arquivo (polui `/jobs`): agrupar por rajada ou esconder?
 - 🚫 D12. `last_error` de jobs/etapas guarda erro cru de Go com caminho: sanitizar na origem (spec 15) ou mapear no cliente?
 - CA-16 (watcher no Windows de produção) só se verifica no servidor real.
-## C. Acesso pela rede (spec 22) — análise pendente
+## C. Acesso pela rede (spec 22) — diagnóstico (2026-12-05)
+
+**Como funciona hoje.** Whitelist em `accesscontrol/middleware.go` com `c.RemoteIP()` + `SetTrustedProxies(nil)` (`app.go:124`), `Unmap()`, loopback sempre liberado, `403 {"error", "ip"}`; é o primeiro `router.Use` (`routes.go:22`), antes de CORS, WebDAV, Swagger, `/api/v1`, `/assets` e a SPA. Cache `atomic.Value` de prefixos recarregado após cada mutação. CRUD em `/access-control/ips`, `GET /access-control/client-ip` devolve só `{"ip"}`. Descoberta UDP/mDNS fora do Gin. WebDAV (`internal/dav`) só com `WEBDAV_ENABLED`, raízes habilitadas pelo rótulo, lixeira e marcadores ocultos, frio só leitura; `RemoveAll` apaga direto do disco. Web: `AccessControlSettingsSection` (IP atual + "Adicionar este dispositivo", formulário, lista com switch e remover); sem seção WebDAV. Android: interceptor + `AccessDeniedScreen` com a mensagem do servidor. Mobile: 401/403 → literal "Unauthorized". Plugin: 403 vira `Init upload failed (403): <json>`.
+
+**Atendido:** RN-01 (todas as rotas atrás do middleware), RN-02, RN-04, RN-05, RN-06, RN-08, RN-09 (404 sem a flag), RN-11; contrato de rotas; Android em CA-08.
+
+### Escolhas técnicas (provisórias, revisáveis pelo dono)
+- E12. Exclusão por WebDAV vai para a lixeira (provisório da spec D-01).
+- E13. WebDAV continua ligado só por variável de ambiente (exige reinício); a tela de Configurações → WebDAV mostra a situação, o endereço e diz isso claramente (RF-05 permite).
+- E14. Tela de bloqueio em HTML gerado no backend quando o `Accept` pede `text/html` e o caminho não é `/api/` nem `/dav/`; API segue com o JSON.
+- E15. `GET /access-control/client-ip` cresce com `allowed` e a entrada que casa (`entry_id`, `entry_label`, `cidr`; loopback marcado à parte), sem endpoint novo.
+- E16. Toda remoção de entrada confirma (00/RN-37); a da entrada do dispositivo em uso, e o desabilitar dela, avisam da perda de acesso (RN-07).
+
+## C. Acesso pela rede — lacunas
+
+### Backend — risco
+- [ ] 51. Sem service de acesso o middleware não é instalado e a API fica aberta (`routes.go:245-248`): falhar fechado, só loopback — `RN-01`.
+- [ ] 52. Exclusão por WebDAV vai para a lixeira em vez de apagar do disco (E12) — `RN-10`, `CA-11`.
+- [ ] 53. Reload do cache que falha depois de gravar deixa a lista defasada e responde 500 com a linha gravada — `RN-04`.
+- [ ] 54. Duplicata simultânea bate na `UNIQUE` e vira 500: violação de unicidade (`23505`) mapeada para duplicata — `RN-03`.
+
+### Backend — contrato e qualidade
+- [ ] 55. Duplicata responde `409` (hoje `400`) — §8, `00/RN-40`.
+- [ ] 56. Tela de bloqueio HTML traduzida com o IP do dispositivo (E14) — `RF-06`, `CA-01`.
+- [ ] 57. `client-ip` informa se o IP está liberado e por qual entrada (E15), com a mesma normalização do middleware — `RF-01`.
+- [ ] 58. Endpoint pequeno de situação do WebDAV (`enabled`, caminho `/dav/`) — `RF-05`.
+- [ ] 59. Carga da whitelist no boot e reload com `applog.ErrorWithStack` (hoje `fmt.Printf`); mutações e `GET /access-control/ips` com stack no log de arquivo — `00/RN-42`.
+- [ ] 60. Comentários de corpo fora de `accesscontrol/` (middleware, service, repository) e dos trechos de `routes.go`/`app.go` desse domínio.
+- [ ] 61. Verificar no sistema rodando que arquivo criado por WebDAV entra no índice sem ação manual; corrigir se não entrar — `RN-10`, `CA-10`.
+
+### Frontend
+- [ ] 62. Estados da lista: carregando com rótulo, erro com a mensagem do servidor e "Tentar de novo" (sem formulário nem vazio por cima), vazio; erro do `client-ip` visível com nova tentativa — `00/RN-10`, `RN-30`, `RN-32`.
+- [ ] 63. Erro do servidor no campo do IP/faixa, valor mantido — `RF-03`, `CA-06`, `00/RN-41`.
+- [ ] 64. Situação do dispositivo atual: liberado ou não e por qual entrada; entrada marcada como "este dispositivo" — `RF-01`. Depende da 57.
+- [ ] 65. Remover com confirmação; remover ou desabilitar a entrada do dispositivo em uso avisa da perda de acesso (E16) — `RN-07`, `CA-07`, `00/RN-37`. Depende da 57.
+- [ ] 66. Editar entrada (nome e IP/faixa) — `RF-02`.
+- [ ] 67. Data de cadastro pelo formatador comum — `RF-02`, `00/RN-44`.
+- [ ] 68. Texto explicativo: sem senha e quem está na lista tem acesso total; mensagens de sucesso próprias por ação — `RF-04`, `00/RN-35`.
+- [ ] 69. Seção Configurações → WebDAV: situação, endereço para montar, instruções para Windows, Linux e Android, aviso de que ligar/desligar é por variável de ambiente com reinício (E13) — `RF-05`. Depende da 58.
+- [ ] 70. Render sem mock da seção de acesso (backend ausente, payload parcial); sai o comentário de `useAccessControlSettings.ts` — `00/RN-30`.
+
+### Mobile e plugin
+- [ ] 71. Mobile (`AppError.java`): 403 mostra o `error` traduzido do servidor e o IP, não o literal "Unauthorized" — `CA-08`.
+- [ ] 72. Plugin: 403 da whitelist mostra a mensagem do servidor em vez do JSON cru — `CA-08`.
+
+### Decisões do dono (acesso)
+- 🚫 D9. Dispositivos atrás de NAT/bridge chegam com o IP do gateway; como `X-Forwarded-For` é ignorado (RN-05), liberar o gateway libera todos. Aceitar e documentar?
+- 🚫 D10. "Liberar este dispositivo" por IPv6 cadastra o `/128`, que muda com a extensão de privacidade. Cadastrar o `/64`?
+
 ## D. Configurações e sistema (spec 23) — análise pendente
