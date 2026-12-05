@@ -1,13 +1,11 @@
 package watcher
 
 import (
-	"log"
 	"nas-go/api/internal/api/v1/files"
 	"nas-go/api/internal/api/v1/libraries"
 	"nas-go/api/internal/api/v1/notifications"
 	"nas-go/api/internal/api/v1/watchfolders"
 	"nas-go/api/pkg/applog"
-	"nas-go/api/pkg/i18n"
 	"sync"
 	"time"
 )
@@ -103,32 +101,32 @@ func (fw *FolderWatcher) scanOnce() {
 
 	watchFolders, err := fw.watchFolderService.GetEnabledWatchFolders()
 	if err != nil {
-		log.Printf("[watcher] list enabled watch folders: %v", err)
+		applog.ErrorWithStack("watcher list enabled watch folders failed", err)
 		return
 	}
 
 	for _, watchFolder := range watchFolders {
-		log.Println(i18n.Translate("WATCH_FOLDER_SCAN_STARTED", watchFolder.Path))
+		applog.Debug("watch folder scan started", "path", watchFolder.Path)
 
 		scannedFiles, scanErr := ScanWatchFolder(watchFolder)
 		if scanErr != nil {
-			log.Printf("[watcher] scan watch folder %s: %v", watchFolder.Path, scanErr)
+			applog.ErrorWithStack("watcher scan watch folder failed", scanErr, "path", watchFolder.Path)
 			continue
 		}
 
 		importedFiles, processErr := fw.ProcessScannedFiles(watchFolder, fw.selectStableFiles(watchFolder, scannedFiles))
 		if processErr != nil {
-			log.Printf("[watcher] process scanned files for %s: %v", watchFolder.Path, processErr)
+			applog.ErrorWithStack("watcher process scanned files failed", processErr, "path", watchFolder.Path)
 		}
 		if countErr := fw.watchFolderService.AddWatchFolderImportedFiles(watchFolder.ID, importedFiles); countErr != nil {
-			log.Printf("[watcher] add imported count for %s: %v", watchFolder.Path, countErr)
+			applog.ErrorWithStack("watcher add imported count failed", countErr, "path", watchFolder.Path)
 		}
 
 		if updateErr := fw.watchFolderService.UpdateWatchFolderLastScan(watchFolder.ID, time.Now()); updateErr != nil {
-			log.Printf("[watcher] update last_scan_at for %s: %v", watchFolder.Path, updateErr)
+			applog.ErrorWithStack("watcher update last scan failed", updateErr, "path", watchFolder.Path)
 		}
 
-		log.Println(i18n.Translate("WATCH_FOLDER_SCAN_COMPLETED", len(scannedFiles), watchFolder.Path))
+		applog.Debug("watch folder scan completed", "path", watchFolder.Path, "count", len(scannedFiles))
 	}
 }
 

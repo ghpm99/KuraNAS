@@ -3,6 +3,7 @@ package watchfolders
 import (
 	"errors"
 	"nas-go/api/internal/storagepath"
+	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/i18n"
 	"nas-go/api/pkg/logger"
 	"net/http"
@@ -32,6 +33,7 @@ func (handler *Handler) GetWatchFoldersHandler(c *gin.Context) {
 	watchFolders, err := handler.service.GetWatchFolders()
 	if err != nil {
 		handler.completeError(logModel, err)
+		applog.ErrorWithStack("get watch folders failed", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("SETTINGS_WATCH_FOLDER_SAVE_ERROR")})
 		return
 	}
@@ -124,6 +126,7 @@ func (handler *Handler) DeleteWatchFolderHandler(c *gin.Context) {
 		case errors.Is(err, ErrWatchFolderNotFound):
 			c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("WATCH_FOLDER_NOT_FOUND")})
 		default:
+			applog.ErrorWithStack("delete watch folder failed", err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("SETTINGS_WATCH_FOLDER_SAVE_ERROR")})
 		}
 		return
@@ -170,6 +173,7 @@ func writeSaveError(c *gin.Context, err error) {
 	case errors.Is(err, ErrPathOverlapsWatchFolder):
 		c.JSON(http.StatusConflict, gin.H{"error": i18n.GetMessage("WATCH_FOLDER_PATH_OVERLAPS_WATCH_FOLDER")})
 	default:
+		applog.ErrorWithStack("save watch folder failed", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("SETTINGS_WATCH_FOLDER_SAVE_ERROR")})
 	}
 }

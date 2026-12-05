@@ -4,11 +4,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"log"
 	"nas-go/api/internal/config"
 	"nas-go/api/internal/roots"
+	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/database"
-	"nas-go/api/pkg/i18n"
 	"os"
 	"path/filepath"
 	"strings"
@@ -114,7 +113,7 @@ func (s *Service) UpdateLibrary(category LibraryCategory, dto UpdateLibraryDto) 
 		return LibraryDto{}, fmt.Errorf("UpdateLibrary: %w", err)
 	}
 
-	log.Println(i18n.Translate("LIBRARY_UPDATE_SUCCESS", string(category), cleanPath))
+	applog.Info("library updated", "category", string(category), "path", cleanPath)
 	return result.ToDto(), nil
 }
 
@@ -130,7 +129,7 @@ func (s *Service) ResolveLibraries() error {
 
 	for _, category := range AllCategories {
 		if err := s.resolveCategory(entryPoint, category); err != nil {
-			log.Printf("ResolveLibraries: failed to resolve %s: %v", category, err)
+			applog.ErrorWithStack("resolve library failed", err, "category", string(category))
 		}
 	}
 
@@ -140,7 +139,7 @@ func (s *Service) ResolveLibraries() error {
 func (s *Service) resolveCategory(entryPoint string, category LibraryCategory) error {
 	existing, err := s.Repository.GetByCategory(category)
 	if err == nil && existing.Path != "" {
-		log.Println(i18n.Translate("LIBRARY_RESOLVED", string(category), existing.Path))
+		applog.Info("library resolved", "category", string(category), "path", existing.Path)
 		return nil
 	}
 
@@ -154,7 +153,7 @@ func (s *Service) resolveCategory(entryPoint string, category LibraryCategory) e
 		if upsertErr != nil {
 			return upsertErr
 		}
-		log.Println(i18n.Translate("LIBRARY_RESOLVED", string(category), result.Path))
+		applog.Info("library resolved", "category", string(category), "path", result.Path)
 		return nil
 	})
 }

@@ -4,10 +4,9 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"log"
 	"nas-go/api/internal/storagepath"
+	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/database"
-	"nas-go/api/pkg/i18n"
 	"os"
 	"strings"
 	"time"
@@ -67,7 +66,7 @@ func (s *Service) CreateWatchFolder(dto CreateWatchFolderDto) (WatchFolderDto, e
 		return WatchFolderDto{}, fmt.Errorf("CreateWatchFolder: %w", err)
 	}
 
-	log.Println(i18n.Translate("WATCH_FOLDER_CREATED", created.Path))
+	applog.Info("watch folder created", "path", created.Path)
 	return toWatchFolderDto(created), nil
 }
 
@@ -112,7 +111,7 @@ func (s *Service) UpdateWatchFolder(id int, dto UpdateWatchFolderDto) (WatchFold
 		return WatchFolderDto{}, fmt.Errorf("UpdateWatchFolder: %w", err)
 	}
 
-	log.Println(i18n.Translate("WATCH_FOLDER_UPDATED", result.Path))
+	applog.Info("watch folder updated", "path", result.Path)
 	return toWatchFolderDto(result), nil
 }
 
@@ -139,7 +138,7 @@ func (s *Service) DeleteWatchFolder(id int) error {
 		return fmt.Errorf("DeleteWatchFolder: %w", err)
 	}
 
-	log.Println(i18n.Translate("WATCH_FOLDER_DELETED", existing.Path))
+	applog.Info("watch folder deleted", "path", existing.Path)
 	return nil
 }
 

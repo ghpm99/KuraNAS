@@ -5,6 +5,7 @@ import (
 	"errors"
 	"nas-go/api/api"
 	"nas-go/api/internal/config"
+	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/i18n"
 	"nas-go/api/pkg/logger"
 	"net/http"
@@ -112,7 +113,9 @@ func (handler *Handler) UpdateSettingsHandler(c *gin.Context) {
 	})
 
 	if handler.service == nil {
-		handler.completeError(loggerModel, errors.New("configuration service is nil"))
+		serviceMissingErr := errors.New("configuration service is nil")
+		handler.completeError(loggerModel, serviceMissingErr)
+		applog.ErrorWithStack("update settings failed", serviceMissingErr)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_CONFIGURATION_UPDATE_FAILED")})
 		return
 	}
@@ -148,6 +151,7 @@ func respondConfigurationError(c *gin.Context, err error, defaultMessageKey stri
 	case errors.Is(err, sql.ErrNoRows):
 		c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("ERROR_CONFIGURATION_LOAD_FAILED")})
 	default:
+		applog.ErrorWithStack("configuration request failed", err, "messageKey", defaultMessageKey)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage(defaultMessageKey)})
 	}
 }

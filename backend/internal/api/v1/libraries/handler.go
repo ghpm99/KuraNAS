@@ -2,6 +2,7 @@ package libraries
 
 import (
 	"errors"
+	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/i18n"
 	"nas-go/api/pkg/logger"
 	"net/http"
@@ -33,6 +34,7 @@ func (handler *Handler) GetLibrariesHandler(c *gin.Context) {
 	libraries, err := handler.service.GetLibraries()
 	if err != nil {
 		handler.completeError(logModel, err)
+		applog.ErrorWithStack("get libraries failed", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_GET_FILES")})
 		return
 	}
@@ -75,6 +77,7 @@ func (handler *Handler) UpdateLibraryHandler(c *gin.Context) {
 		case errors.Is(err, ErrPathNotExists):
 			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("LIBRARY_PATH_NOT_EXISTS")})
 		default:
+			applog.ErrorWithStack("update library failed", err, "category", string(category))
 			c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("SETTINGS_LIBRARY_SAVE_ERROR")})
 		}
 		return

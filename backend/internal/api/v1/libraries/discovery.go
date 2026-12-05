@@ -1,8 +1,7 @@
 package libraries
 
 import (
-	"log"
-	"nas-go/api/pkg/i18n"
+	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/utils"
 	"os"
 	"path/filepath"
@@ -44,10 +43,10 @@ func resolveLibraryPath(entryPoint string, category LibraryCategory) string {
 	defaultName := categoryDefaultFolder[category]
 	defaultPath := filepath.Join(entryPoint, defaultName)
 	if err := os.MkdirAll(defaultPath, 0755); err != nil {
-		log.Printf("failed to create default library folder %s: %v", defaultPath, err)
+		applog.ErrorWithStack("create default library folder failed", err, "category", string(category), "path", defaultPath)
 		return defaultPath
 	}
-	log.Println(i18n.Translate("LIBRARY_CREATED", string(category), defaultPath))
+	applog.Info("library folder created", "category", string(category), "path", defaultPath)
 
 	return defaultPath
 }

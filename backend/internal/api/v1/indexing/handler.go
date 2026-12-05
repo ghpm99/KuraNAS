@@ -108,7 +108,7 @@ func (handler *Handler) respondReindexError(c *gin.Context, logModel logger.Logg
 			JobID: alreadyRunning.JobID,
 		})
 	default:
-		applog.Error("reindex failed", "error", err.Error())
+		applog.ErrorWithStack("reindex failed", err)
 		handler.completeError(logModel, err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_INTERNAL")})
 	}
