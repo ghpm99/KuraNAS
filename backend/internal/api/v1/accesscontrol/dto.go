@@ -10,6 +10,13 @@ type AllowedIPDto struct {
 	CreatedAt time.Time `json:"created_at"`
 }
 
+type ClientAccessDto struct {
+	IP           string        `json:"ip"`
+	Allowed      bool          `json:"allowed"`
+	IsLoopback   bool          `json:"is_loopback"`
+	MatchedEntry *AllowedIPDto `json:"matched_entry"`
+}
+
 type CreateAllowedIPDto struct {
 	CIDR  string `json:"cidr" binding:"required"`
 	Label string `json:"label"`

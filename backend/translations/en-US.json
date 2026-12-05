@@ -1674,6 +1674,7 @@
 	"ACCESS_CONTROL_DUPLICATE_ENTRY": "This IP or range is already registered",
 	"ACCESS_CONTROL_ENTRY_NOT_FOUND": "Allowed IP entry not found",
 	"ACCESS_CONTROL_SAVE_ERROR": "Failed to save the allowed IPs list",
+	"ACCESS_CONTROL_CLIENT_IP_ERROR": "Failed to check this device access",
 	"SETTINGS_ACCESS_CONTROL_TITLE": "Allowed devices (IP)",
 	"SETTINGS_ACCESS_CONTROL_DESCRIPTION": "No authentication: only devices with a registered IP can reach the server. localhost always has access.",
 	"SETTINGS_ACCESS_CONTROL_YOUR_IP": "Your current IP: {{ip}}",

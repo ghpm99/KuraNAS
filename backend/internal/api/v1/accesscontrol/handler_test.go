@@ -154,11 +154,108 @@ func TestGetClientIPHandlerEchoesConnectionIP(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d", rec.Code)
 	}
-	var body map[string]string
+	var body ClientAccessDto
 	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 		t.Fatalf("decode body: %v", err)
 	}
-	if body["ip"] != "192.168.1.77" {
-		t.Fatalf("expected unmapped connection IP, got %q", body["ip"])
+	if body.IP != "192.168.1.77" {
+		t.Fatalf("expected unmapped connection IP, got %q", body.IP)
+	}
+	if body.Allowed || body.MatchedEntry != nil {
+		t.Fatalf("unlisted device must not be allowed, got %+v", body)
+	}
+}
+
+func getClientAccess(t *testing.T, router *gin.Engine, remoteAddr string) (*httptest.ResponseRecorder, map[string]any) {
+	t.Helper()
+	req := httptest.NewRequest(http.MethodGet, "/access-control/client-ip", nil)
+	req.RemoteAddr = remoteAddr
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	var body map[string]any
+	_ = json.Unmarshal(rec.Body.Bytes(), &body)
+	return rec, body
+}
+
+func TestGetClientIPHandlerReportsLoopbackWithoutEntry(t *testing.T) {
+	router, _ := newHandlerRouter(t)
+
+	rec, body := getClientAccess(t, router, "127.0.0.1:9999")
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+	if body["allowed"] != true || body["is_loopback"] != true {
+		t.Fatalf("loopback must be allowed, got %v", body)
+	}
+	if entry, hasKey := body["matched_entry"]; !hasKey || entry != nil {
+		t.Fatalf("matched_entry must be present and null, got %v", body)
+	}
+}
+
+func TestGetClientIPHandlerMatchesIPv4MappedAddressAgainstV4Entry(t *testing.T) {
+	router, service := newHandlerRouter(t)
+	created, err := service.CreateAllowedIP(CreateAllowedIPDto{CIDR: "192.168.1.0/24", Label: "lan"})
+	if err != nil {
+		t.Fatalf("create: %v", err)
+	}
+
+	rec, body := getClientAccess(t, router, "[::ffff:192.168.1.50]:1234")
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+	if body["ip"] != "192.168.1.50" || body["allowed"] != true || body["is_loopback"] != false {
+		t.Fatalf("unexpected body %v", body)
+	}
+	entry, isObject := body["matched_entry"].(map[string]any)
+	if !isObject || int(entry["id"].(float64)) != created.ID || entry["cidr"] != "192.168.1.0/24" || entry["label"] != "lan" || entry["enabled"] != true {
+		t.Fatalf("unexpected matched_entry %v", body["matched_entry"])
+	}
+}
+
+func TestGetClientIPHandlerReportsNoMatch(t *testing.T) {
+	router, service := newHandlerRouter(t)
+	if _, err := service.CreateAllowedIP(CreateAllowedIPDto{CIDR: "10.0.0.0/24"}); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+
+	_, body := getClientAccess(t, router, "192.168.1.50:1234")
+
+	if body["allowed"] != false || body["matched_entry"] != nil {
+		t.Fatalf("expected not allowed without entry, got %v", body)
+	}
+}
+
+func TestGetClientIPHandlerReportsUnparseableAddressAsBlocked(t *testing.T) {
+	router, _ := newHandlerRouter(t)
+
+	rec, body := getClientAccess(t, router, "not-an-ip")
+
+	if rec.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d", rec.Code)
+	}
+	if body["allowed"] != false || body["is_loopback"] != false || body["matched_entry"] != nil {
+		t.Fatalf("unexpected body %v", body)
+	}
+}
+
+func TestGetClientIPHandlerRepositoryErrorReturns500(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	repository := &getByIDFailsRepository{fakeRepository: newFakeRepository()}
+	service := NewService(repository)
+	if _, err := service.CreateAllowedIP(CreateAllowedIPDto{CIDR: "192.168.1.0/24"}); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+	router := gin.New()
+	router.GET("/access-control/client-ip", NewHandler(service, nil).GetClientIPHandler)
+
+	rec, body := getClientAccess(t, router, "192.168.1.50:1234")
+
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("expected 500, got %d", rec.Code)
+	}
+	if body["error"] == nil || body["error"] == "" {
+		t.Fatalf("expected an error message, got %v", body)
 	}
 }

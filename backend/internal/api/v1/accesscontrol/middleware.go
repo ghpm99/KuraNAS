@@ -17,13 +17,12 @@ import (
 func NewMiddleware(service ServiceInterface) gin.HandlerFunc {
 	return func(c *gin.Context) {
 		remoteIP := c.RemoteIP()
-		addr, err := netip.ParseAddr(remoteIP)
+		addr, err := normalizedConnectionAddr(remoteIP)
 		if err != nil {
 			respondAccessBlocked(c, remoteIP)
 			return
 		}
 
-		addr = addr.Unmap().WithZone("")
 		if addr.IsLoopback() {
 			c.Next()
 			return
@@ -36,4 +35,15 @@ func NewMiddleware(service ServiceInterface) gin.HandlerFunc {
 
 		respondAccessBlocked(c, addr.String())
 	}
+}
+
+// normalizedConnectionAddr parses a connection IP and strips the IPv4-mapping
+// and the scope id, so the middleware and client-ip report evaluate the same
+// address.
+func normalizedConnectionAddr(remoteIP string) (netip.Addr, error) {
+	addr, err := netip.ParseAddr(remoteIP)
+	if err != nil {
+		return netip.Addr{}, err
+	}
+	return addr.Unmap().WithZone(""), nil
 }

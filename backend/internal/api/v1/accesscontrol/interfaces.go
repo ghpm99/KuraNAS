@@ -24,6 +24,9 @@ type ServiceInterface interface {
 	// IsAllowed reports whether addr matches an enabled whitelist entry.
 	// Loopback is handled by the middleware, not here.
 	IsAllowed(addr netip.Addr) bool
+	// DescribeClient reports whether addr is let in and by which enabled entry.
+	// Loopback is allowed without an entry; the most specific matching entry wins.
+	DescribeClient(addr netip.Addr) (ClientAccessDto, error)
 	// Reload rebuilds the in-memory prefix cache from the database. It is
 	// called once at boot and after every mutation.
 	Reload() error

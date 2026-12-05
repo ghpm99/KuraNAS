@@ -3,9 +3,9 @@ package accesscontrol
 import (
 	"errors"
 	"net/http"
-	"net/netip"
 	"strconv"
 
+	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/i18n"
 	"nas-go/api/pkg/logger"
 
@@ -168,12 +168,22 @@ func (handler *Handler) DeleteAllowedIPHandler(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
-// GetClientIPHandler returns the requester's connection IP so the Settings
-// screen can offer one-click registration of the current device.
+// GetClientIPHandler reports the requester's connection IP, whether the
+// whitelist lets it in and which entry matched, so the Settings screen can
+// offer one-click registration of the current device.
 func (handler *Handler) GetClientIPHandler(c *gin.Context) {
 	remoteIP := c.RemoteIP()
-	if addr, err := netip.ParseAddr(remoteIP); err == nil {
-		remoteIP = addr.Unmap().String()
+	addr, err := normalizedConnectionAddr(remoteIP)
+	if err != nil {
+		c.JSON(http.StatusOK, ClientAccessDto{IP: remoteIP})
+		return
 	}
-	c.JSON(http.StatusOK, gin.H{"ip": remoteIP})
+
+	description, err := handler.service.DescribeClient(addr)
+	if err != nil {
+		applog.ErrorWithStack("accesscontrol: describe client failed", err, "ip", addr.String())
+		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ACCESS_CONTROL_CLIENT_IP_ERROR")})
+		return
+	}
+	c.JSON(http.StatusOK, description)
 }

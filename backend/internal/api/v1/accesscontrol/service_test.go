@@ -286,3 +286,72 @@ func TestMutationsKeepTheCacheInStepWhenReadsFailAfterTheWrite(t *testing.T) {
 		t.Fatalf("deleted entry must stop allowing access right away")
 	}
 }
+
+type getByIDFailsRepository struct {
+	*fakeRepository
+}
+
+func (r *getByIDFailsRepository) GetByID(id int) (AllowedIPModel, error) {
+	return AllowedIPModel{}, errors.New("database unreachable")
+}
+
+func TestDescribeClientPicksMostSpecificEnabledEntry(t *testing.T) {
+	service := NewService(newFakeRepository())
+	if _, err := service.CreateAllowedIP(CreateAllowedIPDto{CIDR: "10.0.0.0/8", Label: "wide"}); err != nil {
+		t.Fatalf("create wide: %v", err)
+	}
+	narrow, err := service.CreateAllowedIP(CreateAllowedIPDto{CIDR: "10.1.2.0/24", Label: "narrow"})
+	if err != nil {
+		t.Fatalf("create narrow: %v", err)
+	}
+
+	description, err := service.DescribeClient(mustAddr(t, "10.1.2.3"))
+
+	if err != nil {
+		t.Fatalf("describe: %v", err)
+	}
+	if !description.Allowed || description.MatchedEntry == nil || description.MatchedEntry.ID != narrow.ID {
+		t.Fatalf("expected narrow entry, got %+v", description)
+	}
+}
+
+func TestDescribeClientIgnoresDisabledEntry(t *testing.T) {
+	service := NewService(newFakeRepository())
+	narrow, err := service.CreateAllowedIP(CreateAllowedIPDto{CIDR: "10.1.2.0/24"})
+	if err != nil {
+		t.Fatalf("create narrow: %v", err)
+	}
+	wide, err := service.CreateAllowedIP(CreateAllowedIPDto{CIDR: "10.0.0.0/8"})
+	if err != nil {
+		t.Fatalf("create wide: %v", err)
+	}
+	isEnabled := false
+	if _, err := service.UpdateAllowedIP(narrow.ID, UpdateAllowedIPDto{Enabled: &isEnabled}); err != nil {
+		t.Fatalf("disable: %v", err)
+	}
+
+	description, err := service.DescribeClient(mustAddr(t, "10.1.2.3"))
+
+	if err != nil {
+		t.Fatalf("describe: %v", err)
+	}
+	if description.MatchedEntry == nil || description.MatchedEntry.ID != wide.ID {
+		t.Fatalf("expected wide entry, got %+v", description)
+	}
+}
+
+func TestDescribeClientWithoutMatchIsNotAllowed(t *testing.T) {
+	service := NewService(newFakeRepository())
+	if _, err := service.CreateAllowedIP(CreateAllowedIPDto{CIDR: "10.0.0.0/24"}); err != nil {
+		t.Fatalf("create: %v", err)
+	}
+
+	description, err := service.DescribeClient(mustAddr(t, "172.16.0.9"))
+
+	if err != nil {
+		t.Fatalf("describe: %v", err)
+	}
+	if description.Allowed || description.MatchedEntry != nil || description.IP != "172.16.0.9" {
+		t.Fatalf("unexpected %+v", description)
+	}
+}

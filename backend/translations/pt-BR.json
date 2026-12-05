@@ -1674,6 +1674,7 @@
 	"ACCESS_CONTROL_DUPLICATE_ENTRY": "Este IP ou faixa já está cadastrado",
 	"ACCESS_CONTROL_ENTRY_NOT_FOUND": "Entrada da lista de IPs não encontrada",
 	"ACCESS_CONTROL_SAVE_ERROR": "Falha ao salvar a lista de IPs permitidos",
+	"ACCESS_CONTROL_CLIENT_IP_ERROR": "Falha ao verificar o acesso deste dispositivo",
 	"SETTINGS_ACCESS_CONTROL_TITLE": "Dispositivos permitidos (IP)",
 	"SETTINGS_ACCESS_CONTROL_DESCRIPTION": "Sem autenticação: apenas dispositivos com IP cadastrado acessam o servidor. localhost sempre tem acesso.",
 	"SETTINGS_ACCESS_CONTROL_YOUR_IP": "Seu IP atual: {{ip}}",

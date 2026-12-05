@@ -207,6 +207,51 @@ func (s *Service) IsAllowed(addr netip.Addr) bool {
 	return false
 }
 
+func (s *Service) DescribeClient(addr netip.Addr) (ClientAccessDto, error) {
+	addr = addr.Unmap().WithZone("")
+	description := ClientAccessDto{IP: addr.String()}
+	if addr.IsLoopback() {
+		description.Allowed = true
+		description.IsLoopback = true
+		return description, nil
+	}
+
+	matchedEntryID, isMatched := s.mostSpecificMatchingEntryID(addr)
+	if !isMatched {
+		return description, nil
+	}
+	description.Allowed = true
+
+	matchedModel, err := s.Repository.GetByID(matchedEntryID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return description, nil
+	}
+	if err != nil {
+		return ClientAccessDto{}, fmt.Errorf("DescribeClient: %w", err)
+	}
+	matchedEntry := matchedModel.ToDto()
+	description.MatchedEntry = &matchedEntry
+	return description, nil
+}
+
+func (s *Service) mostSpecificMatchingEntryID(addr netip.Addr) (int, bool) {
+	prefixes, _ := s.allowedPrefixes.Load().(allowedPrefixesByEntryID)
+	bestEntryID := 0
+	bestBits := -1
+	for entryID, prefix := range prefixes {
+		if !prefix.Contains(addr) {
+			continue
+		}
+		isMoreSpecific := prefix.Bits() > bestBits
+		isTieWithLowerID := prefix.Bits() == bestBits && entryID < bestEntryID
+		if isMoreSpecific || isTieWithLowerID {
+			bestEntryID = entryID
+			bestBits = prefix.Bits()
+		}
+	}
+	return bestEntryID, bestBits >= 0
+}
+
 // Reload rebuilds the whitelist cache from the database. It runs at boot;
 // mutations keep the cache in step by applying the row they just saved, so a
 // failed re-read can never leave the cache behind a committed change.

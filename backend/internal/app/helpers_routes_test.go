@@ -305,6 +305,9 @@ func TestWebDAVRoutesAcceptEveryWebDAVMethod(t *testing.T) {
 // every non-loopback IP, to prove protected routes answer 403.
 type denyAllAccessControl struct{}
 
+func (denyAllAccessControl) DescribeClient(addr netip.Addr) (accesscontrol.ClientAccessDto, error) {
+	return accesscontrol.ClientAccessDto{IP: addr.String()}, nil
+}
 func (denyAllAccessControl) GetAllowedIPs() ([]accesscontrol.AllowedIPDto, error) { return nil, nil }
 func (denyAllAccessControl) CreateAllowedIP(dto accesscontrol.CreateAllowedIPDto) (accesscontrol.AllowedIPDto, error) {
 	return accesscontrol.AllowedIPDto{}, nil
