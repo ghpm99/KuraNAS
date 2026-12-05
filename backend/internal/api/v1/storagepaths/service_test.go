@@ -16,7 +16,7 @@ func TestCheckPathAcceptsFreeFolderForEveryKind(t *testing.T) {
 	freeFolder := t.TempDir()
 	service := NewService(providerOf(storagepath.Area{Kind: storagepath.AreaStorageRoot, Path: t.TempDir(), Label: "main"}))
 
-	for _, kind := range []string{"storage_root", "cold_tier", "backup_destination"} {
+	for _, kind := range []string{"storage_root", "cold_tier", "backup_destination", "watch_folder"} {
 		if err := service.CheckPath(freeFolder, kind); err != nil {
 			t.Fatalf("%s: expected usable, got %v", kind, err)
 		}
@@ -62,5 +62,22 @@ func TestCheckPathComparesNewRootAgainstExistingRoots(t *testing.T) {
 func TestCheckPathRejectsUnknownKind(t *testing.T) {
 	if err := NewService(providerOf()).CheckPath(t.TempDir(), "music"); !errors.Is(err, ErrUnknownAreaKind) {
 		t.Fatalf("expected ErrUnknownAreaKind, got %v", err)
+	}
+}
+
+func TestCheckPathForWatchFolderRefusesEveryOtherArea(t *testing.T) {
+	existingWatchFolder := t.TempDir()
+	rootFolder := t.TempDir()
+	service := NewService(providerOf(
+		storagepath.Area{Kind: storagepath.AreaWatchFolder, Path: existingWatchFolder},
+		storagepath.Area{Kind: storagepath.AreaStorageRoot, Path: rootFolder, Label: "main"},
+	))
+
+	var overlap *storagepath.OverlapError
+	if err := service.CheckPath(existingWatchFolder, "watch_folder"); !errors.As(err, &overlap) || overlap.Area.Kind != storagepath.AreaWatchFolder {
+		t.Fatalf("an existing watch folder must conflict, got %v", err)
+	}
+	if err := service.CheckPath(rootFolder, "watch_folder"); !errors.As(err, &overlap) || overlap.Area.Kind != storagepath.AreaStorageRoot {
+		t.Fatalf("a watch folder on a root must conflict, got %v", err)
 	}
 }

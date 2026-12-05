@@ -104,7 +104,7 @@ Ordem: 01–03 → 04–14 → 15–28.
 
 ### Backend — contrato e qualidade
 - [x] 39. Pasta monitorada: validação completa (fora de todas as raízes e de frio/backup nos dois sentidos, sem conter nem repetir outra pasta monitorada, sem diferenciar maiúsculas no Windows), conflito `409`, chaves i18n próprias; `kind: "watch_folder"` no `/storage-paths/check` (E11) — `RN-18`, `00/RN-40`.
-- [ ] 39.1. `kind: "watch_folder"` no `POST /storage-paths/check` (E11), para o "testar caminho" da tela — `RF-06`, `00/RN-40`.
+- [x] 39.1. `kind: "watch_folder"` no `POST /storage-paths/check` (E11), para o "testar caminho" da tela — `RF-06`, `00/RN-40`.
 - [ ] 40. `WatchFolderDto` com situação (E9), última verificação e arquivos importados (contador persistido) — `RF-05`.
 - [ ] 41. Bibliotecas em qualquer raiz habilitada (E5) — `RN-16`.
 - [ ] 42. Situação da indexação: última varredura completa e próxima (E10); pendências por etapa incluindo checksum e texto de documento — `RF-01`.

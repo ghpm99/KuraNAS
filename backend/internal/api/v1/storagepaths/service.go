@@ -34,14 +34,14 @@ func (s *Service) CheckPath(candidatePath string, kind string) error {
 
 func parseAreaKind(kind string) (storagepath.AreaKind, error) {
 	switch storagepath.AreaKind(kind) {
-	case storagepath.AreaStorageRoot, storagepath.AreaColdTier, storagepath.AreaBackupDestination:
+	case storagepath.AreaStorageRoot, storagepath.AreaColdTier, storagepath.AreaBackupDestination, storagepath.AreaWatchFolder:
 		return storagepath.AreaKind(kind), nil
 	}
 	return "", ErrUnknownAreaKind
 }
 
 func kindExcludedFromOverlap(areaKind storagepath.AreaKind) storagepath.AreaKind {
-	if areaKind == storagepath.AreaStorageRoot {
+	if areaKind == storagepath.AreaStorageRoot || areaKind == storagepath.AreaWatchFolder {
 		return ""
 	}
 	return areaKind
