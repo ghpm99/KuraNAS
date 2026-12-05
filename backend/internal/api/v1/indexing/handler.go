@@ -41,6 +41,30 @@ func (handler *Handler) ReindexHandler(c *gin.Context) {
 	c.JSON(http.StatusAccepted, ReindexJobDto{JobID: jobID})
 }
 
+// ScanStatusHandler serves GET /indexing/scan-status: the state of the full
+// scan (up_to_date, indexing or error), its last result and the next due time.
+func (handler *Handler) ScanStatusHandler(c *gin.Context) {
+	scanStatus, err := handler.service.GetScanStatus()
+	if err != nil {
+		applog.ErrorWithStack("indexing scan status failed", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_INDEXING_SCAN_STATUS_LOAD")})
+		return
+	}
+	c.JSON(http.StatusOK, scanStatus)
+}
+
+// PendingStagesHandler serves GET /indexing/pending-stages: the backlog of the
+// checksum, metadata, thumbnail and document text stages.
+func (handler *Handler) PendingStagesHandler(c *gin.Context) {
+	pendingStages, err := handler.service.GetPendingStages()
+	if err != nil {
+		applog.ErrorWithStack("indexing pending stages failed", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_INDEXING_PENDING_STAGES_LOAD")})
+		return
+	}
+	c.JSON(http.StatusOK, pendingStages)
+}
+
 // UpdateFilesHandler serves the legacy POST /files/update, equivalent to a
 // reindex of every root. A reindex already running answers with its job id.
 func (handler *Handler) UpdateFilesHandler(c *gin.Context) {

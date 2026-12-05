@@ -16,11 +16,21 @@ type serviceFake struct {
 	receivedRequest ReindexRequestDto
 	jobID           int
 	err             error
+	scanStatus      ScanStatusDto
+	pendingStages   PendingStagesDto
 }
 
 func (fake *serviceFake) Reindex(request ReindexRequestDto) (int, error) {
 	fake.receivedRequest = request
 	return fake.jobID, fake.err
+}
+
+func (fake *serviceFake) GetScanStatus() (ScanStatusDto, error) {
+	return fake.scanStatus, fake.err
+}
+
+func (fake *serviceFake) GetPendingStages() (PendingStagesDto, error) {
+	return fake.pendingStages, fake.err
 }
 
 func newHandlerRouter(service ServiceInterface) *gin.Engine {
@@ -29,6 +39,8 @@ func newHandlerRouter(service ServiceInterface) *gin.Engine {
 	router := gin.New()
 	router.POST("/indexing/reindex", handler.ReindexHandler)
 	router.POST("/files/update", handler.UpdateFilesHandler)
+	router.GET("/indexing/scan-status", handler.ScanStatusHandler)
+	router.GET("/indexing/pending-stages", handler.PendingStagesHandler)
 	return router
 }
 

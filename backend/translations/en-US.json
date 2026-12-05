@@ -436,6 +436,8 @@
 	"ERROR_REINDEX_ROOT_NOT_FOUND": "Storage root not found",
 	"ERROR_REINDEX_FOLDER_NOT_FOUND": "Folder not found",
 	"ERROR_REINDEX_ALREADY_RUNNING": "A reindex of this scope is already in progress",
+	"ERROR_INDEXING_SCAN_STATUS_LOAD": "Could not load the indexing status",
+	"ERROR_INDEXING_PENDING_STAGES_LOAD": "Could not load the pending indexing stages",
 	"ERROR_INVALID_PAGINATION": "Invalid pagination parameters",
 	"ERROR_INVALID_CATALOG_SORT": "Invalid sort parameters",
 	"ERROR_VIDEO_INVALID_SEASON": "Invalid season parameter",

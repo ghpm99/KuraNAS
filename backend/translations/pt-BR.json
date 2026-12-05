@@ -436,6 +436,8 @@
 	"ERROR_REINDEX_ROOT_NOT_FOUND": "Raiz de armazenamento não encontrada",
 	"ERROR_REINDEX_FOLDER_NOT_FOUND": "Pasta não encontrada",
 	"ERROR_REINDEX_ALREADY_RUNNING": "Já existe uma reindexação deste escopo em andamento",
+	"ERROR_INDEXING_SCAN_STATUS_LOAD": "Não foi possível carregar a situação da indexação",
+	"ERROR_INDEXING_PENDING_STAGES_LOAD": "Não foi possível carregar as etapas pendentes da indexação",
 	"ERROR_INVALID_PAGINATION": "Parâmetros de paginação inválidos",
 	"ERROR_INVALID_CATALOG_SORT": "Parâmetros de ordenação inválidos",
 	"ERROR_VIDEO_INVALID_SEASON": "Parâmetro de temporada inválido",

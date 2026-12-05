@@ -361,7 +361,7 @@ func NewContext(db *sql.DB) *AppContext {
 	if err := storageRootsContext.Service.ReloadRegistry(); err != nil {
 		log.Printf("storageroots: registry load failed (falling back to ENTRY_POINT): %v", err)
 	}
-	indexingContext := newIndexingContext(loggerService, reindexLauncher, storageRootsContext.Service, fileContext.Service)
+	indexingContext := newIndexingContext(dbContext, loggerService, reindexLauncher, storageRootsContext.Service, fileContext.Service, configurationContext.Service)
 	runReportsRepository := storagerunreport.NewRepository(dbContext)
 	backupContext := newBackupContext(dbContext, deferredStorageAreas, runReportsRepository, jobsContext.Repository)
 	tieringContext := newTieringContext(dbContext, deferredStorageAreas, runReportsRepository)
@@ -693,12 +693,14 @@ func newLibrariesContext(
 }
 
 func newIndexingContext(
+	dbContext *database.DbContext,
 	loggerService logger.LoggerServiceInterface,
 	reindexLauncher *engine.ReindexLauncher,
 	rootsService storageroots.ServiceInterface,
 	filesService files.ServiceInterface,
+	scanIntervalReader indexing.ScanIntervalReader,
 ) *IndexingContext {
-	service := indexing.NewService(reindexLauncher, rootsService, filesService)
+	service := indexing.NewService(reindexLauncher, rootsService, filesService, indexing.NewRepository(dbContext), scanIntervalReader)
 	handler := indexing.NewHandler(service, loggerService)
 
 	return &IndexingContext{

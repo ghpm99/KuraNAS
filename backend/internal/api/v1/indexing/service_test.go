@@ -65,7 +65,7 @@ func newServiceFixture() (*Service, *jobLauncherFake) {
 		346: {ID: 346, Path: "/data/main/a.txt", Type: files.File},
 		347: {ID: 347, Path: "/data/main/old", Type: files.Directory, DeletedAt: utils.Optional[time.Time]{HasValue: true, Value: time.Now()}},
 	}}
-	return NewService(launcher, roots, folders), launcher
+	return NewService(launcher, roots, folders, nil, nil), launcher
 }
 
 func TestReindexAllLaunchesEveryEnabledRoot(t *testing.T) {
@@ -136,7 +136,7 @@ func TestReindexRejectsInvalidRequests(t *testing.T) {
 }
 
 func TestReindexAllWithoutEnabledRootsIsNotFound(t *testing.T) {
-	service := NewService(&jobLauncherFake{}, &rootsReaderFake{}, &folderReaderFake{})
+	service := NewService(&jobLauncherFake{}, &rootsReaderFake{}, &folderReaderFake{}, nil, nil)
 	if _, err := service.Reindex(ReindexRequestDto{Scope: ScopeAll}); !errors.Is(err, ErrRootNotFound) {
 		t.Fatalf("expected ErrRootNotFound, got %v", err)
 	}
@@ -157,15 +157,15 @@ func TestReindexReportsAlreadyRunningJob(t *testing.T) {
 func TestReindexPropagatesDependencyFailures(t *testing.T) {
 	failure := errors.New("boom")
 
-	launcherFailure := NewService(&jobLauncherFake{err: failure}, &rootsReaderFake{registeredRoots: []storageroots.StorageRootDto{{ID: 1, Path: "/a", Enabled: true}}}, &folderReaderFake{})
+	launcherFailure := NewService(&jobLauncherFake{err: failure}, &rootsReaderFake{registeredRoots: []storageroots.StorageRootDto{{ID: 1, Path: "/a", Enabled: true}}}, &folderReaderFake{}, nil, nil)
 	if _, err := launcherFailure.Reindex(ReindexRequestDto{Scope: ScopeAll}); !errors.Is(err, failure) {
 		t.Fatalf("expected launcher error, got %v", err)
 	}
-	rootsFailure := NewService(&jobLauncherFake{}, &rootsReaderFake{err: failure}, &folderReaderFake{})
+	rootsFailure := NewService(&jobLauncherFake{}, &rootsReaderFake{err: failure}, &folderReaderFake{}, nil, nil)
 	if _, err := rootsFailure.Reindex(ReindexRequestDto{Scope: ScopeRoot, RootID: 1}); !errors.Is(err, failure) {
 		t.Fatalf("expected roots error, got %v", err)
 	}
-	foldersFailure := NewService(&jobLauncherFake{}, &rootsReaderFake{}, &folderReaderFake{err: failure})
+	foldersFailure := NewService(&jobLauncherFake{}, &rootsReaderFake{}, &folderReaderFake{err: failure}, nil, nil)
 	if _, err := foldersFailure.Reindex(ReindexRequestDto{Scope: ScopeFolder, FolderID: 1}); !errors.Is(err, failure) {
 		t.Fatalf("expected folders error, got %v", err)
 	}

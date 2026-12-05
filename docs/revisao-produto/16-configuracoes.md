@@ -107,7 +107,7 @@ Ordem: 01–03 → 04–14 → 15–28.
 - [x] 39.1. `kind: "watch_folder"` no `POST /storage-paths/check` (E11), para o "testar caminho" da tela — `RF-06`, `00/RN-40`.
 - [x] 40. `WatchFolderDto` com situação (E9), última verificação e arquivos importados (contador persistido) — `RF-05`.
 - [x] 41. Bibliotecas em qualquer raiz habilitada (E5) — `RN-16`.
-- [ ] 42. Situação da indexação: última varredura completa e próxima (E10); pendências por etapa incluindo checksum e texto de documento — `RF-01`.
+- [x] 42. Situação da indexação: última varredura completa e próxima (E10); pendências por etapa incluindo checksum e texto de documento — `RF-01`.
 - [ ] 43. Mutações de bibliotecas, pastas monitoradas e `PUT /configuration/settings` com `applog.ErrorWithStack`; o 500 de `indexing/handler.go` com stack; `log.Print*` → `applog` em `libraries`, `watchfolders`, `internal/watcher` — `00/RN-42`.
 - [ ] 44. Chaves de erro de carga próprias em `GET /watch-folders` e `GET /libraries` — `00/RN-40`.
 - [ ] 45. Comentários de corpo fora de `worker/engine/` (`watcher.go`, `recursive_watcher.go`, `directory_index.go`, `worker.go`, `step_executors.go`, `job_scheduler.go`) e `internal/watcher/scanner.go`.

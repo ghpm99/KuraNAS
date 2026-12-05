@@ -3,19 +3,63 @@ package indexing
 import (
 	"database/sql"
 	"errors"
+	"time"
 
 	"nas-go/api/internal/api/v1/files"
 	"nas-go/api/internal/reindexkey"
 )
 
 type Service struct {
-	launcher JobLauncher
-	roots    RootsReader
-	folders  FolderReader
+	launcher     JobLauncher
+	roots        RootsReader
+	folders      FolderReader
+	repository   RepositoryInterface
+	scanInterval ScanIntervalReader
 }
 
-func NewService(launcher JobLauncher, roots RootsReader, folders FolderReader) *Service {
-	return &Service{launcher: launcher, roots: roots, folders: folders}
+func NewService(launcher JobLauncher, roots RootsReader, folders FolderReader, repository RepositoryInterface, scanInterval ScanIntervalReader) *Service {
+	return &Service{launcher: launcher, roots: roots, folders: folders, repository: repository, scanInterval: scanInterval}
+}
+
+// GetScanStatus reports whether a full scan is running, the outcome of the
+// last finished one and when the periodic scan is due next.
+func (service *Service) GetScanStatus() (ScanStatusDto, error) {
+	state, err := service.repository.GetFullScanState()
+	if err != nil {
+		return ScanStatusDto{}, err
+	}
+	scanInterval := service.scanInterval.IndexingPreferences().ScanInterval
+	return ScanStatusDto{
+		State:              scanStateOf(state),
+		ActiveJobID:        state.ActiveJobID,
+		LastFullScanAt:     state.LastFinishedAt,
+		LastFullScanStatus: state.LastFinishedStatus,
+		NextScanAt:         nextScanAt(state.LastFinishedAt, scanInterval),
+		ScanIntervalHours:  int(scanInterval / time.Hour),
+	}, nil
+}
+
+// GetPendingStages returns the backlog of each processing stage.
+func (service *Service) GetPendingStages() (PendingStagesDto, error) {
+	return service.repository.CountPendingStages()
+}
+
+func scanStateOf(state FullScanState) string {
+	if state.ActiveJobID != nil {
+		return ScanStateIndexing
+	}
+	if state.LastFinishedStatus != nil && (*state.LastFinishedStatus == "failed" || *state.LastFinishedStatus == "partial_fail") {
+		return ScanStateError
+	}
+	return ScanStateUpToDate
+}
+
+func nextScanAt(lastFinishedAt *time.Time, scanInterval time.Duration) *time.Time {
+	if lastFinishedAt == nil {
+		return nil
+	}
+	dueAt := lastFinishedAt.Add(scanInterval)
+	return &dueAt
 }
 
 // Reindex starts one job for the requested scope and returns its id. When a

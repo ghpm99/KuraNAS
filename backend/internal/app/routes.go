@@ -91,6 +91,8 @@ func RegisterIndexingRoutes(router *gin.RouterGroup, context *AppContext) {
 	}
 
 	router.POST("/indexing/reindex", context.Indexing.Handler.ReindexHandler)
+	router.GET("/indexing/scan-status", context.Indexing.Handler.ScanStatusHandler)
+	router.GET("/indexing/pending-stages", context.Indexing.Handler.PendingStagesHandler)
 	router.POST("/files/update", context.Indexing.Handler.UpdateFilesHandler)
 }
 
