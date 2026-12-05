@@ -151,7 +151,7 @@ Ordem: 29–38 → 39–45 → 46–50.
 - [x] 54. Duplicata simultânea bate na `UNIQUE` e vira 500: violação de unicidade (`23505`) mapeada para duplicata — `RN-03`.
 
 ### Backend — contrato e qualidade
-- [ ] 55. Duplicata responde `409` (hoje `400`) — §8, `00/RN-40`.
+- [x] 55. Duplicata responde `409` (hoje `400`) — §8, `00/RN-40`.
 - [ ] 56. Tela de bloqueio HTML traduzida com o IP do dispositivo (E14) — `RF-06`, `CA-01`.
 - [ ] 57. `client-ip` informa se o IP está liberado e por qual entrada (E15), com a mesma normalização do middleware — `RF-01`.
 - [ ] 58. Endpoint pequeno de situação do WebDAV (`enabled`, caminho `/dav/`) — `RF-05`.

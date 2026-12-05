@@ -51,7 +51,7 @@ func (handler *Handler) respondServiceError(c *gin.Context, err error) {
 	case errors.Is(err, ErrInvalidCIDR), errors.Is(err, ErrEmptyAllowedIPInput):
 		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ACCESS_CONTROL_INVALID_CIDR")})
 	case errors.Is(err, ErrDuplicateAllowedIP):
-		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ACCESS_CONTROL_DUPLICATE_ENTRY")})
+		c.JSON(http.StatusConflict, gin.H{"error": i18n.GetMessage("ACCESS_CONTROL_DUPLICATE_ENTRY")})
 	case errors.Is(err, ErrAllowedIPNotFound):
 		c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("ACCESS_CONTROL_ENTRY_NOT_FOUND")})
 	case errors.Is(err, ErrInvalidAllowedIPID):

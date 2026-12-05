@@ -64,9 +64,8 @@ func TestAllowedIPsCRUDHandlers(t *testing.T) {
 	if rec := doJSON(router, http.MethodPost, "/access-control/ips", CreateAllowedIPDto{CIDR: "bogus"}); rec.Code != http.StatusBadRequest {
 		t.Fatalf("invalid cidr: expected 400, got %d", rec.Code)
 	}
-	// Duplicate → 400
-	if rec := doJSON(router, http.MethodPost, "/access-control/ips", CreateAllowedIPDto{CIDR: "192.168.1.10/32"}); rec.Code != http.StatusBadRequest {
-		t.Fatalf("duplicate: expected 400, got %d", rec.Code)
+	if rec := doJSON(router, http.MethodPost, "/access-control/ips", CreateAllowedIPDto{CIDR: "192.168.1.10/32"}); rec.Code != http.StatusConflict {
+		t.Fatalf("duplicate: expected 409, got %d", rec.Code)
 	}
 	// Missing body → 400
 	if rec := doJSON(router, http.MethodPost, "/access-control/ips", nil); rec.Code != http.StatusBadRequest {
