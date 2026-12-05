@@ -114,7 +114,7 @@ Ordem: 01–03 → 04–14 → 15–28.
 
 ### Frontend
 - [x] 46. Situação da indexação em Configurações → Indexação (em dia / indexando / com erro, última e próxima varredura, pendências por etapa), cada bloco com estado próprio — `RF-01`, `00/RN-30`, `RN-32`. Depende da 42.
-- [ ] 47. Tela de pastas monitoradas: lista (caminho, situação, última verificação, importados), adicionar com testar caminho, pausar/retomar, remover com confirmação, explicação de que os arquivos são movidos — `RF-05`, `RF-06`. Depende de 39 e 40.
+- [x] 47. Tela de pastas monitoradas: lista (caminho, situação, última verificação, importados), adicionar com testar caminho, pausar/retomar, remover com confirmação, explicação de que os arquivos são movidos — `RF-05`, `RF-06`. Depende de 39 e 40.
 - [ ] 48. Bibliotecas: erro de carga com "Tentar de novo" (não lista vazia editável), erro do servidor no campo, testar caminho, trava só a linha — `RF-04`, `00/RN-10`, `RN-34`, `RN-41`.
 - [ ] 49. "Reindexar esta pasta" só com pasta aberta (nunca cai em `scope: all`), progresso em %, e ao concluir invalida as telas dependentes — `RN-15`, `RF-07`, `CA-11`, `00/RN-35`.
 - [ ] 50. Render sem mock de `IndexingSettingsSection` e `LibrarySettingsSection` — `00/RN-30`.

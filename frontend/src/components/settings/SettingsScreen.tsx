@@ -22,6 +22,7 @@ import BackupSettingsSection from './BackupSettingsSection';
 import EmailSettingsSection from './EmailSettingsSection';
 import IndexingSettingsSection from './IndexingSettingsSection';
 import LibrarySettingsSection from './LibrarySettingsSection';
+import WatchFoldersSettingsSection from './WatchFoldersSettingsSection';
 import StorageRootsSettingsSection from './StorageRootsSettingsSection';
 import TieringSettingsSection from './TieringSettingsSection';
 import VacuumCloudSettingsSection from './VacuumCloudSettingsSection';
@@ -104,6 +105,10 @@ const SettingsScreen = () => {
 
                 <SettingsSectionAnchor sectionId="libraries">
                     <LibrarySettingsSection className={styles.panel} />
+                </SettingsSectionAnchor>
+
+                <SettingsSectionAnchor sectionId="watch-folders">
+                    <WatchFoldersSettingsSection className={styles.panel} />
                 </SettingsSectionAnchor>
 
                 <SettingsSectionAnchor sectionId="ai-providers">

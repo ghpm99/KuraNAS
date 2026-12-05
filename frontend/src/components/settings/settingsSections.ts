@@ -38,6 +38,11 @@ export const settingsSections = [
         descriptionKey: 'SETTINGS_LIBRARIES_DESCRIPTION',
     },
     {
+        id: 'watch-folders',
+        labelKey: 'SETTINGS_WATCH_FOLDERS_TITLE',
+        descriptionKey: 'SETTINGS_WATCH_FOLDERS_DESCRIPTION',
+    },
+    {
         id: 'ai-providers',
         labelKey: 'AI_PROVIDERS_TITLE',
         descriptionKey: 'AI_PROVIDERS_DESCRIPTION',

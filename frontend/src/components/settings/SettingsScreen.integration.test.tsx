@@ -16,6 +16,7 @@ jest.mock('./AutoShutdownSettingsSection', () => ({ __esModule: true, default: (
 jest.mock('./BackupSettingsSection', () => ({ __esModule: true, default: () => null }));
 jest.mock('./EmailSettingsSection', () => ({ __esModule: true, default: () => null }));
 jest.mock('./LibrarySettingsSection', () => ({ __esModule: true, default: () => null }));
+jest.mock('./WatchFoldersSettingsSection', () => ({ __esModule: true, default: () => null }));
 jest.mock('./StorageRootsSettingsSection', () => ({ __esModule: true, default: () => null }));
 jest.mock('./TieringSettingsSection', () => ({ __esModule: true, default: () => null }));
 jest.mock('./YtDlpSettingsSection', () => ({ __esModule: true, default: () => null }));
