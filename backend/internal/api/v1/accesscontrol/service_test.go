@@ -224,3 +224,65 @@ func TestGetAllowedIPsListsEverything(t *testing.T) {
 		t.Fatalf("expected 2 entries, got %d", len(dtos))
 	}
 }
+
+type readsFailAfterWriteRepository struct {
+	*fakeRepository
+	hasWritten bool
+}
+
+func (r *readsFailAfterWriteRepository) GetAll() ([]AllowedIPModel, error) {
+	if r.hasWritten {
+		return nil, errors.New("database unreachable")
+	}
+	return r.fakeRepository.GetAll()
+}
+
+func (r *readsFailAfterWriteRepository) Create(tx *sql.Tx, model AllowedIPModel) (AllowedIPModel, error) {
+	r.hasWritten = true
+	return r.fakeRepository.Create(tx, model)
+}
+
+func (r *readsFailAfterWriteRepository) Update(tx *sql.Tx, model AllowedIPModel) (AllowedIPModel, error) {
+	r.hasWritten = true
+	return r.fakeRepository.Update(tx, model)
+}
+
+func (r *readsFailAfterWriteRepository) Delete(tx *sql.Tx, id int) error {
+	r.hasWritten = true
+	return r.fakeRepository.Delete(tx, id)
+}
+
+func TestMutationsKeepTheCacheInStepWhenReadsFailAfterTheWrite(t *testing.T) {
+	repository := &readsFailAfterWriteRepository{fakeRepository: newFakeRepository()}
+	service := NewService(repository)
+	addr := mustAddr(t, "10.0.0.7")
+
+	created, err := service.CreateAllowedIP(CreateAllowedIPDto{CIDR: "10.0.0.0/24", Label: "lan"})
+	if err != nil {
+		t.Fatalf("create must succeed once the row is saved: %v", err)
+	}
+	if !service.IsAllowed(addr) {
+		t.Fatalf("saved entry must be allowed without re-reading the table")
+	}
+
+	repository.hasWritten = false
+	disabled := false
+	if _, err := service.UpdateAllowedIP(created.ID, UpdateAllowedIPDto{Enabled: &disabled}); err != nil {
+		t.Fatalf("disable must succeed once the row is saved: %v", err)
+	}
+	if service.IsAllowed(addr) {
+		t.Fatalf("disabled entry must stop allowing access right away")
+	}
+
+	repository.hasWritten = false
+	enabled := true
+	if _, err := service.UpdateAllowedIP(created.ID, UpdateAllowedIPDto{Enabled: &enabled}); err != nil {
+		t.Fatalf("enable: %v", err)
+	}
+	if err := service.DeleteAllowedIP(created.ID); err != nil {
+		t.Fatalf("delete must succeed once the row is removed: %v", err)
+	}
+	if service.IsAllowed(addr) {
+		t.Fatalf("deleted entry must stop allowing access right away")
+	}
+}

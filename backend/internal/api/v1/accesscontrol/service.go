@@ -6,23 +6,24 @@ import (
 	"fmt"
 	"net/netip"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	"nas-go/api/pkg/database"
 )
 
+type allowedPrefixesByEntryID map[int]netip.Prefix
+
 type Service struct {
 	Repository RepositoryInterface
 
-	// allowedPrefixes caches the enabled entries as parsed prefixes. The list
-	// is read on every request by the middleware and changes rarely, so it is
-	// rebuilt only at boot and after each CRUD mutation — never per request.
-	allowedPrefixes atomic.Value // []netip.Prefix
+	allowedPrefixes      atomic.Value
+	allowedPrefixesWrite sync.Mutex
 }
 
 func NewService(repository RepositoryInterface) ServiceInterface {
 	service := &Service{Repository: repository}
-	service.allowedPrefixes.Store([]netip.Prefix{})
+	service.allowedPrefixes.Store(allowedPrefixesByEntryID{})
 	if err := service.Reload(); err != nil {
 		// An unreadable whitelist must not take the server down: it just
 		// means only loopback can get in until the table is reachable.
@@ -120,9 +121,7 @@ func (s *Service) CreateAllowedIP(dto CreateAllowedIPDto) (AllowedIPDto, error) 
 		return AllowedIPDto{}, fmt.Errorf("CreateAllowedIP: %w", err)
 	}
 
-	if reloadErr := s.Reload(); reloadErr != nil {
-		return AllowedIPDto{}, fmt.Errorf("CreateAllowedIP reload: %w", reloadErr)
-	}
+	s.applySavedEntry(created)
 	return created.ToDto(), nil
 }
 
@@ -171,9 +170,7 @@ func (s *Service) UpdateAllowedIP(id int, dto UpdateAllowedIPDto) (AllowedIPDto,
 		return AllowedIPDto{}, fmt.Errorf("UpdateAllowedIP: %w", err)
 	}
 
-	if reloadErr := s.Reload(); reloadErr != nil {
-		return AllowedIPDto{}, fmt.Errorf("UpdateAllowedIP reload: %w", reloadErr)
-	}
+	s.applySavedEntry(updated)
 	return updated.ToDto(), nil
 }
 
@@ -192,9 +189,7 @@ func (s *Service) DeleteAllowedIP(id int) error {
 		return fmt.Errorf("DeleteAllowedIP: %w", err)
 	}
 
-	if reloadErr := s.Reload(); reloadErr != nil {
-		return fmt.Errorf("DeleteAllowedIP reload: %w", reloadErr)
-	}
+	s.forgetEntry(id)
 	return nil
 }
 
@@ -203,7 +198,7 @@ func (s *Service) IsAllowed(addr netip.Addr) bool {
 	// never matches a prefix, so the zone must go before Contains.
 	addr = addr.Unmap().WithZone("")
 
-	prefixes, _ := s.allowedPrefixes.Load().([]netip.Prefix)
+	prefixes, _ := s.allowedPrefixes.Load().(allowedPrefixesByEntryID)
 	for _, prefix := range prefixes {
 		if prefix.Contains(addr) {
 			return true
@@ -212,26 +207,64 @@ func (s *Service) IsAllowed(addr netip.Addr) bool {
 	return false
 }
 
+// Reload rebuilds the whitelist cache from the database. It runs at boot;
+// mutations keep the cache in step by applying the row they just saved, so a
+// failed re-read can never leave the cache behind a committed change.
 func (s *Service) Reload() error {
 	models, err := s.Repository.GetAll()
 	if err != nil {
 		return fmt.Errorf("Reload: %w", err)
 	}
 
-	prefixes := make([]netip.Prefix, 0, len(models))
+	prefixes := allowedPrefixesByEntryID{}
 	for _, model := range models {
-		if !model.Enabled {
-			continue
+		if prefix, isUsable := usablePrefixOf(model); isUsable {
+			prefixes[model.ID] = prefix
 		}
-		prefix, parseErr := netip.ParsePrefix(model.CIDR)
-		if parseErr != nil {
-			// A corrupt row must not block the valid ones.
-			fmt.Printf("accesscontrol: skipping invalid stored cidr %q: %v\n", model.CIDR, parseErr)
-			continue
-		}
-		prefixes = append(prefixes, prefix)
 	}
 
+	s.allowedPrefixesWrite.Lock()
+	defer s.allowedPrefixesWrite.Unlock()
 	s.allowedPrefixes.Store(prefixes)
 	return nil
+}
+
+func (s *Service) applySavedEntry(model AllowedIPModel) {
+	s.replaceCachedPrefixes(func(prefixes allowedPrefixesByEntryID) {
+		delete(prefixes, model.ID)
+		if prefix, isUsable := usablePrefixOf(model); isUsable {
+			prefixes[model.ID] = prefix
+		}
+	})
+}
+
+func (s *Service) forgetEntry(id int) {
+	s.replaceCachedPrefixes(func(prefixes allowedPrefixesByEntryID) {
+		delete(prefixes, id)
+	})
+}
+
+func (s *Service) replaceCachedPrefixes(change func(prefixes allowedPrefixesByEntryID)) {
+	s.allowedPrefixesWrite.Lock()
+	defer s.allowedPrefixesWrite.Unlock()
+
+	current, _ := s.allowedPrefixes.Load().(allowedPrefixesByEntryID)
+	updatedPrefixes := make(allowedPrefixesByEntryID, len(current)+1)
+	for entryID, prefix := range current {
+		updatedPrefixes[entryID] = prefix
+	}
+	change(updatedPrefixes)
+	s.allowedPrefixes.Store(updatedPrefixes)
+}
+
+func usablePrefixOf(model AllowedIPModel) (netip.Prefix, bool) {
+	if !model.Enabled {
+		return netip.Prefix{}, false
+	}
+	prefix, err := netip.ParsePrefix(model.CIDR)
+	if err != nil {
+		fmt.Printf("accesscontrol: skipping invalid stored cidr %q: %v\n", model.CIDR, err)
+		return netip.Prefix{}, false
+	}
+	return prefix, true
 }

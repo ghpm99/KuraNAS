@@ -147,7 +147,7 @@ Ordem: 29–38 → 39–45 → 46–50.
 ### Backend — risco
 - [x] 51. Sem service de acesso o middleware não é instalado e a API fica aberta (`routes.go:245-248`): falhar fechado, só loopback — `RN-01`.
 - [x] 52. Exclusão por WebDAV vai para a lixeira em vez de apagar do disco (E12) — `RN-10`, `CA-11`.
-- [ ] 53. Reload do cache que falha depois de gravar deixa a lista defasada e responde 500 com a linha gravada — `RN-04`.
+- [x] 53. Reload do cache que falha depois de gravar deixa a lista defasada e responde 500 com a linha gravada — `RN-04`.
 - [ ] 54. Duplicata simultânea bate na `UNIQUE` e vira 500: violação de unicidade (`23505`) mapeada para duplicata — `RN-03`.
 
 ### Backend — contrato e qualidade
