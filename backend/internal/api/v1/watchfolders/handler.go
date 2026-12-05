@@ -34,7 +34,7 @@ func (handler *Handler) GetWatchFoldersHandler(c *gin.Context) {
 	if err != nil {
 		handler.completeError(logModel, err)
 		applog.ErrorWithStack("get watch folders failed", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("SETTINGS_WATCH_FOLDER_SAVE_ERROR")})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("SETTINGS_WATCH_FOLDERS_LOAD_ERROR")})
 		return
 	}
 

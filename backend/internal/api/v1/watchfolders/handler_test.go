@@ -238,3 +238,20 @@ func TestSaveWatchFolderHandlersMapValidationErrorsToStatus(t *testing.T) {
 		})
 	}
 }
+
+func TestGetWatchFoldersHandlerErrorUsesWatchFoldersLoadMessage(t *testing.T) {
+	if err := i18n.LoadTranslations(); err != nil {
+		t.Fatalf("load translations: %v", err)
+	}
+	handler := NewHandler(&handlerServiceMock{getFn: func() ([]WatchFolderDto, error) {
+		return nil, errors.New("db down")
+	}}, nil)
+	ctx, rec := newWatchFoldersContext(http.MethodGet, "/watch-folders", nil)
+
+	handler.GetWatchFoldersHandler(ctx)
+
+	expectedBody := `{"error":"` + i18n.GetMessage("SETTINGS_WATCH_FOLDERS_LOAD_ERROR") + `"}`
+	if rec.Code != http.StatusInternalServerError || rec.Body.String() != expectedBody {
+		t.Fatalf("expected 500 %s, got %d %s", expectedBody, rec.Code, rec.Body.String())
+	}
+}

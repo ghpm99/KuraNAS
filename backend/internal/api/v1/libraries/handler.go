@@ -35,7 +35,7 @@ func (handler *Handler) GetLibrariesHandler(c *gin.Context) {
 	if err != nil {
 		handler.completeError(logModel, err)
 		applog.ErrorWithStack("get libraries failed", err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_GET_FILES")})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("SETTINGS_LIBRARIES_LOAD_ERROR")})
 		return
 	}
 

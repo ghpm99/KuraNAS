@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"nas-go/api/pkg/i18n"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -160,5 +162,24 @@ func TestUpdateLibraryHandlerUnexpectedError(t *testing.T) {
 
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("expected 500, got %d", rec.Code)
+	}
+}
+
+func TestGetLibrariesHandlerErrorUsesLibrariesLoadMessage(t *testing.T) {
+	if err := i18n.LoadTranslations(); err != nil {
+		t.Fatalf("load translations: %v", err)
+	}
+	handler := NewHandler(&handlerServiceMock{
+		getLibrariesFn: func() ([]LibraryDto, error) {
+			return nil, errors.New("fetch failed")
+		},
+	}, nil)
+	ctx, rec := newLibrariesContext(http.MethodGet, "/libraries", nil)
+
+	handler.GetLibrariesHandler(ctx)
+
+	expectedBody := `{"error":"` + i18n.GetMessage("SETTINGS_LIBRARIES_LOAD_ERROR") + `"}`
+	if rec.Code != http.StatusInternalServerError || rec.Body.String() != expectedBody {
+		t.Fatalf("expected 500 %s, got %d %s", expectedBody, rec.Code, rec.Body.String())
 	}
 }
