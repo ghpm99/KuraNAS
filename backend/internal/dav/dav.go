@@ -19,11 +19,13 @@ import (
 	"net/http"
 	"os"
 	"path"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"nas-go/api/internal/roots"
 	"nas-go/api/internal/storagevolume"
+	"nas-go/api/pkg/applog"
 
 	"golang.org/x/net/webdav"
 )
@@ -39,19 +41,30 @@ const Prefix = "/dav"
 // coldFiles may be nil, in which case files demoted to the cold tier are not
 // surfaced; with a catalog they are listed, stat'ed and read from their
 // physical location, and read-only for writes, renames and deletes.
-func NewHandler(coldFiles ColdFileCatalog) http.Handler {
+//
+// Deletes never touch the disk directly: they are handed to trashMover so
+// nothing disappears (spec 22 RN-10). A nil trashMover makes every delete fail
+// closed instead of falling back to permanent removal.
+func NewHandler(coldFiles ColdFileCatalog, trashMover TrashMover) http.Handler {
 	return &webdav.Handler{
 		Prefix:     Prefix,
-		FileSystem: &rootsFS{coldFiles: coldFiles},
+		FileSystem: &rootsFS{coldFiles: coldFiles, trashMover: trashMover},
 		LockSystem: webdav.NewMemLS(),
 	}
+}
+
+// TrashMover relocates an absolute path into the trash and updates the index,
+// so a WebDAV delete is recoverable like any delete made in the app.
+type TrashMover interface {
+	MoveToTrash(absolutePath string) error
 }
 
 // rootsFS is a webdav.FileSystem whose level zero is the list of enabled
 // storage roots; everything below dispatches into the owning root's disk
 // directory. The registry is re-read per call, so root changes apply live.
 type rootsFS struct {
-	coldFiles ColdFileCatalog
+	coldFiles  ColdFileCatalog
+	trashMover TrashMover
 }
 
 var errCrossRoot = fmt.Errorf("dav: rename across storage roots is not supported")
@@ -159,7 +172,34 @@ func (filesystem rootsFS) RemoveAll(ctx context.Context, name string) error {
 	if filesystem.isColdOnly(ctx, dir, rest) {
 		return os.ErrPermission
 	}
-	return dir.RemoveAll(ctx, rest)
+	return filesystem.moveToTrash(dir, rest)
+}
+
+func (filesystem rootsFS) moveToTrash(dir webdav.Dir, rest string) error {
+	if filesystem.trashMover == nil {
+		return os.ErrPermission
+	}
+	absolutePath, err := containedAbsolutePath(dir, rest)
+	if err != nil {
+		return err
+	}
+	if _, err := os.Lstat(absolutePath); err != nil {
+		return err
+	}
+	if err := filesystem.trashMover.MoveToTrash(absolutePath); err != nil {
+		applog.ErrorWithStack("dav: moving deleted entry to trash failed", err, "path", absolutePath)
+		return err
+	}
+	return nil
+}
+
+func containedAbsolutePath(dir webdav.Dir, rest string) (string, error) {
+	rootPath := filepath.Clean(string(dir))
+	absolutePath := filepath.Join(rootPath, filepath.FromSlash(rest))
+	if absolutePath == rootPath || !strings.HasPrefix(absolutePath, rootPath+string(filepath.Separator)) {
+		return "", os.ErrPermission
+	}
+	return absolutePath, nil
 }
 
 func (filesystem rootsFS) Rename(ctx context.Context, oldName string, newName string) error {

@@ -70,7 +70,7 @@ func setupColdDAV(t *testing.T) coldFixture {
 		}},
 	}}
 	return coldFixture{
-		handler:       NewHandler(catalog),
+		handler:       NewHandler(catalog, &recordingTrashMover{}),
 		hotRoot:       hotRoot,
 		coldFilePath:  coldFilePath,
 		logicalPath:   logicalPath,

@@ -29,7 +29,7 @@ func setupDAV(t *testing.T) (http.Handler, string, string) {
 		{ID: 1, Path: dataRoot, Label: "Dados", Enabled: true},
 		{ID: 2, Path: mediaRoot, Label: "Midia", Enabled: true},
 	})
-	return NewHandler(nil), dataRoot, mediaRoot
+	return NewHandler(nil, &recordingTrashMover{}), dataRoot, mediaRoot
 }
 
 func doDAV(handler http.Handler, method string, target string, body string, headers map[string]string) *httptest.ResponseRecorder {
@@ -101,8 +101,8 @@ func TestMkcolDeleteAndMoveWithinRoot(t *testing.T) {
 	if response := doDAV(handler, http.MethodDelete, "/dav/Dados/docs", "", nil); response.Code != http.StatusNoContent {
 		t.Fatalf("DELETE: expected 204, got %d", response.Code)
 	}
-	if _, err := os.Stat(filepath.Join(dataRoot, "docs")); !os.IsNotExist(err) {
-		t.Fatalf("DELETE must remove from disk, stat err=%v", err)
+	if _, err := os.Stat(filepath.Join(dataRoot, "docs")); err != nil {
+		t.Fatalf("DELETE must not remove from disk itself, stat err=%v", err)
 	}
 }
 
@@ -212,7 +212,7 @@ func TestStatOfRootEntryUsesLabel(t *testing.T) {
 func TestRootsFSUnitEdges(t *testing.T) {
 	handler, dataRoot, _ := setupDAV(t)
 	_ = handler
-	fsys := rootsFS{}
+	fsys := rootsFS{trashMover: &recordingTrashMover{}}
 	ctx := t.Context()
 
 	// Rename involving the virtual level zero or a root entry is refused.

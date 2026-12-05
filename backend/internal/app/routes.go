@@ -74,13 +74,20 @@ func registerWebDAVRoutes(router *gin.Engine, context *AppContext) {
 	if context != nil && context.DB != nil {
 		coldFiles = dav.NewColdFileRepository(context.DB)
 	}
-	handler := gin.WrapH(dav.NewHandler(coldFiles))
+	handler := gin.WrapH(dav.NewHandler(coldFiles, newWebDAVTrashMover(context)))
 	for _, davPath := range []string{dav.Prefix + "/*path", dav.Prefix} {
 		router.Any(davPath, handler)
 		for _, webDAVMethod := range webDAVOnlyMethods {
 			router.Handle(webDAVMethod, davPath, handler)
 		}
 	}
+}
+
+func newWebDAVTrashMover(context *AppContext) dav.TrashMover {
+	if context == nil || context.Files == nil || context.Files.Service == nil || context.Trash == nil || context.Trash.Service == nil {
+		return nil
+	}
+	return newDavTrashMover(context.Files.Service, context.Trash.Service)
 }
 
 var webDAVOnlyMethods = []string{"PROPFIND", "PROPPATCH", "MKCOL", "COPY", "MOVE", "LOCK", "UNLOCK"}
