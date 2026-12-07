@@ -42,6 +42,12 @@ func (r *progressJobsRepo) UpdateStepExecution(tx *sql.Tx, stepID int, status st
 	r.progress = append(r.progress, progress)
 	return true, nil
 }
+func (r *progressJobsRepo) ClaimJob(tx *sql.Tx, jobID int, expectedStatus string, startedAt time.Time) (bool, error) {
+	return true, nil
+}
+func (r *progressJobsRepo) ClaimStep(tx *sql.Tx, stepID int, expectedStatus string, attempts int, startedAt time.Time) (bool, error) {
+	return true, nil
+}
 func (r *progressJobsRepo) DeferStepForTimeout(tx *sql.Tx, stepID int, attempts int, lastError string) (bool, error) {
 	return true, nil
 }

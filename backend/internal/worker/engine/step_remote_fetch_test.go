@@ -217,6 +217,9 @@ func TestSchedulerRecordsACanceledStepAsCanceledNotFailed(t *testing.T) {
 	repository := newFakeJobsRepository()
 	fetchStep := runningRemoteFetchJob(t, repository, ingestapi.RemoteFetchStepPayload{URL: "https://x.test/v"})
 	fetchStep.Status = string(jobdomain.StepStatusQueued)
+	repository.mu.Lock()
+	repository.steps[fetchStep.ID] = fetchStep
+	repository.mu.Unlock()
 	scheduler := &JobScheduler{
 		repository: repository,
 		executors: map[jobdomain.StepType]StepExecutor{

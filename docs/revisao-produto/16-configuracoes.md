@@ -158,7 +158,7 @@ Ordem: 29–38 → 39–45 → 46–50.
 - [x] 59. Carga da whitelist no boot e reload com `applog.ErrorWithStack` (hoje `fmt.Printf`); mutações e `GET /access-control/ips` com stack no log de arquivo — `00/RN-42`.
 - [x] 60. Comentários de corpo fora de `accesscontrol/` (middleware, service, repository) e dos trechos de `routes.go`/`app.go` desse domínio.
 - [x] 61. Verificar no sistema rodando que arquivo criado por WebDAV entra no índice sem ação manual; corrigir se não entrar — `RN-10`, `CA-10`. Verificado em 2026-12-07 (MKCOL + PUT por `/dav/`): pasta e arquivo entram no índice sozinhos via watcher → `fs_event`, mas o arquivo entrou **duas vezes** — o scheduler executa o mesmo job duas vezes (o poll de `queued` reenfileira um job que saiu da fila em memória e espera vaga antes de virar `running`) e o `persist` é check-then-insert sem trava; 176 execuções dobradas nos logs de dev.
-  - [ ] 61.1. Claim atômico de job e de step (`queued → running` só se ainda `queued`); execução perdida no claim sai sem rodar — `21/RN-08`.
+  - [x] 61.1. Claim atômico de job e de step (`queued → running` só se ainda `queued`); execução perdida no claim sai sem rodar — `21/RN-08`.
   - [ ] 61.2. Índice único parcial em `home_file(path) WHERE deleted_at IS NULL` + insert que trata conflito; migration limpa duplicatas existentes religando as referências à linha mantida — `21/RN-08`.
 
 ### Frontend

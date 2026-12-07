@@ -45,6 +45,12 @@ func (r *fakeJobsRepo) UpdateJobExecution(tx *sql.Tx, jobID int, status string, 
 func (r *fakeJobsRepo) UpdateStepExecution(tx *sql.Tx, stepID int, status string, progress int, attempts int, startedAt *time.Time, endedAt *time.Time, lastError *string) (bool, error) {
 	return true, nil
 }
+func (r *fakeJobsRepo) ClaimJob(tx *sql.Tx, jobID int, expectedStatus string, startedAt time.Time) (bool, error) {
+	return true, nil
+}
+func (r *fakeJobsRepo) ClaimStep(tx *sql.Tx, stepID int, expectedStatus string, attempts int, startedAt time.Time) (bool, error) {
+	return true, nil
+}
 func (r *fakeJobsRepo) DeferStepForTimeout(tx *sql.Tx, stepID int, attempts int, lastError string) (bool, error) {
 	return true, nil
 }

@@ -60,3 +60,9 @@ var ListTakeoutImportIDsByJobIDsQuery string
 
 //go:embed list_ingest_download_ids_by_job_ids.sql
 var ListIngestDownloadIDsByJobIDsQuery string
+
+//go:embed claim_job.sql
+var ClaimJobQuery string
+
+//go:embed claim_step.sql
+var ClaimStepQuery string

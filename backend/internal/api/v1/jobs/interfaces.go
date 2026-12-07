@@ -19,6 +19,8 @@ type RepositoryInterface interface {
 	UpdateJobExecution(tx *sql.Tx, jobID int, status string, startedAt *time.Time, endedAt *time.Time, cancelRequested *bool, lastError *string) (bool, error)
 	CancelActiveJob(jobID int) (bool, error)
 	UpdateStepExecution(tx *sql.Tx, stepID int, status string, progress int, attempts int, startedAt *time.Time, endedAt *time.Time, lastError *string) (bool, error)
+	ClaimJob(tx *sql.Tx, jobID int, expectedStatus string, startedAt time.Time) (bool, error)
+	ClaimStep(tx *sql.Tx, stepID int, expectedStatus string, attempts int, startedAt time.Time) (bool, error)
 	DeferStepForTimeout(tx *sql.Tx, stepID int, attempts int, lastError string) (bool, error)
 	RequeueJob(tx *sql.Tx, jobID int) (bool, error)
 	RecoverInterruptedWork(tx *sql.Tx) (int64, int64, error)

@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -309,6 +310,37 @@ func (r *fakeJobsRepository) UpdateStepExecution(tx *sql.Tx, stepID int, status 
 	}
 
 	r.steps[stepID] = step
+	return true, nil
+}
+
+func (r *fakeJobsRepository) ClaimJob(tx *sql.Tx, jobID int, expectedStatus string, startedAt time.Time) (bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	storedJob, exists := r.jobs[jobID]
+	if !exists || storedJob.Status != expectedStatus {
+		return false, nil
+	}
+
+	storedJob.Status = string(jobdomain.JobStatusRunning)
+	storedJob.StartedAt = &startedAt
+	r.jobs[jobID] = storedJob
+	return true, nil
+}
+
+func (r *fakeJobsRepository) ClaimStep(tx *sql.Tx, stepID int, expectedStatus string, attempts int, startedAt time.Time) (bool, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	storedStep, exists := r.steps[stepID]
+	if !exists || storedStep.Status != expectedStatus {
+		return false, nil
+	}
+
+	storedStep.Status = string(jobdomain.StepStatusRunning)
+	storedStep.Attempts = attempts
+	storedStep.StartedAt = &startedAt
+	r.steps[stepID] = storedStep
 	return true, nil
 }
 
@@ -666,3 +698,117 @@ func TestJobSchedulerKeepsCanceledStatusWhenCancellationIsRequestedDuringExecuti
 }
 
 func (r *fakeJobsRepository) DeleteExpiredFinishedJobs() (int64, error) { return 0, nil }
+
+func newSingleStepJob(t *testing.T, repo *fakeJobsRepository, scheduler *JobScheduler) int {
+	t.Helper()
+	orchestrator := NewJobOrchestrator(repo, scheduler)
+	jobID, err := orchestrator.CreateJob(PlannedJob{
+		Type:     jobdomain.JobTypeStartupScan,
+		Priority: jobdomain.JobPriorityLow,
+		Scope:    jobdomain.JobScope{Root: "/data"},
+		Steps: []PlannedStep{
+			{Key: "scan", Type: jobdomain.StepTypeScanFilesystem, MaxAttempts: 1},
+		},
+	})
+	if err != nil {
+		t.Fatalf("unexpected create job error: %v", err)
+	}
+	return jobID
+}
+
+func TestProcessJobConcurrentCallsRunStepExactlyOnce(t *testing.T) {
+	repo := newFakeJobsRepository()
+	var executorRuns int64
+	var finishedCallbacks int64
+	scheduler := NewJobScheduler(repo, map[jobdomain.StepType]StepExecutor{
+		jobdomain.StepTypeScanFilesystem: func(step jobsapi.StepModel) error {
+			atomic.AddInt64(&executorRuns, 1)
+			time.Sleep(50 * time.Millisecond)
+			return nil
+		},
+	})
+	scheduler.SetOnJobFinished(func(jobID int, jobType string, status jobdomain.JobStatus) {
+		atomic.AddInt64(&finishedCallbacks, 1)
+	})
+	jobID := newSingleStepJob(t, repo, scheduler)
+
+	var wg sync.WaitGroup
+	for range 4 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if err := scheduler.processJob(jobID); err != nil {
+				t.Errorf("processJob returned error: %v", err)
+			}
+		}()
+	}
+	wg.Wait()
+
+	if runs := atomic.LoadInt64(&executorRuns); runs != 1 {
+		t.Fatalf("expected the step executor to run once, ran %d times", runs)
+	}
+	if finished := atomic.LoadInt64(&finishedCallbacks); finished != 1 {
+		t.Fatalf("expected one job finished callback, got %d", finished)
+	}
+	if atomic.LoadInt64(&scheduler.finishedJobs) != 1 {
+		t.Fatalf("expected one finished job counted")
+	}
+}
+
+func TestProcessJobSkipsJobNotQueued(t *testing.T) {
+	repo := newFakeJobsRepository()
+	var executorRuns int64
+	scheduler := NewJobScheduler(repo, map[jobdomain.StepType]StepExecutor{
+		jobdomain.StepTypeScanFilesystem: func(step jobsapi.StepModel) error {
+			atomic.AddInt64(&executorRuns, 1)
+			return nil
+		},
+	})
+	jobID := newSingleStepJob(t, repo, scheduler)
+	repo.mu.Lock()
+	runningJob := repo.jobs[jobID]
+	runningJob.Status = string(jobdomain.JobStatusRunning)
+	repo.jobs[jobID] = runningJob
+	repo.mu.Unlock()
+
+	if err := scheduler.processJob(jobID); err != nil {
+		t.Fatalf("processJob returned error: %v", err)
+	}
+	if runs := atomic.LoadInt64(&executorRuns); runs != 0 {
+		t.Fatalf("executor must not run for an already claimed job, ran %d times", runs)
+	}
+}
+
+func TestExecuteStepSkipsExecutorWhenClaimFails(t *testing.T) {
+	repo := newFakeJobsRepository()
+	var executorRuns int64
+	scheduler := NewJobScheduler(repo, map[jobdomain.StepType]StepExecutor{
+		jobdomain.StepTypeScanFilesystem: func(step jobsapi.StepModel) error {
+			atomic.AddInt64(&executorRuns, 1)
+			return nil
+		},
+	})
+	jobID := newSingleStepJob(t, repo, scheduler)
+	steps, err := repo.GetStepsByJobID(jobID)
+	if err != nil || len(steps) != 1 {
+		t.Fatalf("expected one step, got %d (%v)", len(steps), err)
+	}
+	staleStep := steps[0]
+	repo.mu.Lock()
+	claimedStep := repo.steps[staleStep.ID]
+	claimedStep.Status = string(jobdomain.StepStatusRunning)
+	repo.steps[staleStep.ID] = claimedStep
+	repo.mu.Unlock()
+
+	if err := scheduler.executeStep(staleStep); err != nil {
+		t.Fatalf("executeStep returned error: %v", err)
+	}
+	if runs := atomic.LoadInt64(&executorRuns); runs != 0 {
+		t.Fatalf("executor must not run when the claim fails, ran %d times", runs)
+	}
+	for stepType, semaphore := range scheduler.stepSem {
+		if len(semaphore) != 0 {
+			t.Fatalf("semaphore for %s must be released, holds %d", stepType, len(semaphore))
+		}
+	}
+}

@@ -206,3 +206,99 @@ func TestJobRepositoryUpdateErrors(t *testing.T) {
 		t.Fatalf("unmet sqlmock expectations: %v", err)
 	}
 }
+
+func TestJobRepositoryClaimJob(t *testing.T) {
+	startedAt := time.Now()
+	cases := []struct {
+		name         string
+		rowsAffected int64
+		execError    error
+		wantClaimed  bool
+		wantError    bool
+	}{
+		{name: "one row claims", rowsAffected: 1, wantClaimed: true},
+		{name: "no row means already claimed", rowsAffected: 0},
+		{name: "exec error is returned", execError: errors.New("boom"), wantError: true},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			repo, mock, db := newJobRepoWithMock(t)
+			defer db.Close()
+
+			mock.ExpectBegin()
+			expectation := mock.ExpectExec(regexp.QuoteMeta(queries.ClaimJobQuery)).
+				WithArgs(7, "queued", startedAt)
+			if testCase.execError != nil {
+				expectation.WillReturnError(testCase.execError)
+				mock.ExpectRollback()
+			} else {
+				expectation.WillReturnResult(sqlmock.NewResult(0, testCase.rowsAffected))
+				mock.ExpectCommit()
+			}
+
+			var claimed bool
+			err := repo.GetDbContext().ExecTx(func(tx *sql.Tx) error {
+				var claimErr error
+				claimed, claimErr = repo.ClaimJob(tx, 7, "queued", startedAt)
+				return claimErr
+			})
+			if (err != nil) != testCase.wantError {
+				t.Fatalf("unexpected error state: %v", err)
+			}
+			if claimed != testCase.wantClaimed {
+				t.Fatalf("claimed = %v, want %v", claimed, testCase.wantClaimed)
+			}
+			if err := mock.ExpectationsWereMet(); err != nil {
+				t.Fatalf("unmet sqlmock expectations: %v", err)
+			}
+		})
+	}
+}
+
+func TestJobRepositoryClaimStep(t *testing.T) {
+	startedAt := time.Now()
+	cases := []struct {
+		name         string
+		rowsAffected int64
+		execError    error
+		wantClaimed  bool
+		wantError    bool
+	}{
+		{name: "one row claims", rowsAffected: 1, wantClaimed: true},
+		{name: "no row means already claimed", rowsAffected: 0},
+		{name: "exec error is returned", execError: errors.New("boom"), wantError: true},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			repo, mock, db := newJobRepoWithMock(t)
+			defer db.Close()
+
+			mock.ExpectBegin()
+			expectation := mock.ExpectExec(regexp.QuoteMeta(queries.ClaimStepQuery)).
+				WithArgs(9, "queued", 2, startedAt)
+			if testCase.execError != nil {
+				expectation.WillReturnError(testCase.execError)
+				mock.ExpectRollback()
+			} else {
+				expectation.WillReturnResult(sqlmock.NewResult(0, testCase.rowsAffected))
+				mock.ExpectCommit()
+			}
+
+			var claimed bool
+			err := repo.GetDbContext().ExecTx(func(tx *sql.Tx) error {
+				var claimErr error
+				claimed, claimErr = repo.ClaimStep(tx, 9, "queued", 2, startedAt)
+				return claimErr
+			})
+			if (err != nil) != testCase.wantError {
+				t.Fatalf("unexpected error state: %v", err)
+			}
+			if claimed != testCase.wantClaimed {
+				t.Fatalf("claimed = %v, want %v", claimed, testCase.wantClaimed)
+			}
+			if err := mock.ExpectationsWereMet(); err != nil {
+				t.Fatalf("unmet sqlmock expectations: %v", err)
+			}
+		})
+	}
+}

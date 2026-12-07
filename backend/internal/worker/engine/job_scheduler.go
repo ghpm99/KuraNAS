@@ -296,8 +296,13 @@ func (s *JobScheduler) processJob(jobID int) error {
 	}
 
 	now := time.Now()
-	if _, err := s.updateJobExecution(jobID, string(job.JobStatusRunning), &now, nil, nil, nil); err != nil {
+	claimed, err := s.claimJob(jobID, string(job.JobStatusQueued), now)
+	if err != nil {
 		return err
+	}
+	if !claimed {
+		applog.Debug("job already claimed", "job_id", jobID)
+		return nil
 	}
 
 	jobType := ""
@@ -487,12 +492,19 @@ func (s *JobScheduler) executeStep(step jobs.StepModel) error {
 	}
 
 	started := time.Now()
-	_, err := s.updateStepExecution(step.ID, string(job.StepStatusRunning), step.Progress, step.Attempts+1, &started, nil, nil)
+	claimed, err := s.claimStep(step.ID, step.Status, step.Attempts+1, started)
 	if err != nil {
 		if release != nil {
 			release()
 		}
 		return err
+	}
+	if !claimed {
+		if release != nil {
+			release()
+		}
+		applog.Debug("step already claimed", "job_id", step.JobID, "step_id", step.ID)
+		return nil
 	}
 
 	applog.Debug("step started",
@@ -585,6 +597,26 @@ func (s *JobScheduler) updateStepExecution(stepID int, status string, progress i
 			return false, fmt.Errorf("update step %d execution: %w", stepID, err)
 		}
 		return updated, nil
+	})
+}
+
+func (s *JobScheduler) claimJob(jobID int, expectedStatus string, startedAt time.Time) (bool, error) {
+	return s.withTx(func(tx *sql.Tx) (bool, error) {
+		claimed, err := s.repository.ClaimJob(tx, jobID, expectedStatus, startedAt)
+		if err != nil {
+			return false, fmt.Errorf("claim job %d: %w", jobID, err)
+		}
+		return claimed, nil
+	})
+}
+
+func (s *JobScheduler) claimStep(stepID int, expectedStatus string, attempts int, startedAt time.Time) (bool, error) {
+	return s.withTx(func(tx *sql.Tx) (bool, error) {
+		claimed, err := s.repository.ClaimStep(tx, stepID, expectedStatus, attempts, startedAt)
+		if err != nil {
+			return false, fmt.Errorf("claim step %d: %w", stepID, err)
+		}
+		return claimed, nil
 	})
 }
 

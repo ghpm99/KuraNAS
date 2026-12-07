@@ -3,6 +3,7 @@ package jobs_test
 import (
 	"database/sql"
 	"testing"
+	"time"
 
 	"nas-go/api/internal/api/v1/jobs"
 	"nas-go/api/internal/testutil"
@@ -402,5 +403,80 @@ func TestEntityIDsByJobIDs_Postgres(t *testing.T) {
 	emptyLookup, err := repo.GetTakeoutImportIDsByJobIDs(nil)
 	if err != nil || len(emptyLookup) != 0 {
 		t.Fatalf("expected empty lookup, got %v %v", emptyLookup, err)
+	}
+}
+
+func TestClaimJobAndStep_Postgres(t *testing.T) {
+	dbCtx := testutil.NewPostgresDB(t, "kuranas_jobs_it")
+	truncateWorkerTables(t, dbCtx)
+
+	repo := jobs.NewRepository(dbCtx)
+
+	var createdJob jobs.JobModel
+	var createdStep jobs.StepModel
+	err := dbCtx.ExecTx(func(tx *sql.Tx) error {
+		var createErr error
+		createdJob, createErr = repo.CreateJob(tx, jobs.JobModel{
+			Type: "startup_scan", Priority: "low", Scope: []byte("{}"), Status: "queued",
+		})
+		if createErr != nil {
+			return createErr
+		}
+		createdStep, createErr = repo.CreateStep(tx, jobs.StepModel{
+			JobID: createdJob.ID, Type: "scan_filesystem", Status: "queued", MaxAttempts: 2,
+		})
+		return createErr
+	})
+	if err != nil {
+		t.Fatalf("seed job and step: %v", err)
+	}
+
+	startedAt := time.Now()
+	claim := func(claimFn func(tx *sql.Tx) (bool, error)) bool {
+		t.Helper()
+		var claimed bool
+		if txErr := dbCtx.ExecTx(func(tx *sql.Tx) error {
+			var claimErr error
+			claimed, claimErr = claimFn(tx)
+			return claimErr
+		}); txErr != nil {
+			t.Fatalf("claim transaction failed: %v", txErr)
+		}
+		return claimed
+	}
+
+	claimJob := func(tx *sql.Tx) (bool, error) {
+		return repo.ClaimJob(tx, createdJob.ID, "queued", startedAt)
+	}
+	if !claim(claimJob) {
+		t.Fatalf("first job claim must succeed")
+	}
+	if claim(claimJob) {
+		t.Fatalf("second job claim must fail once the job is running")
+	}
+
+	claimStep := func(tx *sql.Tx) (bool, error) {
+		return repo.ClaimStep(tx, createdStep.ID, "queued", 1, startedAt)
+	}
+	if !claim(claimStep) {
+		t.Fatalf("first step claim must succeed")
+	}
+	if claim(claimStep) {
+		t.Fatalf("second step claim must fail once the step is running")
+	}
+
+	storedJob, err := repo.GetJobByID(createdJob.ID)
+	if err != nil {
+		t.Fatalf("read job: %v", err)
+	}
+	if storedJob.Status != "running" || storedJob.StartedAt == nil {
+		t.Fatalf("job must be running with started_at, got %q %v", storedJob.Status, storedJob.StartedAt)
+	}
+	steps, err := repo.GetStepsByJobID(createdJob.ID)
+	if err != nil || len(steps) != 1 {
+		t.Fatalf("read steps: %d %v", len(steps), err)
+	}
+	if steps[0].Status != "running" || steps[0].Attempts != 1 || steps[0].StartedAt == nil {
+		t.Fatalf("step must be running, attempts 1, started_at set, got %+v", steps[0])
 	}
 }

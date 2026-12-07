@@ -449,6 +449,34 @@ func (r *Repository) UpdateStepExecution(
 	return affectedRows == 1, nil
 }
 
+// ClaimJob atomically moves a job from expectedStatus to running. It returns
+// false when the job is no longer in expectedStatus, meaning another execution
+// already took it.
+func (r *Repository) ClaimJob(tx *sql.Tx, jobID int, expectedStatus string, startedAt time.Time) (bool, error) {
+	return r.claimRow("ClaimJob", tx, queries.ClaimJobQuery, jobID, expectedStatus, startedAt)
+}
+
+// ClaimStep atomically moves a step from expectedStatus to running and records
+// the attempt number. It returns false when the step is no longer in
+// expectedStatus.
+func (r *Repository) ClaimStep(tx *sql.Tx, stepID int, expectedStatus string, attempts int, startedAt time.Time) (bool, error) {
+	return r.claimRow("ClaimStep", tx, queries.ClaimStepQuery, stepID, expectedStatus, attempts, startedAt)
+}
+
+func (r *Repository) claimRow(operation string, tx *sql.Tx, query string, args ...any) (bool, error) {
+	execution, err := tx.Exec(query, args...)
+	if err != nil {
+		return false, fmt.Errorf("%s: %w", operation, err)
+	}
+
+	affectedRows, err := execution.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("%s rows affected: %w", operation, err)
+	}
+
+	return affectedRows == 1, nil
+}
+
 // DeferStepForTimeout returns a step to the queue after a timeout without
 // consuming its retry budget (attempts is reset to the pre-run value) and bumps
 // timeout_count, which is the signal tracked for files stuck in recurring
