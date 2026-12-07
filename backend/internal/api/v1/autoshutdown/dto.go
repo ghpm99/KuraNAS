@@ -19,7 +19,8 @@ type SuggestedTimeDto struct {
 }
 
 // StatusDto is the response of GET /auto-shutdown/status. ShutdownAt and
-// SecondsRemaining are null unless State is "warning".
+// SecondsRemaining are null unless State is "warning". PostponedReason is the
+// translated explanation and is only filled when State is "postponed".
 type StatusDto struct {
 	State            string     `json:"state"`
 	ShutdownAt       *time.Time `json:"shutdown_at"`

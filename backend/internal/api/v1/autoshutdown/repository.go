@@ -67,3 +67,21 @@ func (r *Repository) GetShutdownTimeMedian() (float64, int, error) {
 	}
 	return medianSeconds.Float64, sampleSize, nil
 }
+
+func (r *Repository) GetRunningJobType() (string, bool, error) {
+	var jobType string
+	isFound := true
+
+	err := r.DbContext.QueryTx(func(tx *sql.Tx) error {
+		scanErr := tx.QueryRow(queries.GetRunningJobTypeQuery).Scan(&jobType)
+		if errors.Is(scanErr, sql.ErrNoRows) {
+			isFound = false
+			return nil
+		}
+		return scanErr
+	})
+	if err != nil {
+		return "", false, fmt.Errorf("GetRunningJobType: %w", err)
+	}
+	return jobType, isFound, nil
+}

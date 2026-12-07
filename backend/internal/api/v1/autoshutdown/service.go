@@ -90,3 +90,11 @@ func (s *Service) DueNow(now time.Time) (bool, int, error) {
 	}
 	return true, settings.GracePeriodSeconds, nil
 }
+
+func (s *Service) IsEnabled() (bool, error) {
+	settings, err := s.loadSettings()
+	if err != nil {
+		return false, err
+	}
+	return settings.Enabled, nil
+}

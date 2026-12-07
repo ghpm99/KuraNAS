@@ -4,14 +4,19 @@ import (
 	"errors"
 	"testing"
 	"time"
+
+	"nas-go/api/pkg/i18n"
 )
 
 type stubScheduleService struct {
-	due   bool
-	grace int
-	err   error
-	calls int
+	due        bool
+	grace      int
+	err        error
+	calls      int
+	isDisabled bool
 }
+
+func (s *stubScheduleService) IsEnabled() (bool, error) { return !s.isDisabled, nil }
 
 func (s *stubScheduleService) DueNow(now time.Time) (bool, int, error) {
 	s.calls++
@@ -27,12 +32,23 @@ func mustTime(t *testing.T, value string) time.Time {
 	return parsed
 }
 
+type stubActivitySource struct {
+	isActive bool
+	err      error
+}
+
+func (s *stubActivitySource) ActiveReasonKey(now time.Time) (string, bool, error) {
+	return postponedBackupKey, s.isActive, s.err
+}
+
 type schedulerHarness struct {
-	scheduler     *Scheduler
-	countdown     *Countdown
-	now           time.Time
-	shutdownCalls int
-	notifyCalls   int
+	scheduler              *Scheduler
+	countdown              *Countdown
+	now                    time.Time
+	shutdownCalls          int
+	notifyCalls            int
+	postponedNotifications []string
+	activity               *stubActivitySource
 }
 
 func newHarness(t *testing.T, service SchedulerInterface, startAt string) *schedulerHarness {
@@ -43,6 +59,10 @@ func newHarness(t *testing.T, service SchedulerInterface, startAt string) *sched
 		func(graceSeconds int) { harness.notifyCalls++ },
 		time.Minute,
 	)
+	harness.activity = &stubActivitySource{}
+	harness.scheduler.WithActivitySources(harness.activity).WithPostponedNotifier(func(reasonText string) {
+		harness.postponedNotifications = append(harness.postponedNotifications, reasonText)
+	})
 	clock := func() time.Time { return harness.now }
 	harness.scheduler.nowFn = clock
 	harness.countdown.nowFn = clock
@@ -197,5 +217,110 @@ func TestSchedulerRunShutsDownWhenWarningTimerEnds(t *testing.T) {
 	case <-shutdownDone:
 	case <-time.After(3 * time.Second):
 		t.Fatal("expected the dedicated warning timer to trigger the shutdown")
+	}
+}
+
+func TestSchedulerPostponesWhenDueAndBackupRunning(t *testing.T) {
+	harness := newHarness(t, &stubScheduleService{due: true, grace: 60}, "2026-06-15 03:00")
+	harness.activity.isActive = true
+
+	harness.scheduler.tick()
+	harness.scheduler.tick()
+
+	status := harness.countdown.Status()
+	if status.State != "postponed" || status.PostponedReason != i18n.GetMessage(postponedBackupKey) {
+		t.Fatalf("expected postponed with translated reason, got %+v", status)
+	}
+	if harness.shutdownCalls != 0 || harness.notifyCalls != 0 || len(harness.postponedNotifications) != 1 {
+		t.Fatalf("unexpected calls shutdown=%d notify=%d postponed=%d", harness.shutdownCalls, harness.notifyCalls, len(harness.postponedNotifications))
+	}
+}
+
+func TestSchedulerOpensWarningWhenActivityEndsOutsideDueMinute(t *testing.T) {
+	service := &stubScheduleService{due: true, grace: 60}
+	harness := newHarness(t, service, "2026-06-15 03:00")
+	harness.activity.isActive = true
+	harness.scheduler.tick()
+
+	service.due = false
+	harness.activity.isActive = false
+	harness.advance(10 * time.Minute)
+
+	status := harness.countdown.Status()
+	if status.State != "warning" || harness.notifyCalls != 1 || harness.shutdownCalls != 0 {
+		t.Fatalf("expected a fresh warning, got %+v notify=%d shutdown=%d", status, harness.notifyCalls, harness.shutdownCalls)
+	}
+	harness.advance(61 * time.Second)
+	if harness.shutdownCalls != 1 {
+		t.Fatalf("expected shutdown after the warning, got %d", harness.shutdownCalls)
+	}
+}
+
+func TestSchedulerPostponesWhenWarningEndsDuringActivity(t *testing.T) {
+	service := &stubScheduleService{due: true, grace: 60}
+	harness := newHarness(t, service, "2026-06-15 03:00")
+	harness.scheduler.tick()
+
+	service.due = false
+	harness.activity.isActive = true
+	harness.advance(61 * time.Second)
+
+	if harness.shutdownCalls != 0 || harness.countdown.Status().State != "postponed" || len(harness.postponedNotifications) != 1 {
+		t.Fatalf("expected postponement without shutdown, got shutdown=%d status=%+v", harness.shutdownCalls, harness.countdown.Status())
+	}
+
+	harness.activity.isActive = false
+	harness.advance(time.Minute)
+	if harness.countdown.Status().State != "warning" || harness.notifyCalls != 2 || harness.shutdownCalls != 0 {
+		t.Fatalf("expected a new warning, got %+v notify=%d", harness.countdown.Status(), harness.notifyCalls)
+	}
+	harness.advance(61 * time.Second)
+	if harness.shutdownCalls != 1 {
+		t.Fatalf("expected shutdown after the new warning, got %d", harness.shutdownCalls)
+	}
+}
+
+func TestSchedulerDropsPostponementOnDateChange(t *testing.T) {
+	service := &stubScheduleService{due: true, grace: 60}
+	harness := newHarness(t, service, "2026-06-15 02:00")
+	harness.activity.isActive = true
+	harness.scheduler.tick()
+
+	service.due = false
+	harness.activity.isActive = false
+	harness.now = mustTime(t, "2026-06-16 10:00")
+	harness.scheduler.tick()
+
+	if harness.countdown.Status().State != "idle" || harness.notifyCalls != 0 || harness.shutdownCalls != 0 {
+		t.Fatalf("expected the old postponement dropped, got %+v", harness.countdown.Status())
+	}
+}
+
+func TestSchedulerDropsPostponementWhenDisabled(t *testing.T) {
+	service := &stubScheduleService{due: true, grace: 60}
+	harness := newHarness(t, service, "2026-06-15 03:00")
+	harness.activity.isActive = true
+	harness.scheduler.tick()
+
+	service.due = false
+	service.isDisabled = true
+	harness.activity.isActive = false
+	harness.advance(time.Minute)
+
+	if harness.countdown.Status().State != "idle" || harness.notifyCalls != 0 {
+		t.Fatalf("expected idle after disabling, got %+v", harness.countdown.Status())
+	}
+}
+
+func TestSchedulerTreatsActivitySourceErrorAsInactive(t *testing.T) {
+	harness := newHarness(t, &stubScheduleService{due: true, grace: 60}, "2026-06-15 03:00")
+	harness.activity.err = errors.New("db down")
+	harness.activity.isActive = true
+
+	harness.scheduler.tick()
+	harness.advance(61 * time.Second)
+
+	if harness.shutdownCalls != 1 {
+		t.Fatalf("expected shutdown to proceed on source error, got %d", harness.shutdownCalls)
 	}
 }

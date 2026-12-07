@@ -10,14 +10,21 @@ import (
 )
 
 type stubRepository struct {
-	document   string
-	found      bool
-	getErr     error
-	upsertErr  error
-	upserted   string
-	median     float64
-	sampleSize int
-	medianErr  error
+	document       string
+	found          bool
+	getErr         error
+	upsertErr      error
+	upserted       string
+	median         float64
+	sampleSize     int
+	medianErr      error
+	runningJobType string
+	isJobRunning   bool
+	runningJobErr  error
+}
+
+func (s *stubRepository) GetRunningJobType() (string, bool, error) {
+	return s.runningJobType, s.isJobRunning, s.runningJobErr
 }
 
 func (s *stubRepository) GetDbContext() *database.DbContext { return nil }

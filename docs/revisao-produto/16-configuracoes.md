@@ -199,7 +199,7 @@ Ordem: 29–38 → 39–45 → 46–50.
 ## D. Configurações e sistema — lacunas
 
 ### Backend — risco
-- [ ] 73. Desligamento não considera atividade (E17): estado `postponed` com motivo traduzido, reavaliado a cada tick e de novo ao fim do aviso, notificação ao adiar, faixa web mostra o adiamento; primeira fonte: backup e migração de tier em execução — `RN-12`, `CA-09`.
+- [x] 73. Desligamento não considera atividade (E17): estado `postponed` com motivo traduzido, reavaliado a cada tick e de novo ao fim do aviso, notificação ao adiar, faixa web mostra o adiamento; primeira fonte: backup e migração de tier em execução — `RN-12`, `CA-09`. Verificado no backend local (2026-12-07): job `backup_run` em execução no minuto programado → `postponed` com o motivo e notificação; job concluído → aviso novo no tick seguinte; cancelar volta a `idle`.
   - [ ] 73.1. Fonte: envio em andamento (envio em partes de Arquivos e de Capturas com atividade recente) — `RN-12`, `CA-09`.
   - [ ] 73.2. Fonte: reprodução ativa (música/vídeo com estado atualizado recentemente) — `RN-12`.
 - [ ] 74. Atualização no Linux troca o binário e responde "reiniciando" sem reiniciar (`SetShutdownFn` só no Windows) — `RN-16`, `CA-10`.

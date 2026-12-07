@@ -17,3 +17,9 @@
 .error {
     font-weight: 600;
 }
+
+.postponed {
+    background: var(--app-color-surface-selected);
+    color: var(--app-color-text-primary);
+    border-bottom: 1px solid var(--app-color-border-subtle);
+}

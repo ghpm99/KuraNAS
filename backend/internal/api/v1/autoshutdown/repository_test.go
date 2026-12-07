@@ -100,3 +100,45 @@ func TestRepositoryGetShutdownTimeMedianNullNoSamples(t *testing.T) {
 		t.Fatalf("expected zero median/sample, got %v %v %v", median, sample, err)
 	}
 }
+
+func TestRepositoryGetRunningJobTypeFound(t *testing.T) {
+	repo, mock, db := newRepoWithMock(t)
+	defer db.Close()
+
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(queries.GetRunningJobTypeQuery)).
+		WillReturnRows(sqlmock.NewRows([]string{"type"}).AddRow("backup_run"))
+	mock.ExpectRollback()
+
+	jobType, isFound, err := repo.GetRunningJobType()
+	if err != nil || !isFound || jobType != "backup_run" {
+		t.Fatalf("unexpected result: %q %v %v", jobType, isFound, err)
+	}
+}
+
+func TestRepositoryGetRunningJobTypeNone(t *testing.T) {
+	repo, mock, db := newRepoWithMock(t)
+	defer db.Close()
+
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(queries.GetRunningJobTypeQuery)).WillReturnError(sql.ErrNoRows)
+	mock.ExpectRollback()
+
+	_, isFound, err := repo.GetRunningJobType()
+	if err != nil || isFound {
+		t.Fatalf("expected not found without error, got %v %v", isFound, err)
+	}
+}
+
+func TestRepositoryGetRunningJobTypeError(t *testing.T) {
+	repo, mock, db := newRepoWithMock(t)
+	defer db.Close()
+
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(queries.GetRunningJobTypeQuery)).WillReturnError(sql.ErrConnDone)
+	mock.ExpectRollback()
+
+	if _, _, err := repo.GetRunningJobType(); err == nil {
+		t.Fatal("expected an error")
+	}
+}

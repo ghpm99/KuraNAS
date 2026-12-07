@@ -12,3 +12,6 @@ var UpsertSettingsQuery string
 
 //go:embed get_shutdown_time_median.sql
 var GetShutdownTimeMedianQuery string
+
+//go:embed get_running_job_type.sql
+var GetRunningJobTypeQuery string

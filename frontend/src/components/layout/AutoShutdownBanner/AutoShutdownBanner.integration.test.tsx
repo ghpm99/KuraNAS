@@ -61,6 +61,27 @@ describe('layout/AutoShutdownBanner (seam)', () => {
         expect(mockedApi.post).toHaveBeenCalledWith('/auto-shutdown/cancel');
     });
 
+    it('shows the server postponed reason from /auto-shutdown/status', async () => {
+        mockedApi.get.mockImplementation((url: string) =>
+            url === '/auto-shutdown/status'
+                ? Promise.resolve({
+                      data: {
+                          state: 'postponed',
+                          shutdown_at: null,
+                          seconds_remaining: null,
+                          postponed_reason: 'Desligamento adiado: há um backup em andamento.',
+                      },
+                  })
+                : Promise.reject(new Error(`unexpected GET ${url}`))
+        );
+        renderBanner();
+
+        expect(await screen.findByRole('status')).toHaveTextContent(
+            'Desligamento adiado: há um backup em andamento.'
+        );
+        expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    });
+
     it('shows the 409 message from the server verbatim', async () => {
         mockedApi.get.mockResolvedValue({ data: warningStatus });
         mockedApi.post.mockRejectedValue({

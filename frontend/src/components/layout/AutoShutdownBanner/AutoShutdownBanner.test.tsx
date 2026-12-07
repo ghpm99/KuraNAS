@@ -31,6 +31,13 @@ const warningStatus = {
     postponed_reason: '',
 };
 
+const postponedStatus = {
+    state: 'postponed',
+    shutdown_at: null,
+    seconds_remaining: null,
+    postponed_reason: 'Desligamento adiado: há um backup em andamento.',
+};
+
 const renderBanner = () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     return render(
@@ -82,6 +89,33 @@ describe('layout/AutoShutdownBanner', () => {
                 jest.advanceTimersByTime(3000);
             });
             expect(screen.getByRole('alert')).toHaveTextContent('AUTO_SHUTDOWN_BANNER_MESSAGE:39');
+        });
+
+        it('shows the server reason verbatim without a cancel button when postponed', async () => {
+            mockedGetStatus.mockResolvedValue(postponedStatus);
+            renderBanner();
+
+            expect(await screen.findByRole('status')).toHaveTextContent(
+                'Desligamento adiado: há um backup em andamento.'
+            );
+            expect(
+                screen.queryByRole('button', { name: 'AUTO_SHUTDOWN_BANNER_CANCEL' })
+            ).not.toBeInTheDocument();
+        });
+
+        it('falls back to the client text when the postponed reason is empty or missing', async () => {
+            mockedGetStatus.mockResolvedValue({ ...postponedStatus, postponed_reason: '' });
+            const { unmount } = renderBanner();
+            expect(await screen.findByRole('status')).toHaveTextContent(
+                'AUTO_SHUTDOWN_BANNER_POSTPONED'
+            );
+            unmount();
+
+            mockedGetStatus.mockResolvedValue({ state: 'postponed' });
+            renderBanner();
+            expect(await screen.findByRole('status')).toHaveTextContent(
+                'AUTO_SHUTDOWN_BANNER_POSTPONED'
+            );
         });
 
         it('cancels through the service and hides the banner', async () => {

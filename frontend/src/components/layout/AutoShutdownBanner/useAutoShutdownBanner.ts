@@ -27,6 +27,8 @@ export const useAutoShutdownBanner = () => {
     const status = statusQuery.data;
     const secondsRemaining = status?.seconds_remaining;
     const isWarning = status?.state === 'warning' && typeof secondsRemaining === 'number';
+    const isPostponed = status?.state === 'postponed';
+    const postponedReason = status?.postponed_reason ?? '';
 
     useEffect(() => {
         if (!isWarning) return;
@@ -52,6 +54,8 @@ export const useAutoShutdownBanner = () => {
 
     return {
         isWarning,
+        isPostponed,
+        postponedReason,
         secondsLeft,
         isCancelling: cancelMutation.isPending,
         cancelErrorMessage: extractBackendErrorMessage(cancelMutation.error) ?? null,

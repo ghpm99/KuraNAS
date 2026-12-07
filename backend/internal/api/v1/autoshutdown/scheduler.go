@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"nas-go/api/pkg/applog"
+	"nas-go/api/pkg/i18n"
 )
 
 // DefaultCheckInterval is the schedule-evaluation tick. One minute is enough
@@ -18,16 +19,21 @@ const DefaultCheckInterval = time.Minute
 // shutdown. A per-day guard keeps it from firing twice on the same day, which
 // also makes a cancellation last until the next day.
 type Scheduler struct {
-	service        SchedulerInterface
-	countdown      *Countdown
-	shutdownFn     func() error
-	notifyFn       func(graceSeconds int)
-	nowFn          func() time.Time
-	interval       time.Duration
-	lastFired      string
-	warningStarted chan struct{}
-	stop           chan struct{}
-	done           chan struct{}
+	service              SchedulerInterface
+	countdown            *Countdown
+	shutdownFn           func() error
+	notifyFn             func(graceSeconds int)
+	nowFn                func() time.Time
+	interval             time.Duration
+	lastFired            string
+	activitySources      []ActivitySource
+	notifyPostponedFn    func(reasonText string)
+	postponedDay         string
+	postponedNotifiedDay string
+	graceSeconds         int
+	warningStarted       chan struct{}
+	stop                 chan struct{}
+	done                 chan struct{}
 }
 
 // NewScheduler builds the scheduler. shutdownFn performs the immediate OS
@@ -84,33 +90,96 @@ func (s *Scheduler) run() {
 	}
 }
 
+// WithActivitySources makes the scheduler postpone the shutdown while any of
+// the sources reports activity.
+func (s *Scheduler) WithActivitySources(sources ...ActivitySource) *Scheduler {
+	s.activitySources = sources
+	return s
+}
+
+// WithPostponedNotifier sets the callback invoked once per day, with the
+// translated reason, when the shutdown is first postponed.
+func (s *Scheduler) WithPostponedNotifier(notifyPostponedFn func(reasonText string)) *Scheduler {
+	s.notifyPostponedFn = notifyPostponedFn
+	return s
+}
+
 func (s *Scheduler) tick() {
 	s.shutdownIfWarningElapsed()
 
 	now := s.nowFn()
+	today := now.Format("2006-01-02")
+	s.dropPostponementFromPreviousDay(today)
+
+	if s.postponedDay == today {
+		s.reevaluatePostponement(now, today)
+		return
+	}
+
 	due, graceSeconds, err := s.service.DueNow(now)
 	if err != nil {
 		applog.ErrorWithStack("autoshutdown: failed to evaluate schedule", err)
 		return
 	}
-	if !due {
+	if !due || s.lastFired == today {
+		return
+	}
+	s.graceSeconds = graceSeconds
+	s.openWarningUnlessBusy(now, today)
+}
+
+func (s *Scheduler) dropPostponementFromPreviousDay(today string) {
+	if s.postponedDay == "" || s.postponedDay == today {
+		return
+	}
+	s.postponedDay = ""
+	s.countdown.clearPostponement()
+}
+
+func (s *Scheduler) reevaluatePostponement(now time.Time, today string) {
+	isEnabled, err := s.service.IsEnabled()
+	if err != nil {
+		applog.ErrorWithStack("autoshutdown: failed to read enabled flag", err)
+		return
+	}
+	if !isEnabled {
+		s.postponedDay = ""
+		s.countdown.clearPostponement()
+		return
+	}
+	s.openWarningUnlessBusy(now, today)
+}
+
+func (s *Scheduler) openWarningUnlessBusy(now time.Time, today string) {
+	if reasonKey, isBusy := firstActiveReasonKey(s.activitySources, now); isBusy {
+		s.postpone(reasonKey, today)
 		return
 	}
 
-	today := now.Format("2006-01-02")
-	if s.lastFired == today {
-		return
-	}
+	s.postponedDay = ""
+	s.countdown.clearPostponement()
 	s.lastFired = today
-
-	s.countdown.begin(now.Add(time.Duration(graceSeconds) * time.Second))
+	s.countdown.begin(now.Add(time.Duration(s.graceSeconds) * time.Second))
 	s.signalWarningStarted()
-	applog.Info("autoshutdown: warning period started", "grace_seconds", graceSeconds)
+	applog.Info("autoshutdown: warning period started", "grace_seconds", s.graceSeconds)
 
 	if s.notifyFn != nil {
-		s.notifyFn(graceSeconds)
+		s.notifyFn(s.graceSeconds)
 	}
 	s.shutdownIfWarningElapsed()
+}
+
+func (s *Scheduler) postpone(reasonKey string, today string) {
+	reasonText := i18n.GetMessage(reasonKey)
+	s.postponedDay = today
+	s.countdown.postpone(reasonText)
+	applog.Info("autoshutdown: shutdown postponed by running activity", "reason_key", reasonKey)
+
+	if s.postponedNotifiedDay == today || s.notifyPostponedFn == nil {
+		return
+	}
+	s.postponedNotifiedDay = today
+	s.notifyPostponedFn(reasonText)
 }
 
 func (s *Scheduler) signalWarningStarted() {
@@ -122,6 +191,11 @@ func (s *Scheduler) signalWarningStarted() {
 
 func (s *Scheduler) shutdownIfWarningElapsed() {
 	if !s.countdown.finishIfElapsed(s.nowFn()) {
+		return
+	}
+	now := s.nowFn()
+	if reasonKey, isBusy := firstActiveReasonKey(s.activitySources, now); isBusy {
+		s.postpone(reasonKey, now.Format("2006-01-02"))
 		return
 	}
 	applog.Info("autoshutdown: warning period ended, shutting down")

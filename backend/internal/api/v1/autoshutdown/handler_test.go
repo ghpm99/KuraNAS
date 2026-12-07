@@ -24,6 +24,7 @@ func (m *mockService) GetSettings() (SettingsDto, error)                   { ret
 func (m *mockService) UpdateSettings(dto SettingsDto) (SettingsDto, error) { return m.updateFn(dto) }
 func (m *mockService) SuggestedTime() (SuggestedTimeDto, error)            { return m.suggestedFn() }
 func (m *mockService) DueNow(t time.Time) (bool, int, error)               { return false, 0, nil }
+func (m *mockService) IsEnabled() (bool, error)                            { return true, nil }
 
 func newTestRouter(service ServiceInterface) *gin.Engine {
 	return newTestRouterWithCountdown(service, NewCountdown())
@@ -230,5 +231,31 @@ func TestUpdateSettingsHandlerGracePeriodOutOfRangeReturnsTranslatedMessage(t *t
 	}
 	if decoded["error"] != "O período de aviso deve ficar entre 30 e 600 segundos." {
 		t.Fatalf("expected translated message, got %v", decoded["error"])
+	}
+}
+
+func TestGetStatusHandlerPostponed(t *testing.T) {
+	countdown := NewCountdown()
+	countdown.postpone("backup running")
+	router := newTestRouterWithCountdown(&mockService{}, countdown)
+
+	response := performRequest(router, http.MethodGet, "/auto-shutdown/status", "")
+
+	decoded := decodeStatus(t, response.Body.String())
+	if response.Code != http.StatusOK || decoded["state"] != "postponed" || decoded["postponed_reason"] != "backup running" ||
+		decoded["shutdown_at"] != nil || decoded["seconds_remaining"] != nil {
+		t.Fatalf("unexpected postponed status: %d %s", response.Code, response.Body.String())
+	}
+}
+
+func TestCancelHandlerDuringPostponementReturnsConflict(t *testing.T) {
+	countdown := NewCountdown()
+	countdown.postpone("backup running")
+	router := newTestRouterWithCountdown(&mockService{}, countdown)
+
+	response := performRequest(router, http.MethodPost, "/auto-shutdown/cancel", "")
+
+	if response.Code != http.StatusConflict {
+		t.Fatalf("expected 409, got %d %s", response.Code, response.Body.String())
 	}
 }

@@ -13,6 +13,9 @@ type RepositoryInterface interface {
 	// GetShutdownTimeMedian returns the median time-of-day (seconds since
 	// midnight) of recorded SHUTDOWN events and how many samples backed it.
 	GetShutdownTimeMedian() (medianSeconds float64, sampleSize int, err error)
+	// GetRunningJobType returns the type of a running backup or tier migration
+	// worker job, with found false when none is running.
+	GetRunningJobType() (jobType string, found bool, err error)
 }
 
 type ServiceInterface interface {
@@ -29,6 +32,8 @@ type SchedulerInterface interface {
 	// it should, the OS grace period (seconds) to apply. It is false whenever
 	// the feature is disabled or the current minute is not the configured one.
 	DueNow(now time.Time) (due bool, graceSeconds int, err error)
+	// IsEnabled reports whether the automatic shutdown is currently enabled.
+	IsEnabled() (isEnabled bool, err error)
 }
 
 // CountdownInterface is what the handlers need from the shutdown warning state.

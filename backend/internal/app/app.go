@@ -266,7 +266,21 @@ func startAutoShutdownScheduler(appContext *AppContext) *autoshutdown.Scheduler 
 		}
 	}
 
-	scheduler := autoshutdown.NewScheduler(appContext.AutoShutdown.Service, appContext.AutoShutdown.Countdown, nil, notifyFn, autoshutdown.DefaultCheckInterval)
+	notifyPostponedFn := func(reasonText string) {
+		if appContext.Notifications == nil || appContext.Notifications.Service == nil {
+			return
+		}
+		_, err := appContext.Notifications.Service.GroupOrCreate(autoShutdownPostponedNotification(reasonText))
+		if err != nil {
+			applog.Warn("auto-shutdown postponed notification failed", "error", err.Error())
+		}
+	}
+
+	scheduler := autoshutdown.NewScheduler(appContext.AutoShutdown.Service, appContext.AutoShutdown.Countdown, nil, notifyFn, autoshutdown.DefaultCheckInterval).
+		WithPostponedNotifier(notifyPostponedFn)
+	if appContext.AutoShutdown.Repository != nil {
+		scheduler.WithActivitySources(autoshutdown.NewRunningJobActivity(appContext.AutoShutdown.Repository))
+	}
 	scheduler.Start()
 	return scheduler
 }
@@ -276,6 +290,16 @@ func autoShutdownWarningNotification(graceSeconds int) notifications.CreateNotif
 		Type:     string(notifications.NotificationTypeWarning),
 		Title:    i18n.GetMessage("NOTIFICATION_AUTO_SHUTDOWN_TITLE"),
 		Message:  i18n.Translate("NOTIFICATION_AUTO_SHUTDOWN_BODY", graceSeconds),
+		GroupKey: "auto_shutdown",
+		Target:   notifications.ScreenTargetOrNil(notifications.NotificationScreenAutoShutdown),
+	}
+}
+
+func autoShutdownPostponedNotification(reasonText string) notifications.CreateNotificationDto {
+	return notifications.CreateNotificationDto{
+		Type:     string(notifications.NotificationTypeWarning),
+		Title:    i18n.GetMessage("NOTIFICATION_AUTO_SHUTDOWN_TITLE"),
+		Message:  i18n.Translate("NOTIFICATION_AUTO_SHUTDOWN_POSTPONED_BODY", reasonText),
 		GroupKey: "auto_shutdown",
 		Target:   notifications.ScreenTargetOrNil(notifications.NotificationScreenAutoShutdown),
 	}

@@ -6,8 +6,26 @@ import { useAutoShutdownBanner } from './useAutoShutdownBanner';
 
 const AutoShutdownBanner = () => {
     const { t } = useI18n();
-    const { isWarning, secondsLeft, isCancelling, cancelErrorMessage, cancelToday } =
-        useAutoShutdownBanner();
+    const {
+        isWarning,
+        isPostponed,
+        postponedReason,
+        secondsLeft,
+        isCancelling,
+        cancelErrorMessage,
+        cancelToday,
+    } = useAutoShutdownBanner();
+
+    if (isPostponed) {
+        return (
+            <div className={`${styles.banner} ${styles.postponed}`} role="status">
+                <Power size={16} aria-hidden="true" />
+                <span className={styles.message}>
+                    {postponedReason || t('AUTO_SHUTDOWN_BANNER_POSTPONED')}
+                </span>
+            </div>
+        );
+    }
 
     if (!isWarning) return null;
 
