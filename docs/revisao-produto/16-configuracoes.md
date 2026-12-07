@@ -170,7 +170,7 @@ Ordem: 29–38 → 39–45 → 46–50.
 - [x] 67. Data de cadastro pelo formatador comum — `RF-02`, `00/RN-44`.
 - [x] 68. Texto explicativo: sem senha e quem está na lista tem acesso total; mensagens de sucesso próprias por ação — `RF-04`, `00/RN-35`.
 - [x] 69. Seção Configurações → WebDAV: situação, endereço para montar, instruções para Windows, Linux e Android, aviso de que ligar/desligar é por variável de ambiente com reinício (E13) — `RF-05`. Depende da 58.
-- [ ] 70. Render sem mock da seção de acesso (backend ausente, payload parcial); sai o comentário de `useAccessControlSettings.ts` — `00/RN-30`.
+- [x] 70. Render sem mock da seção de acesso (backend ausente, payload parcial); sai o comentário de `useAccessControlSettings.ts` — `00/RN-30`. O comentário já tinha saído na lacuna 62.
 
 ### Mobile e plugin
 - [ ] 71. Mobile (`AppError.java`): 403 mostra o `error` traduzido do servidor e o IP, não o literal "Unauthorized" — `CA-08`.
