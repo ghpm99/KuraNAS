@@ -51,7 +51,7 @@ const useAccessControlSettings = () => {
 	});
 
 	const invalidate = useCallback(() => {
-		void queryClient.invalidateQueries({ queryKey: ['access-control', 'ips'] });
+		void queryClient.invalidateQueries({ queryKey: ['access-control'] });
 	}, [queryClient]);
 
 	const notifyError = useCallback(
@@ -87,7 +87,7 @@ const useAccessControlSettings = () => {
 			setCidr('');
 			setLabel('');
 			setCidrErrorMessage(undefined);
-			enqueueSnackbar(t('SETTINGS_ACCESS_CONTROL_SAVED'), { variant: 'success' });
+			enqueueSnackbar(t('SETTINGS_ACCESS_CONTROL_ADDED'), { variant: 'success' });
 		},
 		[createMutation, enqueueSnackbar, t]
 	);
@@ -134,7 +134,10 @@ const useAccessControlSettings = () => {
 		async (id: number, enabled: boolean) => {
 			try {
 				await updateMutation.mutateAsync({ id, request: { enabled } });
-				enqueueSnackbar(t('SETTINGS_ACCESS_CONTROL_SAVED'), { variant: 'success' });
+				enqueueSnackbar(
+					t(enabled ? 'SETTINGS_ACCESS_CONTROL_ENABLED_DONE' : 'SETTINGS_ACCESS_CONTROL_DISABLED_DONE'),
+					{ variant: 'success' }
+				);
 			} catch (error) {
 				notifyError(error);
 			}
@@ -146,7 +149,7 @@ const useAccessControlSettings = () => {
 		async (id: number) => {
 			try {
 				await deleteMutation.mutateAsync(id);
-				enqueueSnackbar(t('SETTINGS_ACCESS_CONTROL_SAVED'), { variant: 'success' });
+				enqueueSnackbar(t('SETTINGS_ACCESS_CONTROL_REMOVED'), { variant: 'success' });
 			} catch (error) {
 				notifyError(error);
 			}
@@ -201,7 +204,7 @@ const useAccessControlSettings = () => {
 					request: { cidr: trimmedCidr, label: labelValue.trim() },
 				});
 				setEditingEntry(null);
-				enqueueSnackbar(t('SETTINGS_ACCESS_CONTROL_SAVED'), { variant: 'success' });
+				enqueueSnackbar(t('SETTINGS_ACCESS_CONTROL_UPDATED'), { variant: 'success' });
 			} catch (error) {
 				const fieldErrorMessage = extractCidrFieldErrorMessage(error);
 				if (fieldErrorMessage) {

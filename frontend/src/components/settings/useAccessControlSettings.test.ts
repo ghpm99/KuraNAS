@@ -103,7 +103,7 @@ describe('components/settings/useAccessControlSettings', () => {
 			label: 'notebook',
 		});
 		expect(mockInvalidateQueries).toHaveBeenCalled();
-		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('SETTINGS_ACCESS_CONTROL_SAVED', {
+		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('SETTINGS_ACCESS_CONTROL_ADDED', {
 			variant: 'success',
 		});
 		expect(result.current.cidr).toBe('');
@@ -236,6 +236,21 @@ describe('components/settings/useAccessControlSettings', () => {
 		});
 		expect(mockedDeleteAllowedIP).toHaveBeenCalledWith(2);
 		expect(mockInvalidateQueries).toHaveBeenCalledTimes(2);
+		expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['access-control'] });
+		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('SETTINGS_ACCESS_CONTROL_DISABLED_DONE', { variant: 'success' });
+		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('SETTINGS_ACCESS_CONTROL_REMOVED', { variant: 'success' });
+	});
+
+	it('confirms enabling an entry with its own message', async () => {
+		mockedUpdateAllowedIP.mockResolvedValue({ ...sampleEntries[1], enabled: true });
+		const { result } = renderHook(() => useAccessControlSettings());
+
+		await act(async () => {
+			await result.current.handleToggle(sampleEntries[1]!, true);
+		});
+
+		expect(mockedUpdateAllowedIP).toHaveBeenCalledWith(2, { enabled: true });
+		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('SETTINGS_ACCESS_CONTROL_ENABLED_DONE', { variant: 'success' });
 	});
 
 	it('asks before removing an entry and removes nothing when cancelled', async () => {
@@ -337,7 +352,7 @@ describe('components/settings/useAccessControlSettings', () => {
 
 		expect(mockedUpdateAllowedIP).toHaveBeenCalledWith(1, { cidr: '10.0.0.0/8', label: 'vpn' });
 		expect(result.current.editingEntry).toBeNull();
-		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('SETTINGS_ACCESS_CONTROL_SAVED', { variant: 'success' });
+		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('SETTINGS_ACCESS_CONTROL_UPDATED', { variant: 'success' });
 	});
 
 	it('keeps the edit open with the server rejection on the cidr field', async () => {
