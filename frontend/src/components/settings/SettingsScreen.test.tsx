@@ -38,6 +38,11 @@ jest.mock('./AccessControlSettingsSection', () => ({
     default: () => <div>Access Control Section</div>,
 }));
 
+jest.mock('./WebDAVSettingsSection', () => ({
+    __esModule: true,
+    default: () => <div>WebDAV Section</div>,
+}));
+
 jest.mock('./AIProvidersSettingsSection', () => ({
     __esModule: true,
     default: () => <div>AI Providers Section</div>,

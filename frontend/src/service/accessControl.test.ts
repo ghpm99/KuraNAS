@@ -13,6 +13,7 @@ import {
 	deleteAllowedIP,
 	getAllowedIPs,
 	getClientIP,
+	getWebDAVStatus,
 	updateAllowedIP,
 } from './accessControl';
 
@@ -82,5 +83,14 @@ describe('service/accessControl', () => {
 
 		expect(mockedApi.get).toHaveBeenCalledWith('/access-control/client-ip');
 		expect(result).toEqual({ ip: '192.168.1.77' });
+	});
+
+	it('reads the WebDAV status', async () => {
+		mockedApi.get.mockResolvedValue({ data: { enabled: true, path: '/dav/' } });
+
+		const status = await getWebDAVStatus();
+
+		expect(mockedApi.get).toHaveBeenCalledWith('/access-control/webdav');
+		expect(status).toEqual({ enabled: true, path: '/dav/' });
 	});
 });

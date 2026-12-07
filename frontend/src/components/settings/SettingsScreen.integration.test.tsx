@@ -10,6 +10,7 @@ jest.mock('@/service', () => ({
 }));
 
 jest.mock('./AccessControlSettingsSection', () => ({ __esModule: true, default: () => null }));
+jest.mock('./WebDAVSettingsSection', () => ({ __esModule: true, default: () => null }));
 jest.mock('./AIProvidersSettingsSection', () => ({ __esModule: true, default: () => null }));
 jest.mock('./ImageClassificationBackfill', () => ({ __esModule: true, default: () => null }));
 jest.mock('./AutoShutdownSettingsSection', () => ({ __esModule: true, default: () => null }));

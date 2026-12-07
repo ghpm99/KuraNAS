@@ -4,6 +4,7 @@ import type {
 	ClientIPDto,
 	CreateAllowedIPRequest,
 	UpdateAllowedIPRequest,
+	WebDAVStatusDto,
 } from '@/types/accessControl';
 
 export const getAllowedIPs = async (): Promise<AllowedIPDto[]> => {
@@ -30,5 +31,10 @@ export const deleteAllowedIP = async (id: number): Promise<void> => {
 
 export const getClientIP = async (): Promise<ClientIPDto> => {
 	const response = await apiBase.get<ClientIPDto>('/access-control/client-ip');
+	return response.data;
+};
+
+export const getWebDAVStatus = async (): Promise<WebDAVStatusDto> => {
+	const response = await apiBase.get<WebDAVStatusDto>('/access-control/webdav');
 	return response.data;
 };

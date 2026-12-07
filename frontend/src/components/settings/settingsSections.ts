@@ -33,6 +33,11 @@ export const settingsSections = [
         descriptionKey: 'SETTINGS_ACCESS_CONTROL_DESCRIPTION',
     },
     {
+        id: 'webdav',
+        labelKey: 'SETTINGS_WEBDAV_TITLE',
+        descriptionKey: 'SETTINGS_WEBDAV_DESCRIPTION',
+    },
+    {
         id: 'libraries',
         labelKey: 'SETTINGS_LIBRARIES_TITLE',
         descriptionKey: 'SETTINGS_LIBRARIES_DESCRIPTION',

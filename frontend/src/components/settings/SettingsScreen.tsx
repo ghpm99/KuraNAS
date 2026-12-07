@@ -27,6 +27,7 @@ import StorageRootsSettingsSection from './StorageRootsSettingsSection';
 import TieringSettingsSection from './TieringSettingsSection';
 import VacuumCloudSettingsSection from './VacuumCloudSettingsSection';
 import VacuumSettingsSection from './VacuumSettingsSection';
+import WebDAVSettingsSection from './WebDAVSettingsSection';
 import YtDlpSettingsSection from './YtDlpSettingsSection';
 import SettingsSectionAnchor from './SettingsSectionAnchor';
 import useSettingsScreen from './useSettingsScreen';
@@ -101,6 +102,10 @@ const SettingsScreen = () => {
 
                 <SettingsSectionAnchor sectionId="access-control">
                     <AccessControlSettingsSection className={styles.panel} />
+                </SettingsSectionAnchor>
+
+                <SettingsSectionAnchor sectionId="webdav">
+                    <WebDAVSettingsSection className={styles.panel} />
                 </SettingsSectionAnchor>
 
                 <SettingsSectionAnchor sectionId="libraries">

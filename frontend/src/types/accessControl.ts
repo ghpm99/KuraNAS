@@ -23,3 +23,8 @@ export type ClientIPDto = {
 	is_loopback?: boolean;
 	matched_entry?: AllowedIPDto | null;
 };
+
+export type WebDAVStatusDto = {
+	enabled?: boolean;
+	path?: string;
+};
