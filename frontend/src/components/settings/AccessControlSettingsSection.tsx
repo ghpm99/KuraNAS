@@ -3,6 +3,7 @@ import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
+import ErrorState from '@/components/errorState/errorState';
 import useAccessControlSettings from './useAccessControlSettings';
 import styles from './AccessControlSettingsSection.module.css';
 
@@ -18,6 +19,11 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 		isLoading,
 		isSaving,
 		hasError,
+		loadErrorMessage,
+		retryLoad,
+		hasClientIPError,
+		clientIPErrorMessage,
+		retryClientIP,
 		cidr,
 		label,
 		setCidr,
@@ -30,26 +36,47 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 
 	const sectionClassName = `${className} ${styles.section}`.trim()
 
+	const header = (
+		<div className={styles.header}>
+			<h2 className={styles.title}>{t('SETTINGS_ACCESS_CONTROL_TITLE')}</h2>
+			<p className={styles.description}>{t('SETTINGS_ACCESS_CONTROL_DESCRIPTION')}</p>
+		</div>
+	)
+
 	if (isLoading) {
 		return (
 			<section className={sectionClassName}>
-				<div className={styles.header}>
-					<h2 className={styles.title}>{t('SETTINGS_ACCESS_CONTROL_TITLE')}</h2>
-					<p className={styles.description}>{t('SETTINGS_ACCESS_CONTROL_DESCRIPTION')}</p>
+				{header}
+				<div className={styles.loading} role="status">
+					<CircularProgress size={20} />
+					<span>{t('SETTINGS_ACCESS_CONTROL_LOADING')}</span>
 				</div>
-				<CircularProgress size={20} />
+			</section>
+		)
+	}
+
+	if (hasError) {
+		return (
+			<section className={sectionClassName}>
+				{header}
+				<ErrorState
+					title={t('SETTINGS_ACCESS_CONTROL_LOAD_ERROR')}
+					backendMessage={loadErrorMessage}
+					onRetry={retryLoad}
+				/>
 			</section>
 		)
 	}
 
 	return (
 		<section className={sectionClassName}>
-			<div className={styles.header}>
-				<h2 className={styles.title}>{t('SETTINGS_ACCESS_CONTROL_TITLE')}</h2>
-				<p className={styles.description}>{t('SETTINGS_ACCESS_CONTROL_DESCRIPTION')}</p>
-			</div>
-			{hasError ? (
-				<Alert severity="error">{t('SETTINGS_ACCESS_CONTROL_LOAD_ERROR')}</Alert>
+			{header}
+			{hasClientIPError ? (
+				<ErrorState
+					title={t('SETTINGS_ACCESS_CONTROL_CLIENT_IP_LOAD_ERROR')}
+					backendMessage={clientIPErrorMessage}
+					onRetry={retryClientIP}
+				/>
 			) : null}
 			{clientIP ? (
 				<div className={styles.clientIp}>

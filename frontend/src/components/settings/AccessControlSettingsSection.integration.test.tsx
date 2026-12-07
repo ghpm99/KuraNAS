@@ -95,4 +95,45 @@ describe('components/settings/AccessControlSettingsSection (seam)', () => {
 
 		await waitFor(() => expect(mockedApi.delete).toHaveBeenCalledWith('/access-control/ips/1'));
 	});
+
+	it('shows the server message with retry instead of the form or empty state when the list fails', async () => {
+		const serverFailure = { response: { status: 500, data: { error: 'Falha ao salvar a lista' } } };
+		mockedApi.get.mockImplementation((url: string) => {
+			if (url === '/access-control/ips') return Promise.reject(serverFailure);
+			return Promise.resolve({ data: { ip: '10.0.0.5' } });
+		});
+		renderSection();
+
+		expect(await screen.findByText('Falha ao salvar a lista')).toBeInTheDocument();
+		expect(screen.queryByText('SETTINGS_ACCESS_CONTROL_ADD')).not.toBeInTheDocument();
+		expect(screen.queryByText('SETTINGS_ACCESS_CONTROL_EMPTY')).not.toBeInTheDocument();
+
+		mockedApi.get.mockImplementation((url: string) => {
+			if (url === '/access-control/ips') return Promise.resolve({ data: entries });
+			return Promise.resolve({ data: { ip: '10.0.0.5' } });
+		});
+		fireEvent.click(screen.getByText('TRY_AGAIN'));
+
+		expect(await screen.findByText('192.168.1.10/32')).toBeInTheDocument();
+	});
+
+	it('keeps the list usable and offers retry when the client IP lookup fails', async () => {
+		mockedApi.get.mockImplementation((url: string) => {
+			if (url === '/access-control/ips') return Promise.resolve({ data: entries });
+			return Promise.reject({ response: { status: 500, data: { error: 'IP indisponível' } } });
+		});
+		renderSection();
+
+		expect(await screen.findByText('IP indisponível')).toBeInTheDocument();
+		expect(screen.getByText('SETTINGS_ACCESS_CONTROL_CLIENT_IP_LOAD_ERROR')).toBeInTheDocument();
+		expect(screen.getByText('192.168.1.10/32')).toBeInTheDocument();
+
+		mockedApi.get.mockImplementation((url: string) => {
+			if (url === '/access-control/ips') return Promise.resolve({ data: entries });
+			return Promise.resolve({ data: { ip: '10.0.0.5' } });
+		});
+		fireEvent.click(screen.getByText('TRY_AGAIN'));
+
+		expect(await screen.findByText('SETTINGS_ACCESS_CONTROL_ADD_CURRENT')).toBeInTheDocument();
+	});
 });

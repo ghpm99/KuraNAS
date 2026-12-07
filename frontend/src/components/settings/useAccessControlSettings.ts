@@ -10,14 +10,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSnackbar } from 'notistack';
 import { useCallback, useState } from 'react';
 import { settingsStaleTimeMs } from '@/components/providers/queryFreshness';
-
-const extractBackendError = (error: unknown): string | undefined => {
-	if (typeof error === 'object' && error !== null && 'response' in error) {
-		const response = (error as { response?: { data?: { error?: string } } }).response;
-		return response?.data?.error;
-	}
-	return undefined;
-};
+import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 
 const useAccessControlSettings = () => {
 	const { t } = useI18n();
@@ -45,8 +38,7 @@ const useAccessControlSettings = () => {
 
 	const notifyError = useCallback(
 		(error: unknown) => {
-			// Backend errors arrive already translated — show them verbatim.
-			const backendMessage = extractBackendError(error);
+			const backendMessage = extractBackendErrorMessage(error);
 			enqueueSnackbar(backendMessage ?? t('ACCESS_CONTROL_SAVE_ERROR'), { variant: 'error' });
 		},
 		[enqueueSnackbar, t]
@@ -125,6 +117,11 @@ const useAccessControlSettings = () => {
 		isLoading: allowedIPsQuery.isLoading,
 		isSaving: createMutation.isPending || updateMutation.isPending || deleteMutation.isPending,
 		hasError: allowedIPsQuery.isError,
+		loadErrorMessage: extractBackendErrorMessage(allowedIPsQuery.error),
+		retryLoad: () => void allowedIPsQuery.refetch(),
+		hasClientIPError: clientIPQuery.isError,
+		clientIPErrorMessage: extractBackendErrorMessage(clientIPQuery.error),
+		retryClientIP: () => void clientIPQuery.refetch(),
 		cidr,
 		label,
 		setCidr,

@@ -65,3 +65,10 @@
 		grid-template-columns: 1fr;
 	}
 }
+
+.loading {
+	display: flex;
+	align-items: center;
+	gap: var(--app-spacing-2);
+	color: var(--app-color-text-secondary);
+}

@@ -75,18 +75,54 @@ describe('components/settings/AccessControlSettingsSection', () => {
 		expect(mockHandleAdd).toHaveBeenCalled();
 	});
 
-	it('renders the loading state', () => {
+	it('renders the loading state with a label', () => {
 		mockUseAccessControlSettings.mockReturnValue(createState({ isLoading: true }));
 		render(<AccessControlSettingsSection />);
 
 		expect(screen.getByRole('progressbar')).toBeInTheDocument();
+		expect(screen.getByText('SETTINGS_ACCESS_CONTROL_LOADING')).toBeInTheDocument();
 		expect(screen.queryByText('SETTINGS_ACCESS_CONTROL_ADD')).not.toBeInTheDocument();
 	});
 
-	it('renders the load error alert', () => {
-		mockUseAccessControlSettings.mockReturnValue(createState({ hasError: true }));
+	it('renders the load error with the server message and retry, without form or empty state', () => {
+		const mockRetryLoad = jest.fn();
+		mockUseAccessControlSettings.mockReturnValue(
+			createState({
+				hasError: true,
+				entries: [],
+				loadErrorMessage: 'banco indisponível',
+				retryLoad: mockRetryLoad,
+			})
+		);
 		render(<AccessControlSettingsSection />);
 
 		expect(screen.getByText('SETTINGS_ACCESS_CONTROL_LOAD_ERROR')).toBeInTheDocument();
+		expect(screen.getByText('banco indisponível')).toBeInTheDocument();
+		expect(screen.queryByText('SETTINGS_ACCESS_CONTROL_ADD')).not.toBeInTheDocument();
+		expect(screen.queryByText('SETTINGS_ACCESS_CONTROL_EMPTY')).not.toBeInTheDocument();
+
+		fireEvent.click(screen.getByRole('button'));
+		expect(mockRetryLoad).toHaveBeenCalled();
+	});
+
+	it('renders the client IP failure on its own block with retry while the list stays usable', () => {
+		const mockRetryClientIP = jest.fn();
+		mockUseAccessControlSettings.mockReturnValue(
+			createState({
+				clientIP: '',
+				hasClientIPError: true,
+				clientIPErrorMessage: 'falha ao ler o IP',
+				retryClientIP: mockRetryClientIP,
+			})
+		);
+		render(<AccessControlSettingsSection />);
+
+		expect(screen.getByText('SETTINGS_ACCESS_CONTROL_CLIENT_IP_LOAD_ERROR')).toBeInTheDocument();
+		expect(screen.getByText('falha ao ler o IP')).toBeInTheDocument();
+		expect(screen.getByText('192.168.1.10/32')).toBeInTheDocument();
+		expect(screen.queryByText('SETTINGS_ACCESS_CONTROL_ADD_CURRENT')).not.toBeInTheDocument();
+
+		fireEvent.click(screen.getByText('TRY_AGAIN'));
+		expect(mockRetryClientIP).toHaveBeenCalled();
 	});
 });

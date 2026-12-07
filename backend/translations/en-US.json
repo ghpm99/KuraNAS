@@ -1687,6 +1687,8 @@
 	"SETTINGS_ACCESS_CONTROL_REMOVE": "Remove",
 	"SETTINGS_ACCESS_CONTROL_SAVED": "Allowed IPs updated",
 	"SETTINGS_ACCESS_CONTROL_LOAD_ERROR": "Failed to load the allowed IPs list",
+	"SETTINGS_ACCESS_CONTROL_LOADING": "Loading allowed devices…",
+	"SETTINGS_ACCESS_CONTROL_CLIENT_IP_LOAD_ERROR": "Could not identify this device's IP",
 	"TRASH_ITEM_NOT_FOUND": "Trash item not found",
 	"TRASH_RESTORE_CONFLICT": "Cannot restore: the original location is occupied again",
 	"TRASH_OPERATION_FAILED": "Trash operation failed",

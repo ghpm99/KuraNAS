@@ -1687,6 +1687,8 @@
 	"SETTINGS_ACCESS_CONTROL_REMOVE": "Remover",
 	"SETTINGS_ACCESS_CONTROL_SAVED": "Lista de IPs atualizada",
 	"SETTINGS_ACCESS_CONTROL_LOAD_ERROR": "Falha ao carregar a lista de IPs",
+	"SETTINGS_ACCESS_CONTROL_LOADING": "Carregando dispositivos permitidos…",
+	"SETTINGS_ACCESS_CONTROL_CLIENT_IP_LOAD_ERROR": "Não foi possível identificar o IP deste dispositivo",
 	"TRASH_ITEM_NOT_FOUND": "Item não encontrado na lixeira",
 	"TRASH_RESTORE_CONFLICT": "Não foi possível restaurar: o local original está ocupado",
 	"TRASH_OPERATION_FAILED": "Falha na operação da lixeira",
