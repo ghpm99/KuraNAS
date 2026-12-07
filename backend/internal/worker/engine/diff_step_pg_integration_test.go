@@ -33,8 +33,46 @@ func diffFixtureScanDir(t *testing.T) string {
 	if _, statErr := os.Stat(abs); statErr != nil {
 		t.Fatalf("fixture dir not found at %s: %v", abs, statErr)
 	}
-	t.Cleanup(func() { os.Remove(filepath.Join(abs, storagevolume.RootMarkerFileName)) })
-	return abs
+	isolatedRoot := t.TempDir()
+	if copyErr := copyFixtureTree(abs, isolatedRoot); copyErr != nil {
+		t.Fatalf("copy fixture dir: %v", copyErr)
+	}
+	return isolatedRoot
+}
+
+func copyFixtureTree(sourceRoot string, targetRoot string) error {
+	return filepath.WalkDir(sourceRoot, func(sourcePath string, entry os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		relativePath, relErr := filepath.Rel(sourceRoot, sourcePath)
+		if relErr != nil {
+			return relErr
+		}
+		targetPath := filepath.Join(targetRoot, relativePath)
+		if entry.IsDir() {
+			return os.MkdirAll(targetPath, 0o755)
+		}
+		if entry.Name() == storagevolume.RootMarkerFileName {
+			return nil
+		}
+		return copyFixtureFile(sourcePath, targetPath)
+	})
+}
+
+func copyFixtureFile(sourcePath string, targetPath string) error {
+	sourceInfo, statErr := os.Stat(sourcePath)
+	if statErr != nil {
+		return statErr
+	}
+	content, readErr := os.ReadFile(sourcePath)
+	if readErr != nil {
+		return readErr
+	}
+	if writeErr := os.WriteFile(targetPath, content, 0o644); writeErr != nil {
+		return writeErr
+	}
+	return os.Chtimes(targetPath, sourceInfo.ModTime(), sourceInfo.ModTime())
 }
 
 func countWorkerJobs(t *testing.T, ctx *database.DbContext) int {
