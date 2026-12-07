@@ -181,4 +181,75 @@ Ordem: 29–38 → 39–45 → 46–50.
 - 🚫 D9. Dispositivos atrás de NAT/bridge chegam com o IP do gateway; como `X-Forwarded-For` é ignorado (RN-05), liberar o gateway libera todos. Aceitar e documentar?
 - 🚫 D10. "Liberar este dispositivo" por IPv6 cadastra o `/128`, que muda com a extensão de privacidade. Cadastrar o `/64`?
 
-## D. Configurações e sistema (spec 23) — análise pendente
+## D. Configurações e sistema (spec 23) — diagnóstico (2026-12-07)
+
+**Como funciona hoje.** `/settings` é uma grade de painéis com âncora por seção, sem índice lateral, grupos nem busca. Aparência, idioma, players, indexação, capturas e IA dependem de um rascunho e do "Salvar" do rodapé (`useSettingsScreen.ts`); Backup, Tiering, Desligamento, provedores de IA e Vacuum têm "Salvar" próprio; acesso, bibliotecas e pastas salvam linha a linha. A falha de carga das seis seções do rascunho é um alerta único, sem "Tentar de novo", com os controles editáveis sobre os valores padrão. A web aplica tema, cor e movimento só depois do PUT; os players leem `settings.players.*`. Idioma é um só (servidor = interface). Desligamento: o `Scheduler` compara o minuto exato (`DueNow`), abre a contagem contada pelo servidor, `status`/`cancel` existem e a faixa está no shell; nenhuma atividade adia. Atualização: confere SHA-256 contra o `SHA256SUMS` (409 nas recusas), notifica uma vez por versão; a UI fica em `/about` e dispara sem confirmação; `SetShutdownFn` só é ligado no Windows, então no Linux troca o binário e não reinicia; aplicar troca o binário antes dos assets, sem rollback. `/about` devolve `statup_time` sem fuso e não tem dependências externas. `/downloads` lista nome, versão, requisito e tamanho. O assistente é loopback-only, nunca devolve segredos e faz cópia do `.env`, mas não valida `LANGUAGE`/`ENTRY_POINT`/`DB_PORT` e não distingue o 403 de loopback. Android: lê as preferências e não aplica nenhuma (`Theme.kt` fixa o escuro).
+
+**Atendido:** RN-10, RN-11 (backend e web), RN-13 (mínimo de 3), RN-14, RN-15 e D-03, RN-18 (backend), RN-19, RN-21 (parcial), RN-22 (backend), RF-07; contrato §7 exceto `/configuration/dependencies` e `startup_time`.
+
+### Escolhas técnicas (provisórias, revisáveis pelo dono)
+- E17. Adiar o desligamento (RN-12) por fontes injetáveis: envios em partes abertos, jobs de backup/tiering em execução, reprodução recente de vídeo/música; estado `postponed` com motivo traduzido, reavaliado a cada tick, sem limite de adiamento.
+- E18. Disparo do desligamento quando `agora ≥ horário` e ainda não disparou hoje, com o último disparo persistido e janela de tolerância curta para não desligar horas depois de um boot tardio.
+- E19. Salvar ao alterar (RN-02) com atualização parcial por grupo; switch/select imediato, texto com debounce; "salvo" visível; recusa volta ao valor anterior com a mensagem no campo.
+- E20. Atualização aplica os assets numa pasta temporária e troca por rename; qualquer falha restaura o binário anterior. Depois do 200 o cliente consulta `/update/status` até a versão mudar.
+- E21. Dependências por `LookPath` + `-version` com timeout curto e cache; Ollama pelo daemon já existente.
+- E22. Idioma: mantém um só (servidor = interface) até decisão do dono em D-01; RF-04 não se aplica enquanto for um só.
+- E23. Android não edita configuração (spec §4): a chamada `updateSettings` morta sai.
+
+## D. Configurações e sistema — lacunas
+
+### Backend — risco
+- [ ] 73. Desligamento não considera atividade (E17): estado `postponed` com motivo traduzido, reavaliado a cada tick e de novo ao fim do aviso, notificação ao adiar, faixa web mostra o adiamento; primeira fonte: backup e migração de tier em execução — `RN-12`, `CA-09`.
+  - [ ] 73.1. Fonte: envio em andamento (envio em partes de Arquivos e de Capturas com atividade recente) — `RN-12`, `CA-09`.
+  - [ ] 73.2. Fonte: reprodução ativa (música/vídeo com estado atualizado recentemente) — `RN-12`.
+- [ ] 74. Atualização no Linux troca o binário e responde "reiniciando" sem reiniciar (`SetShutdownFn` só no Windows) — `RN-16`, `CA-10`.
+- [ ] 75. Falha no meio da aplicação deixa a instalação quebrada (binário novo, `dist` apagado, sem rollback) e responde erro genérico (E20) — `RN-17`.
+- [ ] 76. Assistente grava `LANGUAGE` fora dos idiomas, `ENTRY_POINT` inexistente e `DB_PORT` inválida, que impedem o boot: validar e recusar com 400 no campo — `RN-20`, `RN-21`.
+- [ ] 77. Gravação do `.env` não atômica e a resposta não diz onde ficou a cópia de segurança — `RN-20`.
+- [ ] 78. Agendamento pelo minuto exato pula o dia com um tick perdido e pode disparar duas vezes após reinício no mesmo minuto (E18).
+- [ ] 79. "Sugerir horário" mistura reinícios (atualização, parada do serviço) com desligamentos reais — `RN-13`.
+- [ ] 80. 500 de atualizador e assistente sem stack no log de arquivo — `00/RN-42`.
+
+### Backend — contrato e qualidade
+- [ ] 81. `/configuration/about` ganha `startup_time` (RFC3339 com fuso), `build_date` e `server_language`, mantendo `statup_time` — `RF-08`, §7, `00/RN-44`.
+- [ ] 82. `GET /configuration/dependencies` (ffmpeg, yt-dlp, Ollama) com `installed`, `version` e `enables` traduzido (E21) — `RF-10`, `CA-14`.
+- [ ] 83. Situação dos processos de fundo para o Sobre — `RF-08`. Depende de D14.
+- [ ] 84. `PUT /configuration/settings` zera grupos omitidos (bools não-ponteiro): atualização parcial por grupo, pré-requisito do salvar ao alterar — `RN-02`.
+- [ ] 85. Valor inválido em `accent_color`, `image_slideshow_seconds` e idioma vira erro genérico: mensagem própria por campo com `field` no corpo — `RN-03`, `CA-03`.
+- [ ] 86. Chaves `ERROR_UPDATE_CHECKSUM_*`/`ERROR_UPDATE_PACKAGE_TOO_LARGE` sem acento — i18n.
+- [ ] 87. "Próxima execução" do desligamento calculada no fuso do navegador: o servidor informa o próximo instante (`next_run_at`) — `RF-06`, `00/RN-44`.
+- [ ] 88. Comentários de corpo em `updater`, `configuration` (env/wizard), `autoshutdown`, `distribution` e nos hooks web de configurações/desligamento/assistente/downloads; `extractBackendError` duplicado sai para `extractBackendErrorMessage`.
+
+### Frontend
+- [ ] 89. Falha de carga das seções do rascunho e do desligamento: erro com "Tentar de novo" por seção, sem formulário sobre valores padrão (que salvaria por cima da configuração real) — `RN-05`, `CA-04`, `00/RN-30`.
+- [ ] 90. Salvar ao alterar em aparência, idioma, players, indexação, capturas e IA (E19); sai o rodapé e o rascunho — `RN-02`, `CA-02`, `RF-03`, `CA-05`. Depende da 84.
+- [ ] 91. Seções com "Salvar" próprio (Backup, Tiering, Desligamento, provedores de IA, Vacuum) migram para salvar ao alterar, uma por commit — `RN-02`.
+- [ ] 92. Autoplay do próximo vídeo lê o padrão do cliente enquanto as configurações carregam: verificar e corrigir em dispositivo novo — `RN-09`, `CA-07`.
+- [ ] 93. Índice lateral agrupado (Geral, Arquivos, Rede, Mídia e IA, Sistema; lista em tela estreita) e seções faltantes `update`, `about`, `trash` — `RN-06`, `RF-01`.
+- [ ] 94. Busca dentro das configurações — `RF-02`. Depende da 93.
+- [ ] 95. Atualizar pede confirmação com o aviso de até 1 minuto fora e reprodução interrompida; progresso, resultado, link das novidades; erro de verificação com a mensagem do servidor e "Tentar de novo" — `RN-16`, `RF-09`, `CA-10`.
+- [ ] 96. Seção "Atualização" em Configurações com âncora `update`; a notificação de versão nova aponta para ela — `RF-01`, `RN-06`. Depende da 93.
+- [ ] 97. Sobre: data de início e tempo ligado por `startup_time`, data da versão instalada, idioma do servidor rotulado, processos de fundo — `RF-08`. Depende da 81 (e 83).
+- [ ] 98. Sobre mostra as dependências externas, o que habilitam e o que fica indisponível — `RF-10`, `CA-14`. Depende da 82.
+- [ ] 99. Atalhos do Sobre: tarefas e onde ficam os logs no servidor — `RF-11`.
+- [ ] 100. Aplicativos: plataforma, checksum copiável, instruções do APK, erro com mensagem do servidor e "Tentar de novo", carregando — `RN-22`, `RF-12`, `00/RN-10`.
+- [ ] 101. Aplicativos: no celular Android o app Android vem em destaque — `RF-13`.
+- [ ] 102. Aplicativos: vazio explica que o servidor não tem pacotes publicados — `RF-14`.
+- [ ] 103. Assistente fora do servidor explica que só funciona no próprio servidor (403 distinto de falha de rede/500) — `RN-18`, `CA-13`.
+- [ ] 104. Assistente valida cada passo antes de avançar; teste de banco/caminho com erro visível — `RF-15`, `RN-21`, `00/RN-33`.
+- [ ] 105. Revisão do assistente mostra valor anterior → novo, onde fica a cópia de segurança e como reiniciar; "vale após reiniciar" junto de cada campo — `RF-16`, `RN-20`, `RN-04`.
+- [ ] 106. Render sem mock e seam tests: aparência/idioma/players, desligamento (incl. cancelar), Sobre, Aplicativos, assistente — `00/RN-30`.
+
+### Android
+- [ ] 107. Aplicar tema (claro/escuro/sistema), cor de destaque e redução de movimento do servidor, com cache local para não piscar — `RN-07`, `CA-05`.
+- [ ] 108. Players e galeria usam as preferências do servidor (próximo vídeo, progresso, fila, apresentação) — `RN-09`, `CA-07`.
+- [ ] 109. Sai `ConfigApi.updateSettings` (DTO incompleto apagaria valores num PUT) (E23).
+- [ ] 110. Configurações do Android: situação real do servidor, tempo ligado como duração, versão do app, link da atualização — `RF-17`.
+
+### Decisões do dono (sistema)
+- 🚫 D11. Idioma (spec D-01): um só para servidor e interface (como hoje) ou dois com aviso quando diferem? Dois exige preferência por dispositivo no cliente. Provisório: um só (E22); RF-04 fica parado.
+- 🚫 D12. Linux de produção: como o processo é supervisionado (systemd, Docker)? A 74 assume que sair basta para o supervisor reiniciar.
+- 🚫 D13. Porta do servidor configurável no assistente (`RF-15`)? Hoje `:8000` é fixa e muda descoberta, OAuth e apps; provisório: o passo Geral não oferece porta.
+- 🚫 D14. O que conta como "processos de fundo" no Sobre (workers de indexação, agendador de desligamento, verificador de atualização, backup/tiering)?
+- 🚫 D15. Faixa de contagem do desligamento também no app Android, ou a notificação basta?
+- 🚫 D16. Grupo das seções Vacuum no índice (a spec não as lista).
