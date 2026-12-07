@@ -174,6 +174,7 @@ Ordem: 29–38 → 39–45 → 46–50.
 
 ### Mobile e plugin
 - [x] 71. Mobile (`AppError.java`): 403 mostra o `error` traduzido do servidor e o IP, não o literal "Unauthorized" — `CA-08`. O painel troca o "Offline" pela mensagem do servidor (que já traz o IP); 401/403 sem corpo mostra um texto próprio de acesso negado.
+  - [ ] 71.1. Painel bloqueado não passa da tela de conexão: o `ServerValidator` só aceita `200` em `/health`, e o servidor responde `403` ao IP fora da lista (verificado em 2026-12-07), então a descoberta acaba em "Servidor não encontrado". A validação reconhece o `403` da whitelist como servidor KuraNAS encontrado-mas-bloqueado e a tela de conexão mostra a mensagem do servidor com o IP — `CA-08`.
 - [ ] 72. Plugin: 403 da whitelist mostra a mensagem do servidor em vez do JSON cru — `CA-08`.
 
 ### Decisões do dono (acesso)
