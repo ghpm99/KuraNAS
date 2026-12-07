@@ -9,6 +9,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/database"
 )
 
@@ -25,9 +26,7 @@ func NewService(repository RepositoryInterface) ServiceInterface {
 	service := &Service{Repository: repository}
 	service.allowedPrefixes.Store(allowedPrefixesByEntryID{})
 	if err := service.Reload(); err != nil {
-		// An unreadable whitelist must not take the server down: it just
-		// means only loopback can get in until the table is reachable.
-		fmt.Printf("accesscontrol: initial whitelist load failed: %v\n", err)
+		applog.ErrorWithStack("accesscontrol: initial whitelist load failed, only loopback gets in until it loads", err)
 	}
 	return service
 }
@@ -308,7 +307,7 @@ func usablePrefixOf(model AllowedIPModel) (netip.Prefix, bool) {
 	}
 	prefix, err := netip.ParsePrefix(model.CIDR)
 	if err != nil {
-		fmt.Printf("accesscontrol: skipping invalid stored cidr %q: %v\n", model.CIDR, err)
+		applog.ErrorWithStack("accesscontrol: skipping invalid stored cidr", err, "cidr", model.CIDR, "entry_id", model.ID)
 		return netip.Prefix{}, false
 	}
 	return prefix, true

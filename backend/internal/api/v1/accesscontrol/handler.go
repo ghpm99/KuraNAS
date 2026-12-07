@@ -41,6 +41,7 @@ func (handler *Handler) completeSuccess(logModel logger.LoggerModel) {
 
 func (handler *Handler) completeError(logModel logger.LoggerModel, err error) {
 	if handler.logService == nil {
+		applog.ErrorWithStack("accesscontrol: operation failed", err, "operation", logModel.Name, "ip", logModel.IPAddress)
 		return
 	}
 	_ = handler.logService.CompleteWithErrorLog(logModel, err)
