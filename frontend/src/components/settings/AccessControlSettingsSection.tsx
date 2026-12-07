@@ -5,6 +5,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import ErrorState from '@/components/errorState/errorState';
+import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
 import ConfirmDialog from '@/components/confirmDialog/ConfirmDialog';
 import EditAllowedIPDialog from './EditAllowedIPDialog';
 import useAccessControlSettings, { type PendingEntryAction } from './useAccessControlSettings';
@@ -47,6 +48,19 @@ const pendingActionMessageKey = (pendingAction: PendingEntryAction): string => {
 		return 'SETTINGS_ACCESS_CONTROL_REMOVE_CURRENT_MESSAGE';
 	}
 	return 'SETTINGS_ACCESS_CONTROL_REMOVE_MESSAGE';
+};
+
+type EntryAddedAtProps = {
+	createdAt?: string;
+	t: (key: string, params?: Record<string, string>) => string;
+};
+
+const EntryAddedAt = ({ createdAt, t }: EntryAddedAtProps) => {
+	const addedAt = formatRelativeDate(createdAt);
+	if (!addedAt) {
+		return null;
+	}
+	return <span className={styles.label}>{t('SETTINGS_ACCESS_CONTROL_ADDED_AT', { date: addedAt })}</span>;
 };
 
 type AccessControlSettingsSectionProps = {
@@ -184,6 +198,7 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 						<div className={styles.entry}>
 							<span className={styles.cidr}>{entry.cidr}</span>
 							{entry.label ? <span className={styles.label}>{entry.label}</span> : null}
+							<EntryAddedAt createdAt={entry.created_at} t={t} />
 							{entry.id === clientMatchedEntry?.id ? (
 								<Chip size="small" color="primary" label={t('SETTINGS_ACCESS_CONTROL_THIS_DEVICE')} />
 							) : null}

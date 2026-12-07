@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import AccessControlSettingsSection from './AccessControlSettingsSection';
+import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
 
 const mockHandleAdd = jest.fn();
 const mockHandleAddCurrentDevice = jest.fn();
@@ -172,6 +173,24 @@ describe('components/settings/AccessControlSettingsSection', () => {
 
 		fireEvent.click(screen.getByText('SETTINGS_ACCESS_CONTROL_DISABLE'));
 		expect(mockConfirmPendingAction).toHaveBeenCalled();
+	});
+
+	it('shows when each entry was added through the shared date formatter and skips a missing date', () => {
+		const addedTwoHoursAgo = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
+		mockUseAccessControlSettings.mockReturnValue(
+			createState({
+				entries: [
+					{ id: 1, cidr: '192.168.1.10/32', label: 'notebook', enabled: true, created_at: addedTwoHoursAgo },
+					{ id: 2, cidr: '192.168.1.11/32', label: 'tablet', enabled: true, created_at: '' },
+				],
+			})
+		);
+		render(<AccessControlSettingsSection />);
+
+		expect(
+			screen.getByText(`SETTINGS_ACCESS_CONTROL_ADDED_AT:${formatRelativeDate(addedTwoHoursAgo)}`)
+		).toBeInTheDocument();
+		expect(screen.getAllByText(/^SETTINGS_ACCESS_CONTROL_ADDED_AT:/)).toHaveLength(1);
 	});
 
 	it('shows the empty warning when no IP is registered', () => {

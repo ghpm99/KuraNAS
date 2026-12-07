@@ -1687,6 +1687,7 @@
 	"SETTINGS_ACCESS_CONTROL_LABEL_LABEL": "Identificação",
 	"SETTINGS_ACCESS_CONTROL_ADD": "Adicionar",
 	"SETTINGS_ACCESS_CONTROL_EMPTY": "Nenhum IP cadastrado — apenas localhost consegue acessar o servidor.",
+	"SETTINGS_ACCESS_CONTROL_ADDED_AT": "Cadastrada {{date}}",
 	"SETTINGS_ACCESS_CONTROL_ENABLED": "Habilitado",
 	"SETTINGS_ACCESS_CONTROL_EDIT": "Editar",
 	"SETTINGS_ACCESS_CONTROL_EDIT_TITLE": "Editar entrada",
