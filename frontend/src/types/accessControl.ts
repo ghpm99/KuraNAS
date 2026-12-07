@@ -19,4 +19,7 @@ export type UpdateAllowedIPRequest = {
 
 export type ClientIPDto = {
 	ip: string;
+	allowed?: boolean;
+	is_loopback?: boolean;
+	matched_entry?: AllowedIPDto | null;
 };

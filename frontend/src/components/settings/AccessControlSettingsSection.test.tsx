@@ -21,6 +21,9 @@ const createState = (overrides: Record<string, unknown> = {}) => ({
 		{ id: 1, cidr: '192.168.1.10/32', label: 'notebook', enabled: true, created_at: '2026-06-11' },
 	],
 	clientIP: '192.168.1.77',
+	isClientAllowed: false,
+	isClientLoopback: false,
+	clientMatchedEntry: null,
 	isLoading: false,
 	isSaving: false,
 	hasError: false,
@@ -57,6 +60,50 @@ describe('components/settings/AccessControlSettingsSection', () => {
 
 		fireEvent.click(screen.getByText('SETTINGS_ACCESS_CONTROL_ADD_CURRENT'));
 		expect(mockHandleAddCurrentDevice).toHaveBeenCalled();
+	});
+
+	it('tells an unlisted device it is not allowed and offers to add it', () => {
+		render(<AccessControlSettingsSection />);
+
+		expect(screen.getByText('SETTINGS_ACCESS_CONTROL_DEVICE_NOT_ALLOWED')).toBeInTheDocument();
+		expect(screen.getByText('SETTINGS_ACCESS_CONTROL_ADD_CURRENT')).toBeInTheDocument();
+		expect(screen.queryByText('SETTINGS_ACCESS_CONTROL_THIS_DEVICE')).not.toBeInTheDocument();
+	});
+
+	it('names the entry that lets the device in, marks it and hides the add-this-device action', () => {
+		mockUseAccessControlSettings.mockReturnValue(
+			createState({
+				isClientAllowed: true,
+				clientMatchedEntry: { id: 1, cidr: '192.168.1.10/32', label: 'notebook', enabled: true, created_at: '2026-06-11' },
+			})
+		);
+		render(<AccessControlSettingsSection />);
+
+		expect(screen.getByText('SETTINGS_ACCESS_CONTROL_DEVICE_ALLOWED_BY:notebook')).toBeInTheDocument();
+		expect(screen.getByText('SETTINGS_ACCESS_CONTROL_THIS_DEVICE')).toBeInTheDocument();
+		expect(screen.queryByText('SETTINGS_ACCESS_CONTROL_ADD_CURRENT')).not.toBeInTheDocument();
+	});
+
+	it('falls back to the cidr when the matching entry has no name', () => {
+		mockUseAccessControlSettings.mockReturnValue(
+			createState({
+				isClientAllowed: true,
+				clientMatchedEntry: { id: 1, cidr: '192.168.1.10/32', label: '', enabled: true, created_at: '2026-06-11' },
+			})
+		);
+		render(<AccessControlSettingsSection />);
+
+		expect(screen.getByText('SETTINGS_ACCESS_CONTROL_DEVICE_ALLOWED_BY:192.168.1.10/32')).toBeInTheDocument();
+	});
+
+	it('tells the server itself it is always allowed', () => {
+		mockUseAccessControlSettings.mockReturnValue(
+			createState({ clientIP: '127.0.0.1', isClientAllowed: true, isClientLoopback: true })
+		);
+		render(<AccessControlSettingsSection />);
+
+		expect(screen.getByText('SETTINGS_ACCESS_CONTROL_DEVICE_LOOPBACK')).toBeInTheDocument();
+		expect(screen.queryByText('SETTINGS_ACCESS_CONTROL_ADD_CURRENT')).not.toBeInTheDocument();
 	});
 
 	it('shows the empty warning when no IP is registered', () => {

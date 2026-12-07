@@ -1,11 +1,34 @@
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import ErrorState from '@/components/errorState/errorState';
 import useAccessControlSettings from './useAccessControlSettings';
 import styles from './AccessControlSettingsSection.module.css';
+import type { AllowedIPDto } from '@/types/accessControl';
+
+type CurrentDeviceAccess = {
+	isClientAllowed: boolean;
+	isClientLoopback: boolean;
+	clientMatchedEntry: AllowedIPDto | null;
+};
+
+const describeCurrentDeviceAccess = (
+	{ isClientAllowed, isClientLoopback, clientMatchedEntry }: CurrentDeviceAccess,
+	t: (key: string, params?: Record<string, string>) => string
+): string => {
+	if (isClientLoopback) {
+		return t('SETTINGS_ACCESS_CONTROL_DEVICE_LOOPBACK');
+	}
+	if (isClientAllowed && clientMatchedEntry) {
+		return t('SETTINGS_ACCESS_CONTROL_DEVICE_ALLOWED_BY', {
+			entry: clientMatchedEntry.label || clientMatchedEntry.cidr,
+		});
+	}
+	return t('SETTINGS_ACCESS_CONTROL_DEVICE_NOT_ALLOWED');
+};
 
 type AccessControlSettingsSectionProps = {
 	className?: string;
@@ -16,6 +39,9 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 		t,
 		entries,
 		clientIP,
+		isClientAllowed,
+		isClientLoopback,
+		clientMatchedEntry,
 		isLoading,
 		isSaving,
 		hasError,
@@ -82,14 +108,19 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 			{clientIP ? (
 				<div className={styles.clientIp}>
 					<span>{t('SETTINGS_ACCESS_CONTROL_YOUR_IP', { ip: clientIP })}</span>
-					<Button
-						variant="outlined"
-						size="small"
-						onClick={() => void handleAddCurrentDevice()}
-						disabled={isSaving}
-					>
-						{t('SETTINGS_ACCESS_CONTROL_ADD_CURRENT')}
-					</Button>
+					<span className={styles.clientStatus}>
+						{describeCurrentDeviceAccess({ isClientAllowed, isClientLoopback, clientMatchedEntry }, t)}
+					</span>
+					{isClientAllowed ? null : (
+						<Button
+							variant="outlined"
+							size="small"
+							onClick={() => void handleAddCurrentDevice()}
+							disabled={isSaving}
+						>
+							{t('SETTINGS_ACCESS_CONTROL_ADD_CURRENT')}
+						</Button>
+					)}
 				</div>
 			) : null}
 			<div className={styles.form}>
@@ -125,6 +156,9 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 						<div className={styles.entry}>
 							<span className={styles.cidr}>{entry.cidr}</span>
 							{entry.label ? <span className={styles.label}>{entry.label}</span> : null}
+							{entry.id === clientMatchedEntry?.id ? (
+								<Chip size="small" color="primary" label={t('SETTINGS_ACCESS_CONTROL_THIS_DEVICE')} />
+							) : null}
 						</div>
 						<Switch
 							checked={entry.enabled}

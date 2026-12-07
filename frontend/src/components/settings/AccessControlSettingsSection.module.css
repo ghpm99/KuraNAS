@@ -72,3 +72,8 @@
 	gap: var(--app-spacing-2);
 	color: var(--app-color-text-secondary);
 }
+
+.clientStatus {
+	color: var(--app-color-text-primary);
+	font-weight: 600;
+}

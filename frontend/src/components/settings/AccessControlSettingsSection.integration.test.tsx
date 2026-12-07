@@ -152,4 +152,25 @@ describe('components/settings/AccessControlSettingsSection (seam)', () => {
 		expect(screen.getAllByRole('textbox')[0]).toHaveValue('nao-e-ip');
 		expect(screen.getAllByRole('textbox')[0]).toHaveAttribute('aria-invalid', 'true');
 	});
+
+	it('marks the entry that lets the current device in, as reported by GET /access-control/client-ip', async () => {
+		mockedApi.get.mockImplementation((url: string) => {
+			if (url === '/access-control/ips') return Promise.resolve({ data: entries });
+			return Promise.resolve({
+				data: { ip: '192.168.1.10', allowed: true, is_loopback: false, matched_entry: entries[0] },
+			});
+		});
+		renderSection();
+
+		expect(await screen.findByText('SETTINGS_ACCESS_CONTROL_THIS_DEVICE')).toBeInTheDocument();
+		expect(screen.getByText('SETTINGS_ACCESS_CONTROL_DEVICE_ALLOWED_BY')).toBeInTheDocument();
+		expect(screen.queryByText('SETTINGS_ACCESS_CONTROL_ADD_CURRENT')).not.toBeInTheDocument();
+	});
+
+	it('treats a client-ip payload without the access fields as a not-yet-allowed device', async () => {
+		renderSection();
+
+		expect(await screen.findByText('SETTINGS_ACCESS_CONTROL_DEVICE_NOT_ALLOWED')).toBeInTheDocument();
+		expect(screen.getByText('SETTINGS_ACCESS_CONTROL_ADD_CURRENT')).toBeInTheDocument();
+	});
 });
