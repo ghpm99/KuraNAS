@@ -4,7 +4,9 @@ import AccessControlSettingsSection from './AccessControlSettingsSection';
 const mockHandleAdd = jest.fn();
 const mockHandleAddCurrentDevice = jest.fn();
 const mockHandleToggle = jest.fn();
-const mockHandleDelete = jest.fn();
+const mockRequestRemoval = jest.fn();
+const mockCancelPendingAction = jest.fn();
+const mockConfirmPendingAction = jest.fn();
 const mockSetCidr = jest.fn();
 const mockSetLabel = jest.fn();
 const mockUseAccessControlSettings = jest.fn();
@@ -34,7 +36,10 @@ const createState = (overrides: Record<string, unknown> = {}) => ({
 	handleAdd: mockHandleAdd,
 	handleAddCurrentDevice: mockHandleAddCurrentDevice,
 	handleToggle: mockHandleToggle,
-	handleDelete: mockHandleDelete,
+	requestRemoval: mockRequestRemoval,
+	pendingAction: null,
+	cancelPendingAction: mockCancelPendingAction,
+	confirmPendingAction: mockConfirmPendingAction,
 	...overrides,
 });
 
@@ -53,10 +58,10 @@ describe('components/settings/AccessControlSettingsSection', () => {
 		expect(screen.getByText('SETTINGS_ACCESS_CONTROL_YOUR_IP:192.168.1.77')).toBeInTheDocument();
 
 		fireEvent.click(screen.getByRole('switch'));
-		expect(mockHandleToggle).toHaveBeenCalledWith(1, false);
+		expect(mockHandleToggle).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }), false);
 
 		fireEvent.click(screen.getByText('SETTINGS_ACCESS_CONTROL_REMOVE'));
-		expect(mockHandleDelete).toHaveBeenCalledWith(1);
+		expect(mockRequestRemoval).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }));
 
 		fireEvent.click(screen.getByText('SETTINGS_ACCESS_CONTROL_ADD_CURRENT'));
 		expect(mockHandleAddCurrentDevice).toHaveBeenCalled();
@@ -104,6 +109,59 @@ describe('components/settings/AccessControlSettingsSection', () => {
 
 		expect(screen.getByText('SETTINGS_ACCESS_CONTROL_DEVICE_LOOPBACK')).toBeInTheDocument();
 		expect(screen.queryByText('SETTINGS_ACCESS_CONTROL_ADD_CURRENT')).not.toBeInTheDocument();
+	});
+
+	it('confirms removing another entry with a reversibility notice', () => {
+		mockUseAccessControlSettings.mockReturnValue(
+			createState({
+				pendingAction: {
+					kind: 'remove',
+					entry: { id: 1, cidr: '192.168.1.10/32', label: 'notebook', enabled: true, created_at: '2026-06-11' },
+					isCurrentDevice: false,
+				},
+			})
+		);
+		render(<AccessControlSettingsSection />);
+
+		expect(screen.getByText('SETTINGS_ACCESS_CONTROL_REMOVE_TITLE')).toBeInTheDocument();
+		expect(screen.getByText('SETTINGS_ACCESS_CONTROL_REMOVE_MESSAGE:notebook')).toBeInTheDocument();
+
+		fireEvent.click(screen.getByText('ACTION_CANCEL'));
+		expect(mockCancelPendingAction).toHaveBeenCalled();
+	});
+
+	it('warns that removing the current device entry cuts its access', () => {
+		mockUseAccessControlSettings.mockReturnValue(
+			createState({
+				pendingAction: {
+					kind: 'remove',
+					entry: { id: 1, cidr: '192.168.1.10/32', label: '', enabled: true, created_at: '2026-06-11' },
+					isCurrentDevice: true,
+				},
+			})
+		);
+		render(<AccessControlSettingsSection />);
+
+		expect(screen.getByText('SETTINGS_ACCESS_CONTROL_REMOVE_CURRENT_MESSAGE:192.168.1.10/32')).toBeInTheDocument();
+	});
+
+	it('warns that disabling the current device entry cuts its access and confirms it', () => {
+		mockUseAccessControlSettings.mockReturnValue(
+			createState({
+				pendingAction: {
+					kind: 'disable',
+					entry: { id: 1, cidr: '192.168.1.10/32', label: 'notebook', enabled: true, created_at: '2026-06-11' },
+					isCurrentDevice: true,
+				},
+			})
+		);
+		render(<AccessControlSettingsSection />);
+
+		expect(screen.getByText('SETTINGS_ACCESS_CONTROL_DISABLE_CURRENT_TITLE')).toBeInTheDocument();
+		expect(screen.getByText('SETTINGS_ACCESS_CONTROL_DISABLE_CURRENT_MESSAGE:notebook')).toBeInTheDocument();
+
+		fireEvent.click(screen.getByText('SETTINGS_ACCESS_CONTROL_DISABLE'));
+		expect(mockConfirmPendingAction).toHaveBeenCalled();
 	});
 
 	it('shows the empty warning when no IP is registered', () => {

@@ -224,15 +224,102 @@ describe('components/settings/useAccessControlSettings', () => {
 		const { result } = renderHook(() => useAccessControlSettings());
 
 		await act(async () => {
-			await result.current.handleToggle(1, false);
+			await result.current.handleToggle(sampleEntries[0]!, false);
 		});
 		expect(mockedUpdateAllowedIP).toHaveBeenCalledWith(1, { enabled: false });
 
+		act(() => {
+			result.current.requestRemoval(sampleEntries[1]!);
+		});
 		await act(async () => {
-			await result.current.handleDelete(2);
+			await result.current.confirmPendingAction();
 		});
 		expect(mockedDeleteAllowedIP).toHaveBeenCalledWith(2);
 		expect(mockInvalidateQueries).toHaveBeenCalledTimes(2);
+	});
+
+	it('asks before removing an entry and removes nothing when cancelled', async () => {
+		const { result } = renderHook(() => useAccessControlSettings());
+
+		act(() => {
+			result.current.requestRemoval(sampleEntries[1]!);
+		});
+		expect(result.current.pendingAction).toEqual({
+			kind: 'remove',
+			entry: sampleEntries[1],
+			isCurrentDevice: false,
+		});
+
+		act(() => {
+			result.current.cancelPendingAction();
+		});
+		expect(result.current.pendingAction).toBeNull();
+		expect(mockedDeleteAllowedIP).not.toHaveBeenCalled();
+	});
+
+	it('flags the current device entry and asks before disabling it', async () => {
+		mockedUseQuery.mockImplementation(({ queryKey }: { queryKey: string[] }) => {
+			if (queryKey[1] === 'client-ip') {
+				return {
+					data: { ip: '192.168.1.10', allowed: true, is_loopback: false, matched_entry: sampleEntries[0] },
+					isLoading: false,
+					isError: false,
+				};
+			}
+			return { data: sampleEntries, isLoading: false, isError: false };
+		});
+		mockedUpdateAllowedIP.mockResolvedValue({ ...sampleEntries[0], enabled: false });
+		const { result } = renderHook(() => useAccessControlSettings());
+
+		await act(async () => {
+			await result.current.handleToggle(sampleEntries[0]!, false);
+		});
+		expect(mockedUpdateAllowedIP).not.toHaveBeenCalled();
+		expect(result.current.pendingAction).toEqual({
+			kind: 'disable',
+			entry: sampleEntries[0],
+			isCurrentDevice: true,
+		});
+
+		await act(async () => {
+			await result.current.confirmPendingAction();
+		});
+		expect(mockedUpdateAllowedIP).toHaveBeenCalledWith(1, { enabled: false });
+		expect(result.current.pendingAction).toBeNull();
+
+		act(() => {
+			result.current.requestRemoval(sampleEntries[0]!);
+		});
+		expect(result.current.pendingAction?.isCurrentDevice).toBe(true);
+	});
+
+	it('never treats an entry as the current device on the server itself', () => {
+		mockedUseQuery.mockImplementation(({ queryKey }: { queryKey: string[] }) => {
+			if (queryKey[1] === 'client-ip') {
+				return {
+					data: { ip: '127.0.0.1', allowed: true, is_loopback: true, matched_entry: sampleEntries[0] },
+					isLoading: false,
+					isError: false,
+				};
+			}
+			return { data: sampleEntries, isLoading: false, isError: false };
+		});
+		const { result } = renderHook(() => useAccessControlSettings());
+
+		act(() => {
+			result.current.requestRemoval(sampleEntries[0]!);
+		});
+		expect(result.current.pendingAction?.isCurrentDevice).toBe(false);
+	});
+
+	it('does nothing when confirming without a pending action', async () => {
+		const { result } = renderHook(() => useAccessControlSettings());
+
+		await act(async () => {
+			await result.current.confirmPendingAction();
+		});
+		expect(mockedDeleteAllowedIP).not.toHaveBeenCalled();
+		expect(mockedUpdateAllowedIP).not.toHaveBeenCalled();
 	});
 
 	it('surfaces toggle/delete failures through the snackbar', async () => {
@@ -241,12 +328,15 @@ describe('components/settings/useAccessControlSettings', () => {
 		const { result } = renderHook(() => useAccessControlSettings());
 
 		await act(async () => {
-			await result.current.handleToggle(1, false);
+			await result.current.handleToggle(sampleEntries[0]!, false);
 		});
 		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('erro do servidor', { variant: 'error' });
 
+		act(() => {
+			result.current.requestRemoval(sampleEntries[1]!);
+		});
 		await act(async () => {
-			await result.current.handleDelete(2);
+			await result.current.confirmPendingAction();
 		});
 		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('ACCESS_CONTROL_SAVE_ERROR', {
 			variant: 'error',

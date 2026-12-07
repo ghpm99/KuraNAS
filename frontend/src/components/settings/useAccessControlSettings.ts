@@ -11,6 +11,13 @@ import { useSnackbar } from 'notistack';
 import { useCallback, useState } from 'react';
 import { settingsStaleTimeMs } from '@/components/providers/queryFreshness';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
+import type { AllowedIPDto } from '@/types/accessControl';
+
+export type PendingEntryAction = {
+	kind: 'remove' | 'disable';
+	entry: AllowedIPDto;
+	isCurrentDevice: boolean;
+};
 
 const cidrFieldErrorStatuses = new Set([400, 409]);
 
@@ -114,7 +121,16 @@ const useAccessControlSettings = () => {
 		}
 	}, [clientIPQuery.data?.ip, createEntry, label, notifyError]);
 
-	const handleToggle = useCallback(
+	const clientMatchedEntryId = clientIPQuery.data?.matched_entry?.id;
+	const isClientLoopback = clientIPQuery.data?.is_loopback === true;
+	const isEntryOfCurrentDevice = useCallback(
+		(entryId: number) => !isClientLoopback && clientMatchedEntryId === entryId,
+		[clientMatchedEntryId, isClientLoopback]
+	);
+
+	const [pendingAction, setPendingAction] = useState<PendingEntryAction | null>(null);
+
+	const toggleEntry = useCallback(
 		async (id: number, enabled: boolean) => {
 			try {
 				await updateMutation.mutateAsync({ id, enabled });
@@ -126,7 +142,7 @@ const useAccessControlSettings = () => {
 		[enqueueSnackbar, notifyError, t, updateMutation]
 	);
 
-	const handleDelete = useCallback(
+	const deleteEntry = useCallback(
 		async (id: number) => {
 			try {
 				await deleteMutation.mutateAsync(id);
@@ -138,12 +154,44 @@ const useAccessControlSettings = () => {
 		[deleteMutation, enqueueSnackbar, notifyError, t]
 	);
 
+	const handleToggle = useCallback(
+		async (entry: AllowedIPDto, enabled: boolean) => {
+			if (!enabled && isEntryOfCurrentDevice(entry.id)) {
+				setPendingAction({ kind: 'disable', entry, isCurrentDevice: true });
+				return;
+			}
+			await toggleEntry(entry.id, enabled);
+		},
+		[isEntryOfCurrentDevice, toggleEntry]
+	);
+
+	const requestRemoval = useCallback(
+		(entry: AllowedIPDto) => {
+			setPendingAction({ kind: 'remove', entry, isCurrentDevice: isEntryOfCurrentDevice(entry.id) });
+		},
+		[isEntryOfCurrentDevice]
+	);
+
+	const cancelPendingAction = useCallback(() => setPendingAction(null), []);
+
+	const confirmPendingAction = useCallback(async () => {
+		if (!pendingAction) {
+			return;
+		}
+		if (pendingAction.kind === 'disable') {
+			await toggleEntry(pendingAction.entry.id, false);
+		} else {
+			await deleteEntry(pendingAction.entry.id);
+		}
+		setPendingAction(null);
+	}, [deleteEntry, pendingAction, toggleEntry]);
+
 	return {
 		t,
 		entries: allowedIPsQuery.data ?? [],
 		clientIP: clientIPQuery.data?.ip ?? '',
 		isClientAllowed: clientIPQuery.data?.allowed === true,
-		isClientLoopback: clientIPQuery.data?.is_loopback === true,
+		isClientLoopback,
 		clientMatchedEntry: clientIPQuery.data?.matched_entry ?? null,
 		isLoading: allowedIPsQuery.isLoading,
 		isSaving: createMutation.isPending || updateMutation.isPending || deleteMutation.isPending,
@@ -161,7 +209,10 @@ const useAccessControlSettings = () => {
 		handleAdd,
 		handleAddCurrentDevice,
 		handleToggle,
-		handleDelete,
+		requestRemoval,
+		pendingAction,
+		cancelPendingAction,
+		confirmPendingAction,
 	};
 };
 

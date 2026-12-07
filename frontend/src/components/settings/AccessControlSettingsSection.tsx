@@ -5,7 +5,8 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import ErrorState from '@/components/errorState/errorState';
-import useAccessControlSettings from './useAccessControlSettings';
+import ConfirmDialog from '@/components/confirmDialog/ConfirmDialog';
+import useAccessControlSettings, { type PendingEntryAction } from './useAccessControlSettings';
 import styles from './AccessControlSettingsSection.module.css';
 import type { AllowedIPDto } from '@/types/accessControl';
 
@@ -28,6 +29,23 @@ const describeCurrentDeviceAccess = (
 		});
 	}
 	return t('SETTINGS_ACCESS_CONTROL_DEVICE_NOT_ALLOWED');
+};
+
+const pendingActionTitleKey = (pendingAction: PendingEntryAction): string => {
+	if (pendingAction.kind === 'disable') {
+		return 'SETTINGS_ACCESS_CONTROL_DISABLE_CURRENT_TITLE';
+	}
+	return 'SETTINGS_ACCESS_CONTROL_REMOVE_TITLE';
+};
+
+const pendingActionMessageKey = (pendingAction: PendingEntryAction): string => {
+	if (pendingAction.kind === 'disable') {
+		return 'SETTINGS_ACCESS_CONTROL_DISABLE_CURRENT_MESSAGE';
+	}
+	if (pendingAction.isCurrentDevice) {
+		return 'SETTINGS_ACCESS_CONTROL_REMOVE_CURRENT_MESSAGE';
+	}
+	return 'SETTINGS_ACCESS_CONTROL_REMOVE_MESSAGE';
 };
 
 type AccessControlSettingsSectionProps = {
@@ -58,7 +76,10 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 		handleAdd,
 		handleAddCurrentDevice,
 		handleToggle,
-		handleDelete,
+		requestRemoval,
+		pendingAction,
+		cancelPendingAction,
+		confirmPendingAction,
 	} = useAccessControlSettings()
 
 	const sectionClassName = `${className} ${styles.section}`.trim()
@@ -162,7 +183,7 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 						</div>
 						<Switch
 							checked={entry.enabled}
-							onChange={(_, checked) => void handleToggle(entry.id, checked)}
+							onChange={(_, checked) => void handleToggle(entry, checked)}
 							disabled={isSaving}
 							slotProps={{
 								input: { 'aria-label': t('SETTINGS_ACCESS_CONTROL_ENABLED') },
@@ -171,7 +192,7 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 						<Button
 							variant="text"
 							color="error"
-							onClick={() => void handleDelete(entry.id)}
+							onClick={() => requestRemoval(entry)}
 							disabled={isSaving}
 						>
 							{t('SETTINGS_ACCESS_CONTROL_REMOVE')}
@@ -179,6 +200,26 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 					</div>
 				))
 			)}
+			<ConfirmDialog
+				isOpen={pendingAction !== null}
+				title={pendingAction ? t(pendingActionTitleKey(pendingAction)) : ''}
+				message={
+					pendingAction
+						? t(pendingActionMessageKey(pendingAction), {
+								entry: pendingAction.entry.label || pendingAction.entry.cidr,
+							})
+						: ''
+				}
+				confirmLabel={t(
+					pendingAction?.kind === 'disable'
+						? 'SETTINGS_ACCESS_CONTROL_DISABLE'
+						: 'SETTINGS_ACCESS_CONTROL_REMOVE'
+				)}
+				isDestructive
+				isConfirming={isSaving}
+				onCancel={cancelPendingAction}
+				onConfirm={() => void confirmPendingAction()}
+			/>
 		</section>
 	)
 }
