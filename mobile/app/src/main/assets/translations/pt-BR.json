@@ -15,5 +15,6 @@
   "KIOSK_EMPTY_NOTIFICATIONS": "Sem notificacoes",
   "KIOSK_EMPTY_EMAILS": "Sem e-mails",
   "KIOSK_OFFLINE": "Offline",
+  "KIOSK_ACCESS_DENIED": "Acesso negado: este painel nao esta na lista de dispositivos permitidos",
   "KIOSK_IMPORTANCE_HIGH": "Importante"
 }

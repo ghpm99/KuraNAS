@@ -194,6 +194,7 @@ public class HomeFragment extends BaseFragment {
                 if (!active) {
                     return;
                 }
+                notificationsOffline.setText(describeFailure(error));
                 notificationsOffline.setVisibility(View.VISIBLE);
                 scheduleNotifications(notificationBackoff.recordFailure());
             }
@@ -221,10 +222,15 @@ public class HomeFragment extends BaseFragment {
                 if (!active) {
                     return;
                 }
+                emailsOffline.setText(describeFailure(error));
                 emailsOffline.setVisibility(View.VISIBLE);
                 scheduleEmails(emailBackoff.recordFailure());
             }
         });
+    }
+
+    private String describeFailure(AppError failure) {
+        return KioskFailureText.describe(failure, t("KIOSK_ACCESS_DENIED"), t("KIOSK_OFFLINE"));
     }
 
     private void scheduleNotifications(long delayMs) {

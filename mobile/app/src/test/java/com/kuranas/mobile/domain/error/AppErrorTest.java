@@ -3,8 +3,10 @@ package com.kuranas.mobile.domain.error;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 public class AppErrorTest {
 
@@ -132,4 +134,39 @@ public class AppErrorTest {
         assertNotNull(error.getCause());
         assertEquals(cause, error.getCause());
     }
+
+    @Test
+    public void fromFailedResponse_403_keepsTheServerMessageWithTheBlockedIp() {
+        AppError error = AppError.fromFailedResponse(403,
+                "{\"error\":\"Acesso negado: o IP 192.168.0.40 nao esta na lista\",\"ip\":\"192.168.0.40\"}");
+
+        assertEquals(AppError.Type.UNAUTHORIZED, error.getType());
+        assertTrue(error.hasServerMessage());
+        assertEquals("Acesso negado: o IP 192.168.0.40 nao esta na lista", error.getServerMessage());
+    }
+
+    @Test
+    public void fromFailedResponse_keepsTheStatusMappingForOtherCodes() {
+        AppError error = AppError.fromFailedResponse(500, "{\"error\":\"Falha interna\"}");
+
+        assertEquals(AppError.Type.SERVER_ERROR, error.getType());
+        assertEquals("Server error: 500", error.getMessage());
+        assertEquals("Falha interna", error.getServerMessage());
+    }
+
+    @Test
+    public void fromFailedResponse_withoutUsableBody_hasNoServerMessage() {
+        assertFalse(AppError.fromFailedResponse(403, null).hasServerMessage());
+        assertFalse(AppError.fromFailedResponse(403, "  ").hasServerMessage());
+        assertFalse(AppError.fromFailedResponse(403, "<html>forbidden</html>").hasServerMessage());
+        assertFalse(AppError.fromFailedResponse(403, "{\"ip\":\"10.0.0.2\"}").hasServerMessage());
+        assertFalse(AppError.fromFailedResponse(403, "{\"error\":\"  \"}").hasServerMessage());
+    }
+
+    @Test
+    public void factoriesWithoutBody_haveNoServerMessage() {
+        assertNull(AppError.fromHttpResponse(403, null).getServerMessage());
+        assertFalse(AppError.networkUnavailable(new Exception("down")).hasServerMessage());
+    }
 }
+

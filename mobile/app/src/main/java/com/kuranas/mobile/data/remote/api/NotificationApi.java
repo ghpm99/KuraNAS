@@ -34,7 +34,7 @@ public final class NotificationApi {
                     return;
                 }
                 if (!response.isSuccessful()) {
-                    callback.onError(AppError.fromHttpResponse(response.getStatusCode(), null));
+                    callback.onError(AppError.fromFailedResponse(response.getStatusCode(), response.getBody()));
                     return;
                 }
                 try {

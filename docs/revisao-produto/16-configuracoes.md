@@ -173,7 +173,7 @@ Ordem: 29–38 → 39–45 → 46–50.
 - [x] 70. Render sem mock da seção de acesso (backend ausente, payload parcial); sai o comentário de `useAccessControlSettings.ts` — `00/RN-30`. O comentário já tinha saído na lacuna 62.
 
 ### Mobile e plugin
-- [ ] 71. Mobile (`AppError.java`): 403 mostra o `error` traduzido do servidor e o IP, não o literal "Unauthorized" — `CA-08`.
+- [x] 71. Mobile (`AppError.java`): 403 mostra o `error` traduzido do servidor e o IP, não o literal "Unauthorized" — `CA-08`. O painel troca o "Offline" pela mensagem do servidor (que já traz o IP); 401/403 sem corpo mostra um texto próprio de acesso negado.
 - [ ] 72. Plugin: 403 da whitelist mostra a mensagem do servidor em vez do JSON cru — `CA-08`.
 
 ### Decisões do dono (acesso)
