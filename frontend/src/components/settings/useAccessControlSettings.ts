@@ -12,12 +12,23 @@ import { useCallback, useState } from 'react';
 import { settingsStaleTimeMs } from '@/components/providers/queryFreshness';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 
+const cidrFieldErrorStatuses = new Set([400, 409]);
+
+const extractCidrFieldErrorMessage = (error: unknown): string | undefined => {
+	const status = (error as { response?: { status?: unknown } } | null)?.response?.status;
+	if (typeof status !== 'number' || !cidrFieldErrorStatuses.has(status)) {
+		return undefined;
+	}
+	return extractBackendErrorMessage(error);
+};
+
 const useAccessControlSettings = () => {
 	const { t } = useI18n();
 	const { enqueueSnackbar } = useSnackbar();
 	const queryClient = useQueryClient();
 	const [cidr, setCidr] = useState('');
 	const [label, setLabel] = useState('');
+	const [cidrErrorMessage, setCidrErrorMessage] = useState<string | undefined>(undefined);
 
 	const allowedIPsQuery = useQuery({
 		queryKey: ['access-control', 'ips'],
@@ -58,33 +69,50 @@ const useAccessControlSettings = () => {
 		onSuccess: invalidate,
 	});
 
-	const handleCreate = useCallback(
+	const changeCidr = useCallback((value: string) => {
+		setCidr(value);
+		setCidrErrorMessage(undefined);
+	}, []);
+
+	const createEntry = useCallback(
 		async (cidrValue: string, labelValue: string) => {
-			const trimmed = cidrValue.trim();
-			if (trimmed.length === 0) {
-				return;
-			}
-			try {
-				await createMutation.mutateAsync({ cidr: trimmed, label: labelValue.trim() });
-				setCidr('');
-				setLabel('');
-				enqueueSnackbar(t('SETTINGS_ACCESS_CONTROL_SAVED'), { variant: 'success' });
-			} catch (error) {
-				notifyError(error);
-			}
+			await createMutation.mutateAsync({ cidr: cidrValue, label: labelValue.trim() });
+			setCidr('');
+			setLabel('');
+			setCidrErrorMessage(undefined);
+			enqueueSnackbar(t('SETTINGS_ACCESS_CONTROL_SAVED'), { variant: 'success' });
 		},
-		[createMutation, enqueueSnackbar, notifyError, t]
+		[createMutation, enqueueSnackbar, t]
 	);
 
-	const handleAdd = useCallback(() => handleCreate(cidr, label), [cidr, handleCreate, label]);
+	const handleAdd = useCallback(async () => {
+		const trimmedCidr = cidr.trim();
+		if (trimmedCidr.length === 0) {
+			return;
+		}
+		try {
+			await createEntry(trimmedCidr, label);
+		} catch (error) {
+			const fieldErrorMessage = extractCidrFieldErrorMessage(error);
+			if (fieldErrorMessage) {
+				setCidrErrorMessage(fieldErrorMessage);
+				return;
+			}
+			notifyError(error);
+		}
+	}, [cidr, createEntry, label, notifyError]);
 
 	const handleAddCurrentDevice = useCallback(async () => {
 		const clientIP = clientIPQuery.data?.ip;
 		if (!clientIP) {
 			return;
 		}
-		await handleCreate(clientIP, label);
-	}, [clientIPQuery.data?.ip, handleCreate, label]);
+		try {
+			await createEntry(clientIP, label);
+		} catch (error) {
+			notifyError(error);
+		}
+	}, [clientIPQuery.data?.ip, createEntry, label, notifyError]);
 
 	const handleToggle = useCallback(
 		async (id: number, enabled: boolean) => {
@@ -123,8 +151,9 @@ const useAccessControlSettings = () => {
 		clientIPErrorMessage: extractBackendErrorMessage(clientIPQuery.error),
 		retryClientIP: () => void clientIPQuery.refetch(),
 		cidr,
+		cidrErrorMessage,
 		label,
-		setCidr,
+		setCidr: changeCidr,
 		setLabel,
 		handleAdd,
 		handleAddCurrentDevice,

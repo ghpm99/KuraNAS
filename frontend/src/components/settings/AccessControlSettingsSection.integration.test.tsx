@@ -136,4 +136,20 @@ describe('components/settings/AccessControlSettingsSection (seam)', () => {
 
 		expect(await screen.findByText('SETTINGS_ACCESS_CONTROL_ADD_CURRENT')).toBeInTheDocument();
 	});
+
+	it('shows the server rejection under the cidr field and keeps the typed value', async () => {
+		mockedApi.post.mockRejectedValue({
+			response: { status: 400, data: { error: 'Endereço IP ou faixa CIDR inválida' } },
+		});
+		renderSection();
+		await screen.findByText('192.168.1.10/32');
+
+		const [cidr] = screen.getAllByRole('textbox');
+		fireEvent.change(cidr!, { target: { value: 'nao-e-ip' } });
+		fireEvent.click(screen.getByText('SETTINGS_ACCESS_CONTROL_ADD'));
+
+		expect(await screen.findByText('Endereço IP ou faixa CIDR inválida')).toBeInTheDocument();
+		expect(screen.getAllByRole('textbox')[0]).toHaveValue('nao-e-ip');
+		expect(screen.getAllByRole('textbox')[0]).toHaveAttribute('aria-invalid', 'true');
+	});
 });

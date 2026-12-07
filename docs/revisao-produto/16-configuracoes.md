@@ -163,7 +163,7 @@ Ordem: 29–38 → 39–45 → 46–50.
 
 ### Frontend
 - [x] 62. Estados da lista: carregando com rótulo, erro com a mensagem do servidor e "Tentar de novo" (sem formulário nem vazio por cima), vazio; erro do `client-ip` visível com nova tentativa — `00/RN-10`, `RN-30`, `RN-32`.
-- [ ] 63. Erro do servidor no campo do IP/faixa, valor mantido — `RF-03`, `CA-06`, `00/RN-41`.
+- [x] 63. Erro do servidor no campo do IP/faixa, valor mantido — `RF-03`, `CA-06`, `00/RN-41`.
 - [ ] 64. Situação do dispositivo atual: liberado ou não e por qual entrada; entrada marcada como "este dispositivo" — `RF-01`. Depende da 57.
 - [ ] 65. Remover com confirmação; remover ou desabilitar a entrada do dispositivo em uso avisa da perda de acesso (E16) — `RN-07`, `CA-07`, `00/RN-37`. Depende da 57.
 - [ ] 66. Editar entrada (nome e IP/faixa) — `RF-02`.

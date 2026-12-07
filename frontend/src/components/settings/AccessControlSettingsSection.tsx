@@ -25,6 +25,7 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 		clientIPErrorMessage,
 		retryClientIP,
 		cidr,
+		cidrErrorMessage,
 		label,
 		setCidr,
 		setLabel,
@@ -97,6 +98,8 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 					label={t('SETTINGS_ACCESS_CONTROL_CIDR_LABEL')}
 					value={cidr}
 					onChange={(event) => setCidr(event.target.value)}
+					error={Boolean(cidrErrorMessage)}
+					helperText={cidrErrorMessage}
 					disabled={isSaving}
 				/>
 				<TextField

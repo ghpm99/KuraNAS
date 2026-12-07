@@ -149,6 +149,59 @@ describe('components/settings/useAccessControlSettings', () => {
 		});
 	});
 
+	it('puts a rejected cidr message on the field, keeps the typed value and skips the snackbar', async () => {
+		mockedCreateAllowedIP.mockRejectedValue({
+			response: { status: 400, data: { error: 'Endereço IP ou faixa CIDR inválida' } },
+		});
+		const { result } = renderHook(() => useAccessControlSettings());
+
+		act(() => {
+			result.current.setCidr('nao-e-ip');
+		});
+		await act(async () => {
+			await result.current.handleAdd();
+		});
+
+		expect(result.current.cidrErrorMessage).toBe('Endereço IP ou faixa CIDR inválida');
+		expect(result.current.cidr).toBe('nao-e-ip');
+		expect(mockEnqueueSnackbar).not.toHaveBeenCalled();
+
+		act(() => {
+			result.current.setCidr('192.168.1.20');
+		});
+		expect(result.current.cidrErrorMessage).toBeUndefined();
+	});
+
+	it('shows a duplicate entry on the field too', async () => {
+		mockedCreateAllowedIP.mockRejectedValue({
+			response: { status: 409, data: { error: 'IP ou faixa já cadastrado' } },
+		});
+		const { result } = renderHook(() => useAccessControlSettings());
+
+		act(() => {
+			result.current.setCidr('192.168.1.10/32');
+		});
+		await act(async () => {
+			await result.current.handleAdd();
+		});
+
+		expect(result.current.cidrErrorMessage).toBe('IP ou faixa já cadastrado');
+	});
+
+	it('keeps adding the current device failures in the snackbar, not on the field', async () => {
+		mockedCreateAllowedIP.mockRejectedValue({
+			response: { status: 409, data: { error: 'IP ou faixa já cadastrado' } },
+		});
+		const { result } = renderHook(() => useAccessControlSettings());
+
+		await act(async () => {
+			await result.current.handleAddCurrentDevice();
+		});
+
+		expect(result.current.cidrErrorMessage).toBeUndefined();
+		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('IP ou faixa já cadastrado', { variant: 'error' });
+	});
+
 	it('falls back to the generic error key when the failure has no backend message', async () => {
 		mockedCreateAllowedIP.mockRejectedValue(new Error('network down'));
 		const { result } = renderHook(() => useAccessControlSettings());
