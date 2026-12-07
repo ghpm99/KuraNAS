@@ -15,3 +15,6 @@ var GetShutdownTimeMedianQuery string
 
 //go:embed get_running_job_type.sql
 var GetRunningJobTypeQuery string
+
+//go:embed has_active_video_playback.sql
+var HasActiveVideoPlaybackQuery string

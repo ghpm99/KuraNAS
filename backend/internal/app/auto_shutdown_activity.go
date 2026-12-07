@@ -17,7 +17,11 @@ func autoShutdownActivitySources(appContext *AppContext) []autoshutdown.Activity
 		activitySources = append(activitySources, autoshutdown.NewRunningJobActivity(appContext.AutoShutdown.Repository))
 	}
 	uploadCheckers := autoShutdownUploadCheckers(appContext)
-	return append(activitySources, autoshutdown.NewUploadActivity(autoshutdown.RecentUploadActivityWindow, uploadCheckers...))
+	activitySources = append(activitySources, autoshutdown.NewUploadActivity(autoshutdown.RecentUploadActivityWindow, uploadCheckers...))
+	if appContext.AutoShutdown.Repository != nil {
+		activitySources = append(activitySources, autoshutdown.NewVideoPlaybackActivity(appContext.AutoShutdown.Repository))
+	}
+	return activitySources
 }
 
 func autoShutdownUploadCheckers(appContext *AppContext) []autoshutdown.UploadActivityChecker {

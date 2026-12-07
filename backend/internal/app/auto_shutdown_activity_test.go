@@ -3,6 +3,7 @@ package app
 import (
 	"testing"
 
+	"nas-go/api/internal/api/v1/autoshutdown"
 	"nas-go/api/internal/api/v1/captures"
 	"nas-go/api/internal/api/v1/takeout"
 )
@@ -35,6 +36,25 @@ func TestAutoShutdownUploadCheckersSkipNilServices(t *testing.T) {
 
 	if len(checkers) != 1 {
 		t.Fatalf("expected only the files checker, got %d", len(checkers))
+	}
+}
+
+func TestAutoShutdownActivitySourcesPlacePlaybackLast(t *testing.T) {
+	appContext := &AppContext{AutoShutdown: &AutoShutdownContext{Repository: &autoshutdown.Repository{}}}
+
+	sources := autoShutdownActivitySources(appContext)
+
+	if len(sources) != 3 {
+		t.Fatalf("expected job, upload and playback sources, got %d", len(sources))
+	}
+	if _, isJob := sources[0].(*autoshutdown.RunningJobActivity); !isJob {
+		t.Fatalf("expected the running job source first, got %T", sources[0])
+	}
+	if _, isUpload := sources[1].(*autoshutdown.UploadActivity); !isUpload {
+		t.Fatalf("expected the upload source second, got %T", sources[1])
+	}
+	if _, isPlayback := sources[2].(*autoshutdown.VideoPlaybackActivity); !isPlayback {
+		t.Fatalf("expected the playback source last, got %T", sources[2])
 	}
 }
 

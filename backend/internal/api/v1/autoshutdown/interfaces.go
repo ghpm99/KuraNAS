@@ -16,6 +16,9 @@ type RepositoryInterface interface {
 	// GetRunningJobType returns the type of a running backup or tier migration
 	// worker job, with found false when none is running.
 	GetRunningJobType() (jobType string, found bool, err error)
+	// HasActiveVideoPlayback reports whether a client synced a playing video
+	// within the last 2 minutes.
+	HasActiveVideoPlayback() (isPlaying bool, err error)
 }
 
 type ServiceInterface interface {

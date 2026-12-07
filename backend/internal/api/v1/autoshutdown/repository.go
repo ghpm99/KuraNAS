@@ -85,3 +85,16 @@ func (r *Repository) GetRunningJobType() (string, bool, error) {
 	}
 	return jobType, isFound, nil
 }
+
+// HasActiveVideoPlayback reports whether any client synced a playing,
+// uncompleted video within the last 2 minutes, measured on the database clock.
+func (r *Repository) HasActiveVideoPlayback() (bool, error) {
+	var isPlaying bool
+	err := r.DbContext.QueryTx(func(tx *sql.Tx) error {
+		return tx.QueryRow(queries.HasActiveVideoPlaybackQuery).Scan(&isPlaying)
+	})
+	if err != nil {
+		return false, fmt.Errorf("HasActiveVideoPlayback: %w", err)
+	}
+	return isPlaying, nil
+}

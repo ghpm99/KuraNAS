@@ -142,3 +142,33 @@ func TestRepositoryGetRunningJobTypeError(t *testing.T) {
 		t.Fatal("expected an error")
 	}
 }
+
+func TestRepositoryHasActiveVideoPlayback(t *testing.T) {
+	for _, expected := range []bool{true, false} {
+		repo, mock, db := newRepoWithMock(t)
+
+		mock.ExpectBegin()
+		mock.ExpectQuery(regexp.QuoteMeta(queries.HasActiveVideoPlaybackQuery)).
+			WillReturnRows(sqlmock.NewRows([]string{"exists"}).AddRow(expected))
+		mock.ExpectRollback()
+
+		isPlaying, err := repo.HasActiveVideoPlayback()
+		db.Close()
+		if err != nil || isPlaying != expected {
+			t.Fatalf("expected %v, got %v %v", expected, isPlaying, err)
+		}
+	}
+}
+
+func TestRepositoryHasActiveVideoPlaybackError(t *testing.T) {
+	repo, mock, db := newRepoWithMock(t)
+	defer db.Close()
+
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(queries.HasActiveVideoPlaybackQuery)).WillReturnError(sql.ErrConnDone)
+	mock.ExpectRollback()
+
+	if _, err := repo.HasActiveVideoPlayback(); err == nil {
+		t.Fatal("expected an error")
+	}
+}
