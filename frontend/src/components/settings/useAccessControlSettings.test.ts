@@ -322,6 +322,75 @@ describe('components/settings/useAccessControlSettings', () => {
 		expect(mockedUpdateAllowedIP).not.toHaveBeenCalled();
 	});
 
+	it('edits an entry via update with trimmed cidr and label, then closes', async () => {
+		mockedUpdateAllowedIP.mockResolvedValue({ ...sampleEntries[0], cidr: '10.0.0.0/8', label: 'vpn' });
+		const { result } = renderHook(() => useAccessControlSettings());
+
+		act(() => {
+			result.current.requestEdit(sampleEntries[0]!);
+		});
+		expect(result.current.editingEntry).toEqual(sampleEntries[0]);
+
+		await act(async () => {
+			await result.current.saveEdit(' 10.0.0.0/8 ', ' vpn ');
+		});
+
+		expect(mockedUpdateAllowedIP).toHaveBeenCalledWith(1, { cidr: '10.0.0.0/8', label: 'vpn' });
+		expect(result.current.editingEntry).toBeNull();
+		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('SETTINGS_ACCESS_CONTROL_SAVED', { variant: 'success' });
+	});
+
+	it('keeps the edit open with the server rejection on the cidr field', async () => {
+		mockedUpdateAllowedIP.mockRejectedValue({
+			response: { status: 409, data: { error: 'IP ou faixa já cadastrado' } },
+		});
+		const { result } = renderHook(() => useAccessControlSettings());
+
+		act(() => {
+			result.current.requestEdit(sampleEntries[0]!);
+		});
+		await act(async () => {
+			await result.current.saveEdit('192.168.1.0/24', '');
+		});
+
+		expect(result.current.editingEntry).toEqual(sampleEntries[0]);
+		expect(result.current.editCidrErrorMessage).toBe('IP ou faixa já cadastrado');
+		expect(mockEnqueueSnackbar).not.toHaveBeenCalled();
+
+		act(() => {
+			result.current.clearEditCidrError();
+		});
+		expect(result.current.editCidrErrorMessage).toBeUndefined();
+
+		act(() => {
+			result.current.cancelEdit();
+		});
+		expect(result.current.editingEntry).toBeNull();
+	});
+
+	it('sends edit failures without a field cause to the snackbar and ignores empty or orphan saves', async () => {
+		mockedUpdateAllowedIP.mockRejectedValue(new Error('network down'));
+		const { result } = renderHook(() => useAccessControlSettings());
+
+		await act(async () => {
+			await result.current.saveEdit('10.0.0.1', '');
+		});
+		expect(mockedUpdateAllowedIP).not.toHaveBeenCalled();
+
+		act(() => {
+			result.current.requestEdit(sampleEntries[0]!);
+		});
+		await act(async () => {
+			await result.current.saveEdit('   ', '');
+		});
+		expect(mockedUpdateAllowedIP).not.toHaveBeenCalled();
+
+		await act(async () => {
+			await result.current.saveEdit('10.0.0.1', '');
+		});
+		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('ACCESS_CONTROL_SAVE_ERROR', { variant: 'error' });
+	});
+
 	it('surfaces toggle/delete failures through the snackbar', async () => {
 		mockedUpdateAllowedIP.mockRejectedValue({ response: { data: { error: 'erro do servidor' } } });
 		mockedDeleteAllowedIP.mockRejectedValue(new Error('boom'));

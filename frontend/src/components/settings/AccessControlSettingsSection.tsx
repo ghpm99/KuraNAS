@@ -6,6 +6,7 @@ import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import ErrorState from '@/components/errorState/errorState';
 import ConfirmDialog from '@/components/confirmDialog/ConfirmDialog';
+import EditAllowedIPDialog from './EditAllowedIPDialog';
 import useAccessControlSettings, { type PendingEntryAction } from './useAccessControlSettings';
 import styles from './AccessControlSettingsSection.module.css';
 import type { AllowedIPDto } from '@/types/accessControl';
@@ -80,6 +81,12 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 		pendingAction,
 		cancelPendingAction,
 		confirmPendingAction,
+		editingEntry,
+		editCidrErrorMessage,
+		requestEdit,
+		cancelEdit,
+		clearEditCidrError,
+		saveEdit,
 	} = useAccessControlSettings()
 
 	const sectionClassName = `${className} ${styles.section}`.trim()
@@ -189,6 +196,9 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 								input: { 'aria-label': t('SETTINGS_ACCESS_CONTROL_ENABLED') },
 							}}
 						/>
+						<Button variant="text" onClick={() => requestEdit(entry)} disabled={isSaving}>
+							{t('SETTINGS_ACCESS_CONTROL_EDIT')}
+						</Button>
 						<Button
 							variant="text"
 							color="error"
@@ -200,6 +210,14 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 					</div>
 				))
 			)}
+			<EditAllowedIPDialog
+				entry={editingEntry}
+				cidrErrorMessage={editCidrErrorMessage}
+				isSaving={isSaving}
+				onCidrChange={clearEditCidrError}
+				onCancel={cancelEdit}
+				onSave={(cidrValue, labelValue) => void saveEdit(cidrValue, labelValue)}
+			/>
 			<ConfirmDialog
 				isOpen={pendingAction !== null}
 				title={pendingAction ? t(pendingActionTitleKey(pendingAction)) : ''}

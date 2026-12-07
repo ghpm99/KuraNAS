@@ -166,7 +166,7 @@ Ordem: 29–38 → 39–45 → 46–50.
 - [x] 63. Erro do servidor no campo do IP/faixa, valor mantido — `RF-03`, `CA-06`, `00/RN-41`.
 - [x] 64. Situação do dispositivo atual: liberado ou não e por qual entrada; entrada marcada como "este dispositivo" — `RF-01`. Depende da 57.
 - [x] 65. Remover com confirmação; remover ou desabilitar a entrada do dispositivo em uso avisa da perda de acesso (E16) — `RN-07`, `CA-07`, `00/RN-37`. Depende da 57.
-- [ ] 66. Editar entrada (nome e IP/faixa) — `RF-02`.
+- [x] 66. Editar entrada (nome e IP/faixa) — `RF-02`.
 - [ ] 67. Data de cadastro pelo formatador comum — `RF-02`, `00/RN-44`.
 - [ ] 68. Texto explicativo: sem senha e quem está na lista tem acesso total; mensagens de sucesso próprias por ação — `RF-04`, `00/RN-35`.
 - [ ] 69. Seção Configurações → WebDAV: situação, endereço para montar, instruções para Windows, Linux e Android, aviso de que ligar/desligar é por variável de ambiente com reinício (E13) — `RF-05`. Depende da 58.

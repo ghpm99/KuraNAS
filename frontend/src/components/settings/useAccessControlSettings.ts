@@ -11,7 +11,7 @@ import { useSnackbar } from 'notistack';
 import { useCallback, useState } from 'react';
 import { settingsStaleTimeMs } from '@/components/providers/queryFreshness';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
-import type { AllowedIPDto } from '@/types/accessControl';
+import type { AllowedIPDto, UpdateAllowedIPRequest } from '@/types/accessControl';
 
 export type PendingEntryAction = {
 	kind: 'remove' | 'disable';
@@ -67,8 +67,8 @@ const useAccessControlSettings = () => {
 		onSuccess: invalidate,
 	});
 	const updateMutation = useMutation({
-		mutationFn: ({ id, enabled }: { id: number; enabled: boolean }) =>
-			updateAllowedIP(id, { enabled }),
+		mutationFn: ({ id, request }: { id: number; request: UpdateAllowedIPRequest }) =>
+			updateAllowedIP(id, request),
 		onSuccess: invalidate,
 	});
 	const deleteMutation = useMutation({
@@ -133,7 +133,7 @@ const useAccessControlSettings = () => {
 	const toggleEntry = useCallback(
 		async (id: number, enabled: boolean) => {
 			try {
-				await updateMutation.mutateAsync({ id, enabled });
+				await updateMutation.mutateAsync({ id, request: { enabled } });
 				enqueueSnackbar(t('SETTINGS_ACCESS_CONTROL_SAVED'), { variant: 'success' });
 			} catch (error) {
 				notifyError(error);
@@ -174,6 +174,46 @@ const useAccessControlSettings = () => {
 
 	const cancelPendingAction = useCallback(() => setPendingAction(null), []);
 
+	const [editingEntry, setEditingEntry] = useState<AllowedIPDto | null>(null);
+	const [editCidrErrorMessage, setEditCidrErrorMessage] = useState<string | undefined>(undefined);
+
+	const requestEdit = useCallback((entry: AllowedIPDto) => {
+		setEditCidrErrorMessage(undefined);
+		setEditingEntry(entry);
+	}, []);
+
+	const cancelEdit = useCallback(() => {
+		setEditingEntry(null);
+		setEditCidrErrorMessage(undefined);
+	}, []);
+
+	const clearEditCidrError = useCallback(() => setEditCidrErrorMessage(undefined), []);
+
+	const saveEdit = useCallback(
+		async (cidrValue: string, labelValue: string) => {
+			const trimmedCidr = cidrValue.trim();
+			if (!editingEntry || trimmedCidr.length === 0) {
+				return;
+			}
+			try {
+				await updateMutation.mutateAsync({
+					id: editingEntry.id,
+					request: { cidr: trimmedCidr, label: labelValue.trim() },
+				});
+				setEditingEntry(null);
+				enqueueSnackbar(t('SETTINGS_ACCESS_CONTROL_SAVED'), { variant: 'success' });
+			} catch (error) {
+				const fieldErrorMessage = extractCidrFieldErrorMessage(error);
+				if (fieldErrorMessage) {
+					setEditCidrErrorMessage(fieldErrorMessage);
+					return;
+				}
+				notifyError(error);
+			}
+		},
+		[editingEntry, enqueueSnackbar, notifyError, t, updateMutation]
+	);
+
 	const confirmPendingAction = useCallback(async () => {
 		if (!pendingAction) {
 			return;
@@ -213,6 +253,12 @@ const useAccessControlSettings = () => {
 		pendingAction,
 		cancelPendingAction,
 		confirmPendingAction,
+		editingEntry,
+		editCidrErrorMessage,
+		requestEdit,
+		cancelEdit,
+		clearEditCidrError,
+		saveEdit,
 	};
 };
 

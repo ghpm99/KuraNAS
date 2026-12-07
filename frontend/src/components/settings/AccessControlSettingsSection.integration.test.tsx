@@ -197,4 +197,34 @@ describe('components/settings/AccessControlSettingsSection (seam)', () => {
 			expect(mockedApi.put).toHaveBeenCalledWith('/access-control/ips/1', { enabled: false })
 		);
 	});
+
+	it('edits an entry via PUT /access-control/ips/:id with the new cidr and label', async () => {
+		renderSection();
+		await screen.findByText('192.168.1.10/32');
+
+		fireEvent.click(screen.getByText('SETTINGS_ACCESS_CONTROL_EDIT'));
+		const dialog = await screen.findByRole('dialog');
+		const [cidrField, labelField] = within(dialog).getAllByRole('textbox');
+		fireEvent.change(cidrField!, { target: { value: '192.168.1.0/24' } });
+		fireEvent.change(labelField!, { target: { value: 'Rede' } });
+		fireEvent.click(within(dialog).getByText('SETTINGS_ACCESS_CONTROL_EDIT_SAVE'));
+
+		await waitFor(() =>
+			expect(mockedApi.put).toHaveBeenCalledWith('/access-control/ips/1', { cidr: '192.168.1.0/24', label: 'Rede' })
+		);
+	});
+
+	it('keeps the edit dialog open with the server rejection under the cidr field', async () => {
+		mockedApi.put.mockRejectedValue({ response: { status: 400, data: { error: 'Endereço IP ou faixa CIDR inválida' } } });
+		renderSection();
+		await screen.findByText('192.168.1.10/32');
+
+		fireEvent.click(screen.getByText('SETTINGS_ACCESS_CONTROL_EDIT'));
+		const dialog = await screen.findByRole('dialog');
+		fireEvent.change(within(dialog).getAllByRole('textbox')[0]!, { target: { value: 'nao-e-ip' } });
+		fireEvent.click(within(dialog).getByText('SETTINGS_ACCESS_CONTROL_EDIT_SAVE'));
+
+		expect(await within(dialog).findByText('Endereço IP ou faixa CIDR inválida')).toBeInTheDocument();
+		expect(within(dialog).getAllByRole('textbox')[0]).toHaveValue('nao-e-ip');
+	});
 });

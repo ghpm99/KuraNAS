@@ -7,6 +7,7 @@ const mockHandleToggle = jest.fn();
 const mockRequestRemoval = jest.fn();
 const mockCancelPendingAction = jest.fn();
 const mockConfirmPendingAction = jest.fn();
+const mockRequestEdit = jest.fn();
 const mockSetCidr = jest.fn();
 const mockSetLabel = jest.fn();
 const mockUseAccessControlSettings = jest.fn();
@@ -40,6 +41,12 @@ const createState = (overrides: Record<string, unknown> = {}) => ({
 	pendingAction: null,
 	cancelPendingAction: mockCancelPendingAction,
 	confirmPendingAction: mockConfirmPendingAction,
+	editingEntry: null,
+	editCidrErrorMessage: undefined,
+	requestEdit: mockRequestEdit,
+	cancelEdit: jest.fn(),
+	clearEditCidrError: jest.fn(),
+	saveEdit: jest.fn(),
 	...overrides,
 });
 
@@ -62,6 +69,9 @@ describe('components/settings/AccessControlSettingsSection', () => {
 
 		fireEvent.click(screen.getByText('SETTINGS_ACCESS_CONTROL_REMOVE'));
 		expect(mockRequestRemoval).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }));
+
+		fireEvent.click(screen.getByText('SETTINGS_ACCESS_CONTROL_EDIT'));
+		expect(mockRequestEdit).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }));
 
 		fireEvent.click(screen.getByText('SETTINGS_ACCESS_CONTROL_ADD_CURRENT'));
 		expect(mockHandleAddCurrentDevice).toHaveBeenCalled();
