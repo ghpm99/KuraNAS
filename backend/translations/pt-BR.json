@@ -595,6 +595,7 @@
 	"NOTIFICATION_AUTO_SHUTDOWN_POSTPONED_BODY": "%s O servidor desliga quando terminar.",
 	"AUTO_SHUTDOWN_POSTPONED_BACKUP": "Desligamento adiado: há um backup em andamento.",
 	"AUTO_SHUTDOWN_POSTPONED_TIER_MIGRATION": "Desligamento adiado: há uma migração entre armazenamento quente e frio em andamento.",
+	"AUTO_SHUTDOWN_POSTPONED_UPLOAD": "Desligamento adiado: há um envio de arquivos em andamento.",
 	"SETTINGS_AUTO_SHUTDOWN_TITLE": "Desligamento automático",
 	"SETTINGS_AUTO_SHUTDOWN_DESCRIPTION": "Desligue o servidor automaticamente em um horário do dia.",
 	"SETTINGS_AUTO_SHUTDOWN_ENABLE_LABEL": "Ativar desligamento automático",

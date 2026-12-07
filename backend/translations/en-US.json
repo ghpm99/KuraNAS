@@ -595,6 +595,7 @@
 	"NOTIFICATION_AUTO_SHUTDOWN_POSTPONED_BODY": "%s The server will shut down when it finishes.",
 	"AUTO_SHUTDOWN_POSTPONED_BACKUP": "Shutdown postponed: a backup is in progress.",
 	"AUTO_SHUTDOWN_POSTPONED_TIER_MIGRATION": "Shutdown postponed: a hot/cold storage migration is in progress.",
+	"AUTO_SHUTDOWN_POSTPONED_UPLOAD": "Shutdown postponed: a file upload is in progress.",
 	"SETTINGS_AUTO_SHUTDOWN_TITLE": "Auto-shutdown",
 	"SETTINGS_AUTO_SHUTDOWN_DESCRIPTION": "Automatically shut down the server at a time of day.",
 	"SETTINGS_AUTO_SHUTDOWN_ENABLE_LABEL": "Enable auto-shutdown",

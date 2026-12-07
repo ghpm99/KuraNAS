@@ -278,9 +278,7 @@ func startAutoShutdownScheduler(appContext *AppContext) *autoshutdown.Scheduler 
 
 	scheduler := autoshutdown.NewScheduler(appContext.AutoShutdown.Service, appContext.AutoShutdown.Countdown, nil, notifyFn, autoshutdown.DefaultCheckInterval).
 		WithPostponedNotifier(notifyPostponedFn)
-	if appContext.AutoShutdown.Repository != nil {
-		scheduler.WithActivitySources(autoshutdown.NewRunningJobActivity(appContext.AutoShutdown.Repository))
-	}
+	scheduler.WithActivitySources(autoShutdownActivitySources(appContext)...)
 	scheduler.Start()
 	return scheduler
 }
