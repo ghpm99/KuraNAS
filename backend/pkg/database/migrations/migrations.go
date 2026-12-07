@@ -272,6 +272,9 @@ var CreateStorageRunReportTableQuery string
 //go:embed queries/0087_add_watch_folder_imported_count.sql
 var AddWatchFolderImportedCountQuery string
 
+//go:embed queries/0088_dedupe_home_file_active_path_and_create_unique_index.sql
+var DedupeHomeFileActivePathAndCreateUniqueIndexQuery string
+
 func defaultMigrationFunc(query string) func(tx *sql.Tx) error {
 	return func(tx *sql.Tx) error {
 		_, err := tx.Exec(query)
@@ -421,6 +424,29 @@ func fileMigrationList() {
 			"0010_create_video_metadata_table",
 		},
 		defaultMigrationFunc(CascadeFileDependentsOnFileDeleteQuery))
+
+	addMigrationRequiring("0088_dedupe_home_file_active_path_and_create_unique_index",
+		[]string{
+			"0003_create_recent_file_table",
+			"0008_create_image_metadata_table",
+			"0009_create_audio_metadata_table",
+			"0010_create_video_metadata_table",
+			"0012_create_playlist_track_table",
+			"0013_create_player_state_table",
+			"0014_create_video_playback_tables",
+			"0015_extend_video_playlist_for_smart_grouping",
+			"0017_create_video_behavior_event_table",
+			"0023_create_captures_table",
+			"0052_create_image_album_tables",
+			"0057_create_document_text_table",
+			"0060_create_player_queue_table",
+			"0061_create_music_play_event_table",
+			"0063_create_video_watch_progress_table",
+			"0073_create_audio_metadata_override",
+			"0076_add_playlist_rules",
+			"0077_create_video_manual_override",
+		},
+		defaultMigrationFunc(DedupeHomeFileActivePathAndCreateUniqueIndexQuery))
 }
 
 func diaryMigrationList() {
