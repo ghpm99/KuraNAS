@@ -156,7 +156,7 @@ Ordem: 29–38 → 39–45 → 46–50.
 - [x] 57. `client-ip` informa se o IP está liberado e por qual entrada (E15), com a mesma normalização do middleware — `RF-01`.
 - [x] 58. Endpoint pequeno de situação do WebDAV (`enabled`, caminho `/dav/`) — `RF-05`.
 - [x] 59. Carga da whitelist no boot e reload com `applog.ErrorWithStack` (hoje `fmt.Printf`); mutações e `GET /access-control/ips` com stack no log de arquivo — `00/RN-42`.
-- [ ] 60. Comentários de corpo fora de `accesscontrol/` (middleware, service, repository) e dos trechos de `routes.go`/`app.go` desse domínio.
+- [x] 60. Comentários de corpo fora de `accesscontrol/` (middleware, service, repository) e dos trechos de `routes.go`/`app.go` desse domínio.
 - [ ] 61. Verificar no sistema rodando que arquivo criado por WebDAV entra no índice sem ação manual; corrigir se não entrar — `RN-10`, `CA-10`.
 
 ### Frontend

@@ -192,10 +192,12 @@ func (s *Service) DeleteAllowedIP(id int) error {
 	return nil
 }
 
+func comparableAddr(addr netip.Addr) netip.Addr {
+	return addr.Unmap().WithZone("")
+}
+
 func (s *Service) IsAllowed(addr netip.Addr) bool {
-	// Strip any IPv4-mapping and scope id: a zoned address (fe80::1%eth0)
-	// never matches a prefix, so the zone must go before Contains.
-	addr = addr.Unmap().WithZone("")
+	addr = comparableAddr(addr)
 
 	prefixes, _ := s.allowedPrefixes.Load().(allowedPrefixesByEntryID)
 	for _, prefix := range prefixes {
@@ -207,7 +209,7 @@ func (s *Service) IsAllowed(addr netip.Addr) bool {
 }
 
 func (s *Service) DescribeClient(addr netip.Addr) (ClientAccessDto, error) {
-	addr = addr.Unmap().WithZone("")
+	addr = comparableAddr(addr)
 	description := ClientAccessDto{IP: addr.String()}
 	if addr.IsLoopback() {
 		description.Allowed = true

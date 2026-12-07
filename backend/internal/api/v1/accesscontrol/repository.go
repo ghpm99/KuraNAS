@@ -37,10 +37,12 @@ func scanAllowedIP(scanner interface{ Scan(...any) error }) (AllowedIPModel, err
 	return model, err
 }
 
+func (r *Repository) hasDatabase() bool {
+	return r.DbContext != nil && r.DbContext.GetDatabase() != nil
+}
+
 func (r *Repository) GetAll() ([]AllowedIPModel, error) {
-	// GetAll runs at service construction (initial cache load); a context
-	// built without a real database (tests) must fail soft, not panic.
-	if r.DbContext == nil || r.DbContext.GetDatabase() == nil {
+	if !r.hasDatabase() {
 		return nil, sql.ErrConnDone
 	}
 

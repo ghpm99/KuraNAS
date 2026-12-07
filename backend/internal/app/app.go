@@ -119,9 +119,7 @@ func InitializeApp() (*Application, error) {
 	router := newRouterFn()
 	router.MaxMultipartMemory = multipartMemoryLimitBytes
 
-	// Never trust proxy headers: ClientIP() must come from the connection's
-	// RemoteAddr, or a forged X-Forwarded-For would bypass the IP whitelist.
-	if err := router.SetTrustedProxies(nil); err != nil {
+	if err := trustNoProxyHeaders(router); err != nil {
 		return nil, err
 	}
 
@@ -477,4 +475,10 @@ func failInterruptedDownloads(appContext *AppContext) {
 	if interruptedCount > 0 {
 		log.Printf("[APP] Marked %d interrupted download(s) as failed", interruptedCount)
 	}
+}
+
+// trustNoProxyHeaders makes ClientIP() come from the connection's RemoteAddr,
+// so a forged X-Forwarded-For can never bypass the IP whitelist.
+func trustNoProxyHeaders(router *gin.Engine) error {
+	return router.SetTrustedProxies(nil)
 }

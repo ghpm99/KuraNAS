@@ -21,10 +21,7 @@ func RegisterRoutes(router *gin.Engine, context *AppContext) {
 
 	registerAccessControlMiddleware(router, context)
 	registerCorsRoutes(router, context)
-	// WebDAV registers before the gzip middleware on purpose: compressing
-	// PUT/PROPFIND bodies corrupts them for native clients. It still sits
-	// behind the IP whitelist installed above.
-	registerWebDAVRoutes(router, context)
+	registerWebDAVRoutesBeforeGzip(router, context)
 	router.Use(gzip.Gzip(gzip.DefaultCompression))
 	registerSwaggerRoutes(router)
 	routesV1 := router.Group("/api/v1")
@@ -62,10 +59,11 @@ func RegisterRoutes(router *gin.Engine, context *AppContext) {
 	registerReactRoutes(router)
 }
 
-// registerWebDAVRoutes mounts the WebDAV tree under /dav when enabled
-// (WEBDAV_ENABLED env, default off). With the flag off the route simply does
-// not exist.
-func registerWebDAVRoutes(router *gin.Engine, context *AppContext) {
+// registerWebDAVRoutesBeforeGzip mounts the WebDAV tree under /dav when
+// enabled (WEBDAV_ENABLED env, default off); with the flag off the route does
+// not exist. It must run after the IP whitelist and before the gzip
+// middleware: compressing PUT/PROPFIND bodies corrupts them for native clients.
+func registerWebDAVRoutesBeforeGzip(router *gin.Engine, context *AppContext) {
 	if !config.AppConfig.EnableWebDAV {
 		return
 	}

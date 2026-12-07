@@ -45,5 +45,5 @@ func normalizedConnectionAddr(remoteIP string) (netip.Addr, error) {
 	if err != nil {
 		return netip.Addr{}, err
 	}
-	return addr.Unmap().WithZone(""), nil
+	return comparableAddr(addr), nil
 }
