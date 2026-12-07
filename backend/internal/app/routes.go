@@ -262,6 +262,9 @@ func accessControlServiceOf(context *AppContext) accesscontrol.ServiceInterface 
 }
 
 func RegisterAccessControlRoutes(router *gin.RouterGroup, context *AppContext) {
+	webDAVStatusHandler := accesscontrol.NewWebDAVStatusHandler(config.AppConfig.EnableWebDAV, dav.Prefix+"/")
+	router.GET("/access-control/webdav", webDAVStatusHandler.GetWebDAVStatusHandler)
+
 	if context == nil || context.AccessControl == nil || context.AccessControl.Handler == nil {
 		return
 	}
