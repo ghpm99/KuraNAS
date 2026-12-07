@@ -4,6 +4,7 @@ import {
   HYBRID_UPLOAD_RECONNECT_MAX_DELAY_MS,
 } from "../shared/constants.js";
 import { ChunkOffsetMismatchError } from "./uploader.js";
+import { describeFailedResponse } from "./server-error-message.js";
 
 export const HYBRID_UPLOAD_STATUS = {
   UPLOADING: "uploading",
@@ -89,7 +90,7 @@ export function createHybridUploadSession({
       body: JSON.stringify(buildInitBody()),
     });
     if (!response.ok) {
-      throw new Error(`Init upload failed (${response.status})`);
+      throw new Error(await describeFailedResponse(response, () => `Init upload failed (${response.status})`));
     }
     const payload = await response.json();
     if (!payload.resumed || payload.upload_id !== uploadID) {

@@ -175,7 +175,7 @@ Ordem: 29–38 → 39–45 → 46–50.
 ### Mobile e plugin
 - [x] 71. Mobile (`AppError.java`): 403 mostra o `error` traduzido do servidor e o IP, não o literal "Unauthorized" — `CA-08`. O painel troca o "Offline" pela mensagem do servidor (que já traz o IP); 401/403 sem corpo mostra um texto próprio de acesso negado.
   - [x] 71.1. Painel bloqueado não passa da tela de conexão: o `ServerValidator` só aceita `200` em `/health`, e o servidor responde `403` ao IP fora da lista (verificado em 2026-12-07), então a descoberta acaba em "Servidor não encontrado". A validação reconhece o `403` da whitelist como servidor KuraNAS encontrado-mas-bloqueado e a tela de conexão mostra a mensagem do servidor com o IP — `CA-08`. Feito: o `403` com corpo `{error, ip}` conta como KuraNAS encontrado, o painel entra e mostra a mensagem do servidor (lacuna 71) até o IP ser liberado.
-- [ ] 72. Plugin: 403 da whitelist mostra a mensagem do servidor em vez do JSON cru — `CA-08`.
+- [x] 72. Plugin: 403 da whitelist mostra a mensagem do servidor em vez do JSON cru — `CA-08`. Vale para init/chunk/complete do upload, reabertura da sessão híbrida e as leituras do `fetcher`; sem `error` no corpo, mantém status e corpo.
 
 ### Decisões do dono (acesso)
 - 🚫 D9. Dispositivos atrás de NAT/bridge chegam com o IP do gateway; como `X-Forwarded-For` é ignorado (RN-05), liberar o gateway libera todos. Aceitar e documentar?

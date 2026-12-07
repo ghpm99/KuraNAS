@@ -2,6 +2,7 @@ import {
   CAPTURE_UPLOAD_CHUNK_SIZE,
   CAPTURE_UPLOAD_MAX_RETRIES,
 } from "../shared/constants.js";
+import { describeFailedResponse } from "./server-error-message.js";
 
 export class ChunkOffsetMismatchError extends Error {
   constructor(receivedSize) {
@@ -62,8 +63,9 @@ export function createUploader({
     });
 
     if (!initResp.ok) {
-      const body = await initResp.text();
-      throw new Error(`Init upload failed (${initResp.status}): ${body}`);
+      throw new Error(
+        await describeFailedResponse(initResp, (body) => `Init upload failed (${initResp.status}): ${body}`)
+      );
     }
 
     const initPayload = await initResp.json();
@@ -108,8 +110,9 @@ export function createUploader({
     });
 
     if (!completeResp.ok) {
-      const body = await completeResp.text();
-      throw new Error(`Complete upload failed (${completeResp.status}): ${body}`);
+      throw new Error(
+        await describeFailedResponse(completeResp, (body) => `Complete upload failed (${completeResp.status}): ${body}`)
+      );
     }
 
     return completeResp.json();
@@ -157,8 +160,9 @@ export function createUploader({
     }
 
     if (!response.ok) {
-      const body = await response.text();
-      throw new Error(`Chunk upload failed (${response.status}): ${body}`);
+      throw new Error(
+        await describeFailedResponse(response, (body) => `Chunk upload failed (${response.status}): ${body}`)
+      );
     }
   }
 

@@ -267,3 +267,40 @@ test('uploadBlobCapture sends the resolved metadata and episode key in the init 
   assert.deepEqual(initBodies[0].metadata, { tabId: 3 });
   assert.equal(initBodies[0].episode_key, 'ep-9');
 });
+
+test('uploadToKuraNAS surfaces the whitelist message instead of the raw JSON when init is blocked', async () => {
+  const { createUploader } = await import(uploaderModuleUrl);
+  const uploader = createUploader({
+    getApiBaseUrl: async () => 'http://api.local/api/v1',
+    guessExtension: () => 'mp4',
+    sanitizeFileName: (name) => name,
+    waitFn: async () => {},
+    fetchImpl: async () => ({
+      ok: false,
+      status: 403,
+      text: async () =>
+        '{"error":"Acesso negado: o IP 172.21.13.211 não está na lista de dispositivos permitidos","ip":"172.21.13.211"}',
+    }),
+  });
+
+  await assert.rejects(
+    uploader.uploadToKuraNAS(new Blob(['abc'], { type: 'video/mp4' }), 'video_name', 'direct'),
+    { message: 'Acesso negado: o IP 172.21.13.211 não está na lista de dispositivos permitidos' }
+  );
+});
+
+test('uploadToKuraNAS keeps status and body when the failure has no server message', async () => {
+  const { createUploader } = await import(uploaderModuleUrl);
+  const uploader = createUploader({
+    getApiBaseUrl: async () => 'http://api.local/api/v1',
+    guessExtension: () => 'mp4',
+    sanitizeFileName: (name) => name,
+    waitFn: async () => {},
+    fetchImpl: async () => ({ ok: false, status: 502, text: async () => 'Bad Gateway' }),
+  });
+
+  await assert.rejects(
+    uploader.uploadToKuraNAS(new Blob(['abc'], { type: 'video/mp4' }), 'video_name', 'direct'),
+    { message: 'Init upload failed (502): Bad Gateway' }
+  );
+});

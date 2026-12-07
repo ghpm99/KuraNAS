@@ -151,3 +151,20 @@ test('getJobStatus reports failure when the server answers with an error', async
   assert.equal(result.ok, false);
   assert.equal(result.error, 'HTTP 404');
 });
+
+test('listTargets reports the whitelist message when the server blocks this device', async () => {
+  const { createFetcher } = await import(fetcherModuleUrl);
+  const fetcher = createFetcher({
+    getApiBaseUrl,
+    fetchImpl: async () => ({
+      ok: false,
+      status: 403,
+      text: async () => '{"error":"Acesso negado: o IP 10.0.0.9 não está na lista","ip":"10.0.0.9"}',
+    }),
+  });
+
+  const result = await fetcher.listTargets();
+
+  assert.equal(result.ok, false);
+  assert.equal(result.error, 'Acesso negado: o IP 10.0.0.9 não está na lista');
+});

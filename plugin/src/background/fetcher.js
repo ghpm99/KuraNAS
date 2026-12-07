@@ -1,9 +1,11 @@
+import { describeFailedResponse } from "./server-error-message.js";
+
 export function createFetcher({ getApiBaseUrl, fetchImpl = fetch }) {
   async function getJSON(path) {
     const apiUrl = await getApiBaseUrl();
     const resp = await fetchImpl(`${apiUrl}${path}`);
     if (!resp.ok) {
-      throw new Error(`HTTP ${resp.status}`);
+      throw new Error(await describeFailedResponse(resp, () => `HTTP ${resp.status}`));
     }
     return resp.json();
   }
