@@ -67,6 +67,7 @@ Whitelist de IPs (listar, adicionar, editar, habilitar/desabilitar, remover, lib
 | Método | Rota | Uso |
 |---|---|---|
 | GET | `/access-control/client-ip` | IP do dispositivo atual |
+| GET | `/access-control/webdav` | situação do WebDAV: `enabled` e o caminho `/dav/` para montar |
 | GET, POST | `/access-control/ips` | listar, adicionar |
 | PUT, DELETE | `/access-control/ips/:id` | editar, remover |
 | — | `/dav/*` | WebDAV |
