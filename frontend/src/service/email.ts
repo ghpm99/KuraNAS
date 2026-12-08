@@ -6,6 +6,7 @@ import type {
 	EmailDeviceCodeStatusDto,
 	EmailFeatureStatusDto,
 	EmailMessageFilter,
+	EmailMessageSummaryDto,
 	EmailMessagesPage,
 	EmailProviderPreferenceDto,
 	GoogleAuthUrlDto,
@@ -111,4 +112,31 @@ export const getEmailMessages = async (
 		throw new Error('invalid email messages response');
 	}
 	return response.data;
+};
+
+export const getEmailMessageSummary = async (id: number): Promise<EmailMessageSummaryDto> => {
+	const response = await apiBase.get<Partial<EmailMessageSummaryDto> | null>(
+		`/email/messages/${id}/summary`
+	);
+	const payload = response.data;
+	if (typeof payload !== 'object' || payload === null) {
+		throw new Error('invalid email message summary response');
+	}
+	const { evidence, prefilter_rules: prefilterRules } = payload;
+	const isArrayOrAbsent = (field: unknown) =>
+		field === undefined || field === null || Array.isArray(field);
+	if (!isArrayOrAbsent(evidence) || !isArrayOrAbsent(prefilterRules)) {
+		throw new Error('invalid email message summary response');
+	}
+	return {
+		message_id: payload.message_id ?? id,
+		verdict: payload.verdict ?? '',
+		risk_score: payload.risk_score ?? 0,
+		summary: payload.summary ?? '',
+		importance: payload.importance ?? '',
+		provider_used: payload.provider_used ?? '',
+		model_used: payload.model_used ?? '',
+		evidence: evidence ?? [],
+		prefilter_rules: prefilterRules ?? [],
+	};
 };

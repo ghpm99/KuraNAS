@@ -1,14 +1,22 @@
-import { Chip } from '@mui/material';
+import { useState } from 'react';
+import { Button, Chip } from '@mui/material';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { useAppLanguageTag } from '@/components/layout/documentMetadata/documentLanguage';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 import type { EmailMessageDto } from '@/types/email';
 import { classificationBadgeOf, importanceBadgeOf, summaryOf } from './emailMessageBadges';
+import EmailMessageDetails from './EmailMessageDetails';
 import styles from './EmailScreen.module.css';
 
 type EmailMessageRowProps = {
 	message: EmailMessageDto;
 	accountAddress?: string;
+};
+
+const highlightClassNameOf = (verdict: EmailMessageDto['verdict']): string => {
+	if (verdict === 'malicious') return styles.rowMalicious ?? '';
+	if (verdict === 'suspicious') return styles.rowSuspicious ?? '';
+	return '';
 };
 
 const EmailMessageRow = ({ message, accountAddress }: EmailMessageRowProps) => {
@@ -17,10 +25,16 @@ const EmailMessageRow = ({ message, accountAddress }: EmailMessageRowProps) => {
 	const classificationBadge = classificationBadgeOf(message);
 	const importanceBadge = importanceBadgeOf(message);
 	const summary = summaryOf(message);
+	const [isExpanded, setIsExpanded] = useState(false);
+	const detailsId = `email-message-details-${message.id}`;
+	const toggleDetails = () => setIsExpanded((wasExpanded) => !wasExpanded);
 	const senderLabel = message.sender_name || message.sender_address;
 
 	return (
-		<li className={styles.row}>
+		<li
+			className={`${styles.row} ${styles.rowExpandable} ${highlightClassNameOf(message.verdict)}`}
+			onClick={toggleDetails}
+		>
 			<div className={styles.rowHeader}>
 				<span className={styles.sender}>{senderLabel}</span>
 				<time className={styles.receivedAt} dateTime={message.received_at}>
@@ -48,6 +62,24 @@ const EmailMessageRow = ({ message, accountAddress }: EmailMessageRowProps) => {
 				) : null}
 			</div>
 			{summary ? <p className={styles.summary}>{summary}</p> : null}
+			<div>
+				<Button
+					size="small"
+					aria-expanded={isExpanded}
+					aria-controls={detailsId}
+					onClick={(event) => {
+						event.stopPropagation();
+						toggleDetails();
+					}}
+				>
+					{t('EMAIL_DETAILS_TOGGLE')}
+				</Button>
+			</div>
+			{isExpanded ? (
+				<div onClick={(event) => event.stopPropagation()}>
+					<EmailMessageDetails messageId={message.id} id={detailsId} />
+				</div>
+			) : null}
 		</li>
 	);
 };

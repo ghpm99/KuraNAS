@@ -13,6 +13,7 @@ import {
 	deleteEmailAccount,
 	getEmailAccounts,
 	getEmailMessages,
+	getEmailMessageSummary,
 	getEmailAiProvider,
 	getEmailFeatureStatus,
 	getMicrosoftDeviceCodeStatus,
@@ -233,5 +234,29 @@ describe('service/email', () => {
 		mockedApi.get.mockResolvedValue({ data: undefined });
 
 		await expect(getEmailMessages(1, 50)).rejects.toThrow('invalid email messages response');
+	});
+
+	it('turns absent summary arrays into empty lists', async () => {
+		mockedApi.get.mockResolvedValue({ data: { message_id: 4, verdict: 'suspicious' } });
+
+		const summary = await getEmailMessageSummary(4);
+
+		expect(mockedApi.get).toHaveBeenCalledWith('/email/messages/4/summary');
+		expect(summary.evidence).toEqual([]);
+		expect(summary.prefilter_rules).toEqual([]);
+		expect(summary.verdict).toBe('suspicious');
+	});
+
+	it.each([
+		['evidence is not an array', { evidence: 'x' }],
+		['prefilter_rules is not an array', { prefilter_rules: {} }],
+		['the payload is not an object', 'oops'],
+		['the payload is null', null],
+	])('rejects a summary when %s', async (_label, data) => {
+		mockedApi.get.mockResolvedValue({ data });
+
+		await expect(getEmailMessageSummary(4)).rejects.toThrow(
+			'invalid email message summary response'
+		);
 	});
 });

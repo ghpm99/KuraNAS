@@ -65,6 +65,18 @@ export interface EmailMessageDto {
 	summary?: string;
 }
 
+export interface EmailMessageSummaryDto {
+	message_id: number;
+	verdict: EmailMessageVerdict;
+	risk_score: number;
+	evidence: string[];
+	summary: string;
+	importance: EmailMessageImportance;
+	provider_used: string;
+	model_used: string;
+	prefilter_rules: string[];
+}
+
 export type EmailMessagesPage = Pagination<EmailMessageDto>;
 
 export interface EmailMessageFilter {
