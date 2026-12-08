@@ -44,7 +44,12 @@ const DownloadsScreen = () => {
                 </div>
             )}
 
-            {isEmpty && <div className={styles.state}>{t('DOWNLOADS_EMPTY')}</div>}
+            {isEmpty && (
+                <div className={styles.state}>
+                    <p>{t('DOWNLOADS_EMPTY')}</p>
+                    <p>{t('DOWNLOADS_EMPTY_EXPLANATION')}</p>
+                </div>
+            )}
 
             {!isLoading && !isError && items.length > 0 && (
                 <div className={styles.grid}>

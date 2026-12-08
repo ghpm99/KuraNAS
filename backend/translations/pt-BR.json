@@ -1714,6 +1714,7 @@
 	"DOWNLOADS_LOADING": "Carregando aplicativos...",
 	"DOWNLOADS_ERROR": "Não foi possível carregar os aplicativos.",
 	"DOWNLOADS_EMPTY": "Nenhum aplicativo disponível para download no momento.",
+	"DOWNLOADS_EMPTY_EXPLANATION": "Este servidor não tem pacotes dos aplicativos publicados. Eles acompanham cada versão do KuraNAS: atualize o servidor (Configurações → Atualização) para que voltem a aparecer aqui.",
 	"DOWNLOADS_RECOMMENDED_FOR_DEVICE": "Recomendado para este aparelho",
 	"DOWNLOADS_VERSION": "Versão",
 	"DOWNLOADS_MIN_OS": "Requer",

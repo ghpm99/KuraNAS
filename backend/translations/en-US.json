@@ -1714,6 +1714,7 @@
 	"DOWNLOADS_LOADING": "Loading apps...",
 	"DOWNLOADS_ERROR": "Could not load the apps.",
 	"DOWNLOADS_EMPTY": "No apps available for download right now.",
+	"DOWNLOADS_EMPTY_EXPLANATION": "This server has no app packages published. They ship with each KuraNAS version: update the server (Settings → Update) for them to show up here.",
 	"DOWNLOADS_RECOMMENDED_FOR_DEVICE": "Recommended for this device",
 	"DOWNLOADS_VERSION": "Version",
 	"DOWNLOADS_MIN_OS": "Requires",

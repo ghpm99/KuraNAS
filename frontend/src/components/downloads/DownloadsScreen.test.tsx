@@ -85,6 +85,7 @@ describe('DownloadsScreen', () => {
         mockedGetDownloads.mockResolvedValue([]);
         renderScreen();
         await waitFor(() => expect(screen.getByText('DOWNLOADS_EMPTY')).toBeInTheDocument());
+        expect(screen.getByText('DOWNLOADS_EMPTY_EXPLANATION')).toBeInTheDocument();
     });
 
     it('shows platform, version, requirement, size and truncated checksum', async () => {
