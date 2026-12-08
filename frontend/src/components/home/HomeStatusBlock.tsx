@@ -142,7 +142,7 @@ const HomeStatusBlock = () => {
                                     <span>{t('HOME_INDEX_LABEL')}</span>
                                 </div>
                                 <strong className={styles.statusValue}>
-                                    {health.indexed_files.toLocaleString()}
+                                    {(health.indexed_files ?? 0).toLocaleString()}
                                 </strong>
                                 <span className={styles.statusHelp}>
                                     {t(getAnalyticsStatusKey(health.status))}
@@ -158,7 +158,7 @@ const HomeStatusBlock = () => {
                                     <span>{t('HOME_ERRORS_LABEL')}</span>
                                 </div>
                                 <strong className={styles.statusValue}>
-                                    {health.errors_last_24h.toLocaleString()}
+                                    {(health.errors_last_24h ?? 0).toLocaleString()}
                                 </strong>
                                 <span className={styles.statusHelp}>
                                     {health.last_scan_at

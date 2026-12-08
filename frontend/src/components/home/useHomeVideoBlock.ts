@@ -23,10 +23,16 @@ const useHomeVideoBlock = () => {
 
     const continueVideos = useMemo<HomeContinueVideo[]>(
         () =>
-            (continueQuery.data ?? []).slice(0, homeContinueVideosLimit).map((item) => ({
-                item,
-                progressPercent: getProgressPercent(item.position_seconds, item.duration_seconds),
-            })),
+            (continueQuery.data ?? [])
+                .filter((item) => Boolean(item?.video))
+                .slice(0, homeContinueVideosLimit)
+                .map((item) => ({
+                    item,
+                    progressPercent: getProgressPercent(
+                        item.position_seconds,
+                        item.duration_seconds
+                    ),
+                })),
         [continueQuery.data]
     );
 

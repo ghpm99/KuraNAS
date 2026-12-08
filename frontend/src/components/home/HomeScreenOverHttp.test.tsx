@@ -433,6 +433,30 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
         expect(screen.getAllByRole('alert')).toHaveLength(1);
     });
 
+    it('asks for the six most recent files', async () => {
+        installServer(populatedRoutes());
+        renderHome();
+        await screen.findByText('photo.jpg');
+
+        expect(apiBaseGet).toHaveBeenCalledWith('/analytics/recent-files', {
+            params: { limit: 6 },
+        });
+    });
+
+    it('asks each status part only for its own endpoint with its own parameters', async () => {
+        installServer(populatedRoutes());
+        renderHome();
+        await screen.findByText('HOME_INDEX_LABEL');
+        await screen.findByText('HOME_JOBS_IN_PROGRESS');
+
+        expect(apiBaseGet).toHaveBeenCalledWith('/analytics/storage', {
+            params: { period: '30d' },
+        });
+        expect(apiBaseGet).toHaveBeenCalledWith('/analytics/health');
+        expect(apiBaseGet).toHaveBeenCalledWith('/backup/status');
+        expect(apiBaseGet).toHaveBeenCalledWith('/jobs/active-count');
+    });
+
     it('asks the favorites block for the most recently starred files', async () => {
         installServer(populatedRoutes());
         renderHome();
