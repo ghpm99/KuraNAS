@@ -1,4 +1,3 @@
-import type { ImageGroupBy, IImageData } from '@/types/image';
 import type {
     ImageCameraFacet,
     ImageFormatFacet,
@@ -43,17 +42,6 @@ const buildFilterParams = (filters: ImageLibraryFilters) => ({
     taken_to: emptyToUndefined(filters.takenTo),
     folder: emptyToUndefined(filters.folder),
 });
-
-export const getImageFiles = async (
-    page: number,
-    pageSize: number,
-    groupBy: ImageGroupBy
-): Promise<Pagination<IImageData>> => {
-    const response = await apiBase.get<Pagination<IImageData>>('/files/images', {
-        params: { page, page_size: pageSize, group_by: groupBy },
-    });
-    return response.data;
-};
 
 export const getImageLibraryPage = async ({
     filters,

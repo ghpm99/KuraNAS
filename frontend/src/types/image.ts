@@ -77,5 +77,3 @@ export interface IImageData {
     starred: boolean;
     metadata?: IImageMetadata;
 }
-
-export type ImageGroupBy = 'date' | 'type' | 'name';

@@ -9,7 +9,6 @@ import type { ImageLibraryFilters } from '@/types/imageLibrary';
 import { apiBase } from './index';
 import {
     getImageCameraFacets,
-    getImageFiles,
     getImageFormatFacets,
     getImageLibraryCount,
     getImageLibraryFolders,
@@ -66,18 +65,6 @@ describe('service/image', () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
-    });
-
-    it('gets image files grouped as requested', async () => {
-        const payload = { items: [], total: 0 };
-        mockedApi.get.mockResolvedValue({ data: payload });
-
-        const result = await getImageFiles(1, 30, 'date');
-
-        expect(mockedApi.get).toHaveBeenCalledWith('/files/images', {
-            params: { page: 1, page_size: 30, group_by: 'date' },
-        });
-        expect(result).toEqual(payload);
     });
 
     it('omits empty filters and sends only ordering and page size by default', async () => {
