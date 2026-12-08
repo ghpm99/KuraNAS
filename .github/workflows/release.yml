@@ -35,6 +35,7 @@ jobs:
       released: ${{ steps.ver.outputs.released }}
       tag: ${{ steps.ver.outputs.tag }}
       last_tag: ${{ steps.ver.outputs.last-tag }}
+      build_date: ${{ steps.build-date.outputs.value }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,6 +44,8 @@ jobs:
         uses: ghpm99/ghpm99/.github/actions/calcular-versao@v2
         with:
           version-scheme: calver4
+      - id: build-date
+        run: echo "value=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
 
   lint-frontend:
     name: Lint Frontend
@@ -193,7 +196,7 @@ jobs:
           GOOS: linux
           GOARCH: amd64
         run: |
-          go build -ldflags "-X 'nas-go/api/api.Version=${{ needs.version.outputs.tag }}' -X 'nas-go/api/api.CommitHash=${{ github.sha }}' -X 'nas-go/api/api.GoVersion=${{ env.GO_VERSION }}' -X 'nas-go/api/api.NodeVersion=${{ env.NODE_VERSION }}'" -tags=linux -o kuranas ./cmd/nas
+          go build -ldflags "-X 'nas-go/api/api.Version=${{ needs.version.outputs.tag }}' -X 'nas-go/api/api.CommitHash=${{ github.sha }}' -X 'nas-go/api/api.GoVersion=${{ env.GO_VERSION }}' -X 'nas-go/api/api.NodeVersion=${{ env.NODE_VERSION }}' -X 'nas-go/api/api.BuildDate=${{ needs.version.outputs.build_date }}'" -tags=linux -o kuranas ./cmd/nas
 
       - name: Prepare build directory
         run: |
@@ -257,7 +260,7 @@ jobs:
           CGO_ENABLED: 1
           GOOS: windows
           GOARCH: amd64
-        run: go build -ldflags "-X 'nas-go/api/api.Version=${{ needs.version.outputs.tag }}' -X 'nas-go/api/api.CommitHash=${{ github.sha }}' -X 'nas-go/api/api.GoVersion=${{ env.GO_VERSION }}' -X 'nas-go/api/api.NodeVersion=${{ env.NODE_VERSION }}'" -tags=windows -o kuranas.exe ./cmd/nas
+        run: go build -ldflags "-X 'nas-go/api/api.Version=${{ needs.version.outputs.tag }}' -X 'nas-go/api/api.CommitHash=${{ github.sha }}' -X 'nas-go/api/api.GoVersion=${{ env.GO_VERSION }}' -X 'nas-go/api/api.NodeVersion=${{ env.NODE_VERSION }}' -X 'nas-go/api/api.BuildDate=${{ needs.version.outputs.build_date }}'" -tags=windows -o kuranas.exe ./cmd/nas
 
       - name: Prepare build directory
         shell: bash
