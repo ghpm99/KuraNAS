@@ -237,6 +237,7 @@
 	"HOME_MEDIA_DESCRIPTION": "Jump directly into images, music, and videos.",
 	"HOME_SYSTEM_TITLE": "Manage the system",
 	"HOME_SYSTEM_DESCRIPTION": "Open analytics, settings, and about whenever you need to manage the environment.",
+	"HOME_RELOAD": "Reload",
 	"HOME_RECENT_DESCRIPTION": "Files recently added to or changed on the NAS.",
 	"HOME_RECENT_EMPTY": "No recent files available yet.",
 	"HOME_IMAGES_DESCRIPTION": "Recent images ready to open directly in the viewer.",

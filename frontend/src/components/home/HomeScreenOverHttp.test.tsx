@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import HomeScreen from './HomeScreen';
@@ -158,6 +158,32 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
             'STARRED_FILES',
             'STATUS_SYSTEM_TITLE',
         ]);
+    });
+
+    it('reloads every block from the header while keeping the content on screen', async () => {
+        installServer(populatedRoutes());
+        renderHome();
+        await screen.findByText('photo.jpg');
+        const requestedUrls = () => apiBaseGet.mock.calls.map((call: unknown[]) => String(call[0]));
+        const recentFileRequestsBeforeReload = requestedUrls().filter((url) =>
+            url.includes('/analytics/recent-files')
+        ).length;
+        const favoriteRequestsBeforeReload = requestedUrls().filter((url) =>
+            url.includes('/files/starred')
+        ).length;
+
+        fireEvent.click(screen.getByRole('button', { name: 'HOME_RELOAD' }));
+
+        expect(screen.getByText('photo.jpg')).toBeInTheDocument();
+        await waitFor(() => {
+            expect(
+                requestedUrls().filter((url) => url.includes('/analytics/recent-files')).length
+            ).toBeGreaterThan(recentFileRequestsBeforeReload);
+            expect(
+                requestedUrls().filter((url) => url.includes('/files/starred')).length
+            ).toBeGreaterThan(favoriteRequestsBeforeReload);
+        });
+        expect(screen.getByText('photo.jpg')).toBeInTheDocument();
     });
 
     it('opens a recent file through the media opener and falls back to the Files route', async () => {
