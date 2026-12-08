@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -103,15 +104,93 @@ func TestUpdateEnvConfigWritesAndBacksUp(t *testing.T) {
 		t.Fatalf("expected new language persisted, got %s", written)
 	}
 
-	entries, _ := os.ReadDir(filepath.Dir(path))
-	backupFound := false
+	if config.BackupPath == "" {
+		t.Fatalf("expected backup_path in the answer")
+	}
+	backup, err := os.ReadFile(config.BackupPath)
+	if err != nil {
+		t.Fatalf("backup_path must point to a readable file: %v", err)
+	}
+	if string(backup) != "LANGUAGE=\"pt-BR\"\n" {
+		t.Fatalf("expected backup to hold the previous file, got %q", backup)
+	}
+	assertNoTempEnvFiles(t, filepath.Dir(path))
+}
+
+func assertNoTempEnvFiles(t *testing.T, dir string) {
+	t.Helper()
+	entries, _ := os.ReadDir(dir)
 	for _, entry := range entries {
-		if strings.Contains(entry.Name(), ".env.") && strings.HasSuffix(entry.Name(), ".bak") {
-			backupFound = true
+		if strings.Contains(entry.Name(), ".tmp-") {
+			t.Fatalf("temporary file left behind: %s", entry.Name())
 		}
 	}
-	if !backupFound {
-		t.Fatalf("expected a .env backup to be created")
+}
+
+func TestUpdateEnvConfigKeepsOneBackupPerWrite(t *testing.T) {
+	withTempEnvFile(t, "LANGUAGE=\"pt-BR\"\n")
+	service := &Service{}
+
+	first, err := service.UpdateEnvConfig(UpdateEnvConfigRequest{Changes: map[string]string{"ENABLE_WORKERS": "true"}})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	second, err := service.UpdateEnvConfig(UpdateEnvConfigRequest{Changes: map[string]string{"ENABLE_WORKERS": "false"}})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if first.BackupPath == second.BackupPath {
+		t.Fatalf("expected distinct backups, both at %s", first.BackupPath)
+	}
+	original, _ := os.ReadFile(first.BackupPath)
+	if strings.Contains(string(original), "ENABLE_WORKERS") {
+		t.Fatalf("first backup must keep the original file, got %q", original)
+	}
+}
+
+func TestUpdateEnvConfigWithoutPreviousFileHasNoBackup(t *testing.T) {
+	path := withTempEnvFile(t, "")
+	service := &Service{}
+
+	config, err := service.UpdateEnvConfig(UpdateEnvConfigRequest{Changes: map[string]string{"ENABLE_WORKERS": "true"}})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if config.BackupPath != "" {
+		t.Fatalf("expected no backup_path, got %q", config.BackupPath)
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatalf("expected .env created: %v", err)
+	}
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
+		t.Fatalf("expected .env with 0600, got %v", info.Mode().Perm())
+	}
+}
+
+func TestReplaceFileAtomicallyKeepsOriginalOnFailure(t *testing.T) {
+	dir := t.TempDir()
+	target := filepath.Join(dir, "target")
+	if err := os.Mkdir(target, 0o700); err != nil {
+		t.Fatalf("failed to seed target: %v", err)
+	}
+	if err := os.WriteFile(filepath.Join(target, "keep"), []byte("x"), 0o600); err != nil {
+		t.Fatalf("failed to seed target content: %v", err)
+	}
+
+	if err := replaceFileAtomically(target, []byte("new")); err == nil {
+		t.Fatalf("expected rename over a non-empty directory to fail")
+	}
+	if _, err := os.Stat(filepath.Join(target, "keep")); err != nil {
+		t.Fatalf("original must be intact: %v", err)
+	}
+	assertNoTempEnvFiles(t, dir)
+}
+
+func TestReplaceFileAtomicallyFailsWhenDirectoryIsMissing(t *testing.T) {
+	missing := filepath.Join(t.TempDir(), "missing", ".env")
+	if err := replaceFileAtomically(missing, []byte("x")); err == nil {
+		t.Fatalf("expected error for a missing directory")
 	}
 }
 

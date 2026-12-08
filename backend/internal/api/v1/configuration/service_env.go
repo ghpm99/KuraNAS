@@ -209,13 +209,16 @@ func (s *Service) UpdateEnvConfig(request UpdateEnvConfigRequest) (EnvConfigDto,
 		current[key] = value
 	}
 
-	if err := writeEnvFile(current); err != nil {
+	backupPath, err := writeEnvFile(current)
+	if err != nil {
 		return EnvConfigDto{}, err
 	}
 
 	s.markEnvRestartPending()
 
-	return s.buildEnvConfig(current), nil
+	envConfig := s.buildEnvConfig(current)
+	envConfig.BackupPath = backupPath
+	return envConfig, nil
 }
 
 func (s *Service) localesForEnvChanges(changes map[string]string) ([]string, error) {
@@ -435,32 +438,94 @@ func readEnvFile() (map[string]string, error) {
 	return values, nil
 }
 
-// writeEnvFile backs up the existing .env to a timestamped .bak before
-// overwriting, so a value that prevents the server from booting can be restored.
-func writeEnvFile(values map[string]string) error {
+// writeEnvFile backs up the existing .env to a timestamped .bak and then replaces
+// it atomically (temp file in the same directory, fsync, rename), so a crash
+// mid-write never leaves a truncated .env. Returns the backup path, empty when
+// there was no previous file.
+func writeEnvFile(values map[string]string) (string, error) {
 	path := envFilePathFn()
-	if err := backupEnvFile(path); err != nil {
+	backupPath, err := backupEnvFile(path)
+	if err != nil {
+		return "", err
+	}
+	content, err := godotenv.Marshal(values)
+	if err != nil {
+		return "", fmt.Errorf("falha ao serializar .env: %w", err)
+	}
+	if err := replaceFileAtomically(path, []byte(content+"\n")); err != nil {
+		return "", fmt.Errorf("falha ao gravar arquivo .env: %w", err)
+	}
+	return backupPath, nil
+}
+
+func replaceFileAtomically(path string, content []byte) error {
+	tempFile, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".tmp-*")
+	if err != nil {
 		return err
 	}
-	if err := godotenv.Write(values, path); err != nil {
-		return fmt.Errorf("falha ao gravar arquivo .env: %w", err)
+	tempPath := tempFile.Name()
+	if err := writeAndSync(tempFile, content); err != nil {
+		os.Remove(tempPath)
+		return err
+	}
+	if err := os.Chmod(tempPath, 0o600); err != nil {
+		os.Remove(tempPath)
+		return err
+	}
+	if err := os.Rename(tempPath, path); err != nil {
+		os.Remove(tempPath)
+		return err
 	}
 	return nil
 }
 
-func backupEnvFile(path string) error {
+func writeAndSync(file *os.File, content []byte) error {
+	if _, err := file.Write(content); err != nil {
+		file.Close()
+		return err
+	}
+	if err := file.Sync(); err != nil {
+		file.Close()
+		return err
+	}
+	return file.Close()
+}
+
+func backupEnvFile(path string) (string, error) {
 	original, err := os.ReadFile(path)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
-			return nil
+			return "", nil
 		}
-		return fmt.Errorf("falha ao ler .env para backup: %w", err)
+		return "", fmt.Errorf("falha ao ler .env para backup: %w", err)
 	}
-	backupPath := fmt.Sprintf("%s.%s.bak", path, time.Now().Format("20060102-150405"))
-	if err := os.WriteFile(backupPath, original, 0o600); err != nil {
-		return fmt.Errorf("falha ao criar backup do .env: %w", err)
+	backupPath, err := createUniqueBackupFile(path, original)
+	if err != nil {
+		return "", fmt.Errorf("falha ao criar backup do .env: %w", err)
 	}
-	return nil
+	return backupPath, nil
+}
+
+func createUniqueBackupFile(path string, content []byte) (string, error) {
+	stamp := time.Now().Format("20060102-150405.000")
+	for attempt := 0; ; attempt++ {
+		backupPath := fmt.Sprintf("%s.%s.bak", path, stamp)
+		if attempt > 0 {
+			backupPath = fmt.Sprintf("%s.%s-%d.bak", path, stamp, attempt)
+		}
+		backupFile, err := os.OpenFile(backupPath, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		if errors.Is(err, os.ErrExist) {
+			continue
+		}
+		if err != nil {
+			return "", err
+		}
+		if err := writeAndSync(backupFile, content); err != nil {
+			os.Remove(backupPath)
+			return "", err
+		}
+		return backupPath, nil
+	}
 }
 
 func (s *Service) markEnvRestartPending() {

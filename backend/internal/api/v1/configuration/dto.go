@@ -66,10 +66,12 @@ type EnvFieldDto struct {
 
 // EnvConfigDto is the whole .env, grouped field list plus whether a restart is
 // pending because a write happened after boot (the process still runs the old
-// snapshot until restarted).
+// snapshot until restarted). BackupPath is set only in the answer to a write that
+// replaced an existing .env: where the previous file was copied to.
 type EnvConfigDto struct {
 	Fields          []EnvFieldDto `json:"fields"`
 	RestartRequired bool          `json:"restart_required"`
+	BackupPath      string        `json:"backup_path,omitempty"`
 }
 
 // UpdateEnvConfigRequest carries only the keys the user changed. Secret keys are
