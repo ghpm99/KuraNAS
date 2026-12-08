@@ -25,6 +25,19 @@ type stubRepository struct {
 	playbackErr    error
 	isMusicPlaying bool
 	musicErr       error
+	lastFiredDay   string
+	hasLastFired   bool
+	lastFiredErr   error
+	recordedDay    string
+}
+
+func (s *stubRepository) GetLastFiredDay() (string, bool, error) {
+	return s.lastFiredDay, s.hasLastFired, s.lastFiredErr
+}
+
+func (s *stubRepository) UpsertLastFiredDay(day string) error {
+	s.recordedDay = day
+	return s.lastFiredErr
 }
 
 func (s *stubRepository) GetRunningJobType() (string, bool, error) {
@@ -128,9 +141,9 @@ func TestStoredGracePeriodOutsideRangeIsClampedOnRead(t *testing.T) {
 			t.Fatalf("stored %d: expected %d, got %+v err=%v", stored, expected, settings, err)
 		}
 
-		due, grace, err := svc.DueNow(time.Date(2026, 6, 15, 3, 0, 0, 0, time.UTC))
-		if err != nil || !due || grace != expected {
-			t.Fatalf("stored %d: scheduler expected grace %d, got due=%v grace=%d err=%v", stored, expected, due, grace, err)
+		due, err := svc.DueNow(time.Date(2026, 6, 15, 3, 0, 0, 0, time.UTC))
+		if err != nil || !due.IsDue || due.GraceSeconds != expected {
+			t.Fatalf("stored %d: scheduler expected grace %d, got %+v err=%v", stored, expected, due, err)
 		}
 	}
 }
@@ -158,33 +171,65 @@ func TestSuggestedTimeTooFewSamples(t *testing.T) {
 }
 
 func TestDueNow(t *testing.T) {
-	at := func(hhmm string) time.Time {
-		parsed, _ := time.Parse("15:04", hhmm)
+	at := func(dateTime string) time.Time {
+		parsed, err := time.Parse("2006-01-02 15:04", dateTime)
+		if err != nil {
+			t.Fatalf("parse time: %v", err)
+		}
 		return parsed
 	}
 
 	enabledDoc := `{"enabled":true,"time":"03:00","grace_period_seconds":45}`
 	disabledDoc := `{"enabled":false,"time":"03:00","grace_period_seconds":45}`
+	lateNightDoc := `{"enabled":true,"time":"23:55","grace_period_seconds":45}`
 
-	t.Run("fires at the configured minute", func(t *testing.T) {
-		svc := NewService(&stubRepository{document: enabledDoc, found: true})
-		due, grace, err := svc.DueNow(at("03:00"))
-		if err != nil || !due || grace != 45 {
-			t.Fatalf("expected due with grace 45, got due=%v grace=%v err=%v", due, grace, err)
-		}
-	})
+	cases := []struct {
+		name        string
+		document    string
+		now         string
+		expectedDue bool
+		expectedDay string
+	}{
+		{"due at the exact minute", enabledDoc, "2026-06-15 03:00", true, "2026-06-15"},
+		{"due 3 minutes late", enabledDoc, "2026-06-15 03:03", true, "2026-06-15"},
+		{"due just inside the window", enabledDoc, "2026-06-15 03:09", true, "2026-06-15"},
+		{"not due 10 minutes late", enabledDoc, "2026-06-15 03:10", false, ""},
+		{"not due long after", enabledDoc, "2026-06-15 12:00", false, ""},
+		{"not due before the time", enabledDoc, "2026-06-15 02:59", false, ""},
+		{"not due when disabled", disabledDoc, "2026-06-15 03:00", false, ""},
+		{"due across midnight reports the previous day", lateNightDoc, "2026-06-16 00:02", true, "2026-06-15"},
+		{"due before midnight reports the same day", lateNightDoc, "2026-06-15 23:57", true, "2026-06-15"},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			svc := NewService(&stubRepository{document: testCase.document, found: true})
+			due, err := svc.DueNow(at(testCase.now))
+			if err != nil || due.IsDue != testCase.expectedDue || due.Day != testCase.expectedDay {
+				t.Fatalf("expected due=%v day=%q, got %+v err=%v", testCase.expectedDue, testCase.expectedDay, due, err)
+			}
+			if testCase.expectedDue && due.GraceSeconds != 45 {
+				t.Fatalf("expected grace 45, got %d", due.GraceSeconds)
+			}
+		})
+	}
+}
 
-	t.Run("does not fire at another minute", func(t *testing.T) {
-		svc := NewService(&stubRepository{document: enabledDoc, found: true})
-		if due, _, _ := svc.DueNow(at("03:01")); due {
-			t.Fatal("must not fire outside the configured minute")
-		}
-	})
+func TestServiceLastFiredDayDelegatesToRepository(t *testing.T) {
+	repository := &stubRepository{lastFiredDay: "2026-06-15", hasLastFired: true}
+	svc := NewService(repository)
 
-	t.Run("never fires when disabled", func(t *testing.T) {
-		svc := NewService(&stubRepository{document: disabledDoc, found: true})
-		if due, _, _ := svc.DueNow(at("03:00")); due {
-			t.Fatal("must not fire when disabled")
-		}
-	})
+	day, err := svc.LastFiredDay()
+	if err != nil || day != "2026-06-15" {
+		t.Fatalf("unexpected last fired day %q err=%v", day, err)
+	}
+	if err := svc.RecordFiredDay("2026-06-16"); err != nil || repository.recordedDay != "2026-06-16" {
+		t.Fatalf("unexpected recorded day %q err=%v", repository.recordedDay, err)
+	}
+}
+
+func TestServiceDueNowFailsOnCorruptStoredTime(t *testing.T) {
+	svc := NewService(&stubRepository{document: `{"enabled":true,"time":"zz","grace_period_seconds":45}`, found: true})
+	if _, err := svc.DueNow(time.Now()); err == nil {
+		t.Fatal("expected error for unparsable stored time")
+	}
 }

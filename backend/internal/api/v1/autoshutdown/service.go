@@ -77,18 +77,55 @@ func (s *Service) SuggestedTime() (SuggestedTimeDto, error) {
 	}, nil
 }
 
-func (s *Service) DueNow(now time.Time) (bool, int, error) {
+// DueShutdown describes one evaluation of the schedule. Day is the date
+// ("2006-01-02") of the scheduled occurrence that is due, which can be the
+// previous calendar day when the due window crosses midnight.
+type DueShutdown struct {
+	IsDue        bool
+	Day          string
+	GraceSeconds int
+}
+
+const (
+	dueWindow       = 10 * time.Minute
+	dayLayout       = "2006-01-02"
+	timeOfDayLayout = "15:04"
+)
+
+// DueNow reports whether now lies within dueWindow after the scheduled time of
+// today's or yesterday's occurrence, so a missed tick or a window crossing
+// midnight still fires.
+func (s *Service) DueNow(now time.Time) (DueShutdown, error) {
 	settings, err := s.loadSettings()
 	if err != nil {
-		return false, 0, err
+		return DueShutdown{}, err
 	}
 	if !settings.Enabled {
-		return false, 0, nil
+		return DueShutdown{}, nil
 	}
-	if now.Format("15:04") != settings.Time {
-		return false, 0, nil
+	scheduledClock, err := time.Parse(timeOfDayLayout, settings.Time)
+	if err != nil {
+		return DueShutdown{}, err
 	}
-	return true, settings.GracePeriodSeconds, nil
+
+	for _, daysAgo := range []int{0, 1} {
+		occurrenceDate := now.AddDate(0, 0, -daysAgo)
+		scheduledAt := time.Date(occurrenceDate.Year(), occurrenceDate.Month(), occurrenceDate.Day(),
+			scheduledClock.Hour(), scheduledClock.Minute(), 0, 0, now.Location())
+		if !now.Before(scheduledAt) && now.Before(scheduledAt.Add(dueWindow)) {
+			return DueShutdown{IsDue: true, Day: scheduledAt.Format(dayLayout), GraceSeconds: settings.GracePeriodSeconds}, nil
+		}
+	}
+	return DueShutdown{}, nil
+}
+
+func (s *Service) LastFiredDay() (string, error) {
+	day, _, err := s.repository.GetLastFiredDay()
+	return day, err
+}
+
+func (s *Service) RecordFiredDay(day string) error {
+	return s.repository.UpsertLastFiredDay(day)
 }
 
 func (s *Service) IsEnabled() (bool, error) {

@@ -51,6 +51,35 @@ func (r *Repository) UpsertSettingsDocument(document string) error {
 	return nil
 }
 
+func (r *Repository) GetLastFiredDay() (string, bool, error) {
+	var day string
+	isFound := true
+
+	err := r.DbContext.QueryTx(func(tx *sql.Tx) error {
+		scanErr := tx.QueryRow(queries.GetLastFiredDayQuery).Scan(&day)
+		if errors.Is(scanErr, sql.ErrNoRows) {
+			isFound = false
+			return nil
+		}
+		return scanErr
+	})
+	if err != nil {
+		return "", false, fmt.Errorf("GetLastFiredDay: %w", err)
+	}
+	return day, isFound, nil
+}
+
+func (r *Repository) UpsertLastFiredDay(day string) error {
+	err := r.DbContext.ExecTx(func(tx *sql.Tx) error {
+		_, execErr := tx.Exec(queries.UpsertLastFiredDayQuery, day)
+		return execErr
+	})
+	if err != nil {
+		return fmt.Errorf("UpsertLastFiredDay: %w", err)
+	}
+	return nil
+}
+
 func (r *Repository) GetShutdownTimeMedian() (float64, int, error) {
 	var medianSeconds sql.NullFloat64
 	var sampleSize int

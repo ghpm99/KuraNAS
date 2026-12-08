@@ -21,3 +21,9 @@ var HasActiveVideoPlaybackQuery string
 
 //go:embed has_active_music_playback.sql
 var HasActiveMusicPlaybackQuery string
+
+//go:embed get_last_fired_day.sql
+var GetLastFiredDayQuery string
+
+//go:embed upsert_last_fired_day.sql
+var UpsertLastFiredDayQuery string

@@ -10,6 +10,11 @@ type RepositoryInterface interface {
 	GetDbContext() *database.DbContext
 	GetSettingsDocument() (string, bool, error)
 	UpsertSettingsDocument(document string) error
+	// GetLastFiredDay returns the day ("2006-01-02") of the last shutdown
+	// warning opened by the scheduler, with found false when none was recorded.
+	GetLastFiredDay() (day string, found bool, err error)
+	// UpsertLastFiredDay records the day of the last shutdown warning opened.
+	UpsertLastFiredDay(day string) error
 	// GetShutdownTimeMedian returns the median time-of-day (seconds since
 	// midnight) of recorded SHUTDOWN events and how many samples backed it.
 	GetShutdownTimeMedian() (medianSeconds float64, sampleSize int, err error)
@@ -34,10 +39,16 @@ type ServiceInterface interface {
 // SchedulerInterface is the narrow capability the background scheduler consumes:
 // it asks, on each tick, whether a shutdown is due at the given instant.
 type SchedulerInterface interface {
-	// DueNow reports whether the configured shutdown should fire now and, when
-	// it should, the OS grace period (seconds) to apply. It is false whenever
-	// the feature is disabled or the current minute is not the configured one.
-	DueNow(now time.Time) (due bool, graceSeconds int, err error)
+	// DueNow reports whether the configured shutdown should fire now: the
+	// feature is enabled and now falls within dueWindow after the scheduled
+	// time of today's or yesterday's occurrence. When due, Day identifies that
+	// occurrence and GraceSeconds is the warning period to apply.
+	DueNow(now time.Time) (DueShutdown, error)
+	// LastFiredDay returns the day of the last occurrence that opened a
+	// warning, or an empty string when none was recorded.
+	LastFiredDay() (day string, err error)
+	// RecordFiredDay persists the day of the occurrence that opened a warning.
+	RecordFiredDay(day string) error
 	// IsEnabled reports whether the automatic shutdown is currently enabled.
 	IsEnabled() (isEnabled bool, err error)
 }

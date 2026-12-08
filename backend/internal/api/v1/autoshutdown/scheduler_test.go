@@ -14,13 +14,32 @@ type stubScheduleService struct {
 	err        error
 	calls      int
 	isDisabled bool
+
+	lastFiredDay   string
+	lastFiredErr   error
+	lastFiredLoads int
+	recordedDays   []string
+	recordErr      error
 }
 
 func (s *stubScheduleService) IsEnabled() (bool, error) { return !s.isDisabled, nil }
 
-func (s *stubScheduleService) DueNow(now time.Time) (bool, int, error) {
+func (s *stubScheduleService) DueNow(now time.Time) (DueShutdown, error) {
 	s.calls++
-	return s.due, s.grace, s.err
+	if s.err != nil {
+		return DueShutdown{}, s.err
+	}
+	return DueShutdown{IsDue: s.due, Day: now.Format("2006-01-02"), GraceSeconds: s.grace}, nil
+}
+
+func (s *stubScheduleService) LastFiredDay() (string, error) {
+	s.lastFiredLoads++
+	return s.lastFiredDay, s.lastFiredErr
+}
+
+func (s *stubScheduleService) RecordFiredDay(day string) error {
+	s.recordedDays = append(s.recordedDays, day)
+	return s.recordErr
 }
 
 func mustTime(t *testing.T, value string) time.Time {
@@ -322,5 +341,79 @@ func TestSchedulerTreatsActivitySourceErrorAsInactive(t *testing.T) {
 
 	if harness.shutdownCalls != 1 {
 		t.Fatalf("expected shutdown to proceed on source error, got %d", harness.shutdownCalls)
+	}
+}
+
+func TestSchedulerDoesNotFireWhenPersistedDayEqualsOccurrenceDay(t *testing.T) {
+	service := &stubScheduleService{due: true, grace: 60, lastFiredDay: "2026-06-15"}
+	harness := newHarness(t, service, "2026-06-15 03:00")
+
+	harness.scheduler.tick()
+
+	if harness.countdown.Status().State != "idle" || harness.notifyCalls != 0 || len(service.recordedDays) != 0 {
+		t.Fatalf("expected no warning, got state=%s notify=%d recorded=%v", harness.countdown.Status().State, harness.notifyCalls, service.recordedDays)
+	}
+}
+
+func TestSchedulerFiresWhenPersistedDayIsEarlier(t *testing.T) {
+	service := &stubScheduleService{due: true, grace: 60, lastFiredDay: "2026-06-14"}
+	harness := newHarness(t, service, "2026-06-15 03:00")
+
+	harness.scheduler.tick()
+
+	if harness.countdown.Status().State != "warning" {
+		t.Fatalf("expected warning, got %s", harness.countdown.Status().State)
+	}
+}
+
+func TestSchedulerRecordsFiredDayWhenWarningOpens(t *testing.T) {
+	service := &stubScheduleService{due: true, grace: 60}
+	harness := newHarness(t, service, "2026-06-15 03:00")
+
+	harness.scheduler.tick()
+
+	if len(service.recordedDays) != 1 || service.recordedDays[0] != "2026-06-15" {
+		t.Fatalf("expected fired day recorded once, got %v", service.recordedDays)
+	}
+}
+
+func TestSchedulerStillWarnsWhenRecordingFiredDayFails(t *testing.T) {
+	service := &stubScheduleService{due: true, grace: 60, recordErr: errors.New("db down")}
+	harness := newHarness(t, service, "2026-06-15 03:00")
+
+	harness.scheduler.tick()
+
+	if harness.countdown.Status().State != "warning" || harness.notifyCalls != 1 {
+		t.Fatalf("expected warning despite record failure, got state=%s notify=%d", harness.countdown.Status().State, harness.notifyCalls)
+	}
+}
+
+func TestSchedulerDoesNotFireWhileLoadingPersistedDayFails(t *testing.T) {
+	service := &stubScheduleService{due: true, grace: 60, lastFiredErr: errors.New("db down")}
+	harness := newHarness(t, service, "2026-06-15 03:00")
+
+	harness.scheduler.tick()
+
+	if harness.countdown.Status().State != "idle" || harness.notifyCalls != 0 {
+		t.Fatalf("expected no warning when load fails, got state=%s", harness.countdown.Status().State)
+	}
+
+	service.lastFiredErr = nil
+	harness.advance(time.Minute)
+
+	if harness.countdown.Status().State != "warning" || harness.notifyCalls != 1 {
+		t.Fatalf("expected warning on the next tick, got state=%s", harness.countdown.Status().State)
+	}
+}
+
+func TestSchedulerLoadsPersistedDayOnlyOnce(t *testing.T) {
+	service := &stubScheduleService{due: false}
+	harness := newHarness(t, service, "2026-06-15 12:00")
+
+	harness.scheduler.tick()
+	harness.advance(time.Minute)
+
+	if service.lastFiredLoads != 1 {
+		t.Fatalf("expected one load, got %d", service.lastFiredLoads)
 	}
 }

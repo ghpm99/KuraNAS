@@ -202,3 +202,81 @@ func TestRepositoryHasActiveMusicPlaybackError(t *testing.T) {
 		t.Fatal("expected an error")
 	}
 }
+
+func TestRepositoryGetLastFiredDayFound(t *testing.T) {
+	repo, mock, db := newRepoWithMock(t)
+	defer db.Close()
+
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(queries.GetLastFiredDayQuery)).
+		WillReturnRows(sqlmock.NewRows([]string{"setting_value"}).AddRow("2026-06-15"))
+	mock.ExpectRollback()
+
+	day, isFound, err := repo.GetLastFiredDay()
+	if err != nil || !isFound || day != "2026-06-15" {
+		t.Fatalf("unexpected result: %q %v %v", day, isFound, err)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("unmet expectations: %v", err)
+	}
+}
+
+func TestRepositoryGetLastFiredDayNotFound(t *testing.T) {
+	repo, mock, db := newRepoWithMock(t)
+	defer db.Close()
+
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(queries.GetLastFiredDayQuery)).WillReturnError(sql.ErrNoRows)
+	mock.ExpectRollback()
+
+	_, isFound, err := repo.GetLastFiredDay()
+	if err != nil || isFound {
+		t.Fatalf("expected clean miss, got found=%v err=%v", isFound, err)
+	}
+}
+
+func TestRepositoryGetLastFiredDayError(t *testing.T) {
+	repo, mock, db := newRepoWithMock(t)
+	defer db.Close()
+
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(queries.GetLastFiredDayQuery)).WillReturnError(sql.ErrConnDone)
+	mock.ExpectRollback()
+
+	if _, _, err := repo.GetLastFiredDay(); err == nil {
+		t.Fatal("expected error")
+	}
+}
+
+func TestRepositoryUpsertLastFiredDayCommits(t *testing.T) {
+	repo, mock, db := newRepoWithMock(t)
+	defer db.Close()
+
+	mock.ExpectBegin()
+	mock.ExpectExec(regexp.QuoteMeta(queries.UpsertLastFiredDayQuery)).
+		WithArgs("2026-06-15").
+		WillReturnResult(sqlmock.NewResult(1, 1))
+	mock.ExpectCommit()
+
+	if err := repo.UpsertLastFiredDay("2026-06-15"); err != nil {
+		t.Fatalf("UpsertLastFiredDay: %v", err)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("unmet expectations: %v", err)
+	}
+}
+
+func TestRepositoryUpsertLastFiredDayError(t *testing.T) {
+	repo, mock, db := newRepoWithMock(t)
+	defer db.Close()
+
+	mock.ExpectBegin()
+	mock.ExpectExec(regexp.QuoteMeta(queries.UpsertLastFiredDayQuery)).
+		WithArgs("2026-06-15").
+		WillReturnError(sql.ErrConnDone)
+	mock.ExpectRollback()
+
+	if err := repo.UpsertLastFiredDay("2026-06-15"); err == nil {
+		t.Fatal("expected error")
+	}
+}

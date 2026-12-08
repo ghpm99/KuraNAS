@@ -26,9 +26,11 @@ type Scheduler struct {
 	nowFn                func() time.Time
 	interval             time.Duration
 	lastFired            string
+	isLastFiredLoaded    bool
 	activitySources      []ActivitySource
 	notifyPostponedFn    func(reasonText string)
 	postponedDay         string
+	postponedOccurrence  string
 	postponedNotifiedDay string
 	graceSeconds         int
 	warningStarted       chan struct{}
@@ -116,16 +118,34 @@ func (s *Scheduler) tick() {
 		return
 	}
 
-	due, graceSeconds, err := s.service.DueNow(now)
+	if !s.loadLastFiredDay() {
+		return
+	}
+
+	due, err := s.service.DueNow(now)
 	if err != nil {
 		applog.ErrorWithStack("autoshutdown: failed to evaluate schedule", err)
 		return
 	}
-	if !due || s.lastFired == today {
+	if !due.IsDue || s.lastFired == due.Day {
 		return
 	}
-	s.graceSeconds = graceSeconds
-	s.openWarningUnlessBusy(now, today)
+	s.graceSeconds = due.GraceSeconds
+	s.openWarningUnlessBusy(now, today, due.Day)
+}
+
+func (s *Scheduler) loadLastFiredDay() bool {
+	if s.isLastFiredLoaded {
+		return true
+	}
+	lastFiredDay, err := s.service.LastFiredDay()
+	if err != nil {
+		applog.ErrorWithStack("autoshutdown: failed to load last fired day", err)
+		return false
+	}
+	s.lastFired = lastFiredDay
+	s.isLastFiredLoaded = true
+	return true
 }
 
 func (s *Scheduler) dropPostponementFromPreviousDay(today string) {
@@ -147,18 +167,19 @@ func (s *Scheduler) reevaluatePostponement(now time.Time, today string) {
 		s.countdown.clearPostponement()
 		return
 	}
-	s.openWarningUnlessBusy(now, today)
+	s.openWarningUnlessBusy(now, today, s.postponedOccurrence)
 }
 
-func (s *Scheduler) openWarningUnlessBusy(now time.Time, today string) {
+func (s *Scheduler) openWarningUnlessBusy(now time.Time, today string, occurrenceDay string) {
 	if reasonKey, isBusy := firstActiveReasonKey(s.activitySources, now); isBusy {
-		s.postpone(reasonKey, today)
+		s.postpone(reasonKey, today, occurrenceDay)
 		return
 	}
 
 	s.postponedDay = ""
 	s.countdown.clearPostponement()
-	s.lastFired = today
+	s.lastFired = occurrenceDay
+	s.recordFiredDay(occurrenceDay)
 	s.countdown.begin(now.Add(time.Duration(s.graceSeconds) * time.Second))
 	s.signalWarningStarted()
 	applog.Info("autoshutdown: warning period started", "grace_seconds", s.graceSeconds)
@@ -169,9 +190,16 @@ func (s *Scheduler) openWarningUnlessBusy(now time.Time, today string) {
 	s.shutdownIfWarningElapsed()
 }
 
-func (s *Scheduler) postpone(reasonKey string, today string) {
+func (s *Scheduler) recordFiredDay(occurrenceDay string) {
+	if err := s.service.RecordFiredDay(occurrenceDay); err != nil {
+		applog.ErrorWithStack("autoshutdown: failed to persist last fired day", err)
+	}
+}
+
+func (s *Scheduler) postpone(reasonKey string, today string, occurrenceDay string) {
 	reasonText := i18n.GetMessage(reasonKey)
 	s.postponedDay = today
+	s.postponedOccurrence = occurrenceDay
 	s.countdown.postpone(reasonText)
 	applog.Info("autoshutdown: shutdown postponed by running activity", "reason_key", reasonKey)
 
@@ -195,7 +223,7 @@ func (s *Scheduler) shutdownIfWarningElapsed() {
 	}
 	now := s.nowFn()
 	if reasonKey, isBusy := firstActiveReasonKey(s.activitySources, now); isBusy {
-		s.postpone(reasonKey, now.Format("2006-01-02"))
+		s.postpone(reasonKey, now.Format("2006-01-02"), s.lastFired)
 		return
 	}
 	applog.Info("autoshutdown: warning period ended, shutting down")

@@ -23,7 +23,9 @@ type mockService struct {
 func (m *mockService) GetSettings() (SettingsDto, error)                   { return m.getFn() }
 func (m *mockService) UpdateSettings(dto SettingsDto) (SettingsDto, error) { return m.updateFn(dto) }
 func (m *mockService) SuggestedTime() (SuggestedTimeDto, error)            { return m.suggestedFn() }
-func (m *mockService) DueNow(t time.Time) (bool, int, error)               { return false, 0, nil }
+func (m *mockService) DueNow(t time.Time) (DueShutdown, error)             { return DueShutdown{}, nil }
+func (m *mockService) LastFiredDay() (string, error)                       { return "", nil }
+func (m *mockService) RecordFiredDay(day string) error                     { return nil }
 func (m *mockService) IsEnabled() (bool, error)                            { return true, nil }
 
 func newTestRouter(service ServiceInterface) *gin.Engine {
