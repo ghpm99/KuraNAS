@@ -214,7 +214,14 @@
     <string name="settings_about_server">Sobre o servidor</string>
     <string name="settings_version">Versão: %1$s</string>
     <string name="settings_platform">Plataforma: %1$s</string>
-    <string name="settings_uptime">Uptime: %1$s</string>
+    <string name="settings_uptime">Ligado há %1$s</string>
+    <string name="settings_uptime_days">%1$d d</string>
+    <string name="settings_uptime_hours">%1$d h</string>
+    <string name="settings_uptime_minutes">%1$d min</string>
+    <string name="settings_uptime_less_than_minute">menos de 1 min</string>
+    <string name="settings_disconnected">Sem conexão</string>
+    <string name="settings_app_version">Versão do app: %1$s</string>
+    <string name="settings_update_release_notes">Ver novidades</string>
     <string name="settings_update_available">Atualização disponível</string>
     <string name="settings_update_detail">v%1$s disponível (atual: v%2$s)</string>
 

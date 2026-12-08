@@ -23,13 +23,11 @@ data class AboutDto(
     val path: String = "",
     val lang: String = "",
     @SerialName("enable_workers") val enableWorkers: Boolean = false,
-    @SerialName("statup_time") val startupTime: String = "",
+    @SerialName("startup_time") val startupTime: String = "",
+    @SerialName("statup_time") val legacyStartupTime: String = "",
     @SerialName("go_version") val goVersion: String = "",
     @SerialName("node_version") val nodeVersion: String = "",
-) {
-    /** Mantém a API esperada pela UI; o backend só informa o horário de início. */
-    val uptime: String get() = startupTime
-}
+)
 
 /**
  * Espelha configuration.SettingsDto: estrutura aninhada
@@ -86,4 +84,5 @@ data class UpdateStatusDto(
     @SerialName("update_available") val hasUpdate: Boolean = false,
     @SerialName("current_version") val currentVersion: String = "",
     @SerialName("latest_version") val latestVersion: String? = null,
+    @SerialName("release_url") val releaseUrl: String = "",
 )

@@ -34,10 +34,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kuranas.android.BuildConfig
 import com.kuranas.android.R
 import com.kuranas.android.core.ui.components.ChangeServerConfirmationDialog
 import com.kuranas.android.core.ui.components.GlassLevel
@@ -52,6 +54,7 @@ import com.kuranas.android.ui.theme.StatusPositive
 fun SettingsScreen(onNavigateBack: () -> Unit, onOpenCameraUpload: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var isChangeServerDialogVisible by remember { mutableStateOf(false) }
+    val uriHandler = LocalUriHandler.current
 
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         KNHeader(title = stringResource(R.string.settings_title), leadingIcon = Icons.AutoMirrored.Filled.ArrowBack, onLeadingClick = onNavigateBack)
@@ -72,8 +75,14 @@ fun SettingsScreen(onNavigateBack: () -> Unit, onOpenCameraUpload: () -> Unit, v
                     Text(state.currentServerUrl, style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(4.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(Icons.Default.Circle, contentDescription = null, modifier = Modifier.size(8.dp), tint = StatusPositive)
-                        Text(stringResource(R.string.settings_connected), style = MaterialTheme.typography.bodySmall, color = StatusPositive)
+                        val statusColor = if (state.isServerReachable) StatusPositive else StatusNegative
+                        val statusLabel = if (state.isServerReachable) R.string.settings_connected else R.string.settings_disconnected
+                        Icon(Icons.Default.Circle, contentDescription = null, modifier = Modifier.size(8.dp), tint = statusColor)
+                        Text(stringResource(statusLabel), style = MaterialTheme.typography.bodySmall, color = statusColor)
+                    }
+                    if (!state.isServerReachable) {
+                        state.error?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = StatusNegative) }
+                        TextButton(onClick = viewModel::load) { Text(stringResource(R.string.action_retry)) }
                     }
                 }
             }
@@ -88,8 +97,16 @@ fun SettingsScreen(onNavigateBack: () -> Unit, onOpenCameraUpload: () -> Unit, v
                         Spacer(Modifier.height(8.dp))
                         Text(stringResource(R.string.settings_version, about.version), style = MaterialTheme.typography.bodyMedium)
                         Text(stringResource(R.string.settings_platform, about.platform), style = MaterialTheme.typography.bodySmall)
-                        Text(stringResource(R.string.settings_uptime, about.uptime), style = MaterialTheme.typography.bodySmall)
+                        resolveServerUptime(about)?.let { uptime ->
+                            Text(stringResource(R.string.settings_uptime, formatUptime(uptime)), style = MaterialTheme.typography.bodySmall)
+                        }
                     }
+                }
+            }
+
+            item {
+                Column(modifier = Modifier.fillMaxWidth().glass(GlassLevel.Flat).padding(16.dp)) {
+                    Text(stringResource(R.string.settings_app_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium)
                 }
             }
 
@@ -130,6 +147,11 @@ fun SettingsScreen(onNavigateBack: () -> Unit, onOpenCameraUpload: () -> Unit, v
                             }
                             Spacer(Modifier.height(4.dp))
                             Text(stringResource(R.string.settings_update_detail, update.latestVersion.orEmpty(), update.currentVersion.orEmpty()), style = MaterialTheme.typography.bodySmall)
+                            if (update.releaseUrl.isNotBlank()) {
+                                TextButton(onClick = { uriHandler.openUri(update.releaseUrl) }) {
+                                    Text(stringResource(R.string.settings_update_release_notes))
+                                }
+                            }
                         }
                     }
                 }

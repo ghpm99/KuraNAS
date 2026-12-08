@@ -28,6 +28,7 @@ import javax.inject.Singleton
 data class SettingsUiState(
     val isLoading: Boolean = true,
     val about: AboutDto? = null,
+    val isServerReachable: Boolean = false,
     val settings: ServerSettingsDto? = null,
     val updateStatus: UpdateStatusDto? = null,
     val currentServerUrl: String = "",
@@ -74,6 +75,7 @@ class SettingsViewModel @Inject constructor(
                     it.copy(
                         isLoading = false,
                         about = (about as? AppResult.Success)?.data,
+                        isServerReachable = about is AppResult.Success,
                         settings = (settings as? AppResult.Success)?.data,
                         updateStatus = (updateStatus as? AppResult.Success)?.data,
                         currentServerUrl = url ?: "",
