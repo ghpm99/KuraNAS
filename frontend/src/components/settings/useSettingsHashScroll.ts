@@ -9,6 +9,6 @@ export const useSettingsHashScroll = () => {
         if (anchorId === '') {
             return;
         }
-        document.getElementById(anchorId)?.scrollIntoView?.({ block: 'start' });
+        document.getElementById(anchorId)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
     }, [hash]);
 };

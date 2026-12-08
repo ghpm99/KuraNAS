@@ -1,0 +1,63 @@
+.sideIndex {
+    position: sticky;
+    top: var(--app-spacing-5);
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-spacing-4);
+    max-height: calc(100vh - 2 * var(--app-spacing-5));
+    overflow-y: auto;
+}
+
+.group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-spacing-2);
+}
+
+.groupLabel {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--app-color-text-muted);
+}
+
+.sectionList {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-spacing-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sectionLink {
+    color: var(--app-color-text-secondary);
+    text-decoration: none;
+}
+
+.sectionLink:hover,
+.sectionLink:focus-visible {
+    color: var(--app-color-text-primary);
+    text-decoration: underline;
+}
+
+.compactIndex {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-spacing-2);
+}
+
+.compactLabel {
+    font-size: 0.85rem;
+    color: var(--app-color-text-muted);
+}
+
+.compactSelect {
+    padding: var(--app-spacing-3);
+    border: 1px solid var(--app-color-border-subtle);
+    border-radius: var(--app-radius-lg);
+    background: var(--app-background-panel);
+    color: inherit;
+    font: inherit;
+}

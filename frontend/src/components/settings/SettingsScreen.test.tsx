@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import SettingsScreen from './SettingsScreen';
-import { settingsSections } from './settingsSections';
+import { getSettingsSectionsOfGroup, settingsGroups, settingsSections } from './settingsSections';
 
 const mockChangeField = jest.fn();
 const mockChangeTextField = jest.fn();
@@ -85,6 +85,16 @@ jest.mock('./VacuumCloudSettingsSection', () => ({
     __esModule: true,
     default: () => <div>Vacuum Cloud Section</div>,
 }));
+jest.mock('./TrashSettingsSection', () => ({
+    __esModule: true,
+    default: () => <div>Trash Section</div>,
+}));
+
+jest.mock('./AboutSettingsSection', () => ({
+    __esModule: true,
+    default: () => <div>About Section</div>,
+}));
+
 jest.mock('./YtDlpSettingsSection', () => ({
     __esModule: true,
     default: () => <div>yt-dlp Section</div>,
@@ -225,6 +235,32 @@ describe('components/settings/SettingsScreen', () => {
 
         expect(screen.queryByRole('button', { name: 'Reset' })).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
+    });
+
+    it('renders one group heading per group with its sections in catalog order', () => {
+        render(
+            <MemoryRouter>
+                <SettingsScreen />
+            </MemoryRouter>
+        );
+
+        const groupHeadings = settingsGroups.map((group) =>
+            screen.getByRole('heading', { level: 2, name: group.labelKey })
+        );
+        groupHeadings.forEach((groupHeading, groupPosition) => {
+            const group = settingsGroups[groupPosition]!;
+            const groupSection = groupHeading.closest('section') as HTMLElement;
+            const anchorIds = Array.from(groupSection.querySelectorAll('[id]')).map(
+                (anchor) => anchor.id
+            );
+            const expectedIds = getSettingsSectionsOfGroup(group.id).map(
+                (section) => section.id
+            );
+            expect(anchorIds.filter((anchorId) => expectedIds.includes(anchorId as never))).toEqual(
+                expectedIds
+            );
+        });
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     });
 
     it('exposes an anchor for every deep-linkable settings section', () => {

@@ -141,3 +141,34 @@
     font-size: 0.85rem;
     color: var(--app-color-text-muted);
 }
+
+.layout {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: var(--app-spacing-5);
+    align-items: start;
+}
+
+.groups {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-spacing-6);
+}
+
+.group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-spacing-4);
+}
+
+.groupTitle {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+@media (max-width: 899.95px) {
+    .layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

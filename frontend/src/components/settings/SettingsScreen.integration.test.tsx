@@ -20,6 +20,8 @@ jest.mock('./LibrarySettingsSection', () => ({ __esModule: true, default: () => 
 jest.mock('./WatchFoldersSettingsSection', () => ({ __esModule: true, default: () => null }));
 jest.mock('./StorageRootsSettingsSection', () => ({ __esModule: true, default: () => null }));
 jest.mock('./TieringSettingsSection', () => ({ __esModule: true, default: () => null }));
+jest.mock('./TrashSettingsSection', () => ({ __esModule: true, default: () => null }));
+jest.mock('./AboutSettingsSection', () => ({ __esModule: true, default: () => null }));
 jest.mock('./YtDlpSettingsSection', () => ({ __esModule: true, default: () => null }));
 
 const mockedApi = apiBase as unknown as { get: jest.Mock; put: jest.Mock };
@@ -75,7 +77,9 @@ describe('components/settings/SettingsScreen theme control (seam)', () => {
 
         renderScreen();
 
-        expect(await screen.findByText('SETTINGS_SECTION_APPEARANCE')).toBeInTheDocument();
+        expect(
+            await screen.findByRole('heading', { name: 'SETTINGS_SECTION_APPEARANCE' })
+        ).toBeInTheDocument();
         expect(screen.getByLabelText('SETTINGS_APPEARANCE_THEME')).toBeInTheDocument();
     });
 
