@@ -79,7 +79,7 @@ describe('components/settings/SettingsScreen theme control (seam)', () => {
         expect(screen.getByLabelText('SETTINGS_APPEARANCE_THEME')).toBeInTheDocument();
     });
 
-    it('saving a different theme issues PUT /configuration/settings with appearance.theme_mode', async () => {
+    it('choosing a different theme issues PUT /configuration/settings with only the appearance group', async () => {
         mockedApi.get.mockResolvedValue({ data: serverSettings });
 
         renderScreen();
@@ -88,15 +88,66 @@ describe('components/settings/SettingsScreen theme control (seam)', () => {
         expect(themeSelect).toHaveTextContent('SETTINGS_APPEARANCE_THEME_DARK');
         fireEvent.mouseDown(themeSelect);
         fireEvent.click(screen.getByRole('option', { name: 'SETTINGS_APPEARANCE_THEME_LIGHT' }));
-        fireEvent.click(screen.getByRole('button', { name: 'SETTINGS_SAVE' }));
 
         await waitFor(() => expect(mockedApi.put).toHaveBeenCalledTimes(1));
-        expect(mockedApi.put).toHaveBeenCalledWith(
-            '/configuration/settings',
-            expect.objectContaining({
-                appearance: { accent_color: 'violet', reduce_motion: false, theme_mode: 'light' },
-            })
-        );
+        expect(mockedApi.put).toHaveBeenCalledWith('/configuration/settings', {
+            appearance: { accent_color: 'violet', reduce_motion: false, theme_mode: 'light' },
+        });
+    });
+
+    it('toggling a switch saves on change, sends only that group and confirms it as saved', async () => {
+        let storedSettings = serverSettings;
+        mockedApi.get.mockImplementation(async () => ({ data: storedSettings }));
+        mockedApi.put.mockImplementation(async (_url: string, payload: unknown) => {
+            storedSettings = { ...storedSettings, ...(payload as object) };
+            return { data: storedSettings };
+        });
+
+        renderScreen();
+        const reduceMotionSwitch = await screen.findByRole('switch', {
+            name: 'SETTINGS_APPEARANCE_REDUCE_MOTION',
+        });
+        await waitFor(() => expect(reduceMotionSwitch).toBeEnabled());
+        fireEvent.click(reduceMotionSwitch);
+
+        expect(await screen.findByText('SETTINGS_SAVE_STATUS_SAVED')).toBeInTheDocument();
+        expect(mockedApi.put).toHaveBeenCalledTimes(1);
+        expect(mockedApi.put).toHaveBeenCalledWith('/configuration/settings', {
+            appearance: { accent_color: 'violet', reduce_motion: true, theme_mode: 'dark' },
+        });
+        expect(reduceMotionSwitch).toBeChecked();
+        expect(screen.queryByRole('button', { name: 'SETTINGS_SAVE' })).toBeNull();
+    });
+
+    it('a refused switch reverts to the stored value and shows the server message', async () => {
+        mockedApi.get.mockResolvedValue({ data: serverSettings });
+        mockedApi.put.mockRejectedValue({
+            response: {
+                data: { error: 'Recusado pelo servidor', field: 'players.autoplay_next_video' },
+            },
+        });
+
+        renderScreen();
+        const autoplaySwitch = await screen.findByRole('switch', {
+            name: 'SETTINGS_PLAYERS_AUTOPLAY_NEXT_VIDEO',
+        });
+        await waitFor(() => expect(autoplaySwitch).toBeEnabled());
+        fireEvent.click(autoplaySwitch);
+
+        expect(await screen.findByText('Recusado pelo servidor')).toBeInTheDocument();
+        expect(autoplaySwitch).toBeChecked();
+        expect(screen.queryByText('SETTINGS_SAVE_STATUS_SAVED')).toBeNull();
+    });
+
+    it('renders the screen with a partial payload', async () => {
+        mockedApi.get.mockResolvedValue({ data: { appearance: { theme_mode: 'light' } } });
+
+        renderScreen();
+
+        expect(await screen.findByLabelText('SETTINGS_APPEARANCE_ACCENT')).toBeInTheDocument();
+        expect(
+            screen.getByRole('switch', { name: 'SETTINGS_APPEARANCE_REDUCE_MOTION' })
+        ).not.toBeChecked();
     });
 
     it('offers dark, light and system', async () => {

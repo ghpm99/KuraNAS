@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import SettingsDraftSection from './SettingsDraftSection';
+import SettingsGroupSection from './SettingsGroupSection';
 
-describe('SettingsDraftSection without mocks', () => {
+describe('SettingsGroupSection without mocks', () => {
     it('renders header and children when the settings are available', () => {
         render(
-            <SettingsDraftSection
+            <SettingsGroupSection
                 title="Players"
                 description="Players description"
                 isUnavailable={false}
@@ -12,7 +12,7 @@ describe('SettingsDraftSection without mocks', () => {
                 onRetry={jest.fn()}
             >
                 <input aria-label="field" />
-            </SettingsDraftSection>
+            </SettingsGroupSection>
         );
 
         expect(screen.getByRole('heading', { name: 'Players' })).toBeInTheDocument();
@@ -20,10 +20,29 @@ describe('SettingsDraftSection without mocks', () => {
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
+    it('shows the save status next to the title and the section-level save error', () => {
+        render(
+            <SettingsGroupSection
+                title="Players"
+                description="Players description"
+                isUnavailable={false}
+                loadError={undefined}
+                onRetry={jest.fn()}
+                saveStatus="saved"
+                saveErrorMessage="Refused by the server"
+            >
+                <input aria-label="field" />
+            </SettingsGroupSection>
+        );
+
+        expect(screen.getByRole('status')).toHaveTextContent('SETTINGS_SAVE_STATUS_SAVED');
+        expect(screen.getByRole('alert')).toHaveTextContent('Refused by the server');
+    });
+
     it('replaces the children by the load error and keeps the independent content', () => {
         const onRetry = jest.fn();
         render(
-            <SettingsDraftSection
+            <SettingsGroupSection
                 title="Indexing"
                 description="Indexing description"
                 isUnavailable
@@ -32,7 +51,7 @@ describe('SettingsDraftSection without mocks', () => {
                 independentContent={<p>Scan status</p>}
             >
                 <input aria-label="field" />
-            </SettingsDraftSection>
+            </SettingsGroupSection>
         );
 
         expect(screen.queryByLabelText('field')).not.toBeInTheDocument();

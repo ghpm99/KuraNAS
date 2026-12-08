@@ -1,58 +1,25 @@
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { useSettings } from '@/components/providers/settingsProvider/settingsContext';
-import type { UpdateSettingsConfigurationRequest } from '@/service/configuration';
-import { useSnackbar } from 'notistack';
-import { buildDraftFromSettings } from './buildSettingsDraft';
-import { isScanIntervalHoursValid } from './scanIntervalHours';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
+import { useCallback, useMemo } from 'react';
+import useSettingsAutoSave from './useSettingsAutoSave';
 
 const accentOptionValues = ['violet', 'cyan', 'rose'] as const;
 const themeModeOptionValues = ['dark', 'light', 'system'] as const;
 const slideshowOptionValues = [4, 8, 12, 20] as const;
 
-const areSettingsEqual = (
-    left: UpdateSettingsConfigurationRequest,
-    right: UpdateSettingsConfigurationRequest
-) => JSON.stringify(left) === JSON.stringify(right);
-
 const useSettingsScreen = () => {
     const { t } = useI18n();
-    const { enqueueSnackbar } = useSnackbar();
-    const {
-        settings,
-        isLoading,
-        isSaving,
-        hasError,
-        loadError,
-        hasLoadedSettings,
-        refresh,
-        saveSettings,
-    } = useSettings();
+    const { settings, isLoading, hasError, loadError, hasLoadedSettings, refresh, saveSettings } =
+        useSettings();
     const isSettingsUnavailable = hasError && !hasLoadedSettings;
     const retryLoad = useCallback(() => {
         void refresh();
     }, [refresh]);
-    const settingsSnapshot = useMemo(
-        () => JSON.stringify(buildDraftFromSettings(settings)),
-        [settings]
-    );
-    const baselineDraft = useMemo(
-        () => JSON.parse(settingsSnapshot) as UpdateSettingsConfigurationRequest,
-        [settingsSnapshot]
-    );
-    const [draft, setDraft] = useState<UpdateSettingsConfigurationRequest>(() => baselineDraft);
-
-    useEffect(() => {
-        setDraft(baselineDraft);
-    }, [baselineDraft]);
-
-    const hasUnsavedChanges = useMemo(
-        () => !areSettingsEqual(draft, baselineDraft),
-        [baselineDraft, draft]
-    );
-
-    const isDraftValid = isScanIntervalHoursValid(draft.indexing.scan_interval_hours);
+    const autoSave = useSettingsAutoSave({
+        settings,
+        saveSettings,
+        fallbackErrorMessage: t('SETTINGS_SAVE_ERROR'),
+    });
 
     const languageOptions = useMemo(
         () =>
@@ -92,132 +59,18 @@ const useSettingsScreen = () => {
         [t]
     );
 
-    const setIndexingField = useCallback(
-        <Key extends keyof UpdateSettingsConfigurationRequest['indexing']>(
-            field: Key,
-            value: UpdateSettingsConfigurationRequest['indexing'][Key]
-        ) => {
-            setDraft((current) => ({
-                ...current,
-                indexing: {
-                    ...current.indexing,
-                    [field]: value,
-                },
-            }));
-        },
-        []
-    );
-
-    const setAIField = useCallback(
-        <Key extends keyof UpdateSettingsConfigurationRequest['ai']>(
-            field: Key,
-            value: UpdateSettingsConfigurationRequest['ai'][Key]
-        ) => {
-            setDraft((current) => ({
-                ...current,
-                ai: {
-                    ...current.ai,
-                    [field]: value,
-                },
-            }));
-        },
-        []
-    );
-
-    const setPlayersField = useCallback(
-        <Key extends keyof UpdateSettingsConfigurationRequest['players']>(
-            field: Key,
-            value: UpdateSettingsConfigurationRequest['players'][Key]
-        ) => {
-            setDraft((current) => ({
-                ...current,
-                players: {
-                    ...current.players,
-                    [field]: value,
-                },
-            }));
-        },
-        []
-    );
-
-    const setAppearanceField = useCallback(
-        <Key extends keyof UpdateSettingsConfigurationRequest['appearance']>(
-            field: Key,
-            value: UpdateSettingsConfigurationRequest['appearance'][Key]
-        ) => {
-            setDraft((current) => ({
-                ...current,
-                appearance: {
-                    ...current.appearance,
-                    [field]: value,
-                },
-            }));
-        },
-        []
-    );
-
-    const setCapturesField = useCallback(
-        <Key extends keyof UpdateSettingsConfigurationRequest['captures']>(
-            field: Key,
-            value: UpdateSettingsConfigurationRequest['captures'][Key]
-        ) => {
-            setDraft((current) => ({
-                ...current,
-                captures: {
-                    ...current.captures,
-                    [field]: value,
-                },
-            }));
-        },
-        []
-    );
-
-    const setLanguageField = useCallback((value: string) => {
-        setDraft((current) => ({
-            ...current,
-            language: {
-                current: value,
-            },
-        }));
-    }, []);
-
-    const handleReset = useCallback(() => {
-        setDraft(baselineDraft);
-    }, [baselineDraft]);
-
-    const handleSave = useCallback(async () => {
-        try {
-            await saveSettings(draft);
-            enqueueSnackbar(t('SETTINGS_SAVE_SUCCESS'), { variant: 'success' });
-        } catch (error) {
-            const backendMessage = extractBackendErrorMessage(error);
-            enqueueSnackbar(backendMessage ?? t('SETTINGS_SAVE_ERROR'), { variant: 'error' });
-        }
-    }, [draft, enqueueSnackbar, saveSettings, t]);
-
     return {
         t,
         settings,
-        draft,
         isLoading,
-        isSaving,
         isSettingsUnavailable,
         loadError,
         retryLoad,
-        hasUnsavedChanges,
-        isDraftValid,
         languageOptions,
         accentOptions,
         themeModeOptions,
         slideshowOptions,
-        setIndexingField,
-        setCapturesField,
-        setAIField,
-        setPlayersField,
-        setAppearanceField,
-        setLanguageField,
-        handleReset,
-        handleSave,
+        ...autoSave,
     };
 };
 

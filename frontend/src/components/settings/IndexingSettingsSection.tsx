@@ -1,6 +1,6 @@
 import { Alert, Chip, FormControlLabel, Switch, TextField } from '@mui/material';
 import useI18n from '@/components/i18n/provider/i18nContext';
-import type { UpdateSettingsConfigurationRequest } from '@/service/configuration';
+import type { SettingsUpdateGroups } from '@/service/configuration';
 import {
     isScanIntervalHoursValid,
     maxScanIntervalHours,
@@ -9,18 +9,28 @@ import {
 import IndexingPendingStages from './IndexingPendingStages';
 import IndexingScanStatus from './IndexingScanStatus';
 import ReindexScopeAction from './ReindexScopeAction';
+import SettingsSaveStatus from './SettingsSaveStatus';
+import type { SettingsGroupSaveStatus } from './useSettingsAutoSave';
 import styles from './SettingsScreen.module.css';
 
-type IndexingDraft = UpdateSettingsConfigurationRequest['indexing'];
+type IndexingValues = SettingsUpdateGroups['indexing'];
 
 type BooleanIndexingField = 'extract_metadata' | 'generate_previews' | 'index_document_text';
 
 type IndexingSettingsSectionProps = {
     className?: string;
-    indexing: IndexingDraft;
+    indexing: IndexingValues;
     isWorkersEnabled: boolean;
     isDisabled: boolean;
-    onChange: <Key extends keyof IndexingDraft>(field: Key, value: IndexingDraft[Key]) => void;
+    saveStatus?: SettingsGroupSaveStatus;
+    saveErrorMessage?: string;
+    scanIntervalErrorMessage?: string;
+    onChange: <Key extends keyof IndexingValues>(field: Key, value: IndexingValues[Key]) => void;
+    onTextChange: <Key extends keyof IndexingValues>(
+        field: Key,
+        value: IndexingValues[Key]
+    ) => void;
+    onTextBlur: () => void;
 };
 
 const booleanPreferences: {
@@ -50,7 +60,12 @@ const IndexingSettingsSection = ({
     indexing,
     isWorkersEnabled,
     isDisabled,
+    saveStatus = 'idle',
+    saveErrorMessage,
+    scanIntervalErrorMessage,
     onChange,
+    onTextChange,
+    onTextBlur,
 }: IndexingSettingsSectionProps) => {
     const { t } = useI18n();
     const isIntervalInvalid = !isScanIntervalHoursValid(indexing.scan_interval_hours);
@@ -58,13 +73,17 @@ const IndexingSettingsSection = ({
     return (
         <section className={className}>
             <div className={styles.panelHeader}>
-                <h2 className={styles.panelTitle}>{t('SETTINGS_SECTION_INDEXING')}</h2>
+                <div className={styles.panelTitleRow}>
+                    <h2 className={styles.panelTitle}>{t('SETTINGS_SECTION_INDEXING')}</h2>
+                    <SettingsSaveStatus status={saveStatus} />
+                </div>
                 <p className={styles.panelDescription}>
                     {t('SETTINGS_SECTION_INDEXING_DESCRIPTION')}
                 </p>
             </div>
             <IndexingScanStatus />
             <IndexingPendingStages />
+            {saveErrorMessage ? <Alert severity="error">{saveErrorMessage}</Alert> : null}
             <div className={styles.summary}>
                 {booleanPreferences.map(({ field, labelKey }) => (
                     <Chip
@@ -97,20 +116,22 @@ const IndexingSettingsSection = ({
                     Number.isNaN(indexing.scan_interval_hours) ? '' : indexing.scan_interval_hours
                 }
                 onChange={(event) =>
-                    onChange(
+                    onTextChange(
                         'scan_interval_hours',
                         event.target.value === '' ? Number.NaN : Number(event.target.value)
                     )
                 }
+                onBlur={onTextBlur}
                 disabled={isDisabled}
-                error={isIntervalInvalid}
+                error={isIntervalInvalid || scanIntervalErrorMessage !== undefined}
                 helperText={
-                    isIntervalInvalid
+                    scanIntervalErrorMessage ??
+                    (isIntervalInvalid
                         ? t('SETTINGS_INDEXING_SCAN_INTERVAL_HOURS_INVALID', {
                               min: String(minScanIntervalHours),
                               max: String(maxScanIntervalHours),
                           })
-                        : t('SETTINGS_INDEXING_SCAN_INTERVAL_HOURS_EFFECT')
+                        : t('SETTINGS_INDEXING_SCAN_INTERVAL_HOURS_EFFECT'))
                 }
                 slotProps={{
                     htmlInput: { min: minScanIntervalHours, max: maxScanIntervalHours },

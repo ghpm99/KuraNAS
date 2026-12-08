@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useSnackbar } from 'notistack';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { useOptionalSettings } from '@/components/providers/settingsProvider/settingsContext';
-import { buildDraftFromSettings } from '@/components/settings/buildSettingsDraft';
+import { pickSettingsGroup } from '@/components/settings/settingsGroupValues';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 import type { ThemeMode } from './colorScheme';
 import { useColorScheme } from './colorSchemeContext';
@@ -32,11 +32,10 @@ export const useThemeModeCycle = () => {
         if (!settingsContext) {
             return;
         }
-        const currentDraft = buildDraftFromSettings(settingsContext.settings);
+        const currentAppearance = pickSettingsGroup(settingsContext.settings, 'appearance');
         try {
             await settingsContext.saveSettings({
-                ...currentDraft,
-                appearance: { ...currentDraft.appearance, theme_mode: nextThemeMode },
+                appearance: { ...currentAppearance, theme_mode: nextThemeMode },
             });
         } catch (error) {
             enqueueSnackbar(extractBackendErrorMessage(error) ?? t('SETTINGS_SAVE_ERROR'), {

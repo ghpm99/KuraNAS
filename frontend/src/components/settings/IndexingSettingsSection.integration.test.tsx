@@ -66,8 +66,6 @@ const findEnabledIntervalField = async () => {
     return intervalField;
 };
 
-const clickSave = () => fireEvent.click(screen.getByRole('button', { name: 'SETTINGS_SAVE' }));
-
 describe('components/settings indexing preferences (seam)', () => {
     beforeEach(() => {
         jest.clearAllMocks();
@@ -83,7 +81,6 @@ describe('components/settings indexing preferences (seam)', () => {
 
         expect((await screen.findAllByText('SETTINGS_LOAD_ERROR')).length).toBeGreaterThan(0);
         expect(screen.queryByLabelText('SETTINGS_INDEXING_SCAN_INTERVAL_HOURS')).toBeNull();
-        expect(screen.queryByRole('button', { name: 'SETTINGS_SAVE' })).toBeNull();
 
         mockedApi.get.mockResolvedValue({ data: serverSettings });
         fireEvent.click(screen.getAllByText('SETTINGS_SECTION_RETRY')[0]!);
@@ -120,61 +117,75 @@ describe('components/settings indexing preferences (seam)', () => {
         expect(screen.queryByText('SETTINGS_INDEXING_SCAN_ON_STARTUP')).not.toBeInTheDocument();
     });
 
-    it('saving sends the four indexing preferences to PUT /configuration/settings', async () => {
+    it('toggling a preference saves on change and sends only the indexing group', async () => {
+        mockedApi.get.mockResolvedValue({ data: serverSettings });
+
+        renderScreen();
+        await findEnabledIntervalField();
+
+        fireEvent.click(screen.getByRole('switch', { name: 'SETTINGS_INDEXING_EXTRACT_METADATA' }));
+
+        expect(await screen.findByText('SETTINGS_SAVE_STATUS_SAVED')).toBeInTheDocument();
+        expect(mockedApi.put).toHaveBeenCalledTimes(1);
+        expect(mockedApi.put).toHaveBeenCalledWith('/configuration/settings', {
+            indexing: {
+                scan_on_startup: true,
+                extract_metadata: false,
+                generate_previews: true,
+                index_document_text: true,
+                scan_interval_hours: 24,
+            },
+        });
+    });
+
+    it('typing the interval saves it once on blur', async () => {
         mockedApi.get.mockResolvedValue({ data: serverSettings });
 
         renderScreen();
         const intervalField = await findEnabledIntervalField();
 
-        fireEvent.click(screen.getByRole('switch', { name: 'SETTINGS_INDEXING_EXTRACT_METADATA' }));
-        fireEvent.click(
-            screen.getByRole('switch', { name: 'SETTINGS_INDEXING_GENERATE_PREVIEWS' })
-        );
-        fireEvent.click(
-            screen.getByRole('switch', { name: 'SETTINGS_INDEXING_INDEX_DOCUMENT_TEXT' })
-        );
         fireEvent.change(intervalField, { target: { value: '72' } });
-        clickSave();
+        fireEvent.blur(intervalField);
 
         await waitFor(() => expect(mockedApi.put).toHaveBeenCalledTimes(1));
-        expect(mockedApi.put).toHaveBeenCalledWith(
-            '/configuration/settings',
-            expect.objectContaining({
-                indexing: {
-                    scan_on_startup: true,
-                    extract_metadata: false,
-                    generate_previews: false,
-                    index_document_text: false,
-                    scan_interval_hours: 72,
-                },
-            })
-        );
+        expect(mockedApi.put).toHaveBeenCalledWith('/configuration/settings', {
+            indexing: expect.objectContaining({ scan_interval_hours: 72 }),
+        });
     });
 
-    it.each(['0', '169', ''])('blocks saving when the interval is %p', async (typedHours) => {
+    it.each(['0', '169', ''])('does not save when the interval is %p', async (typedHours) => {
         mockedApi.get.mockResolvedValue({ data: serverSettings });
 
         renderScreen();
         const intervalField = await findEnabledIntervalField();
 
         fireEvent.change(intervalField, { target: { value: typedHours } });
+        fireEvent.blur(intervalField);
 
-        expect(screen.getByRole('button', { name: 'SETTINGS_SAVE' })).toBeDisabled();
+        expect(
+            screen.getByText('SETTINGS_INDEXING_SCAN_INTERVAL_HOURS_INVALID')
+        ).toBeInTheDocument();
         expect(mockedApi.put).not.toHaveBeenCalled();
     });
 
-    it('shows the server message as it came when the interval is refused', async () => {
+    it('reverts the interval and shows the server message next to the field when it is refused', async () => {
         mockedApi.get.mockResolvedValue({ data: serverSettings });
         mockedApi.put.mockRejectedValue({
-            response: { data: { error: 'Intervalo da varredura fora da faixa' } },
+            response: {
+                data: {
+                    error: 'Intervalo da varredura fora da faixa',
+                    field: 'indexing.scan_interval_hours',
+                },
+            },
         });
 
         renderScreen();
         const intervalField = await findEnabledIntervalField();
 
         fireEvent.change(intervalField, { target: { value: '100' } });
-        clickSave();
+        fireEvent.blur(intervalField);
 
         expect(await screen.findByText('Intervalo da varredura fora da faixa')).toBeInTheDocument();
+        expect(intervalField).toHaveValue(24);
     });
 });

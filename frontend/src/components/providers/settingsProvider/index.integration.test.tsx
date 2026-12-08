@@ -67,6 +67,41 @@ describe('components/providers/settingsProvider (seam)', () => {
 		mockedApi.put.mockResolvedValue({ data: serverConfig });
 	});
 
+	it('saveSettings with a single group sends only that group and stores the response', async () => {
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		const appearanceOnly: UpdateSettingsConfigurationRequest = {
+			appearance: { accent_color: 'rose', reduce_motion: true, theme_mode: 'dark' },
+		};
+		const PartialConsumer = () => {
+			const { saveSettings, settings } = useSettings();
+			return (
+				<>
+					<span>{settings.appearance.accent_color}</span>
+					<button onClick={() => void saveSettings(appearanceOnly)}>save-appearance</button>
+				</>
+			);
+		};
+		const savedConfig = { ...serverConfig, appearance: appearanceOnly.appearance };
+		mockedApi.put.mockResolvedValue({ data: savedConfig });
+		mockedApi.get.mockResolvedValueOnce({ data: serverConfig }).mockResolvedValue({
+			data: savedConfig,
+		});
+		render(
+			<QueryClientProvider client={client}>
+				<SettingsProvider>
+					<PartialConsumer />
+				</SettingsProvider>
+			</QueryClientProvider>
+		);
+
+		fireEvent.click(screen.getByText('save-appearance'));
+
+		await waitFor(() =>
+			expect(mockedApi.put).toHaveBeenCalledWith('/configuration/settings', appearanceOnly)
+		);
+		expect(await screen.findByText('rose')).toBeInTheDocument();
+	});
+
 	it('saveSettings issues PUT /configuration/settings with the request payload', async () => {
 		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 		render(

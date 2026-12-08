@@ -29,9 +29,10 @@ import VacuumCloudSettingsSection from './VacuumCloudSettingsSection';
 import VacuumSettingsSection from './VacuumSettingsSection';
 import WebDAVSettingsSection from './WebDAVSettingsSection';
 import YtDlpSettingsSection from './YtDlpSettingsSection';
-import SettingsDraftSection from './SettingsDraftSection';
+import SettingsGroupSection from './SettingsGroupSection';
 import IndexingScanStatus from './IndexingScanStatus';
 import IndexingPendingStages from './IndexingPendingStages';
+import SettingsFieldError from './SettingsFieldError';
 import SettingsSectionAnchor from './SettingsSectionAnchor';
 import useSettingsScreen from './useSettingsScreen';
 import { useSettingsHashScroll } from './useSettingsHashScroll';
@@ -41,31 +42,26 @@ const SettingsScreen = () => {
     const {
         t,
         settings,
-        draft,
+        values,
         isLoading,
-        isSaving,
         isSettingsUnavailable,
         loadError,
         retryLoad,
-        hasUnsavedChanges,
-        isDraftValid,
         languageOptions,
         accentOptions,
         themeModeOptions,
         slideshowOptions,
-        setIndexingField,
-        setCapturesField,
-        setAIField,
-        setPlayersField,
-        setAppearanceField,
-        setLanguageField,
-        handleReset,
-        handleSave,
+        changeField,
+        changeTextField,
+        flushGroup,
+        getSaveStatus,
+        getGroupError,
+        getFieldError,
     } = useSettingsScreen();
 
     useSettingsHashScroll();
 
-    const disableActions = isLoading || isSaving;
+    const disableActions = isLoading;
 
     return (
         <PageContainer>
@@ -80,7 +76,7 @@ const SettingsScreen = () => {
                                 variant="outlined"
                             />
                             <Chip
-                                label={`${t('LANGUAGE')}: ${draft.language.current}`}
+                                label={`${t('LANGUAGE')}: ${values.language.current}`}
                                 variant="outlined"
                             />
                         </>
@@ -143,7 +139,7 @@ const SettingsScreen = () => {
 
                 <SettingsSectionAnchor sectionId="indexing">
                     {isSettingsUnavailable ? (
-                        <SettingsDraftSection
+                        <SettingsGroupSection
                             title={t('SETTINGS_SECTION_INDEXING')}
                             description={t('SETTINGS_SECTION_INDEXING_DESCRIPTION')}
                             isUnavailable
@@ -157,21 +153,33 @@ const SettingsScreen = () => {
                             }
                         >
                             {null}
-                        </SettingsDraftSection>
+                        </SettingsGroupSection>
                     ) : (
                         <IndexingSettingsSection
                             className={styles.panel}
-                            indexing={draft.indexing}
+                            indexing={values.indexing}
                             isWorkersEnabled={settings.indexing.workers_enabled}
                             isDisabled={disableActions}
-                            onChange={setIndexingField}
+                            saveStatus={getSaveStatus('indexing')}
+                            saveErrorMessage={getGroupError('indexing')}
+                            scanIntervalErrorMessage={getFieldError(
+                                'indexing',
+                                'scan_interval_hours'
+                            )}
+                            onChange={(field, value) => changeField('indexing', field, value)}
+                            onTextChange={(field, value) =>
+                                changeTextField('indexing', field, value)
+                            }
+                            onTextBlur={() => flushGroup('indexing')}
                         />
                     )}
                 </SettingsSectionAnchor>
 
                 <SettingsSectionAnchor sectionId="captures">
-                    <SettingsDraftSection
+                    <SettingsGroupSection
                         title={t('SETTINGS_SECTION_CAPTURES')}
+                        saveStatus={getSaveStatus('captures')}
+                        saveErrorMessage={getGroupError('captures')}
                         description={t('SETTINGS_SECTION_CAPTURES_DESCRIPTION')}
                         isUnavailable={isSettingsUnavailable}
                         loadError={loadError}
@@ -180,8 +188,13 @@ const SettingsScreen = () => {
                         <TextField
                             fullWidth
                             label={t('SETTINGS_CAPTURES_SAVE_PATH')}
-                            value={draft.captures?.save_path ?? ''}
-                            onChange={(event) => setCapturesField('save_path', event.target.value)}
+                            value={values.captures?.save_path ?? ''}
+                            onChange={(event) =>
+                                changeTextField('captures', 'save_path', event.target.value)
+                            }
+                            onBlur={() => flushGroup('captures')}
+                            error={getFieldError('captures', 'save_path') !== undefined}
+                            helperText={getFieldError('captures', 'save_path')}
                             placeholder={settings.captures?.default_path ?? ''}
                             disabled={disableActions}
                         />
@@ -200,12 +213,14 @@ const SettingsScreen = () => {
                         <Alert severity="warning">
                             {t('SETTINGS_CAPTURES_OUTSIDE_ROOTS_HELP')}
                         </Alert>
-                    </SettingsDraftSection>
+                    </SettingsGroupSection>
                 </SettingsSectionAnchor>
 
                 <SettingsSectionAnchor sectionId="ai">
-                    <SettingsDraftSection
+                    <SettingsGroupSection
                         title={t('SETTINGS_SECTION_AI')}
+                        saveStatus={getSaveStatus('ai')}
+                        saveErrorMessage={getGroupError('ai')}
                         description={t('SETTINGS_SECTION_AI_DESCRIPTION')}
                         isUnavailable={isSettingsUnavailable}
                         loadError={loadError}
@@ -214,31 +229,34 @@ const SettingsScreen = () => {
                         <div className={styles.summary}>
                             <Chip
                                 label={t('SETTINGS_AI_IMAGE_CLASSIFICATION')}
-                                variant={draft.ai.image_classification ? 'filled' : 'outlined'}
+                                variant={values.ai.image_classification ? 'filled' : 'outlined'}
                             />
                         </div>
                         <FormControlLabel
                             control={
                                 <Switch
-                                    checked={draft.ai.image_classification}
+                                    checked={values.ai.image_classification}
                                     onChange={(_, checked) =>
-                                        setAIField('image_classification', checked)
+                                        changeField('ai', 'image_classification', checked)
                                     }
                                     disabled={disableActions}
                                 />
                             }
                             label={t('SETTINGS_AI_IMAGE_CLASSIFICATION')}
                         />
+                        <SettingsFieldError message={getFieldError('ai', 'image_classification')} />
                         <Alert severity="info">{t('SETTINGS_AI_IMAGE_CLASSIFICATION_HELP')}</Alert>
                         <ImageClassificationBackfill
-                            disabled={!draft.ai.image_classification || disableActions}
+                            disabled={!values.ai.image_classification || disableActions}
                         />
-                    </SettingsDraftSection>
+                    </SettingsGroupSection>
                 </SettingsSectionAnchor>
 
                 <SettingsSectionAnchor sectionId="players">
-                    <SettingsDraftSection
+                    <SettingsGroupSection
                         title={t('SETTINGS_SECTION_PLAYERS')}
+                        saveStatus={getSaveStatus('players')}
+                        saveErrorMessage={getGroupError('players')}
                         description={t('SETTINGS_SECTION_PLAYERS_DESCRIPTION')}
                         isUnavailable={isSettingsUnavailable}
                         loadError={loadError}
@@ -247,38 +265,47 @@ const SettingsScreen = () => {
                         <FormControlLabel
                             control={
                                 <Switch
-                                    checked={draft.players.remember_music_queue}
+                                    checked={values.players.remember_music_queue}
                                     onChange={(_, checked) =>
-                                        setPlayersField('remember_music_queue', checked)
+                                        changeField('players', 'remember_music_queue', checked)
                                     }
                                     disabled={disableActions}
                                 />
                             }
                             label={t('SETTINGS_PLAYERS_REMEMBER_MUSIC_QUEUE')}
                         />
+                        <SettingsFieldError
+                            message={getFieldError('players', 'remember_music_queue')}
+                        />
                         <FormControlLabel
                             control={
                                 <Switch
-                                    checked={draft.players.remember_video_progress}
+                                    checked={values.players.remember_video_progress}
                                     onChange={(_, checked) =>
-                                        setPlayersField('remember_video_progress', checked)
+                                        changeField('players', 'remember_video_progress', checked)
                                     }
                                     disabled={disableActions}
                                 />
                             }
                             label={t('SETTINGS_PLAYERS_REMEMBER_VIDEO_PROGRESS')}
                         />
+                        <SettingsFieldError
+                            message={getFieldError('players', 'remember_video_progress')}
+                        />
                         <FormControlLabel
                             control={
                                 <Switch
-                                    checked={draft.players.autoplay_next_video}
+                                    checked={values.players.autoplay_next_video}
                                     onChange={(_, checked) =>
-                                        setPlayersField('autoplay_next_video', checked)
+                                        changeField('players', 'autoplay_next_video', checked)
                                     }
                                     disabled={disableActions}
                                 />
                             }
                             label={t('SETTINGS_PLAYERS_AUTOPLAY_NEXT_VIDEO')}
+                        />
+                        <SettingsFieldError
+                            message={getFieldError('players', 'autoplay_next_video')}
                         />
                         <FormControl fullWidth>
                             <InputLabel id="settings-slideshow-label">
@@ -286,10 +313,11 @@ const SettingsScreen = () => {
                             </InputLabel>
                             <Select
                                 labelId="settings-slideshow-label"
-                                value={String(draft.players.image_slideshow_seconds)}
+                                value={String(values.players.image_slideshow_seconds)}
                                 label={t('SETTINGS_PLAYERS_SLIDESHOW_INTERVAL')}
                                 onChange={(event) =>
-                                    setPlayersField(
+                                    changeField(
+                                        'players',
                                         'image_slideshow_seconds',
                                         Number(event.target.value)
                                     )
@@ -303,12 +331,17 @@ const SettingsScreen = () => {
                                 ))}
                             </Select>
                         </FormControl>
-                    </SettingsDraftSection>
+                        <SettingsFieldError
+                            message={getFieldError('players', 'image_slideshow_seconds')}
+                        />
+                    </SettingsGroupSection>
                 </SettingsSectionAnchor>
 
                 <SettingsSectionAnchor sectionId="appearance">
-                    <SettingsDraftSection
+                    <SettingsGroupSection
                         title={t('SETTINGS_SECTION_APPEARANCE')}
+                        saveStatus={getSaveStatus('appearance')}
+                        saveErrorMessage={getGroupError('appearance')}
                         description={t('SETTINGS_SECTION_APPEARANCE_DESCRIPTION')}
                         isUnavailable={isSettingsUnavailable}
                         loadError={loadError}
@@ -320,10 +353,11 @@ const SettingsScreen = () => {
                             </InputLabel>
                             <Select
                                 labelId="settings-accent-label"
-                                value={draft.appearance.accent_color}
+                                value={values.appearance.accent_color}
                                 label={t('SETTINGS_APPEARANCE_ACCENT')}
                                 onChange={(event) =>
-                                    setAppearanceField(
+                                    changeField(
+                                        'appearance',
                                         'accent_color',
                                         event.target.value as 'violet' | 'cyan' | 'rose'
                                     )
@@ -337,16 +371,18 @@ const SettingsScreen = () => {
                                 ))}
                             </Select>
                         </FormControl>
+                        <SettingsFieldError message={getFieldError('appearance', 'accent_color')} />
                         <FormControl fullWidth>
                             <InputLabel id="settings-theme-label">
                                 {t('SETTINGS_APPEARANCE_THEME')}
                             </InputLabel>
                             <Select
                                 labelId="settings-theme-label"
-                                value={draft.appearance.theme_mode}
+                                value={values.appearance.theme_mode}
                                 label={t('SETTINGS_APPEARANCE_THEME')}
                                 onChange={(event) =>
-                                    setAppearanceField(
+                                    changeField(
+                                        'appearance',
                                         'theme_mode',
                                         event.target.value as 'dark' | 'light' | 'system'
                                     )
@@ -360,17 +396,21 @@ const SettingsScreen = () => {
                                 ))}
                             </Select>
                         </FormControl>
+                        <SettingsFieldError message={getFieldError('appearance', 'theme_mode')} />
                         <FormControlLabel
                             control={
                                 <Switch
-                                    checked={draft.appearance.reduce_motion}
+                                    checked={values.appearance.reduce_motion}
                                     onChange={(_, checked) =>
-                                        setAppearanceField('reduce_motion', checked)
+                                        changeField('appearance', 'reduce_motion', checked)
                                     }
                                     disabled={disableActions}
                                 />
                             }
                             label={t('SETTINGS_APPEARANCE_REDUCE_MOTION')}
+                        />
+                        <SettingsFieldError
+                            message={getFieldError('appearance', 'reduce_motion')}
                         />
                         <div className={styles.swatches}>
                             {accentOptions.map((option) => (
@@ -383,12 +423,14 @@ const SettingsScreen = () => {
                                 </div>
                             ))}
                         </div>
-                    </SettingsDraftSection>
+                    </SettingsGroupSection>
                 </SettingsSectionAnchor>
 
                 <SettingsSectionAnchor sectionId="language">
-                    <SettingsDraftSection
+                    <SettingsGroupSection
                         title={t('SETTINGS_SECTION_LANGUAGE')}
+                        saveStatus={getSaveStatus('language')}
+                        saveErrorMessage={getGroupError('language')}
                         description={t('SETTINGS_SECTION_LANGUAGE_DESCRIPTION')}
                         isUnavailable={isSettingsUnavailable}
                         loadError={loadError}
@@ -398,9 +440,11 @@ const SettingsScreen = () => {
                             <InputLabel id="settings-language-label">{t('LANGUAGE')}</InputLabel>
                             <Select
                                 labelId="settings-language-label"
-                                value={draft.language.current}
+                                value={values.language.current}
                                 label={t('LANGUAGE')}
-                                onChange={(event) => setLanguageField(event.target.value)}
+                                onChange={(event) =>
+                                    changeField('language', 'current', event.target.value)
+                                }
                                 disabled={disableActions}
                             >
                                 {languageOptions.map((option) => (
@@ -410,8 +454,9 @@ const SettingsScreen = () => {
                                 ))}
                             </Select>
                         </FormControl>
+                        <SettingsFieldError message={getFieldError('language', 'current')} />
                         <p className={styles.hint}>{t('SETTINGS_LANGUAGE_HELP')}</p>
-                    </SettingsDraftSection>
+                    </SettingsGroupSection>
                 </SettingsSectionAnchor>
             </div>
 
@@ -424,24 +469,6 @@ const SettingsScreen = () => {
                         {t('ABOUT')}
                     </Button>
                 </div>
-                {isSettingsUnavailable ? null : (
-                    <div className={styles.actions}>
-                        <Button
-                            variant="text"
-                            onClick={handleReset}
-                            disabled={disableActions || !hasUnsavedChanges}
-                        >
-                            {t('SETTINGS_RESET')}
-                        </Button>
-                        <Button
-                            variant="contained"
-                            onClick={() => void handleSave()}
-                            disabled={disableActions || !hasUnsavedChanges || !isDraftValid}
-                        >
-                            {isSaving ? t('SAVING') : t('SETTINGS_SAVE')}
-                        </Button>
-                    </div>
-                )}
             </footer>
         </PageContainer>
     );

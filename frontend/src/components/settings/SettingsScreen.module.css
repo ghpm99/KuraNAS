@@ -129,3 +129,15 @@
 .anchor > * {
     flex: 1;
 }
+
+.panelTitleRow {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--app-spacing-3);
+}
+
+.saveStatus {
+    font-size: 0.85rem;
+    color: var(--app-color-text-muted);
+}

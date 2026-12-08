@@ -3,14 +3,9 @@ import { MemoryRouter } from 'react-router-dom';
 import SettingsScreen from './SettingsScreen';
 import { settingsSections } from './settingsSections';
 
-const mockHandleReset = jest.fn();
-const mockHandleSave = jest.fn();
-const mockSetIndexingField = jest.fn();
-const mockSetCapturesField = jest.fn();
-const mockSetAIField = jest.fn();
-const mockSetPlayersField = jest.fn();
-const mockSetAppearanceField = jest.fn();
-const mockSetLanguageField = jest.fn();
+const mockChangeField = jest.fn();
+const mockChangeTextField = jest.fn();
+const mockFlushGroup = jest.fn();
 const mockUseSettingsScreen = jest.fn();
 const mockRetryLoad = jest.fn();
 
@@ -134,10 +129,9 @@ const createScreenState = (overrides: Record<string, any> = {}) => ({
             SETTINGS_LANGUAGE_HELP: 'Translations refresh after saving.',
             ANALYTICS: 'Analytics',
             ABOUT: 'About',
-            SETTINGS_RESET: 'Reset',
-            SETTINGS_SAVE: 'Save changes',
             SAVING: 'Saving...',
             SETTINGS_LOAD_ERROR: 'Unable to load settings.',
+            SETTINGS_CAPTURES_SAVE_PATH: 'Save path',
         };
         return map[key] ?? key;
     },
@@ -156,7 +150,7 @@ const createScreenState = (overrides: Record<string, any> = {}) => ({
             storage_roots: ['/data'],
         },
     },
-    draft: {
+    values: {
         indexing: {
             scan_on_startup: true,
             extract_metadata: true,
@@ -180,12 +174,9 @@ const createScreenState = (overrides: Record<string, any> = {}) => ({
         language: { current: 'en-US' },
     },
     isLoading: false,
-    isSaving: false,
     isSettingsUnavailable: false,
     loadError: null,
     retryLoad: mockRetryLoad,
-    hasUnsavedChanges: true,
-    isDraftValid: true,
     languageOptions: [
         { value: 'en-US', label: 'English' },
         { value: 'pt-BR', label: 'Portuguese' },
@@ -203,14 +194,12 @@ const createScreenState = (overrides: Record<string, any> = {}) => ({
         { value: 4, label: '4 seconds' },
         { value: 8, label: '8 seconds' },
     ],
-    setIndexingField: mockSetIndexingField,
-    setCapturesField: mockSetCapturesField,
-    setAIField: mockSetAIField,
-    setPlayersField: mockSetPlayersField,
-    setAppearanceField: mockSetAppearanceField,
-    setLanguageField: mockSetLanguageField,
-    handleReset: mockHandleReset,
-    handleSave: mockHandleSave,
+    changeField: mockChangeField,
+    changeTextField: mockChangeTextField,
+    flushGroup: mockFlushGroup,
+    getSaveStatus: () => 'idle',
+    getGroupError: () => undefined,
+    getFieldError: () => undefined,
     ...overrides,
 });
 
@@ -220,7 +209,7 @@ describe('components/settings/SettingsScreen', () => {
         mockUseSettingsScreen.mockReturnValue(createScreenState());
     });
 
-    it('renders all settings sections and triggers save/reset actions', () => {
+    it('renders all settings sections without a general save footer', () => {
         render(
             <MemoryRouter>
                 <SettingsScreen />
@@ -234,11 +223,8 @@ describe('components/settings/SettingsScreen', () => {
         // Language appears in summary chip and section title
         expect(screen.getAllByText('Language').length).toBeGreaterThanOrEqual(1);
 
-        fireEvent.click(screen.getByRole('button', { name: 'Reset' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
-
-        expect(mockHandleReset).toHaveBeenCalledTimes(1);
-        expect(mockHandleSave).toHaveBeenCalledTimes(1);
+        expect(screen.queryByRole('button', { name: 'Reset' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
     });
 
     it('exposes an anchor for every deep-linkable settings section', () => {
@@ -279,7 +265,7 @@ describe('components/settings/SettingsScreen', () => {
                         scan_interval_hours: 24,
                     },
                 },
-                draft: {
+                values: {
                     indexing: {
                         scan_on_startup: false,
                         extract_metadata: false,
@@ -300,7 +286,6 @@ describe('components/settings/SettingsScreen', () => {
                     language: { current: 'pt-BR' },
                 },
                 languageOptions: [{ value: 'pt-BR', label: 'Portuguese' }],
-                hasUnsavedChanges: false,
             })
         );
 
@@ -311,34 +296,12 @@ describe('components/settings/SettingsScreen', () => {
         );
 
         expect(screen.getByText('Workers: Disabled')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Reset' })).toBeDisabled();
-    });
-
-    it('disables actions while saving', () => {
-        mockUseSettingsScreen.mockReturnValue(
-            createScreenState({
-                isSaving: true,
-                hasUnsavedChanges: true,
-            })
-        );
-
-        render(
-            <MemoryRouter>
-                <SettingsScreen />
-            </MemoryRouter>
-        );
-
-        expect(screen.getByRole('button', { name: 'Reset' })).toBeDisabled();
-        expect(screen.getByRole('button', { name: 'Saving...' })).toBeDisabled();
-        expect(screen.getByRole('switch', { name: 'Remember music queue' })).toBeDisabled();
-        expect(screen.getByRole('switch', { name: 'Reduce motion' })).toBeDisabled();
     });
 
     it('disables controls while isLoading is true', () => {
         mockUseSettingsScreen.mockReturnValue(
             createScreenState({
                 isLoading: true,
-                hasUnsavedChanges: true,
             })
         );
 
@@ -349,8 +312,6 @@ describe('components/settings/SettingsScreen', () => {
         );
 
         expect(screen.getByRole('switch', { name: 'Remember music queue' })).toBeDisabled();
-        expect(screen.getByRole('button', { name: 'Reset' })).toBeDisabled();
-        expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
     });
 
     it('fires the AI image classification switch handler with correct arguments', () => {
@@ -361,7 +322,7 @@ describe('components/settings/SettingsScreen', () => {
         );
 
         fireEvent.click(screen.getByRole('switch', { name: 'Classify images with AI' }));
-        expect(mockSetAIField).toHaveBeenCalledWith('image_classification', false);
+        expect(mockChangeField).toHaveBeenCalledWith('ai', 'image_classification', false);
     });
 
     it('fires player switch handlers with correct arguments', () => {
@@ -372,13 +333,13 @@ describe('components/settings/SettingsScreen', () => {
         );
 
         fireEvent.click(screen.getByRole('switch', { name: 'Remember music queue' }));
-        expect(mockSetPlayersField).toHaveBeenCalledWith('remember_music_queue', false);
+        expect(mockChangeField).toHaveBeenCalledWith('players', 'remember_music_queue', false);
 
         fireEvent.click(screen.getByRole('switch', { name: 'Remember video progress' }));
-        expect(mockSetPlayersField).toHaveBeenCalledWith('remember_video_progress', false);
+        expect(mockChangeField).toHaveBeenCalledWith('players', 'remember_video_progress', false);
 
         fireEvent.click(screen.getByRole('switch', { name: 'Autoplay next video' }));
-        expect(mockSetPlayersField).toHaveBeenCalledWith('autoplay_next_video', false);
+        expect(mockChangeField).toHaveBeenCalledWith('players', 'autoplay_next_video', false);
     });
 
     it('fires appearance reduce_motion switch handler', () => {
@@ -389,7 +350,7 @@ describe('components/settings/SettingsScreen', () => {
         );
 
         fireEvent.click(screen.getByRole('switch', { name: 'Reduce motion' }));
-        expect(mockSetAppearanceField).toHaveBeenCalledWith('reduce_motion', true);
+        expect(mockChangeField).toHaveBeenCalledWith('appearance', 'reduce_motion', true);
     });
 
     it('renders footer links to analytics and about pages', () => {
@@ -413,7 +374,7 @@ describe('components/settings/SettingsScreen', () => {
         expect(screen.queryByText('Unable to load settings.')).not.toBeInTheDocument();
     });
 
-    it('triggers setPlayersField when slideshow select changes', () => {
+    it('changes the players group when slideshow select changes', () => {
         render(
             <MemoryRouter>
                 <SettingsScreen />
@@ -428,10 +389,10 @@ describe('components/settings/SettingsScreen', () => {
         const option = screen.getByRole('option', { name: '4 seconds' });
         fireEvent.click(option);
 
-        expect(mockSetPlayersField).toHaveBeenCalledWith('image_slideshow_seconds', 4);
+        expect(mockChangeField).toHaveBeenCalledWith('players', 'image_slideshow_seconds', 4);
     });
 
-    it('triggers setAppearanceField when accent select changes', () => {
+    it('changes the appearance group when accent select changes', () => {
         render(
             <MemoryRouter>
                 <SettingsScreen />
@@ -444,10 +405,10 @@ describe('components/settings/SettingsScreen', () => {
         const option = screen.getByRole('option', { name: 'Cyan' });
         fireEvent.click(option);
 
-        expect(mockSetAppearanceField).toHaveBeenCalledWith('accent_color', 'cyan');
+        expect(mockChangeField).toHaveBeenCalledWith('appearance', 'accent_color', 'cyan');
     });
 
-    it('triggers setAppearanceField when theme select changes', () => {
+    it('changes the appearance group when theme select changes', () => {
         render(
             <MemoryRouter>
                 <SettingsScreen />
@@ -457,10 +418,10 @@ describe('components/settings/SettingsScreen', () => {
         fireEvent.mouseDown(screen.getByLabelText('Theme'));
         fireEvent.click(screen.getByRole('option', { name: 'Light' }));
 
-        expect(mockSetAppearanceField).toHaveBeenCalledWith('theme_mode', 'light');
+        expect(mockChangeField).toHaveBeenCalledWith('appearance', 'theme_mode', 'light');
     });
 
-    it('triggers setLanguageField when language select changes', () => {
+    it('changes the language group when language select changes', () => {
         render(
             <MemoryRouter>
                 <SettingsScreen />
@@ -476,7 +437,44 @@ describe('components/settings/SettingsScreen', () => {
         const option = screen.getByRole('option', { name: 'Portuguese' });
         fireEvent.click(option);
 
-        expect(mockSetLanguageField).toHaveBeenCalledWith('pt-BR');
+        expect(mockChangeField).toHaveBeenCalledWith('language', 'current', 'pt-BR');
+    });
+
+    it('saves the captures path through the debounced channel and flushes it on blur', () => {
+        render(
+            <MemoryRouter>
+                <SettingsScreen />
+            </MemoryRouter>
+        );
+
+        const savePathField = screen.getByLabelText('Save path');
+        fireEvent.change(savePathField, { target: { value: '/srv/novo' } });
+        fireEvent.blur(savePathField);
+
+        expect(mockChangeTextField).toHaveBeenCalledWith('captures', 'save_path', '/srv/novo');
+        expect(mockFlushGroup).toHaveBeenCalledWith('captures');
+    });
+
+    it('shows the save status and the refusal message of the captures path', () => {
+        mockUseSettingsScreen.mockReturnValue(
+            createScreenState({
+                getSaveStatus: (group: string) => (group === 'captures' ? 'saved' : 'idle'),
+                getFieldError: (group: string, field: string) =>
+                    group === 'captures' && field === 'save_path' ? 'Path refused' : undefined,
+                getGroupError: (group: string) =>
+                    group === 'players' ? 'Players refused' : undefined,
+            })
+        );
+
+        render(
+            <MemoryRouter>
+                <SettingsScreen />
+            </MemoryRouter>
+        );
+
+        expect(screen.getByText('SETTINGS_SAVE_STATUS_SAVED')).toBeInTheDocument();
+        expect(screen.getByText('Path refused')).toBeInTheDocument();
+        expect(screen.getByText('Players refused')).toBeInTheDocument();
     });
 
     it('renders accent color swatch rows', () => {
@@ -491,7 +489,7 @@ describe('components/settings/SettingsScreen', () => {
         expect(screen.getAllByText('Cyan').length).toBeGreaterThanOrEqual(1);
     });
 
-    it('shows per-section load errors with retry and no controls or save footer when settings failed to load', () => {
+    it('shows per-section load errors with retry and no controls when settings failed to load', () => {
         mockUseSettingsScreen.mockReturnValue(createScreenState({ isSettingsUnavailable: true }));
 
         render(
@@ -503,8 +501,6 @@ describe('components/settings/SettingsScreen', () => {
         expect(screen.getAllByText('SETTINGS_LOAD_ERROR').length).toBeGreaterThanOrEqual(6);
         expect(screen.queryByLabelText('Save path')).not.toBeInTheDocument();
         expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-        expect(screen.queryByText('Save changes')).not.toBeInTheDocument();
-        expect(screen.queryByText('Reset')).not.toBeInTheDocument();
         expect(screen.getByText('Indexing scan status')).toBeInTheDocument();
         expect(screen.getByText('Indexing pending stages')).toBeInTheDocument();
 

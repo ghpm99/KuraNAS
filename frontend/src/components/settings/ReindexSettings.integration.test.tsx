@@ -73,6 +73,8 @@ describe('settings reindex (seam)', () => {
                     isWorkersEnabled
                     isDisabled={false}
                     onChange={jest.fn()}
+                    onTextChange={jest.fn()}
+                    onTextBlur={jest.fn()}
                 />
             )
         );

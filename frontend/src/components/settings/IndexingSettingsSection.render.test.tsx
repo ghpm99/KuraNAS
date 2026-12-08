@@ -21,6 +21,8 @@ const renderWithoutBackend = (indexing: IndexingPreferences) =>
                     isWorkersEnabled
                     isDisabled={false}
                     onChange={jest.fn()}
+                    onTextChange={jest.fn()}
+                    onTextBlur={jest.fn()}
                 />
             </SnackbarProvider>
         </QueryClientProvider>

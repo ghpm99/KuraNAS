@@ -98,6 +98,19 @@ describe('service/configuration', () => {
             },
         },
         {
+            name: 'updates a single settings group sending only that group',
+            fn: () =>
+                updateSettingsConfiguration({
+                    appearance: { accent_color: 'rose', reduce_motion: true, theme_mode: 'dark' },
+                }),
+            method: 'put' as const,
+            url: '/configuration/settings',
+            payload: {
+                appearance: { accent_color: 'rose', reduce_motion: true, theme_mode: 'dark' },
+            },
+            response: settingsRequest,
+        },
+        {
             name: 'updates settings configuration',
             fn: () => updateSettingsConfiguration(settingsRequest),
             method: 'put' as const,

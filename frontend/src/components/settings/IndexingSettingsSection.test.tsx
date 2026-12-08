@@ -18,6 +18,8 @@ const defaultIndexing = {
 
 const renderSection = (overrides: Partial<Parameters<typeof IndexingSettingsSection>[0]> = {}) => {
     const onChange = jest.fn();
+    const onTextChange = jest.fn();
+    const onTextBlur = jest.fn();
     render(
         <QueryClientProvider client={new QueryClient()}>
             <IndexingSettingsSection
@@ -25,11 +27,13 @@ const renderSection = (overrides: Partial<Parameters<typeof IndexingSettingsSect
                 isWorkersEnabled
                 isDisabled={false}
                 onChange={onChange}
+                onTextChange={onTextChange}
+                onTextBlur={onTextBlur}
                 {...overrides}
             />
         </QueryClientProvider>
     );
-    return onChange;
+    return { onChange, onTextChange, onTextBlur };
 };
 
 describe('components/settings/IndexingSettingsSection', () => {
@@ -72,21 +76,45 @@ describe('components/settings/IndexingSettingsSection', () => {
         ['SETTINGS_INDEXING_GENERATE_PREVIEWS', 'generate_previews'],
         ['SETTINGS_INDEXING_INDEX_DOCUMENT_TEXT', 'index_document_text'],
     ])('toggling %s reports %s as false', (label, field) => {
-        const onChange = renderSection();
+        const { onChange } = renderSection();
 
         fireEvent.click(screen.getByRole('switch', { name: label }));
 
         expect(onChange).toHaveBeenCalledWith(field, false);
     });
 
-    it('reports the typed interval as a number', () => {
-        const onChange = renderSection();
+    it('reports the typed interval as a number through the debounced text channel', () => {
+        const { onChange, onTextChange } = renderSection();
 
         fireEvent.change(screen.getByLabelText('SETTINGS_INDEXING_SCAN_INTERVAL_HOURS'), {
             target: { value: '48' },
         });
 
-        expect(onChange).toHaveBeenCalledWith('scan_interval_hours', 48);
+        expect(onTextChange).toHaveBeenCalledWith('scan_interval_hours', 48);
+        expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it('flushes the interval when the field loses focus', () => {
+        const { onTextBlur } = renderSection();
+
+        fireEvent.blur(screen.getByLabelText('SETTINGS_INDEXING_SCAN_INTERVAL_HOURS'));
+
+        expect(onTextBlur).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows the save status and the refusal message of the interval', () => {
+        renderSection({
+            saveStatus: 'saving',
+            saveErrorMessage: 'Section refused',
+            scanIntervalErrorMessage: 'Interval refused',
+        });
+
+        expect(screen.getByText('SETTINGS_SAVE_STATUS_SAVING')).toBeInTheDocument();
+        expect(screen.getByText('Section refused')).toBeInTheDocument();
+        expect(screen.getByText('Interval refused')).toBeInTheDocument();
+        expect(
+            screen.queryByText('SETTINGS_INDEXING_SCAN_INTERVAL_HOURS_EFFECT')
+        ).not.toBeInTheDocument();
     });
 
     it.each([0, 169, 1.5])('flags %s as an invalid interval', (hours) => {

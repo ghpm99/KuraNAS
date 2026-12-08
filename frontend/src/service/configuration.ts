@@ -35,7 +35,7 @@ export type SettingsConfiguration = {
     };
 };
 
-export type UpdateSettingsConfigurationRequest = {
+export type SettingsUpdateGroups = {
     indexing: {
         scan_on_startup: boolean;
         extract_metadata: boolean;
@@ -64,6 +64,10 @@ export type UpdateSettingsConfigurationRequest = {
         current: string;
     };
 };
+
+export type SettingsGroupName = keyof SettingsUpdateGroups;
+
+export type UpdateSettingsConfigurationRequest = Partial<SettingsUpdateGroups>;
 
 export type EnvFieldKind = 'string' | 'int' | 'bool' | 'secret';
 
