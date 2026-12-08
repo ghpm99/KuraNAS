@@ -2,6 +2,7 @@ package updater
 
 import (
 	"errors"
+	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/i18n"
 	"nas-go/api/pkg/logger"
 	"net/http"
@@ -33,7 +34,7 @@ func (handler *Handler) GetUpdateStatusHandler(c *gin.Context) {
 	status, err := handler.service.CheckForUpdate()
 	if err != nil {
 		handler.logService.CompleteWithErrorLog(loggerModel, err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_UPDATE_STATUS")})
+		respondServerError(c, err, "ERROR_UPDATE_STATUS")
 		return
 	}
 
@@ -57,10 +58,10 @@ func (handler *Handler) ApplyUpdateHandler(c *gin.Context) {
 			return
 		}
 		if translationKey, hasSpecificReason := failureTranslationKey(err); hasSpecificReason {
-			c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage(translationKey)})
+			respondServerError(c, err, translationKey)
 			return
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_UPDATE_APPLY")})
+		respondServerError(c, err, "ERROR_UPDATE_APPLY")
 		return
 	}
 
@@ -88,4 +89,15 @@ func refusalTranslationKey(err error) (string, bool) {
 		return "ERROR_UPDATE_PACKAGE_TOO_LARGE", true
 	}
 	return "", false
+}
+
+func respondServerError(c *gin.Context, err error, messageKey string) {
+	applog.ErrorWithStack("updater: request failed", err,
+		"method", c.Request.Method,
+		"path", c.FullPath(),
+		"status", http.StatusInternalServerError,
+		"ip", c.ClientIP(),
+		"messageKey", messageKey,
+	)
+	c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage(messageKey)})
 }

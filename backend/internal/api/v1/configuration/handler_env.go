@@ -2,6 +2,7 @@ package configuration
 
 import (
 	"errors"
+	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/i18n"
 	"nas-go/api/pkg/logger"
 	"net/http"
@@ -20,15 +21,16 @@ func (handler *Handler) GetEnvConfigHandler(c *gin.Context) {
 	})
 
 	if handler.service == nil {
-		handler.completeError(loggerModel, errors.New("configuration service is nil"))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_CONFIGURATION_LOAD_FAILED")})
+		serviceMissingErr := errors.New("configuration service is nil")
+		handler.completeError(loggerModel, serviceMissingErr)
+		respondEnvServerError(c, serviceMissingErr, "ERROR_CONFIGURATION_LOAD_FAILED")
 		return
 	}
 
 	envConfig, err := handler.service.GetEnvConfig()
 	if err != nil {
 		handler.completeError(loggerModel, err)
-		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_ENV_LOAD_FAILED")})
+		respondEnvServerError(c, err, "ERROR_ENV_LOAD_FAILED")
 		return
 	}
 
@@ -46,8 +48,9 @@ func (handler *Handler) UpdateEnvConfigHandler(c *gin.Context) {
 	})
 
 	if handler.service == nil {
-		handler.completeError(loggerModel, errors.New("configuration service is nil"))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_ENV_UPDATE_FAILED")})
+		serviceMissingErr := errors.New("configuration service is nil")
+		handler.completeError(loggerModel, serviceMissingErr)
+		respondEnvServerError(c, serviceMissingErr, "ERROR_ENV_UPDATE_FAILED")
 		return
 	}
 
@@ -79,8 +82,9 @@ func (handler *Handler) TestEnvDatabaseHandler(c *gin.Context) {
 	})
 
 	if handler.service == nil {
-		handler.completeError(loggerModel, errors.New("configuration service is nil"))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_ENV_LOAD_FAILED")})
+		serviceMissingErr := errors.New("configuration service is nil")
+		handler.completeError(loggerModel, serviceMissingErr)
+		respondEnvServerError(c, serviceMissingErr, "ERROR_ENV_LOAD_FAILED")
 		return
 	}
 
@@ -111,8 +115,9 @@ func (handler *Handler) TestEnvPathHandler(c *gin.Context) {
 	})
 
 	if handler.service == nil {
-		handler.completeError(loggerModel, errors.New("configuration service is nil"))
-		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_ENV_LOAD_FAILED")})
+		serviceMissingErr := errors.New("configuration service is nil")
+		handler.completeError(loggerModel, serviceMissingErr)
+		respondEnvServerError(c, serviceMissingErr, "ERROR_ENV_LOAD_FAILED")
 		return
 	}
 
@@ -148,8 +153,19 @@ func respondEnvError(c *gin.Context, err error) {
 	case errors.Is(err, ErrEnvConfirmationRequired):
 		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_ENV_CONFIRMATION_REQUIRED")})
 	default:
-		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_ENV_UPDATE_FAILED")})
+		respondEnvServerError(c, err, "ERROR_ENV_UPDATE_FAILED")
 	}
+}
+
+func respondEnvServerError(c *gin.Context, err error, messageKey string) {
+	applog.ErrorWithStack("configuration env: request failed", err,
+		"method", c.Request.Method,
+		"path", c.FullPath(),
+		"status", http.StatusInternalServerError,
+		"ip", c.ClientIP(),
+		"messageKey", messageKey,
+	)
+	c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage(messageKey)})
 }
 
 func envFieldErrorMessage(fieldError *EnvFieldError) string {
