@@ -529,3 +529,66 @@ func TestConfigurationServiceIsAIImageClassificationEnabled(t *testing.T) {
 		}
 	})
 }
+
+func TestValidateUpdateRequestReturnsSettingsFieldErrors(t *testing.T) {
+	availableLocales := []string{"en-US"}
+	testCases := map[string]struct {
+		request          UpdateSettingsRequest
+		expectedField    string
+		expectedKey      string
+		expectedSentinel error
+	}{
+		"accent color": {
+			request:          UpdateSettingsRequest{Appearance: &AppearanceSettingsRequest{AccentColor: "red"}},
+			expectedField:    "appearance.accent_color",
+			expectedKey:      "ERROR_SETTINGS_ACCENT_COLOR_INVALID",
+			expectedSentinel: ErrInvalidSettingsRequest,
+		},
+		"theme mode": {
+			request:          UpdateSettingsRequest{Appearance: &AppearanceSettingsRequest{AccentColor: "violet", ThemeMode: "sepia"}},
+			expectedField:    "appearance.theme_mode",
+			expectedKey:      "ERROR_INVALID_THEME_MODE",
+			expectedSentinel: ErrInvalidThemeMode,
+		},
+		"slideshow seconds": {
+			request:          UpdateSettingsRequest{Players: &PlayerSettingsRequest{ImageSlideshowSeconds: 3}},
+			expectedField:    "players.image_slideshow_seconds",
+			expectedKey:      "ERROR_SETTINGS_SLIDESHOW_SECONDS_INVALID",
+			expectedSentinel: ErrInvalidSettingsRequest,
+		},
+		"language": {
+			request:          UpdateSettingsRequest{Language: &LanguageSettingsRequest{Current: "xx-XX"}},
+			expectedField:    "language.current",
+			expectedKey:      "ERROR_SETTINGS_LANGUAGE_UNAVAILABLE",
+			expectedSentinel: ErrInvalidSettingsRequest,
+		},
+		"scan interval": {
+			request:          UpdateSettingsRequest{Indexing: &IndexingSettingsRequest{ScanIntervalHours: intPtr(0)}},
+			expectedField:    "indexing.scan_interval_hours",
+			expectedKey:      "ERROR_SCAN_INTERVAL_OUT_OF_RANGE",
+			expectedSentinel: ErrScanIntervalOutOfRange,
+		},
+		"captures path not absolute": {
+			request:          UpdateSettingsRequest{Captures: &CapturesSettingsRequest{SavePath: "relative/path"}},
+			expectedField:    "captures.save_path",
+			expectedKey:      "ERROR_SETTINGS_CAPTURES_PATH_NOT_ABSOLUTE",
+			expectedSentinel: ErrInvalidSettingsRequest,
+		},
+	}
+	for name, testCase := range testCases {
+		t.Run(name, func(t *testing.T) {
+			err := validateUpdateRequest(testCase.request, availableLocales)
+
+			var fieldError *SettingsFieldError
+			if !errors.As(err, &fieldError) {
+				t.Fatalf("expected SettingsFieldError, got %v", err)
+			}
+			if fieldError.Field != testCase.expectedField || fieldError.MessageKey != testCase.expectedKey {
+				t.Fatalf("expected %s/%s, got %s/%s", testCase.expectedField, testCase.expectedKey, fieldError.Field, fieldError.MessageKey)
+			}
+			if !errors.Is(err, testCase.expectedSentinel) {
+				t.Fatalf("expected sentinel %v to be preserved, got %v", testCase.expectedSentinel, err)
+			}
+		})
+	}
+}

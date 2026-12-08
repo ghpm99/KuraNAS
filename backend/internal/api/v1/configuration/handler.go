@@ -143,7 +143,13 @@ func (handler *Handler) UpdateSettingsHandler(c *gin.Context) {
 }
 
 func respondConfigurationError(c *gin.Context, err error, defaultMessageKey string) {
+	var settingsFieldError *SettingsFieldError
 	switch {
+	case errors.As(err, &settingsFieldError):
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": settingsFieldErrorMessage(settingsFieldError),
+			"field": settingsFieldError.Field,
+		})
 	case errors.Is(err, ErrCapturesPathInsideRoot):
 		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_CAPTURES_PATH_INSIDE_ROOT")})
 	case errors.Is(err, ErrScanIntervalOutOfRange):

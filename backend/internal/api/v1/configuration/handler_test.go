@@ -2,6 +2,7 @@ package configuration
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"nas-go/api/internal/config"
 	"nas-go/api/pkg/i18n"
@@ -344,5 +345,42 @@ func TestUpdateSettingsHandlerRejectsInvalidThemeMode(t *testing.T) {
 
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("expected 400, got %d: %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestUpdateSettingsHandlerRespondsWithFieldOfInvalidSetting(t *testing.T) {
+	testCases := map[string]struct {
+		body          string
+		expectedField string
+	}{
+		"accent color":      {`{"appearance": {"accent_color": "red"}}`, "appearance.accent_color"},
+		"theme mode":        {`{"appearance": {"accent_color": "violet", "theme_mode": "sepia"}}`, "appearance.theme_mode"},
+		"slideshow seconds": {`{"players": {"image_slideshow_seconds": 3}}`, "players.image_slideshow_seconds"},
+		"language":          {`{"language": {"current": "xx-XX"}}`, "language.current"},
+		"scan interval":     {`{"indexing": {"scan_interval_hours": 0}}`, "indexing.scan_interval_hours"},
+		"captures path":     {`{"captures": {"save_path": "relative/path"}}`, "captures.save_path"},
+	}
+	for name, testCase := range testCases {
+		t.Run(name, func(t *testing.T) {
+			service := newServiceWithStoredDocument(t, storedNonDefaultDocument)
+			handler := NewHandler(service, &loggerMock{})
+			ctx, rec := newTestContext(http.MethodPut, bytes.NewBufferString(testCase.body))
+
+			handler.UpdateSettingsHandler(ctx)
+
+			if rec.Code != http.StatusBadRequest {
+				t.Fatalf("expected 400, got %d: %s", rec.Code, rec.Body.String())
+			}
+			var response map[string]string
+			if err := json.Unmarshal(rec.Body.Bytes(), &response); err != nil {
+				t.Fatalf("invalid response body: %v", err)
+			}
+			if response["field"] != testCase.expectedField {
+				t.Fatalf("expected field %s, got %q", testCase.expectedField, response["field"])
+			}
+			if response["error"] == "" || response["error"] == i18n.GetMessage("ERROR_INVALID_REQUEST") {
+				t.Fatalf("expected a specific message, got %q", response["error"])
+			}
+		})
 	}
 }

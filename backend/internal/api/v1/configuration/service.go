@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -181,7 +182,7 @@ func validateThemeMode(themeMode string) error {
 		return nil
 	}
 	if _, ok := allowedThemeModes[themeMode]; !ok {
-		return fmt.Errorf("%w: %q", ErrInvalidThemeMode, themeMode)
+		return newSettingsFieldError(fieldAppearanceThemeMode, "ERROR_INVALID_THEME_MODE", themeMode, ErrInvalidThemeMode)
 	}
 	return nil
 }
@@ -212,7 +213,7 @@ func validateAppearanceGroup(appearance *AppearanceSettingsRequest) error {
 		return nil
 	}
 	if _, ok := allowedAccentColors[appearance.AccentColor]; !ok {
-		return fmt.Errorf("%w: accent_color", ErrInvalidSettingsRequest)
+		return newSettingsFieldError(fieldAppearanceAccentColor, "ERROR_SETTINGS_ACCENT_COLOR_INVALID", appearance.AccentColor, ErrInvalidSettingsRequest)
 	}
 	return validateThemeMode(appearance.ThemeMode)
 }
@@ -222,7 +223,7 @@ func validatePlayersGroup(players *PlayerSettingsRequest) error {
 		return nil
 	}
 	if _, ok := allowedSlideshowSeconds[players.ImageSlideshowSeconds]; !ok {
-		return fmt.Errorf("%w: image_slideshow_seconds", ErrInvalidSettingsRequest)
+		return newSettingsFieldError(fieldPlayersSlideshowSeconds, "ERROR_SETTINGS_SLIDESHOW_SECONDS_INVALID", strconv.Itoa(players.ImageSlideshowSeconds), ErrInvalidSettingsRequest)
 	}
 	return nil
 }
@@ -232,7 +233,7 @@ func validateLanguageGroup(language *LanguageSettingsRequest, availableLocales [
 		return nil
 	}
 	if resolveLocale(language.Current, availableLocales) != strings.TrimSpace(language.Current) {
-		return fmt.Errorf("%w: language.current", ErrInvalidSettingsRequest)
+		return newSettingsFieldError(fieldLanguageCurrent, "ERROR_SETTINGS_LANGUAGE_UNAVAILABLE", strings.TrimSpace(language.Current), ErrInvalidSettingsRequest)
 	}
 	return nil
 }
@@ -241,7 +242,7 @@ func validateScanIntervalHours(hours *int) error {
 	if hours == nil || isScanIntervalHoursInRange(*hours) {
 		return nil
 	}
-	return fmt.Errorf("%w: %d", ErrScanIntervalOutOfRange, *hours)
+	return newSettingsFieldError(fieldIndexingScanIntervalHours, "ERROR_SCAN_INTERVAL_OUT_OF_RANGE", strconv.Itoa(*hours), ErrScanIntervalOutOfRange)
 }
 
 // validateCapturesPath enforces that a non-empty captures save path is absolute
@@ -257,10 +258,10 @@ func validateCapturesPath(raw string) error {
 
 	clean := filepath.Clean(trimmed)
 	if !filepath.IsAbs(clean) {
-		return fmt.Errorf("%w: captures.save_path must be absolute", ErrInvalidSettingsRequest)
+		return newSettingsFieldError(fieldCapturesSavePath, "ERROR_SETTINGS_CAPTURES_PATH_NOT_ABSOLUTE", trimmed, ErrInvalidSettingsRequest)
 	}
 	if _, inside := roots.OwnerOf(clean); inside {
-		return fmt.Errorf("%w (%s)", ErrCapturesPathInsideRoot, clean)
+		return newSettingsFieldError(fieldCapturesSavePath, "ERROR_CAPTURES_PATH_INSIDE_ROOT", clean, ErrCapturesPathInsideRoot)
 	}
 
 	return nil
