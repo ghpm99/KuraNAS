@@ -24,14 +24,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSnackbar } from 'notistack';
 import { useCallback, useEffect, useState } from 'react';
 import { settingsStaleTimeMs } from '@/components/providers/queryFreshness';
-
-const extractBackendError = (error: unknown): string | undefined => {
-	if (typeof error === 'object' && error !== null && 'response' in error) {
-		const response = (error as { response?: { data?: { error?: string } } }).response;
-		return response?.data?.error;
-	}
-	return undefined;
-};
+import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 
 const DEVICE_STATUS_POLL_MS = 3000;
 
@@ -84,8 +77,7 @@ const useEmailSettings = () => {
 
 	const notifyError = useCallback(
 		(error: unknown) => {
-			// Backend errors arrive already translated — show them verbatim.
-			const backendMessage = extractBackendError(error);
+			const backendMessage = extractBackendErrorMessage(error);
 			enqueueSnackbar(backendMessage ?? t('EMAIL_ACCOUNT_LINK_FAILED'), {
 				variant: 'error',
 			});
@@ -142,7 +134,6 @@ const useEmailSettings = () => {
 			try {
 				const message = await deleteMutation.mutateAsync(id);
 				if (message) {
-					// The backend answers the confirmation already translated.
 					enqueueSnackbar(message, { variant: 'success' });
 				}
 			} catch (error) {
@@ -169,10 +160,8 @@ const useEmailSettings = () => {
 		isLoading: accountsQuery.isLoading,
 		isSaving: syncMutation.isPending || deleteMutation.isPending,
 		hasError: accountsQuery.isError,
-		// A disabled feature (no EMAIL_TOKEN_KEY) explains itself through the
-		// backend's own translated message.
 		loadErrorMessage:
-			extractBackendError(accountsQuery.error) ?? t('ERROR_EMAIL_ACCOUNTS_LOAD'),
+			extractBackendErrorMessage(accountsQuery.error) ?? t('ERROR_EMAIL_ACCOUNTS_LOAD'),
 		deviceCode,
 		deviceStatus,
 		aiProvider: providerQuery.data?.provider ?? 'ollama',

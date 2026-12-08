@@ -11,6 +11,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSnackbar } from 'notistack';
 import { useMemo, useState } from 'react';
+import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 
 export const ENV_STEP_GROUPS = ['general', 'database', 'access', 'email', 'ai', 'workers'] as const;
 
@@ -35,13 +36,6 @@ export const generateTokenKey = (): string => {
         binary += String.fromCharCode(value);
     });
     return btoa(binary);
-};
-
-// resolveBackendError renders the already-translated server message verbatim and
-// falls back to a generic client key only when the response carries none.
-const resolveBackendError = (error: unknown, fallback: string): string => {
-    const message = (error as { response?: { data?: { error?: string } } })?.response?.data?.error;
-    return message ?? fallback;
 };
 
 export const useConfigWizard = () => {
@@ -143,7 +137,7 @@ export const useConfigWizard = () => {
             enqueueSnackbar(t('ENV_RESTART_REQUIRED'), { variant: 'warning' });
         },
         onError: (error) => {
-            enqueueSnackbar(resolveBackendError(error, t('ERROR_ENV_UPDATE_FAILED')), {
+            enqueueSnackbar(extractBackendErrorMessage(error) ?? t('ERROR_ENV_UPDATE_FAILED'), {
                 variant: 'error',
             });
         },

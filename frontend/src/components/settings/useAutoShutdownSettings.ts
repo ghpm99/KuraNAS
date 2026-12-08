@@ -10,6 +10,7 @@ import { useSnackbar } from 'notistack';
 import { useCallback, useState } from 'react';
 import { isGracePeriodInRange } from './autoShutdownGraceRange';
 import { settingsStaleTimeMs } from '@/components/providers/queryFreshness';
+import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 
 const defaultSettings: AutoShutdownSettings = {
 	enabled: false,
@@ -17,19 +18,10 @@ const defaultSettings: AutoShutdownSettings = {
 	grace_period_seconds: 60,
 };
 
-const extractBackendError = (error: unknown): string | undefined => {
-	if (typeof error === 'object' && error !== null && 'response' in error) {
-		const response = (error as { response?: { data?: { error?: string } } }).response;
-		return response?.data?.error;
-	}
-	return undefined;
-};
-
 const useAutoShutdownSettings = () => {
 	const { t } = useI18n();
 	const { enqueueSnackbar } = useSnackbar();
 	const queryClient = useQueryClient();
-	// draft holds unsaved edits; while null the form mirrors the server state.
 	const [draft, setDraft] = useState<AutoShutdownSettings | null>(null);
 	const [suggestion, setSuggestion] = useState<SuggestedShutdownTime | null>(null);
 
@@ -70,8 +62,7 @@ const useAutoShutdownSettings = () => {
 			setDraft(null);
 			enqueueSnackbar(t('SETTINGS_AUTO_SHUTDOWN_SAVE_SUCCESS'), { variant: 'success' });
 		} catch (error) {
-			// Backend errors arrive already translated — show them verbatim.
-			const backendMessage = extractBackendError(error);
+			const backendMessage = extractBackendErrorMessage(error);
 			enqueueSnackbar(backendMessage ?? t('SETTINGS_AUTO_SHUTDOWN_SAVE_ERROR'), {
 				variant: 'error',
 			});
@@ -86,7 +77,7 @@ const useAutoShutdownSettings = () => {
 				setField('time', result.time);
 			}
 		} catch (error) {
-			const backendMessage = extractBackendError(error);
+			const backendMessage = extractBackendErrorMessage(error);
 			enqueueSnackbar(backendMessage ?? t('SETTINGS_AUTO_SHUTDOWN_LOAD_ERROR'), {
 				variant: 'error',
 			});

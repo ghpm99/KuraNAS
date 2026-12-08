@@ -5,6 +5,7 @@ import { useSnackbar } from 'notistack';
 import { buildDraftFromSettings } from './buildSettingsDraft';
 import { isScanIntervalHoursValid } from './scanIntervalHours';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 
 const accentOptionValues = ['violet', 'cyan', 'rose'] as const;
 const themeModeOptionValues = ['dark', 'light', 'system'] as const;
@@ -14,20 +15,6 @@ const areSettingsEqual = (
     left: UpdateSettingsConfigurationRequest,
     right: UpdateSettingsConfigurationRequest
 ) => JSON.stringify(left) === JSON.stringify(right);
-
-// The backend returns validation failures (e.g. a captures path inside a storage
-// root) as an already-translated { error } string. Surface it verbatim instead
-// of the generic save-error toast; the i18n rule forbids re-translating it.
-const extractBackendError = (error: unknown): string | null => {
-    if (error && typeof error === 'object' && 'response' in error) {
-        const response = (error as { response?: { data?: { error?: unknown } } }).response;
-        const message = response?.data?.error;
-        if (typeof message === 'string' && message.trim()) {
-            return message;
-        }
-    }
-    return null;
-};
 
 const useSettingsScreen = () => {
     const { t } = useI18n();
@@ -190,7 +177,7 @@ const useSettingsScreen = () => {
             await saveSettings(draft);
             enqueueSnackbar(t('SETTINGS_SAVE_SUCCESS'), { variant: 'success' });
         } catch (error) {
-            const backendMessage = extractBackendError(error);
+            const backendMessage = extractBackendErrorMessage(error);
             enqueueSnackbar(backendMessage ?? t('SETTINGS_SAVE_ERROR'), { variant: 'error' });
         }
     }, [draft, enqueueSnackbar, saveSettings, t]);

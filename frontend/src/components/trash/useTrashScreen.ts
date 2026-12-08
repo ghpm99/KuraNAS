@@ -18,6 +18,7 @@ import { useNavigate } from 'react-router-dom';
 import { buildFilesUrl } from '@/app/routes';
 import TrashRestoredToastAction from './TrashRestoredToastAction';
 import { parentFolderOf } from './trashItemPresentation';
+import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 
 const PAGE_SIZE = 15;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -25,14 +26,6 @@ const SEARCH_DEBOUNCE_MS = 300;
 export type TrashSort = { sortKey: TrashSortKey; order: TrashSortOrder };
 
 const newestDeletionsFirst: TrashSort = { sortKey: 'deleted_at', order: 'desc' };
-
-const extractBackendError = (error: unknown): string | undefined => {
-    if (typeof error === 'object' && error !== null && 'response' in error) {
-        const response = (error as { response?: { data?: { error?: string } } }).response;
-        return response?.data?.error;
-    }
-    return undefined;
-};
 
 type PendingConfirmation =
     | { kind: 'deleteForever'; itemId: number }
@@ -134,7 +127,7 @@ export const useTrashScreen = () => {
 
     const notifyActionError = useCallback(
         (error: unknown) => {
-            const translatedBackendMessage = extractBackendError(error);
+            const translatedBackendMessage = extractBackendErrorMessage(error);
             enqueueSnackbar(translatedBackendMessage ?? t('TRASH_ACTION_ERROR'), {
                 variant: 'error',
             });

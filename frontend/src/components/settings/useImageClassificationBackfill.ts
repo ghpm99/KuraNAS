@@ -5,14 +5,7 @@ import {
 } from '@/service/files';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSnackbar } from 'notistack';
-
-const extractBackendError = (error: unknown): string | undefined => {
-    if (typeof error === 'object' && error !== null && 'response' in error) {
-        const response = (error as { response?: { data?: { error?: string } } }).response;
-        return response?.data?.error;
-    }
-    return undefined;
-};
+import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 
 const useImageClassificationBackfill = () => {
     const { t } = useI18n();
@@ -35,7 +28,7 @@ const useImageClassificationBackfill = () => {
         },
         onError: (error: unknown) => {
             enqueueSnackbar(
-                extractBackendError(error) ?? t('IMAGE_CLASSIFY_BACKFILL_TOAST_ERROR'),
+                extractBackendErrorMessage(error) ?? t('IMAGE_CLASSIFY_BACKFILL_TOAST_ERROR'),
                 { variant: 'error' }
             );
         },

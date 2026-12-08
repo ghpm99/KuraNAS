@@ -164,8 +164,6 @@ const useAIProvidersSettings = () => {
 		[deleteMutation, enqueueSnackbar, queryClient, t]
 	);
 
-	// When the active pull job finishes, stop polling, refresh the models list
-	// and notify the user.
 	useEffect(() => {
 		const job = jobQuery.data;
 		if (!job || pullJobId === null) return;
