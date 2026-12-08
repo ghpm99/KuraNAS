@@ -1,6 +1,6 @@
 import {
     autoplayNextPreferenceStorageKey,
-    loadAutoplayNextPreference,
+    loadStoredAutoplayNextPreference,
     saveAutoplayNextPreference,
 } from './autoplayNextPreference';
 
@@ -10,23 +10,22 @@ describe('autoplayNextPreference', () => {
         jest.restoreAllMocks();
     });
 
-    it('returns the fallback when nothing is stored', () => {
-        expect(loadAutoplayNextPreference(true)).toBe(true);
-        expect(loadAutoplayNextPreference(false)).toBe(false);
+    it('returns null when nothing is stored', () => {
+        expect(loadStoredAutoplayNextPreference()).toBeNull();
     });
 
-    it('persists and reads back the stored value over the fallback', () => {
+    it('persists and reads back the stored value', () => {
         saveAutoplayNextPreference(false);
 
-        expect(loadAutoplayNextPreference(true)).toBe(false);
+        expect(loadStoredAutoplayNextPreference()).toBe(false);
     });
 
     it('ignores stored values that are not booleans', () => {
         window.localStorage.setItem(autoplayNextPreferenceStorageKey, '"yes"');
-        expect(loadAutoplayNextPreference(true)).toBe(true);
+        expect(loadStoredAutoplayNextPreference()).toBeNull();
 
         window.localStorage.setItem(autoplayNextPreferenceStorageKey, '{broken');
-        expect(loadAutoplayNextPreference(false)).toBe(false);
+        expect(loadStoredAutoplayNextPreference()).toBeNull();
     });
 
     it('survives storage failures', () => {
@@ -37,7 +36,7 @@ describe('autoplayNextPreference', () => {
             throw new Error('denied');
         });
 
-        expect(loadAutoplayNextPreference(true)).toBe(true);
+        expect(loadStoredAutoplayNextPreference()).toBeNull();
         expect(() => saveAutoplayNextPreference(false)).not.toThrow();
     });
 });

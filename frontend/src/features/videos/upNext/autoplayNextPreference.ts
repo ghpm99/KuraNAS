@@ -1,15 +1,15 @@
 export const autoplayNextPreferenceStorageKey = 'kuranas.videos.autoplayNext.v1';
 
-export const loadAutoplayNextPreference = (fallbackValue: boolean): boolean => {
+export const loadStoredAutoplayNextPreference = (): boolean | null => {
     try {
         const storedPreference = window.localStorage.getItem(autoplayNextPreferenceStorageKey);
         if (storedPreference === null) {
-            return fallbackValue;
+            return null;
         }
         const parsedPreference: unknown = JSON.parse(storedPreference);
-        return typeof parsedPreference === 'boolean' ? parsedPreference : fallbackValue;
+        return typeof parsedPreference === 'boolean' ? parsedPreference : null;
     } catch {
-        return fallbackValue;
+        return null;
     }
 };
 

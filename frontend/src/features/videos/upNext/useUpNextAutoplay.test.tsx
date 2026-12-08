@@ -144,6 +144,31 @@ describe('features/videos/upNext/useUpNextAutoplay', () => {
         expect(result.current.isAutoplayEnabled).toBe(false);
     });
 
+    it('follows the server default that arrives after mount on a device without preference', () => {
+        const { result, rerender, onPlayNext } = renderUpNext();
+        expect(result.current.isAutoplayEnabled).toBe(true);
+
+        rerender({ ...initialProps, defaultAutoplayEnabled: false });
+        act(() => result.current.open());
+        advanceSeconds(20);
+
+        expect(result.current.isAutoplayEnabled).toBe(false);
+        expect(result.current.isCounting).toBe(false);
+        expect(onPlayNext).not.toHaveBeenCalled();
+    });
+
+    it('keeps the device preference over a later server default', () => {
+        window.localStorage.setItem(autoplayNextPreferenceStorageKey, 'true');
+        const { result, rerender } = renderUpNext(jest.fn(), {
+            ...initialProps,
+            defaultAutoplayEnabled: false,
+        });
+
+        rerender({ ...initialProps, defaultAutoplayEnabled: false });
+
+        expect(result.current.isAutoplayEnabled).toBe(true);
+    });
+
     it('persists the preference and stops the running countdown when turned off', () => {
         const { result, onPlayNext } = renderUpNext();
         act(() => result.current.open());

@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { loadAutoplayNextPreference, saveAutoplayNextPreference } from './autoplayNextPreference';
+import {
+    loadStoredAutoplayNextPreference,
+    saveAutoplayNextPreference,
+} from './autoplayNextPreference';
 
 export const UP_NEXT_COUNTDOWN_SECONDS = 8;
 
@@ -33,9 +36,10 @@ const useUpNextAutoplay = ({
 }: UseUpNextAutoplayParams): UpNextAutoplay => {
     const [openedForVideo, setOpenedForVideo] = useState<{ videoId: number | null } | null>(null);
     const [secondsRemaining, setSecondsRemaining] = useState(UP_NEXT_COUNTDOWN_SECONDS);
-    const [isAutoplayEnabled, setIsAutoplayEnabled] = useState(() =>
-        loadAutoplayNextPreference(defaultAutoplayEnabled)
+    const [deviceAutoplayPreference, setDeviceAutoplayPreference] = useState<boolean | null>(
+        loadStoredAutoplayNextPreference
     );
+    const isAutoplayEnabled = deviceAutoplayPreference ?? defaultAutoplayEnabled;
     const onPlayNextRef = useRef(onPlayNext);
 
     if (isPlaying && openedForVideo !== null) {
@@ -63,7 +67,7 @@ const useUpNextAutoplay = ({
     }, []);
 
     const setAutoplayEnabled = useCallback((isEnabled: boolean) => {
-        setIsAutoplayEnabled(isEnabled);
+        setDeviceAutoplayPreference(isEnabled);
         setSecondsRemaining(UP_NEXT_COUNTDOWN_SECONDS);
         saveAutoplayNextPreference(isEnabled);
     }, []);
