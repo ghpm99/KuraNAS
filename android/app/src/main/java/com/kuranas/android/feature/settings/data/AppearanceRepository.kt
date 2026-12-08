@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 class AppearanceRepository(
     private val cache: AppearanceCache,
+    private val playerCache: PlayerPreferencesCache,
     private val hasServer: suspend () -> Boolean,
     private val fetchSettings: suspend () -> AppResult<ServerSettingsDto>,
 ) {
@@ -16,5 +17,6 @@ class AppearanceRepository(
         if (!hasServer()) return
         val fetched = fetchSettings() as? AppResult.Success ?: return
         cache.save(fetched.data.appearance.toAppearancePreferences())
+        playerCache.save(fetched.data.players.toPlayerPreferences())
     }
 }

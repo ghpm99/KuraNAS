@@ -16,6 +16,9 @@ abstract class AppearanceBindingsModule {
 
     @Binds
     abstract fun bindAppearanceCache(cache: DataStoreAppearanceCache): AppearanceCache
+
+    @Binds
+    abstract fun bindPlayerPreferencesCache(cache: DataStorePlayerPreferencesCache): PlayerPreferencesCache
 }
 
 @Module
@@ -26,10 +29,12 @@ object AppearanceModule {
     @Singleton
     fun provideAppearanceRepository(
         cache: AppearanceCache,
+        playerCache: PlayerPreferencesCache,
         serverStore: ServerStore,
         configApi: ConfigApi,
     ): AppearanceRepository = AppearanceRepository(
         cache = cache,
+        playerCache = playerCache,
         hasServer = { serverStore.serverUrl.first() != null },
         fetchSettings = { safeApiCall { configApi.getSettings() } },
     )

@@ -26,9 +26,10 @@ class AppearanceRepositoryTest {
 
     private fun repositoryOf(
         cache: AppearanceCache,
+        playerCache: PlayerPreferencesCache = FakePlayerPreferencesCache(),
         hasServer: Boolean = true,
         fetched: AppResult<ServerSettingsDto> = AppResult.Success(serverSettings),
-    ) = AppearanceRepository(cache, { hasServer }, { fetched })
+    ) = AppearanceRepository(cache, playerCache, { hasServer }, { fetched })
 
     @Test
     fun `emits cached value first then fetched one`() = runTest {
@@ -55,7 +56,7 @@ class AppearanceRepositoryTest {
     fun `does not fetch when there is no server`() = runTest {
         var hasFetched = false
         val cache = FakeAppearanceCache(cachedAppearance)
-        val repository = AppearanceRepository(cache, { false }, {
+        val repository = AppearanceRepository(cache, FakePlayerPreferencesCache(), { false }, {
             hasFetched = true
             AppResult.Success(serverSettings)
         })
@@ -64,5 +65,32 @@ class AppearanceRepositoryTest {
 
         assertEquals(false, hasFetched)
         assertEquals(cachedAppearance, cache.stored.value)
+    }
+
+    @Test
+    fun `refresh stores the server player preferences from the same fetch`() = runTest {
+        val playerCache = FakePlayerPreferencesCache()
+        val settings = ServerSettingsDto(
+            players = PlayerSettingsDto(
+                rememberMusicQueue = false,
+                rememberVideoProgress = false,
+                autoplayNextVideo = false,
+                imageSlideshowSeconds = 12,
+            ),
+        )
+
+        repositoryOf(FakeAppearanceCache(cachedAppearance), playerCache, fetched = AppResult.Success(settings)).refresh()
+
+        assertEquals(PlayerPreferences(false, false, false, 12), playerCache.stored.value)
+    }
+
+    @Test
+    fun `network error keeps cached player preferences`() = runTest {
+        val cachedPlayers = PlayerPreferences(shouldAutoplayNextVideo = false, imageSlideshowSeconds = 20)
+        val playerCache = FakePlayerPreferencesCache(cachedPlayers)
+
+        repositoryOf(FakeAppearanceCache(cachedAppearance), playerCache, fetched = AppResult.Error("Sem conexão")).refresh()
+
+        assertEquals(cachedPlayers, playerCache.stored.value)
     }
 }

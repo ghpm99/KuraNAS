@@ -67,9 +67,9 @@ data class IndexingSettingsDto(
 
 @Serializable
 data class PlayerSettingsDto(
-    @SerialName("remember_music_queue") val rememberMusicQueue: Boolean = false,
-    @SerialName("remember_video_progress") val rememberVideoProgress: Boolean = false,
-    @SerialName("autoplay_next_video") val autoplayNextVideo: Boolean = false,
+    @SerialName("remember_music_queue") val rememberMusicQueue: Boolean = true,
+    @SerialName("remember_video_progress") val rememberVideoProgress: Boolean = true,
+    @SerialName("autoplay_next_video") val autoplayNextVideo: Boolean = true,
     @SerialName("image_slideshow_seconds") val imageSlideshowSeconds: Int = 4,
 )
 

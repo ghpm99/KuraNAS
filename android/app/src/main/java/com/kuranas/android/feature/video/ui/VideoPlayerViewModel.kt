@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.kuranas.android.core.network.AppResult
 import com.kuranas.android.feature.files.data.FileStarToggler
 import com.kuranas.android.feature.files.ui.FileStarState
+import com.kuranas.android.feature.settings.data.PlayerPreferencesCache
 import com.kuranas.android.feature.video.data.PlaybackSessionDto
 import com.kuranas.android.feature.video.data.VideoRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -15,6 +16,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -30,6 +32,7 @@ data class VideoNavigationAvailability(val canGoPrevious: Boolean = false, val c
 @HiltViewModel
 class VideoPlayerViewModel @Inject constructor(
     private val repository: VideoRepository,
+    private val playerPreferencesCache: PlayerPreferencesCache,
     starToggler: FileStarToggler,
 ) : ViewModel() {
     val stars = FileStarState(viewModelScope, starToggler)
@@ -64,7 +67,7 @@ class VideoPlayerViewModel @Inject constructor(
             return VideoPlayerStart(streamUrl, startPositionMs = 0L)
         }
         applySession(session)
-        return VideoPlayerStart(streamUrl, secondsToMillis(session.playbackState.currentTime))
+        return VideoPlayerStart(streamUrl, savedPositionMs(session))
     }
 
     private suspend fun startPlaybackSession(videoId: String, playlistId: Int?): PlaybackSessionDto? {
@@ -93,11 +96,24 @@ class VideoPlayerViewModel @Inject constructor(
                     mediaChangeChannel.send(
                         VideoPlayerStart(
                             streamUrl = repository.streamUrl(destinationId),
-                            startPositionMs = secondsToMillis(shift.data.playbackState.currentTime),
+                            startPositionMs = savedPositionMs(shift.data),
                         ),
                     )
                 }
             }
+        }
+    }
+
+    private suspend fun savedPositionMs(session: PlaybackSessionDto): Long {
+        if (!playerPreferencesCache.players.first().shouldRememberVideoProgress) return 0L
+        return secondsToMillis(session.playbackState.currentTime)
+    }
+
+    fun onPlaybackEnded() {
+        viewModelScope.launch {
+            if (!playerPreferencesCache.players.first().shouldAutoplayNextVideo) return@launch
+            if (!navigationAvailabilityState.value.canGoNext) return@launch
+            goToNext()
         }
     }
 

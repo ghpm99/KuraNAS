@@ -116,13 +116,10 @@ class PlayerConnection @Inject constructor(
         }
     }
 
-    // ---- Comandos ----
-
     /** Toca [tracks] como fila, começando em [startIndex] (Spotify: enfileira o contexto inteiro). */
     fun playContext(tracks: List<TrackDto>, startIndex: Int) {
         if (tracks.isEmpty()) return
         val index = startIndex.coerceIn(0, tracks.lastIndex)
-        // Atualiza UI imediatamente (antes de resolver URLs / conectar).
         _state.update { it.copy(queue = tracks, currentIndex = index, currentTrack = tracks[index]) }
         scope.launch {
             val items = tracks.map { it.toMediaItem() }
@@ -202,8 +199,6 @@ class PlayerConnection @Inject constructor(
             )
         }
     }
-
-    // ---- Internos ----
 
     private inline fun runOrDefer(crossinline block: (MediaController) -> Unit) {
         val c = controller

@@ -57,6 +57,10 @@ fun VideoPlayerScreen(
                 playbackError = "${error.errorCodeName}: ${error.message ?: ""}"
             }
 
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED) viewModel.onPlaybackEnded()
+            }
+
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 if (!playWhenReady) viewModel.reportProgressNow(player.toPlayerProgress().copy(isPlaying = false))
             }

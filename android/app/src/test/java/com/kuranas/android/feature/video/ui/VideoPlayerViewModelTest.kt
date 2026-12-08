@@ -3,6 +3,8 @@ package com.kuranas.android.feature.video.ui
 import com.kuranas.android.core.network.AppResult
 import com.kuranas.android.feature.files.data.FileStarStore
 import com.kuranas.android.feature.files.data.FileStarToggler
+import com.kuranas.android.feature.settings.data.FakePlayerPreferencesCache
+import com.kuranas.android.feature.settings.data.PlayerPreferences
 import com.kuranas.android.feature.video.data.PlaybackSessionDto
 import com.kuranas.android.feature.video.data.PlaybackStateDto
 import com.kuranas.android.feature.video.data.VideoItemDto
@@ -33,6 +35,7 @@ import org.junit.Test
 class VideoPlayerViewModelTest {
 
     private val repository = mockk<VideoRepository>()
+    private val playerPreferences = FakePlayerPreferencesCache()
     private val videoId = "42"
     private val playlistId = 9
     private val intervalMs = VideoPlayerViewModel.PROGRESS_REPORT_INTERVAL_MS
@@ -81,7 +84,7 @@ class VideoPlayerViewModelTest {
     }
 
     private suspend fun openedViewModel(): VideoPlayerViewModel {
-        val viewModel = VideoPlayerViewModel(repository, FileStarToggler(mockk(), FileStarStore()))
+        val viewModel = VideoPlayerViewModel(repository, playerPreferences, FileStarToggler(mockk(), FileStarStore()))
         viewModel.openVideo(videoId)
         return viewModel
     }
@@ -92,7 +95,7 @@ class VideoPlayerViewModelTest {
     fun `successful start exposes the saved position in milliseconds`() = runTest {
         givenStartSucceeds(currentTimeSeconds = 125.5)
 
-        val start = VideoPlayerViewModel(repository, FileStarToggler(mockk(), FileStarStore())).openVideo(videoId)
+        val start = VideoPlayerViewModel(repository, playerPreferences, FileStarToggler(mockk(), FileStarStore())).openVideo(videoId)
 
         assertEquals(125_500L, start.startPositionMs)
         assertEquals("http://nas/stream/42", start.streamUrl)
@@ -102,7 +105,7 @@ class VideoPlayerViewModelTest {
     fun `failed start begins at zero and still returns the stream url`() = runTest {
         givenStartFails()
 
-        val start = VideoPlayerViewModel(repository, FileStarToggler(mockk(), FileStarStore())).openVideo(videoId)
+        val start = VideoPlayerViewModel(repository, playerPreferences, FileStarToggler(mockk(), FileStarStore())).openVideo(videoId)
 
         assertEquals(0L, start.startPositionMs)
         assertEquals("http://nas/stream/42", start.streamUrl)
@@ -242,7 +245,7 @@ class VideoPlayerViewModelTest {
         givenStartReturns(sessionAt(currentVideoId = 42))
         coEvery { repository.nextVideo() } returns AppResult.Success(sessionAt(currentVideoId = 43))
         coEvery { repository.streamUrl("43") } returns "http://nas/stream/43"
-        val viewModel = VideoPlayerViewModel(repository, FileStarToggler(mockk(), FileStarStore()))
+        val viewModel = VideoPlayerViewModel(repository, playerPreferences, FileStarToggler(mockk(), FileStarStore()))
         assertEquals(null, viewModel.currentVideoId.value)
 
         viewModel.openVideo(videoId)
@@ -284,7 +287,7 @@ class VideoPlayerViewModelTest {
     @Test
     fun `opening with a playlist starts playback inside that playlist and uses its session for navigation`() = runTest {
         coEvery { repository.startPlayback(videoId, playlistId) } returns AppResult.Success(sessionAt(currentVideoId = 42))
-        val viewModel = VideoPlayerViewModel(repository, FileStarToggler(mockk(), FileStarStore()))
+        val viewModel = VideoPlayerViewModel(repository, playerPreferences, FileStarToggler(mockk(), FileStarStore()))
 
         viewModel.openVideo(videoId, playlistId)
 
@@ -297,7 +300,7 @@ class VideoPlayerViewModelTest {
     fun `opening without a playlist starts playback without playlist id`() = runTest {
         givenStartSucceeds(currentTimeSeconds = 0.0)
 
-        VideoPlayerViewModel(repository, FileStarToggler(mockk(), FileStarStore())).openVideo(videoId)
+        VideoPlayerViewModel(repository, playerPreferences, FileStarToggler(mockk(), FileStarStore())).openVideo(videoId)
 
         coVerify(exactly = 1) { repository.startPlayback(videoId, null) }
     }
@@ -307,10 +310,81 @@ class VideoPlayerViewModelTest {
         coEvery { repository.startPlayback(videoId, playlistId) } returns AppResult.Error("fora da playlist")
         givenStartSucceeds(currentTimeSeconds = 30.0)
 
-        val start = VideoPlayerViewModel(repository, FileStarToggler(mockk(), FileStarStore())).openVideo(videoId, playlistId)
+        val start = VideoPlayerViewModel(repository, playerPreferences, FileStarToggler(mockk(), FileStarStore())).openVideo(videoId, playlistId)
 
         coVerify(exactly = 1) { repository.startPlayback(videoId, playlistId) }
         coVerify(exactly = 1) { repository.startPlayback(videoId, null) }
         assertEquals(30_000L, start.startPositionMs)
+    }
+
+    @Test
+    fun `saved position is ignored when remembering progress is off`() = runTest {
+        playerPreferences.stored.value = PlayerPreferences(shouldRememberVideoProgress = false)
+        givenStartSucceeds(currentTimeSeconds = 125.5)
+
+        val start = VideoPlayerViewModel(repository, playerPreferences, FileStarToggler(mockk(), FileStarStore())).openVideo(videoId)
+
+        assertEquals(0L, start.startPositionMs)
+    }
+
+    @Test
+    fun `playback state keeps being reported when remembering progress is off so the shutdown still waits`() = runTest {
+        playerPreferences.stored.value = PlayerPreferences(shouldRememberVideoProgress = false)
+        givenStartSucceeds(currentTimeSeconds = 10.0)
+        val viewModel = openedViewModel()
+
+        viewModel.reportProgressNow(playing)
+        settle()
+
+        coVerify(exactly = 1) { repository.updatePlaybackState(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `progress is sent when remembering progress is on`() = runTest {
+        givenStartSucceeds(currentTimeSeconds = 10.0)
+        val viewModel = openedViewModel()
+
+        viewModel.reportProgressNow(playing)
+        settle()
+
+        coVerify(exactly = 1) { repository.updatePlaybackState(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `playback end starts next video when autoplay is on`() = runTest {
+        givenStartReturns(sessionAt(currentVideoId = 42))
+        coEvery { repository.nextVideo() } returns AppResult.Success(sessionAt(currentVideoId = 43))
+        coEvery { repository.streamUrl("43") } returns "http://nas/stream/43"
+        val viewModel = openedViewModel()
+
+        viewModel.onPlaybackEnded()
+        settle()
+
+        coVerify(exactly = 1) { repository.nextVideo() }
+    }
+
+    @Test
+    fun `playback end does not start next video when autoplay is off`() = runTest {
+        playerPreferences.stored.value = PlayerPreferences(shouldAutoplayNextVideo = false)
+        givenStartReturns(sessionAt(currentVideoId = 42))
+        coEvery { repository.nextVideo() } returns AppResult.Success(sessionAt(currentVideoId = 43))
+        val viewModel = openedViewModel()
+
+        viewModel.onPlaybackEnded()
+        settle()
+
+        coVerify(exactly = 0) { repository.nextVideo() }
+    }
+
+    @Test
+    fun `playback end on the last video does not request another`() = runTest {
+        givenStartReturns(sessionAt(currentVideoId = 43))
+        coEvery { repository.startPlayback(videoId) } returns AppResult.Success(sessionAt(currentVideoId = 43))
+        val viewModel = openedViewModel()
+
+        viewModel.onPlaybackEnded()
+        settle()
+
+        coVerify(exactly = 0) { repository.nextVideo() }
     }
 }

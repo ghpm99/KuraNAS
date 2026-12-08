@@ -251,7 +251,7 @@ Ordem: 29–38 → 39–45 → 46–50.
 
 ### Android
 - [x] 107. Aplicar tema (claro/escuro/sistema), cor de destaque e redução de movimento do servidor, com cache local para não piscar — `RN-07`, `CA-05`. Android: `AppearanceRepository` busca `appearance` ao iniciar/retomar (com servidor configurado), guarda em DataStore e o `MainActivity` aplica o valor em cache antes do primeiro quadro (leitura bloqueante curta); `KuranasTheme` escolhe claro/escuro/sistema e o esquema por cor de destaque (tons da web); `LocalReduceMotion` desliga as transições do `NavHost`. Mudança no servidor chega no próximo retorno ao app (sem push). Validado por testes unitários e build; não exercitado em aparelho.
-- [ ] 108. Players e galeria usam as preferências do servidor (próximo vídeo, progresso, fila, apresentação) — `RN-09`, `CA-07`.
+- [x] 108. Players e galeria usam as preferências do servidor (próximo vídeo, progresso, fila, apresentação) — `RN-09`, `CA-07`. Android: a mesma busca da 107 grava `players` em `PlayerPreferencesCache`; o vídeo passa a avançar sozinho ao terminar quando `autoplay_next_video` (antes não avançava) e só retoma a posição salva quando `remember_video_progress`; o estado de reprodução (vídeo e música) continua sendo enviado sempre, porque é o que o desligamento automático usa para esperar (73.2, 73.4). O Android não restaura fila de música nem tem apresentação de fotos: `remember_music_queue` e `image_slideshow_seconds` ficam em cache sem consumidor. Validado por testes unitários; não exercitado em aparelho.
 - [ ] 109. Sai `ConfigApi.updateSettings` (DTO incompleto apagaria valores num PUT) (E23).
 - [ ] 110. Configurações do Android: situação real do servidor, tempo ligado como duração, versão do app, link da atualização — `RF-17`.
 
