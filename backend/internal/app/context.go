@@ -102,6 +102,7 @@ type AppContext struct {
 	Vacuum        *VacuumContext
 	Distribution  *DistributionContext
 	Ingest        *IngestContext
+	Dependencies  *DependenciesContext
 	UpdateHandler *updater.Handler
 	UpdateService *updater.Service
 }
@@ -376,6 +377,7 @@ func NewContext(db *sql.DB) *AppContext {
 	updateService := updater.NewService()
 	updateService.SetNotifier(notificationContext.Service)
 	updateHandler := updater.NewHandler(updateService, loggerService)
+	dependenciesContext := newDependenciesContext(ingestContext, ollamaContext)
 	assistantAgent := buildAssistantAgent(aiService, searchContext.Service)
 	assistantContext := newAssistantContext(dbContext, aiService, assistantAgent)
 
@@ -415,6 +417,7 @@ func NewContext(db *sql.DB) *AppContext {
 		Vacuum:        vacuumContext,
 		Distribution:  distributionContext,
 		Ingest:        ingestContext,
+		Dependencies:  dependenciesContext,
 		UpdateHandler: updateHandler,
 		UpdateService: updateService,
 	}

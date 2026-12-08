@@ -3077,5 +3077,11 @@
 	"ACCESS_BLOCKED_PAGE_TITLE": "Access not allowed",
 	"ACCESS_BLOCKED_PAGE_MESSAGE": "This device is not allowed to access this server.",
 	"ACCESS_BLOCKED_PAGE_IP_LABEL": "This device's IP",
-	"ACCESS_BLOCKED_PAGE_HINT": "To allow access, add this IP in Settings → Access from an already allowed device or on the server itself."
+	"ACCESS_BLOCKED_PAGE_HINT": "To allow access, add this IP in Settings → Access from an already allowed device or on the server itself.",
+	"DEPENDENCY_FFMPEG_ENABLES": "Video and music conversion, playback compatibility and thumbnails of videos and HEIC photos.",
+	"DEPENDENCY_FFMPEG_UNAVAILABLE_WITHOUT": "Video and music conversion, playback of incompatible formats and thumbnails of videos and HEIC.",
+	"DEPENDENCY_YTDLP_ENABLES": "Media downloads by URL.",
+	"DEPENDENCY_YTDLP_UNAVAILABLE_WITHOUT": "Downloads by URL.",
+	"DEPENDENCY_OLLAMA_ENABLES": "Local AI: image classification and search by content, and the assistant.",
+	"DEPENDENCY_OLLAMA_UNAVAILABLE_WITHOUT": "Image classification and search by content, and the assistant."
 }

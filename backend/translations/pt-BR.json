@@ -3077,5 +3077,11 @@
 	"ACCESS_BLOCKED_PAGE_TITLE": "Acesso não permitido",
 	"ACCESS_BLOCKED_PAGE_MESSAGE": "Este dispositivo não tem permissão para acessar este servidor.",
 	"ACCESS_BLOCKED_PAGE_IP_LABEL": "IP deste dispositivo",
-	"ACCESS_BLOCKED_PAGE_HINT": "Para liberar o acesso, cadastre este IP em Configurações → Acesso, a partir de um dispositivo já permitido ou no próprio servidor."
+	"ACCESS_BLOCKED_PAGE_HINT": "Para liberar o acesso, cadastre este IP em Configurações → Acesso, a partir de um dispositivo já permitido ou no próprio servidor.",
+	"DEPENDENCY_FFMPEG_ENABLES": "Conversão de vídeos e músicas, compatibilidade de reprodução e miniaturas de vídeos e fotos HEIC.",
+	"DEPENDENCY_FFMPEG_UNAVAILABLE_WITHOUT": "Conversão de vídeo e música, reprodução de formatos incompatíveis e miniaturas de vídeos e HEIC.",
+	"DEPENDENCY_YTDLP_ENABLES": "Download de mídia por URL.",
+	"DEPENDENCY_YTDLP_UNAVAILABLE_WITHOUT": "Downloads por URL.",
+	"DEPENDENCY_OLLAMA_ENABLES": "IA local: classificação e busca de imagens por conteúdo e assistente.",
+	"DEPENDENCY_OLLAMA_UNAVAILABLE_WITHOUT": "Classificação e busca de imagens por conteúdo e o assistente."
 }

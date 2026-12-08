@@ -98,6 +98,12 @@ func (s *YtDlpService) installedVersion() string {
 	return current
 }
 
+// InstalledVersion returns the installed yt-dlp version, or "" when the binary
+// is missing or does not run. It never queries the network.
+func (s *YtDlpService) InstalledVersion() string {
+	return s.installedVersion()
+}
+
 // IsInstalled reports whether the yt-dlp binary runs, with the same detection
 // as Status but without querying GitHub.
 func (s *YtDlpService) IsInstalled() bool {

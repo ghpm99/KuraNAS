@@ -446,6 +446,9 @@ func RegisterConfigRoutes(router *gin.RouterGroup, context *AppContext) {
 
 	configurations.GET("/translation", context.Configuration.Handler.GetTranslationJson)
 	configurations.GET("/about", context.Configuration.Handler.GetAboutHandler)
+	if context.Dependencies != nil && context.Dependencies.Handler != nil {
+		configurations.GET("/dependencies", context.Dependencies.Handler.ListDependenciesHandler)
+	}
 	configurations.GET("/settings", context.Configuration.Handler.GetSettingsHandler)
 	configurations.PUT("/settings", context.Configuration.Handler.UpdateSettingsHandler)
 
