@@ -1,12 +1,15 @@
 import { useOptionalGlobalMusic } from '@/features/music/providers/GlobalMusicProvider';
 import { queueEntryToTrack } from '@/features/music/components/musicQueueTracks';
+import { getRecentlyPlayedTracks } from '@/service/music';
 import { getPlayerQueue, getPlayerState } from '@/service/playerState';
-import type { IMusicData } from '@/types/music';
+import type { IMusicData, MusicPlayedTrack } from '@/types/music';
 import { getTrackDurationSeconds } from '@/utils/music';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { buildHomeQueryFailure } from './homeQueryFailure';
 import { getProgressPercent } from './homeProgress';
+
+const recentPlaysLimit = 6;
 
 export type HomeMusicResume = {
     track: IMusicData;
@@ -76,14 +79,37 @@ const useHomeMusicBlock = () => {
         savedQueueLength,
     ]);
 
+    const isQueueEmpty = playerQueueQuery.isSuccess && !resume;
+    const recentPlaysQuery = useQuery({
+        queryKey: ['home', 'music-recent-plays'],
+        queryFn: () => getRecentlyPlayedTracks(1, recentPlaysLimit),
+        enabled: isQueueEmpty,
+        retry: false,
+    });
+    const recentTracks = useMemo<IMusicData[]>(
+        () =>
+            (recentPlaysQuery.data?.items ?? [])
+                .filter((playedTrack: MusicPlayedTrack) => Boolean(playedTrack?.track))
+                .map((playedTrack: MusicPlayedTrack) => playedTrack.track),
+        [recentPlaysQuery.data]
+    );
+    const playRecentTrack = (index: number) => globalMusic?.replaceQueue(recentTracks, index);
+    const togglePlayback = globalMusic && currentTrack ? globalMusic.togglePlayPause : null;
+
     const queueFailure = buildHomeQueryFailure(playerQueueQuery);
     const positionFailure = buildHomeQueryFailure(playerStateQuery);
     const isUsingSavedQueue = !currentTrack;
 
     return {
         resume,
-        isLoading: isUsingSavedQueue && playerQueueQuery.isLoading,
-        blockFailure: resume ? null : queueFailure,
+        isLoading:
+            (isUsingSavedQueue && playerQueueQuery.isLoading) ||
+            (isQueueEmpty && recentPlaysQuery.isLoading),
+        blockFailure: resume ? null : (queueFailure ?? buildHomeQueryFailure(recentPlaysQuery)),
+        recentTracks,
+        canPlayRecentTracks: Boolean(globalMusic),
+        playRecentTrack,
+        togglePlayback,
         positionFailure: resume && isUsingSavedQueue ? positionFailure : null,
     };
 };

@@ -15,6 +15,19 @@ jest.mock('react-router-dom', () => ({
     useNavigate: () => mockNavigate,
 }));
 
+const mockReplaceQueue = jest.fn();
+jest.mock('@/features/music/providers/GlobalMusicProvider', () => ({
+    useOptionalGlobalMusic: () => ({
+        replaceQueue: (...args: unknown[]) => mockReplaceQueue(...args),
+        queue: [],
+        currentTrack: undefined,
+        isPlaying: false,
+        currentTime: 0,
+        duration: 0,
+        togglePlayPause: jest.fn(),
+    }),
+}));
+
 jest.mock('@/service/index', () => ({ apiBase: { get: jest.fn() } }));
 
 const renderHome = () => {
@@ -110,6 +123,7 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
         '/files/starred': () => ({ items: [] }),
         '/video/continue': () => [],
         '/music/player-state/queue': () => ({ items: [], current_index: 0 }),
+        '/music/library/recent-plays': () => ({ items: [] }),
     });
 
     const requestedUrls = () =>
@@ -157,7 +171,7 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
             .map((heading) => heading.textContent);
         expect(blockTitles).toEqual([
             'VIDEO_CONTINUE_WATCHING',
-            'MUSIC_NOW_PLAYING',
+            'HOME_CONTINUE_LISTENING',
             'NAV_IMAGES',
             'RECENT_FILES',
             'STARRED_FILES',
@@ -326,6 +340,49 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
         renderHome();
 
         expect(await screen.findByText('queue down')).toBeInTheDocument();
+        expect(screen.queryByText('HOME_MUSIC_EMPTY')).not.toBeInTheDocument();
+    });
+
+    const recentPlays = [
+        { track: { id: 61, name: 'one.mp3', metadata: { title: 'First Song' } }, play_count: 3 },
+        { track: { id: 62, name: 'two.mp3', metadata: { title: 'Second Song' } }, play_count: 1 },
+    ];
+
+    it('lists the recently played tracks when the queue is empty and plays the chosen one', async () => {
+        const routes = emptyRoutes();
+        routes['/music/library/recent-plays'] = () => ({ items: recentPlays });
+        installServer(routes);
+        renderHome();
+
+        expect(await screen.findByText('First Song')).toBeInTheDocument();
+        expect(screen.getByText('Second Song')).toBeInTheDocument();
+        expect(apiBaseGet).toHaveBeenCalledWith('/music/library/recent-plays', {
+            params: { page: 1, page_size: 6 },
+        });
+
+        fireEvent.click(screen.getAllByRole('button', { name: 'MUSIC_HOME_PLAY_TRACK' })[0] as HTMLElement);
+        expect(mockReplaceQueue).toHaveBeenCalledWith(
+            recentPlays.map((playedTrack) => playedTrack.track),
+            0
+        );
+    });
+
+    it('does not ask for recent plays when the queue has a track', async () => {
+        installServer(populatedRoutes());
+        renderHome();
+
+        await screen.findByText('Track Title');
+        expect(requestedUrls()).not.toContain('/music/library/recent-plays');
+    });
+
+    it('shows the error only in the music block when recent plays fail', async () => {
+        const routes = emptyRoutes();
+        routes['/music/library/recent-plays'] = serverFailure(500, 'plays down');
+        installServer(routes);
+        renderHome();
+
+        expect(await screen.findByText('plays down')).toBeInTheDocument();
+        expect(screen.getAllByRole('alert')).toHaveLength(1);
         expect(screen.queryByText('HOME_MUSIC_EMPTY')).not.toBeInTheDocument();
     });
 
