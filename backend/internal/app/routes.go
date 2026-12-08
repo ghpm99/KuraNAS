@@ -130,6 +130,7 @@ func RegisterStoragePathsRoutes(router *gin.RouterGroup, context *AppContext) {
 // encryption at rest.
 func RegisterEmailRoutes(router *gin.RouterGroup, context *AppContext) {
 	group := router.Group("/email")
+	group.GET("/status", email.FeatureStatusHandler(resolveEmailFeatureStatus(context)))
 
 	if context == nil || context.Email == nil || context.Email.Handler == nil {
 		group.Any("/accounts", email.DisabledHandler)
@@ -154,6 +155,15 @@ func RegisterEmailRoutes(router *gin.RouterGroup, context *AppContext) {
 	group.GET("/messages/:id/summary", handler.GetMessageSummaryHandler)
 	group.GET("/settings/provider", handler.GetProviderHandler)
 	group.PUT("/settings/provider", handler.SetProviderHandler)
+}
+
+func resolveEmailFeatureStatus(context *AppContext) email.FeatureStatusDto {
+	return email.ResolveFeatureStatus(email.FeatureStatusConfig{
+		IsEncryptionKeyUsable: context != nil && context.Email != nil,
+		GoogleClientID:        config.AppConfig.EmailGoogleClientID,
+		GoogleClientSecret:    config.AppConfig.EmailGoogleClientSecret,
+		MicrosoftClientID:     config.AppConfig.EmailMSClientID,
+	})
 }
 
 func RegisterTrashRoutes(router *gin.RouterGroup, context *AppContext) {
