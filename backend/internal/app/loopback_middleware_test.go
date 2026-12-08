@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -53,5 +54,30 @@ func TestEnvRoutesRegistered(t *testing.T) {
 		if !routeExists(routes, route[0], route[1]) {
 			t.Fatalf("expected route %s %s to be registered", route[0], route[1])
 		}
+	}
+}
+
+func TestLoopbackMiddlewareRefusalCarriesTheLoopbackOnlyReason(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	recorder := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(recorder)
+	request := httptest.NewRequest(http.MethodGet, "/", nil)
+	request.RemoteAddr = "192.168.1.10:54321"
+	ctx.Request = request
+
+	loopbackOnlyMiddleware()(ctx)
+
+	var refusalBody struct {
+		Error  string `json:"error"`
+		Reason string `json:"reason"`
+	}
+	if err := json.Unmarshal(recorder.Body.Bytes(), &refusalBody); err != nil {
+		t.Fatalf("decode refusal body: %v", err)
+	}
+	if refusalBody.Reason != "loopback_only" {
+		t.Fatalf("reason = %q, want loopback_only", refusalBody.Reason)
+	}
+	if refusalBody.Error == "" {
+		t.Fatalf("expected the translated error message")
 	}
 }

@@ -462,6 +462,8 @@ func RegisterConfigRoutes(router *gin.RouterGroup, context *AppContext) {
 // loopbackOnlyMiddleware rejects any request whose TCP peer is not the loopback
 // interface. It reads RemoteAddr directly (not X-Forwarded-For) so a forged
 // header cannot grant access to the .env editor.
+const loopbackOnlyRefusalReason = "loopback_only"
+
 func loopbackOnlyMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		host, _, err := net.SplitHostPort(c.Request.RemoteAddr)
@@ -470,7 +472,10 @@ func loopbackOnlyMiddleware() gin.HandlerFunc {
 		}
 		ip := net.ParseIP(host)
 		if ip == nil || !ip.IsLoopback() {
-			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": i18n.GetMessage("ERROR_ENV_LOOPBACK_ONLY")})
+			c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
+				"error":  i18n.GetMessage("ERROR_ENV_LOOPBACK_ONLY"),
+				"reason": loopbackOnlyRefusalReason,
+			})
 			return
 		}
 		c.Next()
