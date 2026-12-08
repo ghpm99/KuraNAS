@@ -2,8 +2,9 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import AutoShutdownSettingsSection from './AutoShutdownSettingsSection';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
 
-const mockSetField = jest.fn();
-const mockHandleSave = jest.fn();
+const mockChangeField = jest.fn();
+const mockChangeTextField = jest.fn();
+const mockFlushPendingValues = jest.fn();
 const mockHandleSuggest = jest.fn();
 const mockRetryLoad = jest.fn();
 const mockUseAutoShutdownSettings = jest.fn();
@@ -24,15 +25,16 @@ const createState = (overrides: Record<string, unknown> = {}) => ({
 	nextRunAt: '2026-12-08T03:00:00-03:00',
 	suggestion: null,
 	isLoading: false,
-	isSaving: false,
 	isSuggesting: false,
 	hasError: false,
 	loadError: null,
 	retryLoad: mockRetryLoad,
-	hasUnsavedChanges: true,
-	isGracePeriodInvalid: false,
-	setField: mockSetField,
-	handleSave: mockHandleSave,
+	saveStatus: 'idle',
+	sectionError: undefined,
+	getFieldError: () => undefined,
+	changeField: mockChangeField,
+	changeTextField: mockChangeTextField,
+	flushPendingValues: mockFlushPendingValues,
 	handleSuggest: mockHandleSuggest,
 	...overrides,
 });
@@ -54,21 +56,34 @@ describe('components/settings/AutoShutdownSettingsSection', () => {
 		render(<AutoShutdownSettingsSection />);
 
 		fireEvent.click(screen.getByRole('switch'));
-		expect(mockSetField).toHaveBeenCalledWith('enabled', false);
+		expect(mockChangeField).toHaveBeenCalledWith('enabled', false);
 
 		const grace = screen.getByRole('spinbutton');
 		fireEvent.change(grace, { target: { value: '120' } });
-		expect(mockSetField).toHaveBeenCalledWith('grace_period_seconds', 120);
+		expect(mockChangeTextField).toHaveBeenCalledWith('grace_period_seconds', 120);
+		fireEvent.blur(grace);
+		expect(mockFlushPendingValues).toHaveBeenCalled();
 	});
 
-	it('triggers the suggest and save actions', () => {
+	it('triggers the suggest action and has no save button', () => {
 		render(<AutoShutdownSettingsSection />);
 
 		fireEvent.click(screen.getByText('SETTINGS_AUTO_SHUTDOWN_SUGGEST_BUTTON'));
 		expect(mockHandleSuggest).toHaveBeenCalled();
+		expect(screen.queryByRole('button', { name: /SAVE/ })).not.toBeInTheDocument();
+	});
 
-		fireEvent.click(screen.getByText('SETTINGS_AUTO_SHUTDOWN_SAVE'));
-		expect(mockHandleSave).toHaveBeenCalled();
+	it('shows the section error and the field errors from the hook', () => {
+		mockUseAutoShutdownSettings.mockReturnValue(
+			createState({
+				sectionError: 'falha geral',
+				getFieldError: (field: string) => (field === 'time' ? 'horário recusado' : undefined),
+			})
+		);
+		render(<AutoShutdownSettingsSection />);
+
+		expect(screen.getByText('falha geral')).toBeInTheDocument();
+		expect(screen.getByText('horário recusado')).toBeInTheDocument();
 	});
 
 	it('shows the suggestion hint with the sample size', () => {
@@ -90,10 +105,9 @@ describe('components/settings/AutoShutdownSettingsSection', () => {
 		expect(screen.getByText('SETTINGS_AUTO_SHUTDOWN_SUGGESTION_EMPTY')).toBeInTheDocument();
 	});
 
-	it('shows the range error and disables save when the grace period is invalid', () => {
+	it('shows the range error when the grace period is invalid', () => {
 		mockUseAutoShutdownSettings.mockReturnValue(
 			createState({
-				isGracePeriodInvalid: true,
 				form: { enabled: true, time: '03:00', grace_period_seconds: 10 },
 			})
 		);
@@ -102,14 +116,13 @@ describe('components/settings/AutoShutdownSettingsSection', () => {
 		expect(
 			screen.getByText('SETTINGS_AUTO_SHUTDOWN_GRACE_INVALID:{"min":"30","max":"600"}')
 		).toBeInTheDocument();
-		expect(screen.getByText('SETTINGS_AUTO_SHUTDOWN_SAVE')).toBeDisabled();
 	});
 
-	it('disables the save button without unsaved changes', () => {
-		mockUseAutoShutdownSettings.mockReturnValue(createState({ hasUnsavedChanges: false }));
+	it('shows the saving status next to the title', () => {
+		mockUseAutoShutdownSettings.mockReturnValue(createState({ saveStatus: 'saved' }));
 		render(<AutoShutdownSettingsSection />);
 
-		expect(screen.getByText('SETTINGS_AUTO_SHUTDOWN_SAVE')).toBeDisabled();
+		expect(screen.getByRole('status')).toHaveTextContent('SETTINGS_SAVE_STATUS_SAVED');
 	});
 
 	it('disables the time/grace fields when the feature is off', () => {
@@ -126,16 +139,14 @@ describe('components/settings/AutoShutdownSettingsSection', () => {
 		render(<AutoShutdownSettingsSection />);
 
 		expect(screen.getByRole('progressbar')).toBeInTheDocument();
-		expect(screen.queryByText('SETTINGS_AUTO_SHUTDOWN_SAVE')).not.toBeInTheDocument();
 	});
 
-	it('renders the load error with retry and no form or save button', () => {
+	it('renders the load error with retry and no form', () => {
 		mockUseAutoShutdownSettings.mockReturnValue(createState({ hasError: true }));
 		render(<AutoShutdownSettingsSection />);
 
 		expect(screen.getByText('SETTINGS_AUTO_SHUTDOWN_LOAD_ERROR')).toBeInTheDocument();
 		expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-		expect(screen.queryByText('SETTINGS_AUTO_SHUTDOWN_SAVE')).not.toBeInTheDocument();
 
 		fireEvent.click(screen.getByText('SETTINGS_SECTION_RETRY'));
 

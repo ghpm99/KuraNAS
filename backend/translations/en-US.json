@@ -620,8 +620,6 @@
 	"SETTINGS_AUTO_SHUTDOWN_SUGGEST_BUTTON": "Suggest time",
 	"SETTINGS_AUTO_SHUTDOWN_SUGGESTION": "Suggested {{time}} based on {{count}} shutdown(s).",
 	"SETTINGS_AUTO_SHUTDOWN_SUGGESTION_EMPTY": "Not enough shutdowns yet to suggest a time.",
-	"SETTINGS_AUTO_SHUTDOWN_SAVE": "Save",
-	"SETTINGS_AUTO_SHUTDOWN_SAVE_SUCCESS": "Auto-shutdown settings saved.",
 	"SETTINGS_AUTO_SHUTDOWN_SAVE_ERROR": "Failed to save the auto-shutdown settings.",
 	"SETTINGS_AUTO_SHUTDOWN_LOAD_ERROR": "Failed to load the auto-shutdown settings.",
 	"ERROR_FILE_NAME_INVALID": "Invalid file name",

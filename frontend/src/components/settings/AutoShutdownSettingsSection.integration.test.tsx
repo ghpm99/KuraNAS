@@ -1,13 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SnackbarProvider } from 'notistack';
 import AutoShutdownSettingsSection from './AutoShutdownSettingsSection';
 import { apiBase } from '@/service';
+import { textInputDebounceMs } from './useSettingsAutoSave';
 
-// Seam test: only apiBase is mocked; the real section + useAutoShutdownSettings
-// + service/autoShutdown.ts run. Save asserts PUT /auto-shutdown/settings with
-// the exact payload the backend autoshutdown handler test decodes; the suggest
-// button asserts the GET it triggers.
 jest.mock('@/service', () => ({
 	apiBase: { get: jest.fn(), put: jest.fn() },
 }));
@@ -50,12 +47,10 @@ describe('components/settings/AutoShutdownSettingsSection (seam)', () => {
 		mockedApi.put.mockResolvedValue({ data: serverSettings });
 	});
 
-	it('clicking Save issues PUT /auto-shutdown/settings with the edited payload', async () => {
+	it('toggling the switch issues one PUT with the edited payload and shows Salvo', async () => {
 		renderSection();
-		const toggle = await screen.findByRole('switch');
 
-		fireEvent.click(toggle);
-		fireEvent.click(screen.getByText('SETTINGS_AUTO_SHUTDOWN_SAVE'));
+		fireEvent.click(await screen.findByRole('switch'));
 
 		await waitFor(() => expect(mockedApi.put).toHaveBeenCalledTimes(1));
 		expect(mockedApi.put).toHaveBeenCalledWith('/auto-shutdown/settings', {
@@ -63,20 +58,74 @@ describe('components/settings/AutoShutdownSettingsSection (seam)', () => {
 			time: '03:00',
 			grace_period_seconds: 60,
 		});
+		expect(await screen.findByText('SETTINGS_SAVE_STATUS_SAVED')).toBeInTheDocument();
 	});
 
-	it('saving with a server next_run_at does not send it in the PUT body', async () => {
+	it('the PUT body never carries next_run_at and the response updates the next run', async () => {
 		mockedApi.get.mockImplementation((url: string) =>
 			url === '/auto-shutdown/settings'
 				? Promise.resolve({ data: serverSettingsWithNextRun })
 				: Promise.reject(new Error(`unexpected GET ${url}`))
 		);
+		mockedApi.put.mockResolvedValue({
+			data: { ...serverSettings, enabled: false, next_run_at: null },
+		});
 		renderSection();
-		fireEvent.click(await screen.findByRole('switch'));
-		fireEvent.click(screen.getByText('SETTINGS_AUTO_SHUTDOWN_SAVE'));
+		expect(await screen.findByText('SETTINGS_AUTO_SHUTDOWN_NEXT_RUN')).toBeInTheDocument();
+
+		fireEvent.click(screen.getByRole('switch'));
 
 		await waitFor(() => expect(mockedApi.put).toHaveBeenCalledTimes(1));
 		expect(mockedApi.put.mock.calls[0][1]).not.toHaveProperty('next_run_at');
+		expect(
+			await screen.findByText('SETTINGS_AUTO_SHUTDOWN_NEXT_RUN_NONE')
+		).toBeInTheDocument();
+	});
+
+	it('changing the time issues a single debounced PUT', async () => {
+		jest.useFakeTimers();
+		try {
+			renderSection();
+			const timeInput = await screen.findByLabelText('SETTINGS_AUTO_SHUTDOWN_TIME_LABEL');
+
+			fireEvent.change(timeInput, { target: { value: '04:00' } });
+			fireEvent.change(timeInput, { target: { value: '04:30' } });
+			expect(mockedApi.put).not.toHaveBeenCalled();
+
+			await act(async () => {
+				jest.advanceTimersByTime(textInputDebounceMs);
+			});
+
+			await waitFor(() => expect(mockedApi.put).toHaveBeenCalledTimes(1));
+			expect(mockedApi.put).toHaveBeenCalledWith('/auto-shutdown/settings', {
+				enabled: true,
+				time: '04:30',
+				grace_period_seconds: 60,
+			});
+		} finally {
+			jest.useRealTimers();
+		}
+	});
+
+	it('blurring the time input saves without waiting for the debounce', async () => {
+		renderSection();
+		const timeInput = await screen.findByLabelText('SETTINGS_AUTO_SHUTDOWN_TIME_LABEL');
+
+		fireEvent.change(timeInput, { target: { value: '05:15' } });
+		fireEvent.blur(timeInput);
+
+		await waitFor(() => expect(mockedApi.put).toHaveBeenCalledTimes(1));
+		expect(mockedApi.put.mock.calls[0][1]).toMatchObject({ time: '05:15' });
+	});
+
+	it('a refused save reverts the value and shows the backend message', async () => {
+		mockedApi.put.mockRejectedValue({ response: { data: { error: 'pedido inválido' } } });
+		renderSection();
+
+		fireEvent.click(await screen.findByRole('switch'));
+
+		expect(await screen.findByText('pedido inválido')).toBeInTheDocument();
+		expect(screen.getByRole('switch')).toBeChecked();
 	});
 
 	it('the suggest button fetches GET /auto-shutdown/suggested-time', async () => {
@@ -120,26 +169,42 @@ describe('components/settings/AutoShutdownSettingsSection (seam)', () => {
 	it('does not issue the PUT while the grace period is outside 30 to 600', async () => {
 		renderSection();
 		await screen.findByRole('switch');
+		const graceInput = screen.getByRole('spinbutton');
 
-		fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '29' } });
+		fireEvent.change(graceInput, { target: { value: '29' } });
+		fireEvent.blur(graceInput);
 
 		expect(screen.getByText('SETTINGS_AUTO_SHUTDOWN_GRACE_INVALID')).toBeInTheDocument();
-		expect(screen.getByText('SETTINGS_AUTO_SHUTDOWN_SAVE')).toBeDisabled();
 		expect(mockedApi.put).not.toHaveBeenCalled();
 	});
 
 	it.each([30, 600])('issues the PUT with grace_period_seconds %i', async (seconds) => {
 		renderSection();
 		await screen.findByRole('switch');
+		const graceInput = screen.getByRole('spinbutton');
 
-		fireEvent.change(screen.getByRole('spinbutton'), { target: { value: String(seconds) } });
-		fireEvent.click(screen.getByText('SETTINGS_AUTO_SHUTDOWN_SAVE'));
+		fireEvent.change(graceInput, { target: { value: String(seconds) } });
+		fireEvent.blur(graceInput);
 
 		await waitFor(() => expect(mockedApi.put).toHaveBeenCalledTimes(1));
 		expect(mockedApi.put).toHaveBeenCalledWith('/auto-shutdown/settings', {
 			enabled: true,
 			time: '03:00',
 			grace_period_seconds: seconds,
+		});
+	});
+
+	it('the suggestion fills the time and is saved', async () => {
+		renderSection();
+		await screen.findByRole('switch');
+
+		fireEvent.click(screen.getByText('SETTINGS_AUTO_SHUTDOWN_SUGGEST_BUTTON'));
+
+		await waitFor(() => expect(mockedApi.put).toHaveBeenCalledTimes(1));
+		expect(mockedApi.put).toHaveBeenCalledWith('/auto-shutdown/settings', {
+			enabled: true,
+			time: '02:30',
+			grace_period_seconds: 60,
 		});
 	});
 
@@ -151,7 +216,7 @@ describe('components/settings/AutoShutdownSettingsSection (seam)', () => {
 		renderSection();
 
 		expect(await screen.findByText('SETTINGS_AUTO_SHUTDOWN_LOAD_ERROR')).toBeInTheDocument();
-		expect(screen.queryByText('SETTINGS_AUTO_SHUTDOWN_SAVE')).not.toBeInTheDocument();
+		expect(screen.queryByRole('switch')).not.toBeInTheDocument();
 
 		mockedApi.get.mockImplementation((url: string) =>
 			url === '/auto-shutdown/settings'
@@ -160,7 +225,7 @@ describe('components/settings/AutoShutdownSettingsSection (seam)', () => {
 		);
 		fireEvent.click(screen.getByText('SETTINGS_SECTION_RETRY'));
 
-		expect(await screen.findByText('SETTINGS_AUTO_SHUTDOWN_SAVE')).toBeInTheDocument();
+		expect(await screen.findByRole('switch')).toBeInTheDocument();
 		expect(screen.queryByText('SETTINGS_AUTO_SHUTDOWN_LOAD_ERROR')).not.toBeInTheDocument();
 	});
 });

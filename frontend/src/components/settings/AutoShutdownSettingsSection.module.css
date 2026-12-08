@@ -16,6 +16,13 @@
 	font-weight: 700;
 }
 
+.titleRow {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--app-spacing-3);
+}
+
 .description {
 	margin: 0;
 	color: var(--app-color-text-secondary);
@@ -37,11 +44,6 @@
 .suggestHint {
 	margin: 0;
 	color: var(--app-color-text-secondary);
-}
-
-.actions {
-	display: flex;
-	justify-content: flex-end;
 }
 
 @media (max-width: 899.95px) {

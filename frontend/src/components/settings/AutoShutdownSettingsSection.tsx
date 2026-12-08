@@ -3,11 +3,18 @@ import CircularProgress from '@mui/material/CircularProgress';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
+import SettingsFieldError from './SettingsFieldError';
+import SettingsSaveStatus from './SettingsSaveStatus';
 import SettingsSectionLoadError from './SettingsSectionLoadError';
 import useAutoShutdownSettings from './useAutoShutdownSettings';
 import { useAppLanguageTag } from '@/components/layout/documentMetadata/documentLanguage';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { maxGracePeriodSeconds, minGracePeriodSeconds } from './autoShutdownGraceRange';
+import {
+    isGracePeriodInRange,
+    maxGracePeriodSeconds,
+    minGracePeriodSeconds,
+} from './autoShutdownGraceRange';
+import { inputTextFromNumber, numberFromInput } from './wholeNumberRange';
 import styles from './AutoShutdownSettingsSection.module.css';
 
 type AutoShutdownSettingsSectionProps = {
@@ -21,15 +28,16 @@ const AutoShutdownSettingsSection = ({ className = '' }: AutoShutdownSettingsSec
         nextRunAt,
         suggestion,
         isLoading,
-        isSaving,
         isSuggesting,
         hasError,
         loadError,
         retryLoad,
-        hasUnsavedChanges,
-        isGracePeriodInvalid,
-        setField,
-        handleSave,
+        saveStatus,
+        sectionError,
+        getFieldError,
+        changeField,
+        changeTextField,
+        flushPendingValues,
         handleSuggest,
     } = useAutoShutdownSettings();
 
@@ -37,7 +45,7 @@ const AutoShutdownSettingsSection = ({ className = '' }: AutoShutdownSettingsSec
     const nextExecution = formatDateTime(nextRunAt ?? undefined, appLanguageTag);
     const sectionClassName = `${className} ${styles.section}`.trim();
 
-    if (isLoading || hasError) {
+    if (isLoading || hasError || form === null) {
         return (
             <section className={sectionClassName}>
                 <div className={styles.header}>
@@ -57,18 +65,24 @@ const AutoShutdownSettingsSection = ({ className = '' }: AutoShutdownSettingsSec
         );
     }
 
+    const isGracePeriodInvalid = !isGracePeriodInRange(form.grace_period_seconds);
+    const timeError = getFieldError('time');
+    const gracePeriodError = getFieldError('grace_period_seconds');
+
     return (
         <section className={sectionClassName}>
             <div className={styles.header}>
-                <h2 className={styles.title}>{t('SETTINGS_AUTO_SHUTDOWN_TITLE')}</h2>
+                <div className={styles.titleRow}>
+                    <h2 className={styles.title}>{t('SETTINGS_AUTO_SHUTDOWN_TITLE')}</h2>
+                    <SettingsSaveStatus status={saveStatus} />
+                </div>
                 <p className={styles.description}>{t('SETTINGS_AUTO_SHUTDOWN_DESCRIPTION')}</p>
             </div>
             <FormControlLabel
                 control={
                     <Switch
                         checked={form.enabled}
-                        onChange={(_, checked) => setField('enabled', checked)}
-                        disabled={isSaving}
+                        onChange={(_, checked) => changeField('enabled', checked)}
                     />
                 }
                 label={t('SETTINGS_AUTO_SHUTDOWN_ENABLE_LABEL')}
@@ -79,8 +93,11 @@ const AutoShutdownSettingsSection = ({ className = '' }: AutoShutdownSettingsSec
                     type="time"
                     label={t('SETTINGS_AUTO_SHUTDOWN_TIME_LABEL')}
                     value={form.time}
-                    onChange={(event) => setField('time', event.target.value)}
-                    disabled={isSaving || !form.enabled}
+                    onChange={(event) => changeTextField('time', event.target.value)}
+                    onBlur={flushPendingValues}
+                    error={timeError !== undefined}
+                    helperText={timeError}
+                    disabled={!form.enabled}
                     slotProps={{
                         inputLabel: { shrink: true },
                     }}
@@ -89,23 +106,28 @@ const AutoShutdownSettingsSection = ({ className = '' }: AutoShutdownSettingsSec
                     size="small"
                     type="number"
                     label={t('SETTINGS_AUTO_SHUTDOWN_GRACE_LABEL')}
-                    error={isGracePeriodInvalid}
+                    error={isGracePeriodInvalid || gracePeriodError !== undefined}
                     helperText={
-                        isGracePeriodInvalid
+                        gracePeriodError ??
+                        (isGracePeriodInvalid
                             ? t('SETTINGS_AUTO_SHUTDOWN_GRACE_INVALID', {
                                   min: String(minGracePeriodSeconds),
                                   max: String(maxGracePeriodSeconds),
                               })
-                            : t('SETTINGS_AUTO_SHUTDOWN_GRACE_HELPER')
+                            : t('SETTINGS_AUTO_SHUTDOWN_GRACE_HELPER'))
                     }
                     slotProps={{
                         htmlInput: { min: minGracePeriodSeconds, max: maxGracePeriodSeconds },
                     }}
-                    value={String(form.grace_period_seconds)}
+                    value={inputTextFromNumber(form.grace_period_seconds)}
                     onChange={(event) =>
-                        setField('grace_period_seconds', Number(event.target.value))
+                        changeTextField(
+                            'grace_period_seconds',
+                            numberFromInput(event.target.value)
+                        )
                     }
-                    disabled={isSaving || !form.enabled}
+                    onBlur={flushPendingValues}
+                    disabled={!form.enabled}
                 />
             </div>
             <p className={styles.description}>{t('SETTINGS_AUTO_SHUTDOWN_WARNING_NOTICE')}</p>
@@ -120,7 +142,7 @@ const AutoShutdownSettingsSection = ({ className = '' }: AutoShutdownSettingsSec
                 <Button
                     variant="outlined"
                     onClick={() => void handleSuggest()}
-                    disabled={isSaving || isSuggesting}
+                    disabled={isSuggesting}
                 >
                     {t('SETTINGS_AUTO_SHUTDOWN_SUGGEST_BUTTON')}
                 </Button>
@@ -135,15 +157,7 @@ const AutoShutdownSettingsSection = ({ className = '' }: AutoShutdownSettingsSec
                     </p>
                 ) : null}
             </div>
-            <div className={styles.actions}>
-                <Button
-                    variant="contained"
-                    onClick={() => void handleSave()}
-                    disabled={isSaving || !hasUnsavedChanges || isGracePeriodInvalid}
-                >
-                    {t('SETTINGS_AUTO_SHUTDOWN_SAVE')}
-                </Button>
-            </div>
+            <SettingsFieldError message={sectionError} />
         </section>
     );
 };

@@ -52,8 +52,6 @@ const mockSettingsQuery = (
 	});
 };
 
-// Each useMutation call returns a mutateAsync that runs its own mutationFn and
-// onSuccess, in declaration order: first the save mutation, then the suggest one.
 const mockMutations = () => {
 	mockedUseMutation.mockImplementation(
 		({
@@ -81,23 +79,28 @@ describe('components/settings/useAutoShutdownSettings', () => {
 		mockMutations();
 	});
 
-	it('mirrors the persisted settings while there is no draft', () => {
+	it('mirrors the persisted settings', () => {
 		const { result } = renderHook(() => useAutoShutdownSettings());
 
 		expect(result.current.form).toEqual(sampleSettings);
-		expect(result.current.hasUnsavedChanges).toBe(false);
 		expect(result.current.suggestion).toBeNull();
+		expect(result.current.hasError).toBe(false);
 	});
 
-	it('falls back to the defaults before the settings load', () => {
-		mockSettingsQuery({ data: undefined });
+	it('has no form and reports an error when the settings are malformed', () => {
+		mockSettingsQuery({ data: {} });
 		const { result } = renderHook(() => useAutoShutdownSettings());
 
-		expect(result.current.form).toEqual({
-			enabled: false,
-			time: '03:00',
-			grace_period_seconds: 60,
-		});
+		expect(result.current.form).toBeNull();
+		expect(result.current.hasError).toBe(true);
+	});
+
+	it('has no form and no error while loading', () => {
+		mockSettingsQuery({ data: undefined, isLoading: true });
+		const { result } = renderHook(() => useAutoShutdownSettings());
+
+		expect(result.current.form).toBeNull();
+		expect(result.current.hasError).toBe(false);
 	});
 
 	it('exposes the saved next_run_at and null when the server omits it', () => {
@@ -112,52 +115,52 @@ describe('components/settings/useAutoShutdownSettings', () => {
 		expect(result.current.nextRunAt).toBeNull();
 	});
 
-	it('tracks edits in the draft and saves them', async () => {
-		mockedUpdate.mockResolvedValue(sampleSettings);
+	it('saves a changed switch immediately and stores the response', async () => {
+		const savedSettings = { ...sampleSettings, enabled: false };
+		mockedUpdate.mockResolvedValue(savedSettings);
 		const { result } = renderHook(() => useAutoShutdownSettings());
 
-		act(() => {
-			result.current.setField('time', '04:30');
-		});
-		expect(result.current.hasUnsavedChanges).toBe(true);
-		expect(result.current.form.time).toBe('04:30');
-
 		await act(async () => {
-			await result.current.handleSave();
+			result.current.changeField('enabled', false);
 		});
 
-		expect(mockedUpdate).toHaveBeenCalledWith({ ...sampleSettings, time: '04:30' });
-		expect(mockSetQueryData).toHaveBeenCalledWith(['auto-shutdown-settings'], sampleSettings);
-		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('SETTINGS_AUTO_SHUTDOWN_SAVE_SUCCESS', {
-			variant: 'success',
-		});
-		expect(result.current.hasUnsavedChanges).toBe(false);
+		expect(mockedUpdate).toHaveBeenCalledWith({ ...sampleSettings, enabled: false });
+		expect(mockSetQueryData).toHaveBeenCalledWith(['auto-shutdown-settings'], savedSettings);
+		expect(result.current.saveStatus).toBe('saved');
 	});
 
-	it('does not save while the grace period is outside the allowed range', async () => {
+	it('does not save a grace period outside the allowed range', async () => {
 		const { result } = renderHook(() => useAutoShutdownSettings());
 
-		act(() => {
-			result.current.setField('grace_period_seconds', 29);
-		});
-		expect(result.current.isGracePeriodInvalid).toBe(true);
-
 		await act(async () => {
-			await result.current.handleSave();
+			result.current.changeTextField('grace_period_seconds', 29);
+			result.current.flushPendingValues();
 		});
 
 		expect(mockedUpdate).not.toHaveBeenCalled();
 	});
 
-	it('shows the backend message verbatim when the save fails', async () => {
+	it('does not save an empty time', async () => {
+		const { result } = renderHook(() => useAutoShutdownSettings());
+
+		await act(async () => {
+			result.current.changeTextField('time', '');
+			result.current.flushPendingValues();
+		});
+
+		expect(mockedUpdate).not.toHaveBeenCalled();
+	});
+
+	it('shows the backend message verbatim at section level when the save fails', async () => {
 		mockedUpdate.mockRejectedValue({ response: { data: { error: 'horário inválido' } } });
 		const { result } = renderHook(() => useAutoShutdownSettings());
 
 		await act(async () => {
-			await result.current.handleSave();
+			result.current.changeField('enabled', false);
 		});
 
-		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('horário inválido', { variant: 'error' });
+		expect(result.current.sectionError).toBe('horário inválido');
+		expect(result.current.form?.enabled).toBe(true);
 	});
 
 	it('falls back to the generic save error without a backend message', async () => {
@@ -165,16 +168,15 @@ describe('components/settings/useAutoShutdownSettings', () => {
 		const { result } = renderHook(() => useAutoShutdownSettings());
 
 		await act(async () => {
-			await result.current.handleSave();
+			result.current.changeField('enabled', false);
 		});
 
-		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('SETTINGS_AUTO_SHUTDOWN_SAVE_ERROR', {
-			variant: 'error',
-		});
+		expect(result.current.sectionError).toBe('SETTINGS_AUTO_SHUTDOWN_SAVE_ERROR');
 	});
 
-	it('applies an available suggestion to the time field', async () => {
+	it('applies an available suggestion to the time and saves it', async () => {
 		mockedSuggest.mockResolvedValue({ available: true, time: '02:15', sample_size: 9 });
+		mockedUpdate.mockResolvedValue({ ...sampleSettings, time: '02:15' });
 		const { result } = renderHook(() => useAutoShutdownSettings());
 
 		await act(async () => {
@@ -186,8 +188,7 @@ describe('components/settings/useAutoShutdownSettings', () => {
 			time: '02:15',
 			sample_size: 9,
 		});
-		expect(result.current.form.time).toBe('02:15');
-		expect(result.current.hasUnsavedChanges).toBe(true);
+		expect(mockedUpdate).toHaveBeenCalledWith({ ...sampleSettings, time: '02:15' });
 	});
 
 	it('keeps the time when the suggestion is unavailable', async () => {
@@ -199,8 +200,8 @@ describe('components/settings/useAutoShutdownSettings', () => {
 		});
 
 		expect(result.current.suggestion).toEqual({ available: false, time: '', sample_size: 1 });
-		expect(result.current.form.time).toBe('03:00');
-		expect(result.current.hasUnsavedChanges).toBe(false);
+		expect(result.current.form?.time).toBe('03:00');
+		expect(mockedUpdate).not.toHaveBeenCalled();
 	});
 
 	it('reports a suggestion failure', async () => {
