@@ -23,15 +23,16 @@ import (
 )
 
 var (
-	ErrAccountNotFound       = errors.New("email: account not found")
-	ErrProviderNotConfigured = errors.New("email: oauth client not configured")
-	ErrInvalidOAuthState     = errors.New("email: unknown or expired oauth state")
-	ErrReauthRequired        = errors.New("email: refresh token rejected, reauthorization required")
-	ErrHostNotAllowed        = errors.New("email: host not in the oauth allowlist")
-	ErrNoDeviceLink          = errors.New("email: no device-code link in progress")
-	ErrSyncUnavailable       = errors.New("email: sync dispatcher not configured")
-	ErrInvalidProvider       = errors.New("email: invalid AI provider")
-	ErrAnalysisNotFound      = errors.New("email: message not analyzed")
+	ErrAccountNotFound         = errors.New("email: account not found")
+	ErrProviderNotConfigured   = errors.New("email: oauth client not configured")
+	ErrInvalidOAuthState       = errors.New("email: unknown or expired oauth state")
+	ErrReauthRequired          = errors.New("email: refresh token rejected, reauthorization required")
+	ErrTokenRefreshUnavailable = errors.New("email: token refresh temporarily unavailable")
+	ErrHostNotAllowed          = errors.New("email: host not in the oauth allowlist")
+	ErrNoDeviceLink            = errors.New("email: no device-code link in progress")
+	ErrSyncUnavailable         = errors.New("email: sync dispatcher not configured")
+	ErrInvalidProvider         = errors.New("email: invalid AI provider")
+	ErrAnalysisNotFound        = errors.New("email: message not analyzed")
 )
 
 // Config carries the OAuth client settings (from env, set in the composition
@@ -207,6 +208,9 @@ func (s *Service) ValidAccessToken(accountID int) (string, error) {
 	refreshed, refreshErr := s.refreshTokens(account.Provider, tokens)
 	if refreshErr != nil {
 		applog.ErrorWithStack("email: token refresh failed", refreshErr, "account_id", account.ID, "provider", string(account.Provider))
+		if !isGrantRejected(refreshErr) {
+			return "", fmt.Errorf("%w: %w", ErrTokenRefreshUnavailable, refreshErr)
+		}
 		_ = s.repository.UpdateAccountTokens(account.ID, account.TokenCiphertext, StatusReauthRequired, LastErrorReauthRequired)
 		return "", ErrReauthRequired
 	}
@@ -324,13 +328,30 @@ func (s *Service) postForm(rawURL string, form url.Values) (tokenResponse, int, 
 	return parsedBody, status, nil
 }
 
-// oauthError wraps a provider error code. It carries only the RFC 6749 error
-// code — never tokens or raw response bodies.
+type oauthCodeError struct {
+	stage string
+	code  string
+}
+
+func (e *oauthCodeError) Error() string {
+	return fmt.Sprintf("email: %s failed: %s", e.stage, e.code)
+}
+
 func oauthError(stage string, code string) error {
 	if code == "" {
 		code = "unknown_error"
 	}
-	return fmt.Errorf("email: %s failed: %s", stage, code)
+	return &oauthCodeError{stage: stage, code: code}
+}
+
+var grantRejectionCodes = map[string]bool{
+	"invalid_grant":        true,
+	"interaction_required": true,
+}
+
+func isGrantRejected(err error) bool {
+	var codeError *oauthCodeError
+	return errors.As(err, &codeError) && grantRejectionCodes[codeError.code]
 }
 
 // emailFromIDToken extracts the account address from an OIDC id_token without

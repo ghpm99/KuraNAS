@@ -585,6 +585,59 @@ func TestValidAccessTokenMarksReauthRequired(t *testing.T) {
 	}
 }
 
+func TestValidAccessTokenKeepsAccountLinkedWhenRefreshFailsTransiently(t *testing.T) {
+	scenarios := map[string]http.HandlerFunc{
+		"provider 5xx": func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = w.Write([]byte("<html>busy</html>"))
+		},
+		"unknown oauth code": func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusBadRequest)
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": "temporarily_unavailable"})
+		},
+	}
+	for scenarioName, providerHandler := range scenarios {
+		t.Run(scenarioName, func(t *testing.T) {
+			repo := newFakeRepo()
+			cipher := testCipher(t)
+			server := httptest.NewServer(providerHandler)
+			defer server.Close()
+			service := newTestService(repo, cipher, server.URL)
+
+			sealed := mustSeal(t, cipher, TokenSet{AccessToken: "old", RefreshToken: "still-valid", Expiry: time.Now().Add(-time.Hour)})
+			id, _ := repo.UpsertAccount(AccountModel{Provider: ProviderGoogle, Address: "a@gmail.com", TokenCiphertext: sealed})
+
+			_, err := service.ValidAccessToken(id)
+			if !errors.Is(err, ErrTokenRefreshUnavailable) || errors.Is(err, ErrReauthRequired) {
+				t.Fatalf("expected ErrTokenRefreshUnavailable, got %v", err)
+			}
+			account := repo.account(t, id)
+			if account.Status != StatusLinked || account.LastError != "" {
+				t.Fatalf("a transient failure must not ask for relinking: status=%s last_error=%q", account.Status, account.LastError)
+			}
+		})
+	}
+}
+
+func TestValidAccessTokenKeepsAccountLinkedWhenProviderIsUnreachable(t *testing.T) {
+	repo := newFakeRepo()
+	cipher := testCipher(t)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {}))
+	unreachableURL := server.URL
+	server.Close()
+	service := newTestService(repo, cipher, unreachableURL)
+
+	sealed := mustSeal(t, cipher, TokenSet{AccessToken: "old", RefreshToken: "still-valid", Expiry: time.Now().Add(-time.Hour)})
+	id, _ := repo.UpsertAccount(AccountModel{Provider: ProviderMicrosoft, Address: "a@hotmail.com", TokenCiphertext: sealed})
+
+	if _, err := service.ValidAccessToken(id); !errors.Is(err, ErrTokenRefreshUnavailable) {
+		t.Fatalf("expected ErrTokenRefreshUnavailable, got %v", err)
+	}
+	if account := repo.account(t, id); account.Status != StatusLinked {
+		t.Fatalf("network failure must keep the account linked, got %s", account.Status)
+	}
+}
+
 func TestValidAccessTokenUnknownAccount(t *testing.T) {
 	service := newTestService(newFakeRepo(), testCipher(t), "http://test.local")
 	if _, err := service.ValidAccessToken(42); !errors.Is(err, ErrAccountNotFound) {

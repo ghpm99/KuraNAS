@@ -2,7 +2,10 @@ package email
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"regexp"
 	"strings"
 	"testing"
@@ -116,11 +119,14 @@ func TestSyncEnabledAccountsStoresSanitizedAndIsIdempotent(t *testing.T) {
 func TestSyncMarksReauthWithoutAbortingOtherAccounts(t *testing.T) {
 	repo := newFakeRepo()
 	cipher := testCipher(t)
-	service := newTestService(repo, cipher, "http://test.local")
+	revokedGrantServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusBadRequest)
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": "invalid_grant"})
+	}))
+	defer revokedGrantServer.Close()
+	service := newTestService(repo, cipher, revokedGrantServer.URL)
 
-	// Expired token + unreachable refresh endpoint => reauth_required.
 	seedAccount(t, repo, cipher, ProviderGoogle, "stale@gmail.com", time.Now().Add(-time.Hour))
-	// Healthy account on another provider.
 	seedAccount(t, repo, cipher, ProviderMicrosoft, "ok@outlook.com", time.Now().Add(time.Hour))
 
 	service.fetchers = map[Provider]mailfetch.Fetcher{
