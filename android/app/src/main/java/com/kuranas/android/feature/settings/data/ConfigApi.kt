@@ -2,9 +2,7 @@ package com.kuranas.android.feature.settings.data
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import retrofit2.http.Body
 import retrofit2.http.GET
-import retrofit2.http.PUT
 
 interface ConfigApi {
     @GET("api/v1/configuration/about")
@@ -12,9 +10,6 @@ interface ConfigApi {
 
     @GET("api/v1/configuration/settings")
     suspend fun getSettings(): ServerSettingsDto
-
-    @PUT("api/v1/configuration/settings")
-    suspend fun updateSettings(@Body body: ServerSettingsDto): ServerSettingsDto
 
     @GET("api/v1/update/status")
     suspend fun getUpdateStatus(): UpdateStatusDto
