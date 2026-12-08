@@ -452,9 +452,6 @@ func RegisterConfigRoutes(router *gin.RouterGroup, context *AppContext) {
 	configurations.GET("/settings", context.Configuration.Handler.GetSettingsHandler)
 	configurations.PUT("/settings", context.Configuration.Handler.UpdateSettingsHandler)
 
-	// The .env editor writes secrets and bootstrap settings (DB, CORS) to disk,
-	// so it is gated to loopback only — it must be operated on the server host
-	// itself, never from another LAN device behind the IP whitelist.
 	env := configurations.Group("/env", loopbackOnlyMiddleware())
 	env.GET("", context.Configuration.Handler.GetEnvConfigHandler)
 	env.PUT("", context.Configuration.Handler.UpdateEnvConfigHandler)
