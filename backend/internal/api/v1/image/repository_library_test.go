@@ -20,7 +20,7 @@ func newLibraryRepoWithMock(t *testing.T) (*LibraryRepository, sqlmock.Sqlmock, 
 	return NewLibraryRepository(database.NewDbContext(db)), mock, db
 }
 
-var libraryItemColumns = []string{"id", "name", "path", "parent_path", "format", "size", "width", "height", "taken_at", "category", "starred", "is_cold", "updated_at"}
+var libraryItemColumns = []string{"id", "name", "path", "parent_path", "format", "size", "width", "height", "taken_at", "category", "starred", "is_cold", "created_at", "updated_at"}
 
 func TestListLibraryImagesScansDatedAndUndatedRows(t *testing.T) {
 	repo, mock, db := newLibraryRepoWithMock(t)
@@ -29,15 +29,15 @@ func TestListLibraryImagesScansDatedAndUndatedRows(t *testing.T) {
 
 	mock.ExpectBegin()
 	mock.ExpectQuery("SELECT").WillReturnRows(sqlmock.NewRows(libraryItemColumns).
-		AddRow(2, "b.jpg", "/p/b.jpg", "/p", ".jpg", 10, 100, 50, takenAt, "photo", true, false, takenAt).
-		AddRow(1, "a.jpg", "/p/a.jpg", "/p", ".jpg", 20, 0, 0, nil, "other", false, true, takenAt))
+		AddRow(2, "b.jpg", "/p/b.jpg", "/p", ".jpg", 10, 100, 50, takenAt, "photo", true, false, takenAt, takenAt).
+		AddRow(1, "a.jpg", "/p/a.jpg", "/p", ".jpg", 20, 0, 0, nil, "other", false, true, takenAt, takenAt))
 	mock.ExpectRollback()
 
 	items, err := repo.ListLibraryImages(LibraryListQuery{Sort: LibrarySortTakenAt, Order: LibrarySortOrderDesc, Limit: 10})
 	if err != nil {
 		t.Fatalf("list: %v", err)
 	}
-	if len(items) != 2 || items[0].TakenAt == nil || items[1].TakenAt != nil || !items[1].IsCold || !items[0].Starred {
+	if len(items) != 2 || items[0].TakenAt == nil || items[1].TakenAt != nil || !items[1].IsCold || !items[0].Starred || !items[0].CreatedAt.Equal(takenAt) {
 		t.Fatalf("unexpected items %+v", items)
 	}
 }
@@ -72,7 +72,7 @@ func TestListLibraryImagesReportsScanAndRowsErrors(t *testing.T) {
 
 	rowsErr := errors.New("rows failed")
 	mock.ExpectBegin()
-	mock.ExpectQuery("SELECT").WillReturnRows(sqlmock.NewRows(libraryItemColumns).RowError(0, rowsErr).AddRow(1, "a", "/a", "/", ".jpg", 1, 1, 1, nil, "other", false, false, time.Now()))
+	mock.ExpectQuery("SELECT").WillReturnRows(sqlmock.NewRows(libraryItemColumns).RowError(0, rowsErr).AddRow(1, "a", "/a", "/", ".jpg", 1, 1, 1, nil, "other", false, false, time.Now(), time.Now()))
 	mock.ExpectRollback()
 	if _, err := repo.ListLibraryImages(LibraryListQuery{Sort: LibrarySortSize, Order: LibrarySortOrderAsc, Limit: 1}); !errors.Is(err, rowsErr) {
 		t.Fatalf("expected rows error, got %v", err)

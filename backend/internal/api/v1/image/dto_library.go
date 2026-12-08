@@ -15,6 +15,7 @@ type LibraryItemDto struct {
 	Category   string     `json:"category"`
 	Starred    bool       `json:"starred"`
 	Tier       string     `json:"tier"`
+	CreatedAt  time.Time  `json:"created_at"`
 	UpdatedAt  time.Time  `json:"updated_at"`
 }
 

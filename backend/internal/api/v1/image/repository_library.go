@@ -49,6 +49,7 @@ func (r *LibraryRepository) ListLibraryImages(query LibraryListQuery) ([]Library
 				&item.Category,
 				&item.Starred,
 				&item.IsCold,
+				&item.CreatedAt,
 				&item.UpdatedAt,
 			); err != nil {
 				return err

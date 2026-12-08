@@ -11,6 +11,7 @@ SELECT
     COALESCE(im.classification_category, 'other'),
     hf.starred,
     hf.physical_path IS NOT NULL,
+    hf.created_at,
     hf.updated_at
 FROM
     image_metadata im

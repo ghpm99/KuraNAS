@@ -282,6 +282,9 @@ func TestLibraryItemShapeAndTier_Postgres(t *testing.T) {
 	if item.FileID != ids["cold.jpg"] || item.Width != 800 || item.Height != 600 || item.Size != 99 || !item.Starred || !item.IsCold || item.Category != "photo" || item.TakenAt == nil {
 		t.Fatalf("unexpected item %+v", item)
 	}
+	if item.CreatedAt.IsZero() {
+		t.Fatalf("created_at was not loaded: %+v", item)
+	}
 }
 
 func TestUpsertImageMetadataSetsTakenAtFromExifThenFileModificationTime_Postgres(t *testing.T) {

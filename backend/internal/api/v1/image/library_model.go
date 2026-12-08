@@ -64,6 +64,7 @@ type LibraryItemModel struct {
 	Category   string
 	Starred    bool
 	IsCold     bool
+	CreatedAt  time.Time
 	UpdatedAt  time.Time
 }
 

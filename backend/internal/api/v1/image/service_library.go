@@ -168,6 +168,7 @@ func toLibraryItemDtos(itemModels []LibraryItemModel) []LibraryItemDto {
 			Category:   itemModel.Category,
 			Starred:    itemModel.Starred,
 			Tier:       tier,
+			CreatedAt:  itemModel.CreatedAt,
 			UpdatedAt:  itemModel.UpdatedAt,
 		})
 	}
