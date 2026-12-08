@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import useMusicStateSync from './useMusicStateSync';
+import useMusicStateSync, { MUSIC_STATE_HEARTBEAT_MS } from './useMusicStateSync';
 import { updatePlayerState } from '@/service/playerState';
 import { flushPlayerState } from '@/service/playerStateFlush';
 import {
@@ -34,6 +34,7 @@ describe('useMusicStateSync', () => {
             volume: number;
             shuffle: boolean;
             repeatMode: string;
+            isPlaying: boolean;
             playbackContext: MusicPlaybackContext | undefined;
         }>
     ) => ({
@@ -42,6 +43,7 @@ describe('useMusicStateSync', () => {
         volume: 0.6,
         shuffle: true,
         repeatMode: 'all',
+        isPlaying: false,
         playbackContext: createPlaylistPlaybackContext({ id: 12, name: 'test' }),
         ...overrides,
     });
@@ -75,6 +77,7 @@ describe('useMusicStateSync', () => {
             playlist_id: 99,
             shuffle: true,
             repeat_mode: 'all',
+            is_playing: false,
         });
     });
 
@@ -94,6 +97,7 @@ describe('useMusicStateSync', () => {
             playlist_id: 12,
             shuffle: true,
             repeat_mode: 'all',
+            is_playing: false,
         });
     });
 
@@ -115,6 +119,7 @@ describe('useMusicStateSync', () => {
             playlist_id: 12,
             shuffle: true,
             repeat_mode: 'all',
+            is_playing: false,
         });
         expect(updatePlayerState).not.toHaveBeenCalled();
     });
@@ -138,5 +143,97 @@ describe('useMusicStateSync', () => {
         });
 
         expect(flushPlayerState).not.toHaveBeenCalled();
+    });
+
+    describe('playback reporting', () => {
+        it('flushes is_playing false on pagehide even while playing', () => {
+            renderHook(() => useMusicStateSync(createDeps({ isPlaying: true })));
+
+            act(() => {
+                window.dispatchEvent(new Event('pagehide'));
+            });
+
+            expect(flushPlayerState).toHaveBeenCalledWith(
+                expect.objectContaining({ is_playing: false })
+            );
+        });
+
+        it('sends no heartbeat while paused', () => {
+            renderHook(() => useMusicStateSync(createDeps({ isPlaying: false })));
+
+            act(() => {
+                jest.advanceTimersByTime(MUSIC_STATE_HEARTBEAT_MS * 3);
+            });
+
+            expect(updatePlayerState).not.toHaveBeenCalled();
+        });
+
+        it('syncs immediately when playback starts and then every heartbeat', () => {
+            const { rerender } = renderHook(
+                ({ isPlaying }) => useMusicStateSync(createDeps({ isPlaying })),
+                { initialProps: { isPlaying: false } }
+            );
+
+            rerender({ isPlaying: true });
+            expect(updatePlayerState).toHaveBeenCalledTimes(1);
+            expect(updatePlayerState).toHaveBeenLastCalledWith(
+                expect.objectContaining({ is_playing: true })
+            );
+
+            act(() => {
+                jest.advanceTimersByTime(MUSIC_STATE_HEARTBEAT_MS);
+            });
+            expect(updatePlayerState).toHaveBeenCalledTimes(2);
+
+            act(() => {
+                jest.advanceTimersByTime(MUSIC_STATE_HEARTBEAT_MS);
+            });
+            expect(updatePlayerState).toHaveBeenCalledTimes(3);
+        });
+
+        it('syncs once on pause and stops the heartbeat', () => {
+            const { rerender } = renderHook(
+                ({ isPlaying }) => useMusicStateSync(createDeps({ isPlaying })),
+                { initialProps: { isPlaying: true } }
+            );
+
+            rerender({ isPlaying: false });
+            expect(updatePlayerState).toHaveBeenCalledTimes(1);
+            expect(updatePlayerState).toHaveBeenLastCalledWith(
+                expect.objectContaining({ is_playing: false })
+            );
+
+            act(() => {
+                jest.advanceTimersByTime(MUSIC_STATE_HEARTBEAT_MS * 3);
+            });
+            expect(updatePlayerState).toHaveBeenCalledTimes(1);
+        });
+
+        it('stops the heartbeat on unmount', () => {
+            const { unmount } = renderHook(() =>
+                useMusicStateSync(createDeps({ isPlaying: true }))
+            );
+
+            unmount();
+            act(() => {
+                jest.advanceTimersByTime(MUSIC_STATE_HEARTBEAT_MS * 3);
+            });
+
+            expect(updatePlayerState).not.toHaveBeenCalled();
+        });
+
+        it('skips the heartbeat when no track is loaded', () => {
+            renderHook(() =>
+                useMusicStateSync(
+                    createDeps({ isPlaying: true, getCurrentTrackId: () => undefined })
+                )
+            );
+
+            act(() => {
+                jest.advanceTimersByTime(MUSIC_STATE_HEARTBEAT_MS);
+            });
+
+            expect(updatePlayerState).not.toHaveBeenCalled();
+        });
     });
 });

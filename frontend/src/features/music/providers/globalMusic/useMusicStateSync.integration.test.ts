@@ -31,6 +31,7 @@ describe('features/music/useMusicStateSync (seam)', () => {
 				volume: 0.8,
 				shuffle: false,
 				repeatMode: 'none',
+				isPlaying: true,
 				playbackContext: { playlistId: 2 } as never,
 			})
 		);
@@ -45,6 +46,7 @@ describe('features/music/useMusicStateSync (seam)', () => {
 			volume: 0.8,
 			shuffle: false,
 			repeat_mode: 'none',
+			is_playing: true,
 		});
 	});
 });

@@ -10,6 +10,7 @@ export interface PlayerStateDto {
     volume: number;
     shuffle: boolean;
     repeat_mode: string;
+    is_playing?: boolean;
     updated_at: string;
 }
 
@@ -20,6 +21,7 @@ export interface UpdatePlayerStateRequest {
     volume?: number;
     shuffle?: boolean;
     repeat_mode?: string;
+    is_playing?: boolean;
 }
 
 export const getPlayerState = async (): Promise<PlayerStateDto> => {

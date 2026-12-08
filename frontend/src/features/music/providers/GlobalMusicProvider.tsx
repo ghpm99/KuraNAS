@@ -185,6 +185,7 @@ export const GlobalMusicProvider = ({ children }: { children: React.ReactNode })
         volume: engine.volume,
         shuffle,
         repeatMode,
+        isPlaying: engine.isPlaying,
         playbackContext,
     });
 
