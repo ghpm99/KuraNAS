@@ -40,16 +40,17 @@ describe('VacuumCloudSettingsSection (seam)', () => {
         mockedApi.post.mockResolvedValue({ data: undefined });
     });
 
-    it('clicking Save issues PUT /vacuum/cloud-settings with the edited payload', async () => {
+    it('blurring the secret issues PUT /vacuum/cloud-settings with the edited payload', async () => {
         renderSection();
         const accessIdField = await screen.findByLabelText('VACUUM_CLOUD_SETTINGS_ACCESS_ID_LABEL');
         await waitFor(() => expect(accessIdField).toHaveValue('abc123'));
 
         fireEvent.change(accessIdField, { target: { value: 'xyz789' } });
-        fireEvent.change(screen.getByLabelText('VACUUM_CLOUD_SETTINGS_ACCESS_SECRET_LABEL'), {
-            target: { value: 'k'.repeat(32) },
-        });
-        fireEvent.click(screen.getByRole('button', { name: 'VACUUM_CLOUD_SETTINGS_SAVE' }));
+        const accessSecretField = screen.getByLabelText(
+            'VACUUM_CLOUD_SETTINGS_ACCESS_SECRET_LABEL'
+        );
+        fireEvent.change(accessSecretField, { target: { value: 'k'.repeat(32) } });
+        fireEvent.blur(accessSecretField);
 
         await waitFor(() => expect(mockedApi.put).toHaveBeenCalledTimes(1));
         expect(mockedApi.get).toHaveBeenCalledWith('/vacuum/cloud-settings');

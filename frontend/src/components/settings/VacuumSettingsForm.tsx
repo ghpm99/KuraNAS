@@ -1,18 +1,17 @@
-import { Alert, Button, TextField } from '@mui/material';
+import { TextField } from '@mui/material';
 import useI18n from '@/components/i18n/provider/i18nContext';
-import type { SavedVacuumSettings } from '@/features/vacuum/toSavedVacuumSettings';
-import { useVacuumSettingsForm } from '@/features/vacuum/useVacuumSettingsForm';
+import type { VacuumSettingsFormState } from '@/features/vacuum/useVacuumSettingsForm';
+import SettingsFieldError from './SettingsFieldError';
 import VacuumConnectionActions from './VacuumConnectionActions';
 import VacuumSettingsHelp from './VacuumSettingsHelp';
 import styles from './VacuumSettingsSection.module.css';
 
 type VacuumSettingsFormProps = {
-    savedSettings: SavedVacuumSettings;
+    form: VacuumSettingsFormState;
 };
 
-const VacuumSettingsForm = ({ savedSettings }: VacuumSettingsFormProps) => {
+const VacuumSettingsForm = ({ form }: VacuumSettingsFormProps) => {
     const { t } = useI18n();
-    const form = useVacuumSettingsForm(savedSettings);
 
     return (
         <>
@@ -22,8 +21,8 @@ const VacuumSettingsForm = ({ savedSettings }: VacuumSettingsFormProps) => {
                     size="small"
                     label={t('VACUUM_SETTINGS_DEVICE_ID_LABEL')}
                     value={form.deviceId}
-                    onChange={(event) => form.setDeviceId(event.target.value)}
-                    disabled={form.isSaving}
+                    onChange={(event) => form.changeDeviceId(event.target.value)}
+                    onBlur={form.flushPendingValues}
                     autoComplete="off"
                 />
                 <TextField
@@ -36,8 +35,8 @@ const VacuumSettingsForm = ({ savedSettings }: VacuumSettingsFormProps) => {
                             : 'VACUUM_SETTINGS_LOCAL_KEY_EMPTY_HELP'
                     )}
                     value={form.localKey}
-                    onChange={(event) => form.setLocalKey(event.target.value)}
-                    disabled={form.isSaving}
+                    onChange={(event) => form.changeLocalKey(event.target.value)}
+                    onBlur={form.flushLocalKey}
                     autoComplete="new-password"
                 />
                 <TextField
@@ -45,23 +44,12 @@ const VacuumSettingsForm = ({ savedSettings }: VacuumSettingsFormProps) => {
                     label={t('VACUUM_SETTINGS_ADDRESS_LABEL')}
                     helperText={t('VACUUM_SETTINGS_ADDRESS_HELP')}
                     value={form.address}
-                    onChange={(event) => form.setAddress(event.target.value)}
-                    disabled={form.isSaving}
+                    onChange={(event) => form.changeAddress(event.target.value)}
+                    onBlur={form.flushPendingValues}
                     autoComplete="off"
                 />
             </div>
-            {form.saveFailureMessage ? (
-                <Alert severity="error">{form.saveFailureMessage}</Alert>
-            ) : null}
-            <div className={styles.actions}>
-                <Button
-                    variant="contained"
-                    onClick={form.save}
-                    disabled={form.isSaving || !form.hasUnsavedChanges}
-                >
-                    {form.isSaving ? t('SAVING') : t('VACUUM_SETTINGS_SAVE')}
-                </Button>
-            </div>
+            <SettingsFieldError message={form.sectionError} />
             <VacuumConnectionActions blockedMessageKey={form.connectionBlockedMessageKey} />
         </>
     );

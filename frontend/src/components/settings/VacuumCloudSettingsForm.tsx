@@ -1,19 +1,18 @@
-import { Alert, Button, MenuItem, TextField } from '@mui/material';
+import { MenuItem, TextField } from '@mui/material';
 import useI18n from '@/components/i18n/provider/i18nContext';
-import type { SavedVacuumCloudSettings } from '@/features/vacuum/toSavedVacuumCloudSettings';
-import { useVacuumCloudSettingsForm } from '@/features/vacuum/useVacuumCloudSettingsForm';
+import type { VacuumCloudSettingsFormState } from '@/features/vacuum/useVacuumCloudSettingsForm';
 import { vacuumCloudRegionOptions } from '@/features/vacuum/vacuumCloudRegions';
+import SettingsFieldError from './SettingsFieldError';
 import VacuumCloudSettingsHelp from './VacuumCloudSettingsHelp';
 import VacuumCloudTestAction from './VacuumCloudTestAction';
 import styles from './VacuumSettingsSection.module.css';
 
 type VacuumCloudSettingsFormProps = {
-    savedSettings: SavedVacuumCloudSettings;
+    form: VacuumCloudSettingsFormState;
 };
 
-const VacuumCloudSettingsForm = ({ savedSettings }: VacuumCloudSettingsFormProps) => {
+const VacuumCloudSettingsForm = ({ form }: VacuumCloudSettingsFormProps) => {
     const { t } = useI18n();
-    const form = useVacuumCloudSettingsForm(savedSettings);
     const isRegionKnown = vacuumCloudRegionOptions.some(({ region }) => region === form.region);
 
     return (
@@ -23,8 +22,8 @@ const VacuumCloudSettingsForm = ({ savedSettings }: VacuumCloudSettingsFormProps
                 <TextField
                     label={t('VACUUM_CLOUD_SETTINGS_ACCESS_ID_LABEL')}
                     value={form.accessId}
-                    onChange={(event) => form.setAccessId(event.target.value)}
-                    disabled={form.isSaving}
+                    onChange={(event) => form.changeAccessId(event.target.value)}
+                    onBlur={form.flushPendingValues}
                     autoComplete="off"
                 />
                 <TextField
@@ -36,16 +35,15 @@ const VacuumCloudSettingsForm = ({ savedSettings }: VacuumCloudSettingsFormProps
                             : 'VACUUM_CLOUD_SETTINGS_ACCESS_SECRET_EMPTY_HELP'
                     )}
                     value={form.accessSecret}
-                    onChange={(event) => form.setAccessSecret(event.target.value)}
-                    disabled={form.isSaving}
+                    onChange={(event) => form.changeAccessSecret(event.target.value)}
+                    onBlur={form.flushAccessSecret}
                     autoComplete="new-password"
                 />
                 <TextField
                     select
                     label={t('VACUUM_CLOUD_SETTINGS_REGION_LABEL')}
                     value={isRegionKnown ? form.region : ''}
-                    onChange={(event) => form.setRegion(event.target.value)}
-                    disabled={form.isSaving}
+                    onChange={(event) => form.changeRegion(event.target.value)}
                 >
                     {vacuumCloudRegionOptions.map(({ region, labelKey }) => (
                         <MenuItem key={region} value={region} className={styles.touchTarget}>
@@ -54,19 +52,7 @@ const VacuumCloudSettingsForm = ({ savedSettings }: VacuumCloudSettingsFormProps
                     ))}
                 </TextField>
             </div>
-            {form.saveFailureMessage ? (
-                <Alert severity="error">{form.saveFailureMessage}</Alert>
-            ) : null}
-            <div className={styles.actions}>
-                <Button
-                    variant="contained"
-                    className={styles.touchTarget}
-                    onClick={form.save}
-                    disabled={form.isSaving || !form.hasUnsavedChanges}
-                >
-                    {form.isSaving ? t('SAVING') : t('VACUUM_CLOUD_SETTINGS_SAVE')}
-                </Button>
-            </div>
+            <SettingsFieldError message={form.sectionError} />
             <VacuumCloudTestAction blockedMessageKey={form.testBlockedMessageKey} />
         </>
     );

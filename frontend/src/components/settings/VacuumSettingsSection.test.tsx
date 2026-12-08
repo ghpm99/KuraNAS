@@ -34,7 +34,7 @@ const typedLocalKey = '0123456789abcdef';
 const deviceIdField = () => screen.getByLabelText('VACUUM_SETTINGS_DEVICE_ID_LABEL');
 const localKeyField = () => screen.getByLabelText('VACUUM_SETTINGS_LOCAL_KEY_LABEL');
 const addressField = () => screen.getByLabelText('VACUUM_SETTINGS_ADDRESS_LABEL');
-const saveButton = () => screen.getByRole('button', { name: 'VACUUM_SETTINGS_SAVE' });
+const debouncedSaveTimeoutMs = { timeout: 3000 };
 const discoverButton = () => screen.getByRole('button', { name: 'VACUUM_SETTINGS_DISCOVER' });
 const testButton = () => screen.getByRole('button', { name: 'VACUUM_SETTINGS_TEST' });
 
@@ -118,39 +118,57 @@ describe('VacuumSettingsSection', () => {
         expect(await screen.findByText('VACUUM_SETTINGS_LOAD_ERROR')).toBeInTheDocument();
     });
 
-    it('keeps save disabled until something changes', async () => {
+    it('renders the form without any save button', async () => {
         await renderLoadedSection();
 
-        expect(saveButton()).toBeDisabled();
-
-        fireEvent.change(deviceIdField(), { target: { value: 'abcd' } });
-        expect(saveButton()).toBeEnabled();
-
-        fireEvent.change(deviceIdField(), { target: { value: 'abc' } });
-        expect(saveButton()).toBeDisabled();
+        expect(
+            screen.queryByRole('button', { name: 'VACUUM_SETTINGS_SAVE' })
+        ).not.toBeInTheDocument();
     });
 
-    it('sends an empty local key when the key field was left empty', async () => {
+    it('saves a typed address once after the debounce with the stored device id and an empty key', async () => {
         mockedUpdateSettings.mockResolvedValue(storedSettings);
         await renderLoadedSection();
 
         fireEvent.change(addressField(), { target: { value: '192.168.18.96' } });
-        fireEvent.click(saveButton());
+        expect(mockedUpdateSettings).not.toHaveBeenCalled();
 
-        await waitFor(() => expect(mockedUpdateSettings).toHaveBeenCalledTimes(1));
+        await waitFor(
+            () => expect(mockedUpdateSettings).toHaveBeenCalledTimes(1),
+            debouncedSaveTimeoutMs
+        );
         expect(mockedUpdateSettings).toHaveBeenCalledWith({
             address: '192.168.18.96',
             device_id: 'abc',
             local_key: '',
         });
+        expect(await screen.findByText('SETTINGS_SAVE_STATUS_SAVED')).toBeInTheDocument();
     });
 
-    it('sends the typed key and clears the field and the page afterwards', async () => {
+    it('saves the address on blur without waiting for the debounce', async () => {
+        mockedUpdateSettings.mockResolvedValue(storedSettings);
+        await renderLoadedSection();
+
+        fireEvent.change(deviceIdField(), { target: { value: 'abcd' } });
+        fireEvent.blur(deviceIdField());
+
+        await waitFor(() => expect(mockedUpdateSettings).toHaveBeenCalledTimes(1));
+        expect(mockedUpdateSettings).toHaveBeenCalledWith({
+            address: '192.168.18.95',
+            device_id: 'abcd',
+            local_key: '',
+        });
+    });
+
+    it('sends the typed key only on blur, then clears the field and the page', async () => {
         mockedUpdateSettings.mockResolvedValue(storedSettings);
         await renderLoadedSection();
 
         fireEvent.change(localKeyField(), { target: { value: typedLocalKey } });
-        fireEvent.click(saveButton());
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        expect(mockedUpdateSettings).not.toHaveBeenCalled();
+
+        fireEvent.blur(localKeyField());
 
         await waitFor(() => expect(mockedUpdateSettings).toHaveBeenCalledTimes(1));
         expect(mockedUpdateSettings).toHaveBeenCalledWith({
@@ -160,44 +178,48 @@ describe('VacuumSettingsSection', () => {
         });
         await waitFor(() => expect(localKeyField()).toHaveValue(''));
         expect(document.body.innerHTML).not.toContain(typedLocalKey);
-        expect(saveButton()).toBeDisabled();
     });
 
-    it('shows the confirmed values and a success notice after saving', async () => {
+    it('does not send anything when the key field is blurred empty', async () => {
+        await renderLoadedSection();
+
+        fireEvent.change(localKeyField(), { target: { value: typedLocalKey } });
+        fireEvent.change(localKeyField(), { target: { value: '' } });
+        fireEvent.blur(localKeyField());
+        await new Promise((resolve) => setTimeout(resolve, 100));
+
+        expect(mockedUpdateSettings).not.toHaveBeenCalled();
+    });
+
+    it('does not send a pending key when the section unmounts', async () => {
+        const { unmount } = await renderLoadedSection();
+
+        fireEvent.change(localKeyField(), { target: { value: typedLocalKey } });
+        unmount();
+        await new Promise((resolve) => setTimeout(resolve, 100));
+
+        expect(mockedUpdateSettings).not.toHaveBeenCalled();
+    });
+
+    it('shows the confirmed values and the saved status after saving', async () => {
         await renderLoadedSection({ address: '', device_id: '', has_local_key: false });
         mockedUpdateSettings.mockImplementation(async () =>
             resolveWithServerState({ address: '10.0.0.7', device_id: 'xyz', has_local_key: true })
         );
 
         fireEvent.change(deviceIdField(), { target: { value: 'xyz' } });
+        fireEvent.blur(deviceIdField());
+        await waitFor(() => expect(mockedUpdateSettings).toHaveBeenCalledTimes(1));
         fireEvent.change(localKeyField(), { target: { value: typedLocalKey } });
-        fireEvent.click(saveButton());
+        fireEvent.blur(localKeyField());
 
-        expect(await screen.findByText('VACUUM_SETTINGS_SAVED')).toBeInTheDocument();
+        await waitFor(() => expect(mockedUpdateSettings).toHaveBeenCalledTimes(2));
         await waitFor(() => expect(addressField()).toHaveValue('10.0.0.7'));
         expect(deviceIdField()).toHaveValue('xyz');
-        expect(screen.getByText('VACUUM_SETTINGS_LOCAL_KEY_STORED_HELP')).toBeInTheDocument();
-    });
-
-    it('sends a double click on save only once and disables the button meanwhile', async () => {
-        let resolveSave: () => void = () => undefined;
-        await renderLoadedSection();
-        mockedUpdateSettings.mockReturnValue(
-            new Promise((resolve) => {
-                resolveSave = () =>
-                    resolve(resolveWithServerState({ ...storedSettings, device_id: 'abcd' }));
-            })
-        );
-
-        fireEvent.change(deviceIdField(), { target: { value: 'abcd' } });
-        fireEvent.click(saveButton());
-        fireEvent.click(saveButton());
-
-        await waitFor(() => expect(screen.getByRole('button', { name: 'SAVING' })).toBeDisabled());
-        expect(mockedUpdateSettings).toHaveBeenCalledTimes(1);
-
-        await act(async () => resolveSave());
-        await waitFor(() => expect(saveButton()).toBeDisabled());
+        expect(
+            await screen.findByText('VACUUM_SETTINGS_LOCAL_KEY_STORED_HELP')
+        ).toBeInTheDocument();
+        expect(screen.getByText('SETTINGS_SAVE_STATUS_SAVED')).toBeInTheDocument();
     });
 
     it('invalidates every robot query after saving', async () => {
@@ -206,7 +228,7 @@ describe('VacuumSettingsSection', () => {
         const invalidateQueries = jest.spyOn(queryClient, 'invalidateQueries');
 
         fireEvent.change(deviceIdField(), { target: { value: 'abcd' } });
-        fireEvent.click(saveButton());
+        fireEvent.blur(deviceIdField());
 
         await waitFor(() =>
             expect(invalidateQueries).toHaveBeenCalledTimes(Object.keys(vacuumQueryKeys).length)
@@ -216,17 +238,29 @@ describe('VacuumSettingsSection', () => {
         );
     });
 
-    it('shows the server validation message next to the form and keeps the typed key out of the dom', async () => {
+    it('reverts the refused key and shows the server message, keeping the key out of the dom', async () => {
         mockedUpdateSettings.mockRejectedValue(
             createServerFailure(400, 'local key must have 16 characters')
         );
         await renderLoadedSection();
 
         fireEvent.change(localKeyField(), { target: { value: 'short' } });
-        fireEvent.click(saveButton());
+        fireEvent.blur(localKeyField());
 
         expect(await screen.findByText('local key must have 16 characters')).toBeInTheDocument();
-        expect(saveButton()).toBeEnabled();
+        expect(localKeyField()).toHaveValue('');
+        expect(document.body.innerHTML).not.toContain('short');
+    });
+
+    it('reverts a refused address to the stored one', async () => {
+        mockedUpdateSettings.mockRejectedValue(createServerFailure(400, 'invalid address'));
+        await renderLoadedSection();
+
+        fireEvent.change(addressField(), { target: { value: 'not an address' } });
+        fireEvent.blur(addressField());
+
+        expect(await screen.findByText('invalid address')).toBeInTheDocument();
+        expect(addressField()).toHaveValue('192.168.18.95');
     });
 
     it('falls back to the connection message when saving fails without a server message', async () => {
@@ -234,7 +268,7 @@ describe('VacuumSettingsSection', () => {
         await renderLoadedSection();
 
         fireEvent.change(deviceIdField(), { target: { value: 'abcd' } });
-        fireEvent.click(saveButton());
+        fireEvent.blur(deviceIdField());
 
         expect(await screen.findByText('CONNECTION_BANNER_UNAVAILABLE')).toBeInTheDocument();
     });
@@ -257,16 +291,38 @@ describe('VacuumSettingsSection', () => {
             expect(testButton()).toBeDisabled();
         });
 
-        it('stay disabled while the form has unsaved changes', async () => {
+        it('stay disabled while a save is pending or in flight and work after it completes', async () => {
+            let resolveSave: () => void = () => undefined;
+            mockedUpdateSettings.mockReturnValue(
+                new Promise((resolve) => {
+                    resolveSave = () =>
+                        resolve(resolveWithServerState({ ...storedSettings, device_id: 'abcd' }));
+                })
+            );
             await renderLoadedSection();
             expect(discoverButton()).toBeEnabled();
             expect(testButton()).toBeEnabled();
+
+            fireEvent.change(deviceIdField(), { target: { value: 'abcd' } });
+            expect(discoverButton()).toBeDisabled();
+            expect(screen.getByText('VACUUM_SETTINGS_CONNECTION_SAVE_FIRST')).toBeInTheDocument();
+
+            fireEvent.blur(deviceIdField());
+            await waitFor(() => expect(mockedUpdateSettings).toHaveBeenCalledTimes(1));
+            expect(testButton()).toBeDisabled();
+
+            await act(async () => resolveSave());
+            await waitFor(() => expect(discoverButton()).toBeEnabled());
+            expect(testButton()).toBeEnabled();
+        });
+
+        it('stay disabled while a typed key waits for its blur', async () => {
+            await renderLoadedSection();
 
             fireEvent.change(localKeyField(), { target: { value: typedLocalKey } });
 
             expect(discoverButton()).toBeDisabled();
             expect(testButton()).toBeDisabled();
-            expect(screen.getByText('VACUUM_SETTINGS_CONNECTION_SAVE_FIRST')).toBeInTheDocument();
         });
 
         it('fills the address with the discovered one and announces it', async () => {
@@ -298,7 +354,6 @@ describe('VacuumSettingsSection', () => {
 
             await waitFor(() => expect(discoverButton()).toBeDisabled());
             expect(testButton()).toBeEnabled();
-            expect(saveButton()).toBeDisabled();
             expect(screen.getByRole('progressbar')).toBeInTheDocument();
 
             await act(async () => resolveDiscovery({ address: '10.0.0.9' }));

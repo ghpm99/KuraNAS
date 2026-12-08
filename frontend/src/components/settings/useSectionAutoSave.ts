@@ -9,7 +9,10 @@ type UseSectionAutoSaveParams<Values extends object> = {
     isFieldValueValid: (field: keyof Values & string, value: unknown) => boolean;
     knownFields: readonly string[];
     fallbackErrorMessage: string;
+    blurOnlyFields?: readonly string[];
 };
+
+const noBlurOnlyFields: readonly string[] = [];
 
 const sectionErrorKey = '';
 
@@ -32,6 +35,7 @@ const useSectionAutoSave = <Values extends object>({
     isFieldValueValid,
     knownFields,
     fallbackErrorMessage,
+    blurOnlyFields = noBlurOnlyFields,
 }: UseSectionAutoSaveParams<Values>) => {
     const [pendingValues, setPendingValues] = useState<Record<string, unknown>>({});
     const [saveStatus, setSaveStatus] = useState<SettingsGroupSaveStatus>('idle');
@@ -45,6 +49,7 @@ const useSectionAutoSave = <Values extends object>({
         isFieldValueValid,
         knownFields,
         fallbackErrorMessage,
+        blurOnlyFields,
     });
 
     useEffect(() => {
@@ -54,56 +59,73 @@ const useSectionAutoSave = <Values extends object>({
             isFieldValueValid,
             knownFields,
             fallbackErrorMessage,
+            blurOnlyFields,
         };
-    }, [fallbackErrorMessage, isFieldValueValid, knownFields, saveValues, storedValues]);
+    }, [
+        blurOnlyFields,
+        fallbackErrorMessage,
+        isFieldValueValid,
+        knownFields,
+        saveValues,
+        storedValues,
+    ]);
 
     const replacePendingValues = useCallback((nextPendingValues: Record<string, unknown>) => {
         pendingValuesRef.current = nextPendingValues;
         setPendingValues(nextPendingValues);
     }, []);
 
-    const commitPendingValues = useCallback(async () => {
-        const latestInputs = latestInputsRef.current;
-        if (latestInputs.storedValues === null) {
-            return;
-        }
-        const savableValues: Record<string, unknown> = {};
-        for (const [field, value] of Object.entries(pendingValuesRef.current)) {
-            if (latestInputs.isFieldValueValid(field as keyof Values & string, value)) {
-                savableValues[field] = value;
+    const commitPendingValues = useCallback(
+        async (shouldIncludeBlurOnlyFields: boolean) => {
+            const latestInputs = latestInputsRef.current;
+            if (latestInputs.storedValues === null) {
+                return;
             }
-        }
-        if (Object.keys(savableValues).length === 0) {
-            return;
-        }
-        const valuesToSave = { ...latestInputs.storedValues, ...savableValues } as Values;
-        inFlightSaveCountRef.current += 1;
-        setSaveStatus('saving');
-
-        const finishSave = (finalStatus: SettingsGroupSaveStatus) => {
-            inFlightSaveCountRef.current -= 1;
-            replacePendingValues(withoutValuesEqualTo(pendingValuesRef.current, savableValues));
-            if (inFlightSaveCountRef.current === 0) {
-                setSaveStatus(finalStatus);
+            const savableValues: Record<string, unknown> = {};
+            for (const [field, value] of Object.entries(pendingValuesRef.current)) {
+                const isDeferredToBlur =
+                    !shouldIncludeBlurOnlyFields && latestInputs.blurOnlyFields.includes(field);
+                if (isDeferredToBlur) {
+                    continue;
+                }
+                if (latestInputs.isFieldValueValid(field as keyof Values & string, value)) {
+                    savableValues[field] = value;
+                }
             }
-        };
+            if (Object.keys(savableValues).length === 0) {
+                return;
+            }
+            const valuesToSave = { ...latestInputs.storedValues, ...savableValues } as Values;
+            inFlightSaveCountRef.current += 1;
+            setSaveStatus('saving');
 
-        try {
-            await latestInputs.saveValues(valuesToSave);
-            finishSave('saved');
-        } catch (error) {
-            const rejectedField = extractBackendErrorField(error);
-            const errorKey =
-                rejectedField !== undefined &&
-                latestInputsRef.current.knownFields.includes(rejectedField)
-                    ? rejectedField
-                    : sectionErrorKey;
-            const errorMessage =
-                extractBackendErrorMessage(error) ?? latestInputsRef.current.fallbackErrorMessage;
-            setSaveErrors((currentErrors) => ({ ...currentErrors, [errorKey]: errorMessage }));
-            finishSave('idle');
-        }
-    }, [replacePendingValues]);
+            const finishSave = (finalStatus: SettingsGroupSaveStatus) => {
+                inFlightSaveCountRef.current -= 1;
+                replacePendingValues(withoutValuesEqualTo(pendingValuesRef.current, savableValues));
+                if (inFlightSaveCountRef.current === 0) {
+                    setSaveStatus(finalStatus);
+                }
+            };
+
+            try {
+                await latestInputs.saveValues(valuesToSave);
+                finishSave('saved');
+            } catch (error) {
+                const rejectedField = extractBackendErrorField(error);
+                const errorKey =
+                    rejectedField !== undefined &&
+                    latestInputsRef.current.knownFields.includes(rejectedField)
+                        ? rejectedField
+                        : sectionErrorKey;
+                const errorMessage =
+                    extractBackendErrorMessage(error) ??
+                    latestInputsRef.current.fallbackErrorMessage;
+                setSaveErrors((currentErrors) => ({ ...currentErrors, [errorKey]: errorMessage }));
+                finishSave('idle');
+            }
+        },
+        [replacePendingValues]
+    );
 
     const setPendingField = useCallback(
         (field: string, value: unknown) => {
@@ -121,9 +143,15 @@ const useSectionAutoSave = <Values extends object>({
     const changeField = useCallback(
         <Field extends keyof Values & string>(field: Field, value: Values[Field]) => {
             setPendingField(field, value);
-            void commitPendingValues();
+            void commitPendingValues(false);
         },
         [commitPendingValues, setPendingField]
+    );
+
+    const changeBlurOnlyField = useCallback(
+        <Field extends keyof Values & string>(field: Field, value: Values[Field]) =>
+            setPendingField(field, value),
+        [setPendingField]
     );
 
     const changeTextField = useCallback(
@@ -136,20 +164,27 @@ const useSectionAutoSave = <Values extends object>({
             }
             debounceTimersRef.current[field] = setTimeout(() => {
                 delete debounceTimersRef.current[field];
-                void commitPendingValues();
+                void commitPendingValues(false);
             }, textInputDebounceMs);
         },
         [commitPendingValues, setPendingField]
     );
 
-    const flushPendingValues = useCallback(() => {
-        const timers = debounceTimersRef.current;
-        for (const field of Object.keys(timers)) {
-            clearTimeout(timers[field]);
-            delete timers[field];
-        }
-        void commitPendingValues();
-    }, [commitPendingValues]);
+    const flushWith = useCallback(
+        (shouldIncludeBlurOnlyFields: boolean) => {
+            const timers = debounceTimersRef.current;
+            for (const field of Object.keys(timers)) {
+                clearTimeout(timers[field]);
+                delete timers[field];
+            }
+            void commitPendingValues(shouldIncludeBlurOnlyFields);
+        },
+        [commitPendingValues]
+    );
+
+    const flushPendingValues = useCallback(() => flushWith(false), [flushWith]);
+
+    const flushBlurOnlyValues = useCallback(() => flushWith(true), [flushWith]);
 
     useEffect(() => {
         const timers = debounceTimersRef.current;
@@ -159,7 +194,7 @@ const useSectionAutoSave = <Values extends object>({
                 clearTimeout(timers[field]);
             }
             if (hasPendingText) {
-                void commitPendingValues();
+                void commitPendingValues(false);
             }
         };
     }, [commitPendingValues]);
@@ -180,7 +215,9 @@ const useSectionAutoSave = <Values extends object>({
         sectionError: saveErrors[sectionErrorKey],
         changeField,
         changeTextField,
+        changeBlurOnlyField,
         flushPendingValues,
+        flushBlurOnlyValues,
         getFieldError,
     };
 };

@@ -1,8 +1,10 @@
 import { Alert, Button, CircularProgress } from '@mui/material';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { toSavedVacuumCloudSettings } from '@/features/vacuum/toSavedVacuumCloudSettings';
+import { useVacuumCloudSettingsForm } from '@/features/vacuum/useVacuumCloudSettingsForm';
 import { useVacuumCloudSettingsQuery } from '@/features/vacuum/useVacuumCloudSettingsQuery';
 import { resolveVacuumFailureMessage } from '@/features/vacuum/vacuumFailures';
+import SettingsSaveStatus from './SettingsSaveStatus';
 import VacuumCloudSettingsForm from './VacuumCloudSettingsForm';
 import styles from './VacuumSettingsSection.module.css';
 
@@ -15,11 +17,17 @@ const VacuumCloudSettingsSection = ({ className = '' }: VacuumCloudSettingsSecti
     const settingsQuery = useVacuumCloudSettingsQuery();
     const isLoadFailed = settingsQuery.isError && settingsQuery.data === undefined;
     const isFormVisible = !settingsQuery.isPending && !isLoadFailed;
+    const form = useVacuumCloudSettingsForm(
+        isFormVisible ? toSavedVacuumCloudSettings(settingsQuery.data) : null
+    );
 
     return (
         <section className={`${className} ${styles.section}`.trim()}>
             <div className={styles.header}>
-                <h2 className={styles.title}>{t('VACUUM_CLOUD_SETTINGS_TITLE')}</h2>
+                <div className={styles.titleRow}>
+                    <h2 className={styles.title}>{t('VACUUM_CLOUD_SETTINGS_TITLE')}</h2>
+                    {isFormVisible ? <SettingsSaveStatus status={form.saveStatus} /> : null}
+                </div>
                 <p className={styles.description}>{t('VACUUM_CLOUD_SETTINGS_DESCRIPTION')}</p>
             </div>
             {settingsQuery.isPending ? <CircularProgress size={20} /> : null}
@@ -42,11 +50,7 @@ const VacuumCloudSettingsSection = ({ className = '' }: VacuumCloudSettingsSecti
                     )}
                 </Alert>
             ) : null}
-            {isFormVisible ? (
-                <VacuumCloudSettingsForm
-                    savedSettings={toSavedVacuumCloudSettings(settingsQuery.data)}
-                />
-            ) : null}
+            {isFormVisible ? <VacuumCloudSettingsForm form={form} /> : null}
         </section>
     );
 };

@@ -49,9 +49,11 @@
     color: var(--app-color-text-secondary);
 }
 
-.actions {
+.titleRow {
     display: flex;
-    justify-content: flex-end;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--app-spacing-3);
 }
 
 .touchTarget {

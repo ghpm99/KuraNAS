@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { createServerFailure } from '@/features/vacuum/testSupport/createServerFailure';
 import { renderWithVacuumProviders } from '@/features/vacuum/testSupport/renderWithVacuumProviders';
 import {
@@ -28,7 +28,9 @@ const storedSettings = { access_id: 'abc123', region: 'eu', has_access_secret: t
 
 const accessIdField = () => screen.getByLabelText('VACUUM_CLOUD_SETTINGS_ACCESS_ID_LABEL');
 const accessSecretField = () => screen.getByLabelText('VACUUM_CLOUD_SETTINGS_ACCESS_SECRET_LABEL');
-const saveButton = () => screen.getByRole('button', { name: 'VACUUM_CLOUD_SETTINGS_SAVE' });
+const regionField = () =>
+    screen.getByRole('combobox', { name: 'VACUUM_CLOUD_SETTINGS_REGION_LABEL' });
+const debouncedSaveTimeoutMs = { timeout: 3000 };
 const testButton = () => screen.getByRole('button', { name: 'VACUUM_CLOUD_SETTINGS_TEST' });
 
 const renderLoadedSection = async (settings: unknown = storedSettings) => {
@@ -82,26 +84,75 @@ describe('VacuumCloudSettingsSection', () => {
         expect(await screen.findByText('cloud unavailable')).toBeInTheDocument();
     });
 
-    it('keeps save disabled until something changes and test disabled while unsaved', async () => {
+    it('blocks the cloud test while an edit waits to be saved and releases it afterwards', async () => {
+        let resolveSave: () => void = () => undefined;
+        mockedUpdateSettings.mockReturnValue(
+            new Promise((resolve) => {
+                resolveSave = () => resolve({ ...storedSettings, access_id: 'abc1234' });
+            })
+        );
         await renderLoadedSection();
-
-        expect(saveButton()).toBeDisabled();
         expect(testButton()).toBeEnabled();
 
         fireEvent.change(accessIdField(), { target: { value: 'abc1234' } });
 
-        expect(saveButton()).toBeEnabled();
         expect(testButton()).toBeDisabled();
         expect(screen.getByText('VACUUM_CLOUD_SETTINGS_TEST_SAVE_FIRST')).toBeInTheDocument();
+
+        fireEvent.blur(accessIdField());
+        await waitFor(() => expect(mockedUpdateSettings).toHaveBeenCalledTimes(1));
+        expect(testButton()).toBeDisabled();
+
+        mockedGetSettings.mockResolvedValue({ ...storedSettings, access_id: 'abc1234' });
+        await act(async () => resolveSave());
+        await waitFor(() => expect(testButton()).toBeEnabled());
     });
 
-    it('saves once even on a double click and clears the secret field', async () => {
+    it('saves a typed access id once after the debounce with the stored region and an empty secret', async () => {
+        mockedUpdateSettings.mockResolvedValue(storedSettings);
+        await renderLoadedSection();
+
+        fireEvent.change(accessIdField(), { target: { value: 'abc1234' } });
+        expect(mockedUpdateSettings).not.toHaveBeenCalled();
+
+        await waitFor(
+            () => expect(mockedUpdateSettings).toHaveBeenCalledTimes(1),
+            debouncedSaveTimeoutMs
+        );
+        expect(mockedUpdateSettings).toHaveBeenCalledWith({
+            access_id: 'abc1234',
+            access_secret: '',
+            region: 'eu',
+        });
+        expect(await screen.findByText('SETTINGS_SAVE_STATUS_SAVED')).toBeInTheDocument();
+    });
+
+    it('saves a region change immediately', async () => {
+        mockedUpdateSettings.mockResolvedValue({ ...storedSettings, region: 'us' });
+        await renderLoadedSection();
+
+        fireEvent.mouseDown(regionField());
+        fireEvent.click(
+            await screen.findByRole('option', { name: 'VACUUM_CLOUD_SETTINGS_REGION_US' })
+        );
+
+        await waitFor(() => expect(mockedUpdateSettings).toHaveBeenCalledTimes(1));
+        expect(mockedUpdateSettings).toHaveBeenCalledWith({
+            access_id: 'abc123',
+            access_secret: '',
+            region: 'us',
+        });
+    });
+
+    it('sends the typed secret only on blur and clears the field afterwards', async () => {
         mockedUpdateSettings.mockResolvedValue(storedSettings);
         await renderLoadedSection();
 
         fireEvent.change(accessSecretField(), { target: { value: 's'.repeat(32) } });
-        fireEvent.click(saveButton());
-        fireEvent.click(saveButton());
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        expect(mockedUpdateSettings).not.toHaveBeenCalled();
+
+        fireEvent.blur(accessSecretField());
 
         await waitFor(() => expect(mockedUpdateSettings).toHaveBeenCalledTimes(1));
         expect(mockedUpdateSettings).toHaveBeenCalledWith({
@@ -112,14 +163,37 @@ describe('VacuumCloudSettingsSection', () => {
         await waitFor(() => expect(accessSecretField()).toHaveValue(''));
     });
 
-    it('shows the server validation message when saving is refused', async () => {
+    it('does not send anything when the secret field is blurred empty', async () => {
+        await renderLoadedSection();
+
+        fireEvent.change(accessSecretField(), { target: { value: 'x' } });
+        fireEvent.change(accessSecretField(), { target: { value: '' } });
+        fireEvent.blur(accessSecretField());
+        await new Promise((resolve) => setTimeout(resolve, 100));
+
+        expect(mockedUpdateSettings).not.toHaveBeenCalled();
+    });
+
+    it('reverts the refused secret and shows the server validation message', async () => {
         mockedUpdateSettings.mockRejectedValue(createServerFailure(400, 'segredo inválido'));
         await renderLoadedSection();
 
         fireEvent.change(accessSecretField(), { target: { value: 'short' } });
-        fireEvent.click(saveButton());
+        fireEvent.blur(accessSecretField());
 
         expect(await screen.findByText('segredo inválido')).toBeInTheDocument();
+        expect(accessSecretField()).toHaveValue('');
+    });
+
+    it('reverts a refused access id to the stored one', async () => {
+        mockedUpdateSettings.mockRejectedValue(createServerFailure(400, 'id inválido'));
+        await renderLoadedSection();
+
+        fireEvent.change(accessIdField(), { target: { value: 'bad' } });
+        fireEvent.blur(accessIdField());
+
+        expect(await screen.findByText('id inválido')).toBeInTheDocument();
+        expect(accessIdField()).toHaveValue('abc123');
     });
 
     it('reports the cloud test success', async () => {

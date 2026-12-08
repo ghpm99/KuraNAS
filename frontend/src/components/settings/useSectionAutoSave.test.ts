@@ -228,4 +228,82 @@ describe('components/settings/useSectionAutoSave', () => {
         expect(saveValues).not.toHaveBeenCalled();
         expect(result.current.values).toBeNull();
     });
+
+    describe('blur-only fields', () => {
+        type SecretValues = { name: string; secret: string };
+        const storedSecretValues: SecretValues = { name: 'stored', secret: '' };
+
+        const renderSecretAutoSave = () => {
+            const saveValues = jest.fn().mockResolvedValue(undefined);
+            const hook = renderHook(() =>
+                useSectionAutoSave<SecretValues>({
+                    storedValues: storedSecretValues,
+                    saveValues,
+                    isFieldValueValid: (field, value) => field !== 'secret' || value !== '',
+                    knownFields: ['name', 'secret'],
+                    fallbackErrorMessage,
+                    blurOnlyFields: ['secret'],
+                })
+            );
+            return { ...hook, saveValues };
+        };
+
+        it('does not send the blur-only field on the debounce, on a plain blur or on unmount', async () => {
+            const { result, saveValues, unmount } = renderSecretAutoSave();
+
+            act(() => {
+                result.current.changeBlurOnlyField('secret', 'hidden');
+            });
+            await act(async () => {
+                jest.advanceTimersByTime(textInputDebounceMs);
+                result.current.flushPendingValues();
+                unmount();
+            });
+
+            expect(saveValues).not.toHaveBeenCalled();
+        });
+
+        it('sends the blur-only field with the stored values on its own blur', async () => {
+            const { result, saveValues } = renderSecretAutoSave();
+
+            act(() => {
+                result.current.changeBlurOnlyField('secret', 'hidden');
+            });
+            await act(async () => {
+                result.current.flushBlurOnlyValues();
+            });
+
+            expect(saveValues).toHaveBeenCalledTimes(1);
+            expect(saveValues).toHaveBeenCalledWith({ name: 'stored', secret: 'hidden' });
+            expect(result.current.values?.secret).toBe('');
+        });
+
+        it('keeps the blur-only field pending when the debounce saves another field', async () => {
+            const { result, saveValues } = renderSecretAutoSave();
+
+            act(() => {
+                result.current.changeBlurOnlyField('secret', 'hidden');
+                result.current.changeTextField('name', 'typed');
+            });
+            await act(async () => {
+                jest.advanceTimersByTime(textInputDebounceMs);
+            });
+
+            expect(saveValues).toHaveBeenCalledWith({ name: 'typed', secret: '' });
+            expect(result.current.values?.secret).toBe('hidden');
+        });
+
+        it('does not send an empty blur-only field', async () => {
+            const { result, saveValues } = renderSecretAutoSave();
+
+            act(() => {
+                result.current.changeBlurOnlyField('secret', '');
+            });
+            await act(async () => {
+                result.current.flushBlurOnlyValues();
+            });
+
+            expect(saveValues).not.toHaveBeenCalled();
+        });
+    });
 });
