@@ -25,6 +25,9 @@ const ConfigWizardScreen = () => {
         t,
         isLoading,
         isError,
+        loadFailureKind,
+        loadFailureMessage,
+        reload,
         restartRequired,
         steps,
         activeStep,
@@ -157,12 +160,23 @@ const ConfigWizardScreen = () => {
     }
 
     if (isError) {
+        const isLoopbackOnly = loadFailureKind === 'loopbackOnly';
+        const alertMessage =
+            loadFailureKind === 'serverUnreachable'
+                ? t('ENV_WIZARD_SERVER_UNREACHABLE')
+                : (loadFailureMessage ?? t('ENV_WIZARD_LOAD_ERROR'));
         return (
             <div className={styles.page}>
-                <Alert severity="warning">{t('ENV_WIZARD_LOAD_ERROR')}</Alert>
-                <p className={styles.hint}>{t('ENV_WIZARD_LOOPBACK_HELP')}</p>
-                <Button component={Link} to={appRoutes.about} variant="text">
-                    {t('ABOUT')}
+                <Alert severity="warning">{alertMessage}</Alert>
+                {isLoopbackOnly ? (
+                    <p className={styles.hint}>{t('ENV_WIZARD_LOOPBACK_HELP')}</p>
+                ) : (
+                    <Button variant="outlined" onClick={reload}>
+                        {t('ENV_WIZARD_RETRY')}
+                    </Button>
+                )}
+                <Button component={Link} to={appRoutes.settings} variant="text">
+                    {t('SETTINGS')}
                 </Button>
             </div>
         );

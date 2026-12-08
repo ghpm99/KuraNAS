@@ -11,6 +11,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSnackbar } from 'notistack';
 import { useMemo, useState } from 'react';
+import { classifyEnvLoadFailure } from './classifyEnvLoadFailure';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 
 export const ENV_STEP_GROUPS = ['general', 'database', 'access', 'email', 'ai', 'workers'] as const;
@@ -43,7 +44,7 @@ export const useConfigWizard = () => {
     const { enqueueSnackbar } = useSnackbar();
     const queryClient = useQueryClient();
 
-    const { data, isLoading, isError } = useQuery<EnvConfig>({
+    const { data, isLoading, isError, error, refetch } = useQuery<EnvConfig>({
         queryKey: ENV_QUERY_KEY,
         queryFn: getEnvConfig,
         retry: false,
@@ -170,6 +171,9 @@ export const useConfigWizard = () => {
         t,
         isLoading,
         isError,
+        loadFailureKind: classifyEnvLoadFailure(error),
+        loadFailureMessage: extractBackendErrorMessage(error),
+        reload: () => void refetch(),
         restartRequired: data?.restart_required ?? false,
         steps,
         activeStep,

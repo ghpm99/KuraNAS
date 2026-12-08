@@ -68,15 +68,56 @@ describe('components/configWizard/ConfigWizardScreen', () => {
         jest.clearAllMocks();
     });
 
-    it('renders an error fallback when the backend rejects (loopback-gated)', async () => {
-        mockedGetEnvConfig.mockRejectedValue(new Error('forbidden'));
+    it('explains the loopback-only restriction verbatim without a retry button', async () => {
+        mockedGetEnvConfig.mockRejectedValue({
+            response: { status: 403, data: { error: 'only-from-server', reason: 'loopback_only' } },
+        });
 
         renderWizard();
 
-        await waitFor(() => {
-            expect(screen.getByText('ENV_WIZARD_LOAD_ERROR')).toBeInTheDocument();
-        });
+        expect(await screen.findByText('only-from-server')).toBeInTheDocument();
         expect(screen.getByText('ENV_WIZARD_LOOPBACK_HELP')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'ENV_WIZARD_RETRY' })).not.toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'SETTINGS' })).toHaveAttribute('href', '/settings');
+    });
+
+    it('shows the unreachable message with retry when there is no response', async () => {
+        mockedGetEnvConfig.mockRejectedValueOnce(new Error('Network Error'));
+        mockedGetEnvConfig.mockResolvedValue(sampleConfig);
+
+        renderWizard();
+
+        expect(await screen.findByText('ENV_WIZARD_SERVER_UNREACHABLE')).toBeInTheDocument();
+        expect(screen.queryByText('ENV_WIZARD_LOOPBACK_HELP')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'ENV_WIZARD_RETRY' }));
+
+        await waitFor(() => {
+            expect(screen.getByLabelText('ENV_FIELD_LANGUAGE')).toBeInTheDocument();
+        });
+        expect(mockedGetEnvConfig).toHaveBeenCalledTimes(2);
+    });
+
+    it('shows the server message with retry for other HTTP errors', async () => {
+        mockedGetEnvConfig.mockRejectedValue({
+            response: { status: 403, data: { error: 'ip-blocked', ip: '10.0.0.2' } },
+        });
+
+        renderWizard();
+
+        expect(await screen.findByText('ip-blocked')).toBeInTheDocument();
+        expect(screen.queryByText('ENV_WIZARD_LOOPBACK_HELP')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'ENV_WIZARD_RETRY' })).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'SETTINGS' })).toBeInTheDocument();
+    });
+
+    it('falls back to the generic load error when the server sends no message', async () => {
+        mockedGetEnvConfig.mockRejectedValue({ response: { status: 500, data: {} } });
+
+        renderWizard();
+
+        expect(await screen.findByText('ENV_WIZARD_LOAD_ERROR')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'ENV_WIZARD_RETRY' })).toBeInTheDocument();
     });
 
     it('renders the first step fields and edits a value', async () => {
