@@ -14,6 +14,7 @@ export const mapFileDataToLibraryItem = (file: FileData): ImageLibraryItem => ({
     category: 'other',
     starred: file.starred,
     tier: file.tier ?? '',
+    created_at: file.created_at,
     updated_at: file.updated_at,
 });
 

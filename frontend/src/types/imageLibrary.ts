@@ -41,7 +41,7 @@ export const imageFormats = [
 
 export type ImageFormat = (typeof imageFormats)[number];
 
-export type ImageLibrarySort = 'taken_at' | 'name' | 'size';
+export type ImageLibrarySort = 'taken_at' | 'added_at' | 'name' | 'size';
 export type ImageLibrarySortOrder = 'asc' | 'desc';
 
 export type ImageLibraryOrdering = {
@@ -73,6 +73,7 @@ export type ImageLibraryItem = {
     category: ImageCategory;
     starred: boolean;
     tier: string;
+    created_at: string;
     updated_at: string;
 };
 

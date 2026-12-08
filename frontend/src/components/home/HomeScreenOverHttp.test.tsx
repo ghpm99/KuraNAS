@@ -72,8 +72,19 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
             counts: {},
         }),
         '/analytics/health': healthyHealthRoute,
-        '/files/images': () => ({
-            items: [{ id: 41, name: 'cover.jpg', created_at: '2026-03-14T12:00:00Z' }],
+        '/image/library': () => ({
+            items: [
+                {
+                    file_id: 41,
+                    name: 'cover.jpg',
+                    path: '/photos/cover.jpg',
+                    format: '.jpg',
+                    created_at: '2026-03-14T12:00:00Z',
+                },
+            ],
+            has_next: false,
+            next_cursor: '',
+            page_size: 6,
         }),
         '/files/starred': () => ({
             items: [{ ...recentFile, id: 31, name: 'favorite.mp4', format: '.mp4' }],
@@ -119,7 +130,7 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
     const emptyRoutes = (): Record<string, Handler> => ({
         ...populatedRoutes(),
         '/analytics/recent-files': () => [],
-        '/files/images': () => ({ items: [] }),
+        '/image/library': () => ({ items: [], has_next: false, next_cursor: '', page_size: 6 }),
         '/files/starred': () => ({ items: [] }),
         '/video/continue': () => [],
         '/music/player-state/queue': () => ({ items: [], current_index: 0 }),
@@ -172,7 +183,7 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
         expect(blockTitles).toEqual([
             'VIDEO_CONTINUE_WATCHING',
             'HOME_CONTINUE_LISTENING',
-            'NAV_IMAGES',
+            'HOME_RECENT_PHOTOS',
             'RECENT_FILES',
             'STARRED_FILES',
             'STATUS_SYSTEM_TITLE',
@@ -217,6 +228,37 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
         expect(mockNavigate).toHaveBeenCalledWith({
             pathname: '/files',
             search: '?path=%2Fphotos%2Fphoto.jpg',
+        });
+    });
+
+    it('asks the library for the six most recently added photos', async () => {
+        installServer(populatedRoutes());
+        renderHome();
+        await screen.findByText('cover.jpg');
+
+        expect(apiBaseGet).toHaveBeenCalledWith(
+            '/image/library',
+            expect.objectContaining({
+                params: expect.objectContaining({
+                    sort: 'added_at',
+                    order: 'desc',
+                    page_size: 6,
+                }),
+            })
+        );
+    });
+
+    it('opens a recent photo in the gallery viewer by its file id', async () => {
+        installServer(populatedRoutes());
+        renderHome();
+
+        fireEvent.click(await screen.findByRole('button', { name: /IMAGES_OPEN_IMAGE_ARIA/ }));
+
+        expect(mockOpenMediaItem).toHaveBeenCalledWith({
+            id: 41,
+            name: 'cover.jpg',
+            format: '.jpg',
+            path: '/photos/cover.jpg',
         });
     });
 

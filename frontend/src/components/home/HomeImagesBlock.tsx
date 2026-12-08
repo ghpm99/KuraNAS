@@ -2,6 +2,7 @@ import { appRoutes } from '@/app/routes';
 import useMediaOpener from '@/components/hooks/useMediaOpener/useMediaOpener';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { getApiV1BaseUrl } from '@/service/apiUrl';
+import type { ImageLibraryItem } from '@/types/imageLibrary';
 import { formatDate } from '@/utils';
 import HomeBlock from './HomeBlock';
 import styles from './HomeScreen.module.css';
@@ -10,6 +11,13 @@ import useHomeImagesBlock from './useHomeImagesBlock';
 const imageThumbnailUrl = (imageId: number) =>
     `${getApiV1BaseUrl()}/files/thumbnail/${imageId}?width=480&height=360`;
 
+const toOpenableImage = (image: ImageLibraryItem) => ({
+    id: image.file_id,
+    name: image.name,
+    format: image.format,
+    path: image.path,
+});
+
 const HomeImagesBlock = () => {
     const { t } = useI18n();
     const { openMediaItem } = useMediaOpener();
@@ -17,7 +25,7 @@ const HomeImagesBlock = () => {
 
     return (
         <HomeBlock
-            title={t('NAV_IMAGES')}
+            title={t('HOME_RECENT_PHOTOS')}
             description={t('HOME_IMAGES_DESCRIPTION')}
             linkLabel={t('NAV_IMAGES')}
             linkTo={appRoutes.images}
@@ -32,14 +40,14 @@ const HomeImagesBlock = () => {
             <div className={styles.imageGrid}>
                 {recentImages.map((image) => (
                     <button
-                        key={image.id}
+                        key={image.file_id}
                         type="button"
                         className={styles.imageCard}
-                        onClick={() => openMediaItem(image)}
+                        onClick={() => openMediaItem(toOpenableImage(image))}
                         aria-label={t('IMAGES_OPEN_IMAGE_ARIA', { name: image.name })}
                     >
                         <img
-                            src={imageThumbnailUrl(image.id)}
+                            src={imageThumbnailUrl(image.file_id)}
                             alt={image.name}
                             className={styles.imageCardImage}
                             loading="lazy"

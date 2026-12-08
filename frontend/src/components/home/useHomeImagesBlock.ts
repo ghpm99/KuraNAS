@@ -1,13 +1,32 @@
-import { getImageFiles } from '@/service/image';
+import { getImageLibraryPage } from '@/service/image';
+import type { ImageLibraryFilters, ImageLibraryOrdering } from '@/types/imageLibrary';
 import { useQuery } from '@tanstack/react-query';
 import { buildHomeQueryFailure } from './homeQueryFailure';
 
 const homeImagesLimit = 6;
 
+const unfilteredLibrary: ImageLibraryFilters = {
+    nameQuery: '',
+    categories: [],
+    isStarredOnly: false,
+    formats: [],
+    camera: '',
+    takenFrom: '',
+    takenTo: '',
+    folder: '',
+};
+
+const recentlyAddedFirst: ImageLibraryOrdering = { sort: 'added_at', order: 'desc' };
+
 const useHomeImagesBlock = () => {
     const imagesQuery = useQuery({
         queryKey: ['home', 'images'],
-        queryFn: () => getImageFiles(1, homeImagesLimit, 'date'),
+        queryFn: () =>
+            getImageLibraryPage({
+                filters: unfilteredLibrary,
+                ordering: recentlyAddedFirst,
+                pageSize: homeImagesLimit,
+            }),
         retry: false,
     });
 
