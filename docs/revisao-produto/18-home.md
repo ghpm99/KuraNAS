@@ -1,0 +1,55 @@
+# 18 — Home
+
+Spec: [`docs/especificacao/14-home.md`](../especificacao/14-home.md) + [`00`](../especificacao/00-padroes-transversais.md).
+
+## Diagnóstico (2026-12-08)
+
+**Como funciona hoje.** Web em `/home` (`components/home/HomeScreen.tsx`, `useHomeScreen.ts`, `HomeSectionShell.tsx`): seis blocos na ordem Recentes, Imagens, Favoritos, Música, Vídeo, Situação. Uma query junta `/analytics/storage`, `/analytics/health` e `/analytics/recent-files` num `Promise.all`; as demais são separadas (`/files/starred`, `/files/images?group_by=date`, `/video/continue` + `/video/playback/state`, `/music/player-state` + fila). `HomeSectionShell` só conhece carregando/vazio. Android (`feature/home`): uma chamada composta de cinco endpoints num `safeApiCall` (`HomeRepository.kt:31-46`); qualquer falha vira erro da tela inteira; mostra armazenamento, quatro atalhos e "Acessados recentemente" (ordenado por criação). Kiosk fora do escopo (spec 25).
+
+**Backend.** `recent_files.sql` ordena só por `created_at`, sem desempate por `id` e sem excluir os caminhos temporários que `storage_kpis.sql` exclui (RN-05, RF-04, 00/RN-17); 500 de `files`/`image` via `Logger.CompleteWithErrorLog` sem stack (00/RN-42, a confirmar); fotos da Home vêm por data EXIF, não pela adição (RF-03); não há contagem de tarefas em andamento (RF-06).
+
+**Frontend.** Nenhum bloco trata erro — falha vira vazio ou skeleton eterno, e a falha de `/analytics/health` derruba "Arquivos recentes" (RN-01, RN-02, CA-03); ordem diferente da spec; faltam Atalhos (RF-07), Recarregar (RF-08), backup e tarefas na Situação (RF-06); favoritos em ordem alfabética (RF-05); vídeo sem série/episódio (RF-01); música sem tocadas recentemente nem "tocar" (RF-02); links levam ao índice da seção, não à lista completa (RN-04, CA-07); upload, exclusão, vídeo assistido e música tocada não atualizam a Home (RN-03, CA-05); vazio sem ação (CA-02); sem render sem mock nem seam test; 11 chaves `HOME_*` órfãs.
+
+**Android.** Um bloco derruba todos (RN-01, CA-10); faltam os blocos de RF-09; rótulo "Acessados recentemente" descreve lista por criação; duas chamadas buscadas e descartadas; comentários de corpo em `HomeScreen.kt:67-68`; sem testes.
+
+### Escolhas técnicas (provisórias, revisáveis pelo dono)
+- E1. Ordem dos blocos da spec: Vídeo, Música, Fotos, Arquivos, Favoritos, Situação, Atalhos (D-01 da spec mantém ordem fixa).
+- E2. Um `HomeBlock` genérico (carregando, erro com "Tentar de novo", vazio com ação, "Ver todos") e uma consulta por bloco sob `['home', <bloco>]`; Recarregar invalida `['home']` mantendo o conteúdo.
+- E3. "Arquivos recentes" = `GREATEST(created_at, updated_at)` (adicionados ou modificados), desempate por `id`.
+- E4. "Fotos recentes" = adicionadas ao servidor (`created_at`), não a data EXIF.
+- E5. Música sem fila: até 6 tocadas recentemente; clicar toca a faixa.
+- E6. Situação destaca: indexação com `status=error` ou erros nas últimas 24 h; backup `failed` ou com `last_error`; tarefas em andamento = `queued` + `running` (contagem nova, endpoint pequeno). Cada destaque leva à tela que resolve.
+- E7. "Ver todos": Vídeo → continuar assistindo, Música → música, Fotos → imagens, Arquivos → recentes, Favoritos → favoritos.
+- E8. Vídeo fora de série mostra o nome do arquivo.
+
+## Lacunas
+
+### Backend
+- [ ] 01. `/analytics/recent-files` por `GREATEST(created_at, updated_at)` com desempate por `id`, sem caminhos temporários — E3, `RN-05`, `RF-04`, `00/RN-17`.
+- [ ] 02. 500 de `files` e `image` com stack no log de arquivo — `00/RN-42`.
+- [ ] 03. Fotos recentes pela adição ao servidor — E4, `RF-03`.
+- [ ] 04. Contagem de tarefas em andamento (endpoint pequeno) — E6, `RF-06`.
+
+### Frontend
+- [ ] 05. `HomeBlock` com erro e "Tentar de novo" por bloco, vazio com ação, uma consulta por bloco (sai o `Promise.all` de analytics) — E2, `RN-01`, `RN-02`, `CA-02`, `CA-03`.
+- [ ] 06. Ordem dos blocos da spec — E1.
+- [ ] 07. Recarregar no cabeçalho — E2, `RF-08`.
+- [ ] 08. Favoritos pelos favoritados mais recentemente — `RF-05`, `CA-06`.
+- [ ] 09. Continuar assistindo: série e episódio, retoma do ponto, bloco independente do estado de reprodução — E8, `RF-01`, `CA-04`.
+- [ ] 10. Continuar ouvindo: tocadas recentemente quando a fila está vazia e "tocar" — E5, `RF-02`.
+- [ ] 11. Fotos recentes pela adição — E4, `RF-03`. Depende da 03.
+- [ ] 12. Situação com backup e tarefas, destaque com link para a tela que resolve — E6, `RF-06`, `CA-08`, `CA-09`. Depende da 04.
+- [ ] 13. Atalhos (enviar arquivos, música, vídeos, fotos, documentos, busca) — `RF-07`.
+- [ ] 14. "Ver todos" em cada bloco de conteúdo levando à lista completa — E7, `RN-04`, `CA-07`.
+- [ ] 15. Home reflete upload, exclusão, restauração, vídeo assistido e música tocada — `RN-03`, `CA-05`.
+- [ ] 16. Render sem mock e seam tests por bloco; saem as chaves `HOME_*` órfãs — `00/RN-30`.
+
+### Android
+- [ ] 17. Blocos independentes: um estado por bloco, falha de um não derruba os outros — `RN-01`, `CA-10`.
+- [ ] 18. Recentes com o rótulo certo; saem as chamadas descartadas e os comentários de corpo — `RN-05`.
+- [ ] 19. Blocos de `RF-09`: continuar assistindo, continuar ouvindo, fotos recentes, favoritos e situação — `RF-09`. Um sub-item por bloco.
+- [ ] 20. Testes do ViewModel com um bloco falhando — `CA-10`.
+
+### Decisões do dono
+- 🚫 D1. Blocos configuráveis (spec D-01): provisório ordem fixa (E1).
+- 🚫 D2. Atalhos da Home Android: os seis do RF-07 ou os quatro atuais.
