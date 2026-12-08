@@ -18,6 +18,7 @@ const (
 	EventTypeAIProviderUnavailable EventType = "AI_PROVIDER_UNAVAILABLE"
 	EventTypeOllamaDaemonStarted   EventType = "OLLAMA_DAEMON_STARTED"
 	EventTypeOllamaDaemonDown      EventType = "OLLAMA_DAEMON_UNREACHABLE"
+	EventTypeMachineShutdown       EventType = "MACHINE_SHUTDOWN"
 )
 
 type EventModel struct {

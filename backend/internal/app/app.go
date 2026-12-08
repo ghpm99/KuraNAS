@@ -420,6 +420,23 @@ func (app *Application) Run(addr string, enableGraceFul bool) error {
 	return nil
 }
 
+// StopForMachineShutdown records that the host machine is powering off, then
+// stops the application like Stop.
+func (app *Application) StopForMachineShutdown() error {
+	if app == nil {
+		return nil
+	}
+
+	if app.SystemEvents != nil {
+		if err := app.SystemEvents.RecordMachineShutdown(); err != nil {
+			log.Printf("[APP] Failed to record machine shutdown system event: %v", err)
+			applog.Warn("failed to record machine shutdown system event", "error", err.Error())
+		}
+	}
+
+	return app.Stop()
+}
+
 func (app *Application) Stop() error {
 	if app == nil {
 		return nil

@@ -88,6 +88,23 @@ func (p *program) Stop(s service.Service) error {
 	return nil
 }
 
+func (p *program) Shutdown(s service.Service) error {
+	if p.logger != nil {
+		p.logger.Info("Desligamento do sistema detectado, parando serviço KuraNAS")
+	}
+
+	if p.app != nil && p.app.Context != nil {
+		p.app.StopForMachineShutdown()
+		close(p.quit)
+	}
+
+	if p.logger != nil {
+		p.logger.Info("Serviço KuraNAS parado para desligamento do sistema.")
+	}
+
+	return nil
+}
+
 func main() {
 	svcConfig := &service.Config{
 		Name:        "KuraNAS",

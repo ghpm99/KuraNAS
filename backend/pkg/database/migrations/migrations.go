@@ -278,6 +278,9 @@ var DedupeHomeFileActivePathAndCreateUniqueIndexQuery string
 //go:embed queries/0089_add_player_state_is_playing.sql
 var AddPlayerStateIsPlayingQuery string
 
+//go:embed queries/0090_extend_system_event_type_check_machine_shutdown.sql
+var ExtendSystemEventTypeCheckMachineShutdownQuery string
+
 func defaultMigrationFunc(query string) func(tx *sql.Tx) error {
 	return func(tx *sql.Tx) error {
 		_, err := tx.Exec(query)
@@ -567,6 +570,10 @@ func systemEventMigrationList() {
 
 	addMigration("0033_extend_system_event_type_check_ollama",
 		defaultMigrationFunc(ExtendSystemEventTypeCheckOllamaQuery))
+
+	addMigrationRequiring("0090_extend_system_event_type_check_machine_shutdown",
+		[]string{"0033_extend_system_event_type_check_ollama"},
+		defaultMigrationFunc(ExtendSystemEventTypeCheckMachineShutdownQuery))
 }
 
 func capturesMigrationList() {

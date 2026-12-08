@@ -261,11 +261,13 @@ func TestApplicationRunAndStopSuccess(t *testing.T) {
 }
 
 type systemEventServiceSpy struct {
-	startupCalls  int
-	shutdownCalls int
-	eventCalls    int
-	startupErr    error
-	shutdownErr   error
+	startupCalls         int
+	shutdownCalls        int
+	machineShutdownCalls int
+	eventCalls           int
+	startupErr           error
+	shutdownErr          error
+	machineShutdownErr   error
 }
 
 func (s *systemEventServiceSpy) RecordStartup() error {
@@ -276,6 +278,11 @@ func (s *systemEventServiceSpy) RecordStartup() error {
 func (s *systemEventServiceSpy) RecordShutdown() error {
 	s.shutdownCalls++
 	return s.shutdownErr
+}
+
+func (s *systemEventServiceSpy) RecordMachineShutdown() error {
+	s.machineShutdownCalls++
+	return s.machineShutdownErr
 }
 
 func (s *systemEventServiceSpy) RecordEvent(systemevent.EventType, string) error {

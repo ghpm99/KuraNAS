@@ -9,9 +9,10 @@ import (
 )
 
 const (
-	defaultSource       = "backend"
-	startupDescription  = "KuraNAS system startup"
-	shutdownDescription = "KuraNAS system shutdown"
+	defaultSource              = "backend"
+	startupDescription         = "KuraNAS system startup"
+	shutdownDescription        = "KuraNAS system shutdown"
+	machineShutdownDescription = "Machine shutdown"
 )
 
 type Service struct {
@@ -36,6 +37,12 @@ func (s *Service) RecordStartup() error {
 
 func (s *Service) RecordShutdown() error {
 	return s.recordEvent(EventTypeShutdown, shutdownDescription)
+}
+
+// RecordMachineShutdown persists that the host machine itself is powering off,
+// as opposed to RecordShutdown which fires on any process stop.
+func (s *Service) RecordMachineShutdown() error {
+	return s.recordEvent(EventTypeMachineShutdown, machineShutdownDescription)
 }
 
 // RecordEvent persists an arbitrary audit/health event (worker pool started,

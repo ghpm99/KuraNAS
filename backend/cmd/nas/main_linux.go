@@ -11,6 +11,7 @@ import (
 	"nas-go/api/internal/config"
 	"nas-go/api/pkg/applog"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"syscall"
@@ -43,7 +44,7 @@ func main() {
 		}
 	case <-ctx.Done():
 		log.Println("[MAIN][DEV] Sinal de interrupcao recebido, iniciando shutdown...")
-		if err := application.Stop(); err != nil {
+		if err := stopApplication(application); err != nil {
 			log.Printf("[MAIN][DEV] Erro ao encerrar aplicacao: %v", err)
 		}
 
@@ -56,6 +57,25 @@ func main() {
 			log.Println("[MAIN][DEV] Timeout aguardando encerramento do servidor")
 		}
 	}
+}
+
+func stopApplication(application *app.Application) error {
+	if isMachineShuttingDown() {
+		log.Println("[MAIN][DEV] Desligamento da maquina detectado")
+		return application.StopForMachineShutdown()
+	}
+	return application.Stop()
+}
+
+func isMachineShuttingDown() bool {
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+
+	output, err := exec.CommandContext(ctx, "systemctl", "is-system-running").Output()
+	if err != nil && len(output) == 0 {
+		return false
+	}
+	return app.IsSystemdStoppingState(string(output))
 }
 
 // setupDevFileLogger points the forensic sink at <projectRoot>/log so that

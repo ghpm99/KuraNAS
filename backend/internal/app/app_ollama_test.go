@@ -13,8 +13,9 @@ type recordingEventSpy struct {
 	failErr error
 }
 
-func (s *recordingEventSpy) RecordStartup() error  { return nil }
-func (s *recordingEventSpy) RecordShutdown() error { return nil }
+func (s *recordingEventSpy) RecordStartup() error         { return nil }
+func (s *recordingEventSpy) RecordShutdown() error        { return nil }
+func (s *recordingEventSpy) RecordMachineShutdown() error { return nil }
 func (s *recordingEventSpy) RecordEvent(eventType systemevent.EventType, _ string) error {
 	s.events = append(s.events, eventType)
 	if eventType == s.failOn {

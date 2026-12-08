@@ -16,7 +16,7 @@ type RepositoryInterface interface {
 	// UpsertLastFiredDay records the day of the last shutdown warning opened.
 	UpsertLastFiredDay(day string) error
 	// GetShutdownTimeMedian returns the median time-of-day (seconds since
-	// midnight) of recorded SHUTDOWN events and how many samples backed it.
+	// midnight) of recorded MACHINE_SHUTDOWN events (host power-offs, not process restarts) and how many samples backed it.
 	GetShutdownTimeMedian() (medianSeconds float64, sampleSize int, err error)
 	// GetRunningJobType returns the type of a running backup or tier migration
 	// worker job, with found false when none is running.
