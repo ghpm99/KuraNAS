@@ -52,8 +52,8 @@ const useAutoShutdownSettings = () => {
 
 	const saveMutation = useMutation({
 		mutationFn: updateAutoShutdownSettings,
-		onSuccess: () => {
-			void queryClient.invalidateQueries({ queryKey: ['auto-shutdown-settings'] });
+		onSuccess: (savedSettings: AutoShutdownSettings) => {
+			queryClient.setQueryData(['auto-shutdown-settings'], savedSettings);
 		},
 	});
 
@@ -96,6 +96,7 @@ const useAutoShutdownSettings = () => {
 	return {
 		t,
 		form,
+		nextRunAt: settingsQuery.data?.next_run_at ?? null,
 		suggestion,
 		isLoading: settingsQuery.isLoading,
 		isSaving: saveMutation.isPending,

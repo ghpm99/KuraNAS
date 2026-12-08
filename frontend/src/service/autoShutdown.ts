@@ -13,7 +13,11 @@ export const getAutoShutdownSettings = async (): Promise<AutoShutdownSettings> =
 export const updateAutoShutdownSettings = async (
 	settings: AutoShutdownSettings
 ): Promise<AutoShutdownSettings> => {
-	const response = await apiBase.put<AutoShutdownSettings>('/auto-shutdown/settings', settings);
+	const response = await apiBase.put<AutoShutdownSettings>('/auto-shutdown/settings', {
+		enabled: settings.enabled,
+		time: settings.time,
+		grace_period_seconds: settings.grace_period_seconds,
+	});
 	return response.data;
 };
 

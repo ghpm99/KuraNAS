@@ -5,7 +5,8 @@ import FormControlLabel from '@mui/material/FormControlLabel';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import useAutoShutdownSettings from './useAutoShutdownSettings';
-import { computeNextShutdownExecution } from './nextShutdownExecution';
+import { useAppLanguageTag } from '@/components/layout/documentMetadata/documentLanguage';
+import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { maxGracePeriodSeconds, minGracePeriodSeconds } from './autoShutdownGraceRange';
 import styles from './AutoShutdownSettingsSection.module.css';
 
@@ -17,6 +18,7 @@ const AutoShutdownSettingsSection = ({ className = '' }: AutoShutdownSettingsSec
     const {
         t,
         form,
+        nextRunAt,
         suggestion,
         isLoading,
         isSaving,
@@ -29,7 +31,8 @@ const AutoShutdownSettingsSection = ({ className = '' }: AutoShutdownSettingsSec
         handleSuggest,
     } = useAutoShutdownSettings();
 
-    const nextExecution = form.enabled ? computeNextShutdownExecution(form.time, new Date()) : null;
+    const appLanguageTag = useAppLanguageTag();
+    const nextExecution = formatDateTime(nextRunAt ?? undefined, appLanguageTag);
     const sectionClassName = `${className} ${styles.section}`.trim();
 
     if (isLoading) {
@@ -102,7 +105,7 @@ const AutoShutdownSettingsSection = ({ className = '' }: AutoShutdownSettingsSec
             <p className={styles.description}>
                 {nextExecution
                     ? t('SETTINGS_AUTO_SHUTDOWN_NEXT_RUN', {
-                          dateTime: nextExecution.toLocaleString(),
+                          dateTime: nextExecution,
                       })
                     : t('SETTINGS_AUTO_SHUTDOWN_NEXT_RUN_NONE')}
             </p>

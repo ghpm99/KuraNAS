@@ -2,6 +2,7 @@ export type AutoShutdownSettings = {
 	enabled: boolean;
 	time: string;
 	grace_period_seconds: number;
+	next_run_at?: string | null;
 };
 
 export type SuggestedShutdownTime = {

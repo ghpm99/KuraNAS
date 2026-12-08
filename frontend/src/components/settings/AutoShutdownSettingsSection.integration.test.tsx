@@ -20,6 +20,10 @@ jest.mock('@/components/i18n/provider/i18nContext', () => ({
 const mockedApi = apiBase as unknown as { get: jest.Mock; put: jest.Mock };
 
 const serverSettings = { enabled: true, time: '03:00', grace_period_seconds: 60 };
+const serverSettingsWithNextRun = {
+	...serverSettings,
+	next_run_at: '2026-12-08T03:00:00-03:00',
+};
 
 const renderSection = () => {
 	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -61,6 +65,20 @@ describe('components/settings/AutoShutdownSettingsSection (seam)', () => {
 		});
 	});
 
+	it('saving with a server next_run_at does not send it in the PUT body', async () => {
+		mockedApi.get.mockImplementation((url: string) =>
+			url === '/auto-shutdown/settings'
+				? Promise.resolve({ data: serverSettingsWithNextRun })
+				: Promise.reject(new Error(`unexpected GET ${url}`))
+		);
+		renderSection();
+		fireEvent.click(await screen.findByRole('switch'));
+		fireEvent.click(screen.getByText('SETTINGS_AUTO_SHUTDOWN_SAVE'));
+
+		await waitFor(() => expect(mockedApi.put).toHaveBeenCalledTimes(1));
+		expect(mockedApi.put.mock.calls[0][1]).not.toHaveProperty('next_run_at');
+	});
+
 	it('the suggest button fetches GET /auto-shutdown/suggested-time', async () => {
 		renderSection();
 		await screen.findByRole('switch');
@@ -72,13 +90,31 @@ describe('components/settings/AutoShutdownSettingsSection (seam)', () => {
 		);
 	});
 
-	it('shows the warning notice and the next execution from the configured time', async () => {
+	it('shows the next execution returned by the server', async () => {
+		mockedApi.get.mockImplementation((url: string) =>
+			url === '/auto-shutdown/settings'
+				? Promise.resolve({ data: serverSettingsWithNextRun })
+				: Promise.reject(new Error(`unexpected GET ${url}`))
+		);
+		renderSection();
+
+		expect(await screen.findByText('SETTINGS_AUTO_SHUTDOWN_NEXT_RUN')).toBeInTheDocument();
+	});
+
+	it('shows no next execution when the server omits next_run_at', async () => {
+		renderSection();
+
+		expect(
+			await screen.findByText('SETTINGS_AUTO_SHUTDOWN_NEXT_RUN_NONE')
+		).toBeInTheDocument();
+	});
+
+	it('shows the warning notice', async () => {
 		renderSection();
 
 		expect(
 			await screen.findByText('SETTINGS_AUTO_SHUTDOWN_WARNING_NOTICE')
 		).toBeInTheDocument();
-		expect(screen.getByText('SETTINGS_AUTO_SHUTDOWN_NEXT_RUN')).toBeInTheDocument();
 	});
 
 	it('does not issue the PUT while the grace period is outside 30 to 600', async () => {

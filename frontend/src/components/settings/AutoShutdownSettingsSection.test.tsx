@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import AutoShutdownSettingsSection from './AutoShutdownSettingsSection';
+import { formatDateTime } from '@/shared/utils/formatDateTime';
 
 const mockSetField = jest.fn();
 const mockHandleSave = jest.fn();
@@ -19,6 +20,7 @@ const createState = (overrides: Record<string, unknown> = {}) => ({
 		time: '03:00',
 		grace_period_seconds: 60,
 	},
+	nextRunAt: '2026-12-08T03:00:00-03:00',
 	suggestion: null,
 	isLoading: false,
 	isSaving: false,
@@ -135,12 +137,18 @@ describe('components/settings/AutoShutdownSettingsSection', () => {
 		render(<AutoShutdownSettingsSection />);
 
 		expect(screen.getByText('SETTINGS_AUTO_SHUTDOWN_WARNING_NOTICE')).toBeInTheDocument();
-		expect(screen.getByText(/SETTINGS_AUTO_SHUTDOWN_NEXT_RUN:/)).toBeInTheDocument();
+		const expectedDateTime = formatDateTime('2026-12-08T03:00:00-03:00', 'en-US');
+		expect(screen.getByText(/SETTINGS_AUTO_SHUTDOWN_NEXT_RUN:/)).toHaveTextContent(
+			expectedDateTime
+		);
 	});
 
 	it('shows no next execution when the shutdown is disabled', () => {
 		mockUseAutoShutdownSettings.mockReturnValue(
-			createState({ form: { enabled: false, time: '03:00', grace_period_seconds: 60 } })
+			createState({
+				nextRunAt: null,
+				form: { enabled: false, time: '03:00', grace_period_seconds: 60 },
+			})
 		);
 		render(<AutoShutdownSettingsSection />);
 

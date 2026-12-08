@@ -4,7 +4,7 @@ import { getSuggestedShutdownTime, updateAutoShutdownSettings } from '@/service/
 import useAutoShutdownSettings from './useAutoShutdownSettings';
 
 const mockEnqueueSnackbar = jest.fn();
-const mockInvalidateQueries = jest.fn();
+const mockSetQueryData = jest.fn();
 
 jest.mock('@tanstack/react-query', () => ({
 	useQuery: jest.fn(),
@@ -76,7 +76,7 @@ const mockMutations = () => {
 describe('components/settings/useAutoShutdownSettings', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
-		mockedUseQueryClient.mockReturnValue({ invalidateQueries: mockInvalidateQueries });
+		mockedUseQueryClient.mockReturnValue({ setQueryData: mockSetQueryData });
 		mockSettingsQuery();
 		mockMutations();
 	});
@@ -100,6 +100,18 @@ describe('components/settings/useAutoShutdownSettings', () => {
 		});
 	});
 
+	it('exposes the saved next_run_at and null when the server omits it', () => {
+		mockSettingsQuery({
+			data: { ...sampleSettings, next_run_at: '2026-12-08T03:00:00-03:00' },
+		});
+		const { result, rerender } = renderHook(() => useAutoShutdownSettings());
+		expect(result.current.nextRunAt).toBe('2026-12-08T03:00:00-03:00');
+
+		mockSettingsQuery();
+		rerender();
+		expect(result.current.nextRunAt).toBeNull();
+	});
+
 	it('tracks edits in the draft and saves them', async () => {
 		mockedUpdate.mockResolvedValue(sampleSettings);
 		const { result } = renderHook(() => useAutoShutdownSettings());
@@ -115,9 +127,7 @@ describe('components/settings/useAutoShutdownSettings', () => {
 		});
 
 		expect(mockedUpdate).toHaveBeenCalledWith({ ...sampleSettings, time: '04:30' });
-		expect(mockInvalidateQueries).toHaveBeenCalledWith({
-			queryKey: ['auto-shutdown-settings'],
-		});
+		expect(mockSetQueryData).toHaveBeenCalledWith(['auto-shutdown-settings'], sampleSettings);
 		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('SETTINGS_AUTO_SHUTDOWN_SAVE_SUCCESS', {
 			variant: 'success',
 		});
