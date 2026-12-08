@@ -102,7 +102,7 @@ fun HomeScreen(
                 }
                 item {
                     Spacer(Modifier.height(4.dp))
-                    Text(stringResource(R.string.home_recently_accessed), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.home_recent_files_title), style = MaterialTheme.typography.titleMedium)
                 }
                 recentFilesBlock(
                     recentFiles = state.recentFiles,
