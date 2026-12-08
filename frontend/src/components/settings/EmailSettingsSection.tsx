@@ -4,9 +4,19 @@ import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import Link from '@mui/material/Link';
 import MenuItem from '@mui/material/MenuItem';
+import { useState } from 'react';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
-import type { EmailAccountStatus, EmailAiProvider, EmailDeviceCodeStatus } from '@/types/email';
+import ConfirmDialog from '@/components/confirmDialog/ConfirmDialog';
+import { useAppLanguageTag } from '@/components/layout/documentMetadata/documentLanguage';
+import { formatDateTime } from '@/shared/utils/formatDateTime';
+import type {
+	EmailAccountDto,
+	EmailAccountStatus,
+	EmailProvider,
+	EmailAiProvider,
+	EmailDeviceCodeStatus,
+} from '@/types/email';
 import SettingsSectionLoadError from './SettingsSectionLoadError';
 import useEmailSettings, { isCloudEmailProvider } from './useEmailSettings';
 import styles from './EmailSettingsSection.module.css';
@@ -19,6 +29,11 @@ const statusKeyByAccountStatus: Record<EmailAccountStatus, string> = {
 	linked: 'SETTINGS_EMAIL_STATUS_LINKED',
 	error: 'SETTINGS_EMAIL_STATUS_ERROR',
 	reauth_required: 'SETTINGS_EMAIL_STATUS_REAUTH_REQUIRED',
+};
+
+const providerKeyByEmailProvider: Record<EmailProvider, string> = {
+	google: 'SETTINGS_EMAIL_PROVIDER_GOOGLE',
+	microsoft: 'SETTINGS_EMAIL_PROVIDER_MICROSOFT',
 };
 
 const deviceStatusKeyByStatus: Record<EmailDeviceCodeStatus, string> = {
@@ -52,14 +67,47 @@ const EmailSettingsSection = ({ className = '' }: EmailSettingsSectionProps) => 
 		loadErrorMessage,
 		deviceCode,
 		deviceStatus,
+		syncingAccountId,
 		aiProvider,
 		isProviderSaving,
 		handleLinkGoogle,
 		handleLinkMicrosoft,
 		handleToggleSync,
+		handleSyncNow,
 		handleRemove,
 		handleChangeProvider,
 	} = useEmailSettings();
+
+	const appLanguageTag = useAppLanguageTag();
+	const [accountPendingRemoval, setAccountPendingRemoval] = useState<EmailAccountDto | null>(
+		null
+	);
+
+	const isProviderConfigured = (provider: EmailProvider): boolean =>
+		provider === 'google' ? isGoogleConfigured : isMicrosoftConfigured;
+
+	const relinkAccount = (provider: EmailProvider) =>
+		void (provider === 'google' ? handleLinkGoogle() : handleLinkMicrosoft());
+
+	const cancelRemoval = () => setAccountPendingRemoval(null);
+
+	const confirmRemoval = () => {
+		if (!accountPendingRemoval) return;
+		void handleRemove(accountPendingRemoval.id);
+		setAccountPendingRemoval(null);
+	};
+
+	const lastSyncText = (account: EmailAccountDto): string =>
+		account.last_sync_at
+			? t('SETTINGS_EMAIL_LAST_SYNC', {
+					time: formatDateTime(account.last_sync_at, appLanguageTag),
+				})
+			: t('SETTINGS_EMAIL_NEVER_SYNCED');
+
+	const isSyncNowDisabled = (account: EmailAccountDto): boolean =>
+		!account.sync_enabled ||
+		account.status === 'reauth_required' ||
+		syncingAccountId === account.id;
 
 	const sectionClassName = `${className} ${styles.section}`.trim();
 
@@ -180,7 +228,11 @@ const EmailSettingsSection = ({ className = '' }: EmailSettingsSectionProps) => 
 						<div className={styles.entry}>
 							<span className={styles.address}>
 								{account.address}
-								<Chip size="small" variant="outlined" label={account.provider} />
+								<Chip
+									size="small"
+									variant="outlined"
+									label={t(providerKeyByEmailProvider[account.provider])}
+								/>
 								<Chip
 									size="small"
 									color={account.status === 'linked' ? 'success' : 'warning'}
@@ -188,6 +240,7 @@ const EmailSettingsSection = ({ className = '' }: EmailSettingsSectionProps) => 
 									label={t(statusKeyByAccountStatus[account.status])}
 								/>
 							</span>
+							<span className={styles.lastSync}>{lastSyncText(account)}</span>
 							{account.last_error ? (
 								<span className={styles.lastError}>{account.last_error}</span>
 							) : null}
@@ -200,10 +253,26 @@ const EmailSettingsSection = ({ className = '' }: EmailSettingsSectionProps) => 
 								input: { 'aria-label': t('SETTINGS_EMAIL_SYNC_ENABLED') },
 							}}
 						/>
+						{account.status === 'reauth_required' ? (
+							<Button
+								variant="outlined"
+								onClick={() => relinkAccount(account.provider)}
+								disabled={isSaving || !isProviderConfigured(account.provider)}
+							>
+								{t('SETTINGS_EMAIL_RELINK')}
+							</Button>
+						) : null}
+						<Button
+							variant="outlined"
+							onClick={() => void handleSyncNow(account.id)}
+							disabled={isSaving || isSyncNowDisabled(account)}
+						>
+							{t('SETTINGS_EMAIL_SYNC_NOW')}
+						</Button>
 						<Button
 							variant="text"
 							color="error"
-							onClick={() => void handleRemove(account.id)}
+							onClick={() => setAccountPendingRemoval(account)}
 							disabled={isSaving}
 						>
 							{t('SETTINGS_EMAIL_REMOVE')}
@@ -211,6 +280,17 @@ const EmailSettingsSection = ({ className = '' }: EmailSettingsSectionProps) => 
 					</div>
 				))
 			)}
+			<ConfirmDialog
+				isOpen={accountPendingRemoval !== null}
+				title={t('SETTINGS_EMAIL_REMOVE_CONFIRM_TITLE')}
+				message={t('SETTINGS_EMAIL_REMOVE_CONFIRM_MESSAGE', {
+					address: accountPendingRemoval?.address ?? '',
+				})}
+				confirmLabel={t('SETTINGS_EMAIL_REMOVE')}
+				isDestructive
+				onCancel={cancelRemoval}
+				onConfirm={confirmRemoval}
+			/>
 		</section>
 	);
 };

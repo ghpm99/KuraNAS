@@ -41,13 +41,14 @@
 }
 
 .row {
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto auto;
+	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--app-spacing-3);
 }
 
 .entry {
+	flex: 1 1 16rem;
 	display: flex;
 	flex-direction: column;
 	gap: 2px;
@@ -89,6 +90,11 @@
 }
 
 .notConfiguredReason {
+	color: var(--app-color-text-secondary);
+	font-size: 0.85rem;
+}
+
+.lastSync {
 	color: var(--app-color-text-secondary);
 	font-size: 0.85rem;
 }

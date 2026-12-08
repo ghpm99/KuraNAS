@@ -4,6 +4,7 @@ import {
 	createGoogleAuthUrl,
 	deleteEmailAccount,
 	startMicrosoftDeviceCode,
+	syncEmailAccountNow,
 	updateEmailAccountSyncEnabled,
 	updateEmailAiProvider,
 } from '@/service/email';
@@ -36,6 +37,7 @@ jest.mock('@/service/email', () => ({
 	getEmailFeatureStatus: jest.fn(),
 	deleteEmailAccount: jest.fn(),
 	updateEmailAccountSyncEnabled: jest.fn(),
+	syncEmailAccountNow: jest.fn(),
 	createGoogleAuthUrl: jest.fn(),
 	startMicrosoftDeviceCode: jest.fn(),
 	getMicrosoftDeviceCodeStatus: jest.fn(),
@@ -47,6 +49,7 @@ const mockedUseQuery = useQuery as jest.Mock;
 const mockedUseMutation = useMutation as jest.Mock;
 const mockedUseQueryClient = useQueryClient as jest.Mock;
 const mockedCreateGoogleAuthUrl = createGoogleAuthUrl as jest.Mock;
+const mockedSyncEmailAccountNow = syncEmailAccountNow as jest.Mock;
 const mockedStartMicrosoftDeviceCode = startMicrosoftDeviceCode as jest.Mock;
 const mockedUpdateSyncEnabled = updateEmailAccountSyncEnabled as jest.Mock;
 const mockedDeleteEmailAccount = deleteEmailAccount as jest.Mock;
@@ -317,6 +320,47 @@ describe('components/settings/useEmailSettings', () => {
 		expect(mockedDeleteEmailAccount).toHaveBeenCalledWith(1);
 		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('conta removida', { variant: 'success' });
 		expect(mockInvalidateQueries).toHaveBeenCalled();
+	});
+
+	it('syncs an account now, shows the server message and refreshes the listing', async () => {
+		mockedSyncEmailAccountNow.mockResolvedValue('sincronização iniciada');
+		const { result } = renderHook(() => useEmailSettings());
+
+		await act(async () => {
+			await result.current.handleSyncNow(1);
+		});
+
+		expect(mockedSyncEmailAccountNow).toHaveBeenCalledWith(1);
+		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('sincronização iniciada', {
+			variant: 'success',
+		});
+		expect(mockInvalidateQueries).toHaveBeenCalled();
+	});
+
+	it('shows the server error when syncing now is refused', async () => {
+		mockedSyncEmailAccountNow.mockRejectedValue({
+			response: { data: { error: 'conta pausada' } },
+		});
+		const { result } = renderHook(() => useEmailSettings());
+
+		await act(async () => {
+			await result.current.handleSyncNow(1);
+		});
+
+		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('conta pausada', { variant: 'error' });
+	});
+
+	it('falls back to the sync failure key without a server message', async () => {
+		mockedSyncEmailAccountNow.mockRejectedValue(new Error('boom'));
+		const { result } = renderHook(() => useEmailSettings());
+
+		await act(async () => {
+			await result.current.handleSyncNow(1);
+		});
+
+		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('ERROR_EMAIL_SYNC_NOW_FAILED', {
+			variant: 'error',
+		});
 	});
 
 	it('surfaces remove failures through the snackbar', async () => {

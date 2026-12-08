@@ -1,9 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { formatDateTime } from '@/shared/utils/formatDateTime';
 import EmailSettingsSection from './EmailSettingsSection';
 
 const mockHandleLinkGoogle = jest.fn();
 const mockHandleLinkMicrosoft = jest.fn();
 const mockHandleToggleSync = jest.fn();
+const mockHandleSyncNow = jest.fn();
 const mockHandleRemove = jest.fn();
 const mockHandleChangeProvider = jest.fn();
 const mockRetryStatus = jest.fn();
@@ -12,8 +14,7 @@ const mockUseEmailSettings = jest.fn();
 jest.mock('./useEmailSettings', () => ({
 	__esModule: true,
 	default: () => mockUseEmailSettings(),
-	isCloudEmailProvider: (provider: string) =>
-		provider === 'openai' || provider === 'anthropic',
+	isCloudEmailProvider: (provider: string) => provider === 'openai' || provider === 'anthropic',
 }));
 
 const sampleAccounts = [
@@ -42,7 +43,8 @@ const sampleAccounts = [
 ];
 
 const createState = (overrides: Record<string, unknown> = {}) => ({
-	t: (key: string) => key,
+	t: (key: string, variables?: Record<string, string>) =>
+		variables ? `${key}|${Object.values(variables).join('|')}` : key,
 	accounts: sampleAccounts,
 	isLoading: false,
 	isIntegrationEnabled: true,
@@ -61,7 +63,9 @@ const createState = (overrides: Record<string, unknown> = {}) => ({
 	handleLinkGoogle: mockHandleLinkGoogle,
 	handleLinkMicrosoft: mockHandleLinkMicrosoft,
 	handleToggleSync: mockHandleToggleSync,
+	handleSyncNow: mockHandleSyncNow,
 	handleRemove: mockHandleRemove,
+	syncingAccountId: null,
 	handleChangeProvider: mockHandleChangeProvider,
 	...overrides,
 });
@@ -99,10 +103,99 @@ describe('components/settings/EmailSettingsSection', () => {
 		const switches = screen.getAllByRole('switch');
 		fireEvent.click(switches[0]!);
 		expect(mockHandleToggleSync).toHaveBeenCalledWith(1, false);
+	});
 
-		const removeButtons = screen.getAllByText('SETTINGS_EMAIL_REMOVE');
-		fireEvent.click(removeButtons[1]!);
+	it('asks for confirmation before removing and calls nothing on cancel', () => {
+		render(<EmailSettingsSection />);
+
+		fireEvent.click(screen.getAllByText('SETTINGS_EMAIL_REMOVE')[1]!);
+		expect(
+			screen.getByText('SETTINGS_EMAIL_REMOVE_CONFIRM_MESSAGE|owner@hotmail.com')
+		).toBeInTheDocument();
+		expect(mockHandleRemove).not.toHaveBeenCalled();
+
+		fireEvent.click(screen.getByRole('button', { name: 'ACTION_CANCEL' }));
+		expect(mockHandleRemove).not.toHaveBeenCalled();
+	});
+
+	it('removes the account only after confirming', () => {
+		render(<EmailSettingsSection />);
+
+		fireEvent.click(screen.getAllByText('SETTINGS_EMAIL_REMOVE')[1]!);
+		const dialog = screen.getByRole('dialog');
+		fireEvent.click(within(dialog).getByRole('button', { name: 'SETTINGS_EMAIL_REMOVE' }));
+
 		expect(mockHandleRemove).toHaveBeenCalledWith(2);
+	});
+
+	it('shows the translated provider and the last sync moment or never', () => {
+		const lastSyncAt = '2026-06-12T15:30:00Z';
+		mockUseEmailSettings.mockReturnValue(
+			createState({
+				accounts: [{ ...sampleAccounts[0], last_sync_at: lastSyncAt }, sampleAccounts[1]],
+			})
+		);
+		render(<EmailSettingsSection />);
+
+		expect(screen.getByText('SETTINGS_EMAIL_PROVIDER_GOOGLE')).toBeInTheDocument();
+		expect(screen.getByText('SETTINGS_EMAIL_PROVIDER_MICROSOFT')).toBeInTheDocument();
+		expect(
+			screen.getByText(`SETTINGS_EMAIL_LAST_SYNC|${formatDateTime(lastSyncAt, 'en-US')}`)
+		).toBeInTheDocument();
+		expect(screen.getByText('SETTINGS_EMAIL_NEVER_SYNCED')).toBeInTheDocument();
+	});
+
+	it('syncs now only for accounts that are active and linked', () => {
+		render(<EmailSettingsSection />);
+
+		const syncButtons = screen.getAllByRole('button', { name: 'SETTINGS_EMAIL_SYNC_NOW' });
+		expect(syncButtons[0]).toBeEnabled();
+		expect(syncButtons[1]).toBeDisabled();
+
+		fireEvent.click(syncButtons[0]!);
+		expect(mockHandleSyncNow).toHaveBeenCalledWith(1);
+	});
+
+	it('disables sync now for a paused account and while its own sync is pending', () => {
+		mockUseEmailSettings.mockReturnValue(
+			createState({
+				accounts: [
+					{ ...sampleAccounts[0], sync_enabled: false },
+					{ ...sampleAccounts[0], id: 3, address: 'third@gmail.com' },
+				],
+				syncingAccountId: 3,
+			})
+		);
+		render(<EmailSettingsSection />);
+
+		const syncButtons = screen.getAllByRole('button', { name: 'SETTINGS_EMAIL_SYNC_NOW' });
+		expect(syncButtons[0]).toBeDisabled();
+		expect(syncButtons[1]).toBeDisabled();
+	});
+
+	it('offers relinking only for reauth_required accounts and opens that provider flow', () => {
+		render(<EmailSettingsSection />);
+
+		const relinkButtons = screen.getAllByRole('button', { name: 'SETTINGS_EMAIL_RELINK' });
+		expect(relinkButtons).toHaveLength(1);
+		fireEvent.click(relinkButtons[0]!);
+		expect(mockHandleLinkMicrosoft).toHaveBeenCalledTimes(1);
+		expect(mockHandleLinkGoogle).not.toHaveBeenCalled();
+	});
+
+	it('relinks a google account through the google flow and disables it when not configured', () => {
+		const googleReauth = { ...sampleAccounts[0], status: 'reauth_required' };
+		mockUseEmailSettings.mockReturnValue(createState({ accounts: [googleReauth] }));
+		const { unmount } = render(<EmailSettingsSection />);
+		fireEvent.click(screen.getByRole('button', { name: 'SETTINGS_EMAIL_RELINK' }));
+		expect(mockHandleLinkGoogle).toHaveBeenCalledTimes(1);
+		unmount();
+
+		mockUseEmailSettings.mockReturnValue(
+			createState({ accounts: [googleReauth], isGoogleConfigured: false })
+		);
+		render(<EmailSettingsSection />);
+		expect(screen.getByRole('button', { name: 'SETTINGS_EMAIL_RELINK' })).toBeDisabled();
 	});
 
 	it('shows the device code block while a microsoft link is pending', () => {
@@ -178,9 +271,7 @@ describe('components/settings/EmailSettingsSection', () => {
 		mockUseEmailSettings.mockReturnValue(createState({ aiProvider: 'openai' }));
 		render(<EmailSettingsSection />);
 
-		expect(
-			screen.getByText('SETTINGS_EMAIL_AI_PROVIDER_PRIVACY_WARNING')
-		).toBeInTheDocument();
+		expect(screen.getByText('SETTINGS_EMAIL_AI_PROVIDER_PRIVACY_WARNING')).toBeInTheDocument();
 	});
 
 	it('disables the Google link with the reason when the Google client is missing', () => {
@@ -190,7 +281,9 @@ describe('components/settings/EmailSettingsSection', () => {
 		expect(screen.getByRole('button', { name: 'SETTINGS_EMAIL_ADD_GOOGLE' })).toBeDisabled();
 		expect(screen.getByText('SETTINGS_EMAIL_GOOGLE_NOT_CONFIGURED')).toBeInTheDocument();
 		expect(screen.getByRole('button', { name: 'SETTINGS_EMAIL_ADD_MICROSOFT' })).toBeEnabled();
-		expect(screen.queryByText('SETTINGS_EMAIL_MICROSOFT_NOT_CONFIGURED')).not.toBeInTheDocument();
+		expect(
+			screen.queryByText('SETTINGS_EMAIL_MICROSOFT_NOT_CONFIGURED')
+		).not.toBeInTheDocument();
 	});
 
 	it('disables the Microsoft link with the reason when the Microsoft client is missing', () => {
@@ -214,7 +307,10 @@ describe('components/settings/EmailSettingsSection', () => {
 
 	it('shows the status failure with a retry action', () => {
 		mockUseEmailSettings.mockReturnValue(
-			createState({ hasStatusError: true, statusError: { response: { data: { error: 'falhou' } } } })
+			createState({
+				hasStatusError: true,
+				statusError: { response: { data: { error: 'falhou' } } },
+			})
 		);
 		render(<EmailSettingsSection />);
 

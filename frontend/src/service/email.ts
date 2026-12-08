@@ -45,6 +45,11 @@ export const deleteEmailAccount = async (id: number): Promise<string | undefined
 	return response.data?.message;
 };
 
+export const syncEmailAccountNow = async (id: number): Promise<string | undefined> => {
+	const response = await apiBase.post<{ message?: string }>(`/email/accounts/${id}/sync`);
+	return response.data?.message;
+};
+
 export const updateEmailAccountSyncEnabled = async (
 	id: number,
 	syncEnabled: boolean

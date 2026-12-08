@@ -47,10 +47,13 @@ describe('components/settings/EmailSettingsSection (seam)', () => {
 		mockedApi.get.mockImplementation((url: string) => {
 			if (url === '/email/status') return Promise.resolve({ data: allConfiguredStatus });
 			if (url === '/email/accounts') return Promise.resolve({ data: accounts });
-			if (url === '/email/settings/provider') return Promise.resolve({ data: { provider: 'ollama' } });
+			if (url === '/email/settings/provider')
+				return Promise.resolve({ data: { provider: 'ollama' } });
 			return Promise.reject(new Error(`unexpected GET ${url}`));
 		});
-		mockedApi.post.mockResolvedValue({ data: { auth_url: 'https://accounts.google.com/o/oauth2' } });
+		mockedApi.post.mockResolvedValue({
+			data: { auth_url: 'https://accounts.google.com/o/oauth2' },
+		});
 		mockedApi.put.mockResolvedValue({ data: { provider: 'openai' } });
 		mockedApi.delete.mockResolvedValue({ data: { message: 'removida' } });
 		jest.spyOn(window, 'open').mockReturnValue(null);
@@ -76,7 +79,9 @@ describe('components/settings/EmailSettingsSection (seam)', () => {
 		fireEvent.click(within(listbox).getByText('SETTINGS_EMAIL_AI_PROVIDER_OPENAI'));
 
 		await waitFor(() =>
-			expect(mockedApi.put).toHaveBeenCalledWith('/email/settings/provider', { provider: 'openai' })
+			expect(mockedApi.put).toHaveBeenCalledWith('/email/settings/provider', {
+				provider: 'openai',
+			})
 		);
 	});
 
@@ -87,23 +92,59 @@ describe('components/settings/EmailSettingsSection (seam)', () => {
 		fireEvent.click(screen.getByLabelText('SETTINGS_EMAIL_SYNC_ENABLED'));
 
 		await waitFor(() =>
-			expect(mockedApi.put).toHaveBeenCalledWith('/email/accounts/1/sync-enabled', { sync_enabled: false })
+			expect(mockedApi.put).toHaveBeenCalledWith('/email/accounts/1/sync-enabled', {
+				sync_enabled: false,
+			})
 		);
 	});
 
-	it('removing an account issues DELETE /email/accounts/:id', async () => {
+	it('removing an account issues DELETE /email/accounts/:id only after confirming', async () => {
 		renderSection();
 		await screen.findByText('owner@gmail.com');
 
 		fireEvent.click(screen.getByText('SETTINGS_EMAIL_REMOVE'));
+		fireEvent.click(await screen.findByRole('button', { name: 'ACTION_CANCEL' }));
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+		expect(mockedApi.delete).not.toHaveBeenCalled();
+
+		fireEvent.click(screen.getByText('SETTINGS_EMAIL_REMOVE'));
+		const dialog = await screen.findByRole('dialog');
+		fireEvent.click(within(dialog).getByRole('button', { name: 'SETTINGS_EMAIL_REMOVE' }));
 
 		await waitFor(() => expect(mockedApi.delete).toHaveBeenCalledWith('/email/accounts/1'));
+	});
+
+	it('sync now issues POST /email/accounts/:id/sync without a body and shows the server message', async () => {
+		mockedApi.post.mockResolvedValue({
+			data: { job_id: 'job-1', message: 'sincronização iniciada' },
+		});
+		renderSection();
+		await screen.findByText('owner@gmail.com');
+
+		fireEvent.click(screen.getByRole('button', { name: 'SETTINGS_EMAIL_SYNC_NOW' }));
+
+		await waitFor(() => expect(mockedApi.post).toHaveBeenCalledWith('/email/accounts/1/sync'));
+		expect(await screen.findByText('sincronização iniciada')).toBeInTheDocument();
+	});
+
+	it('sync now shows the server error when refused with 409', async () => {
+		mockedApi.post.mockRejectedValue({
+			response: { status: 409, data: { error: 'conta pausada' } },
+		});
+		renderSection();
+		await screen.findByText('owner@gmail.com');
+
+		fireEvent.click(screen.getByRole('button', { name: 'SETTINGS_EMAIL_SYNC_NOW' }));
+
+		expect(await screen.findByText('conta pausada')).toBeInTheDocument();
 	});
 
 	it('without the encryption key explains the disabled integration and never calls the 503 routes', async () => {
 		mockedApi.get.mockImplementation((url: string) =>
 			url === '/email/status'
-				? Promise.resolve({ data: { ...allConfiguredStatus, encryption_key_configured: false } })
+				? Promise.resolve({
+						data: { ...allConfiguredStatus, encryption_key_configured: false },
+					})
 				: Promise.reject(new Error(`unexpected GET ${url}`))
 		);
 		renderSection();
@@ -119,9 +160,12 @@ describe('components/settings/EmailSettingsSection (seam)', () => {
 	it('disables the Google link with the reason when only the Google client is missing', async () => {
 		mockedApi.get.mockImplementation((url: string) => {
 			if (url === '/email/status')
-				return Promise.resolve({ data: { ...allConfiguredStatus, google_configured: false } });
+				return Promise.resolve({
+					data: { ...allConfiguredStatus, google_configured: false },
+				});
 			if (url === '/email/accounts') return Promise.resolve({ data: accounts });
-			if (url === '/email/settings/provider') return Promise.resolve({ data: { provider: 'ollama' } });
+			if (url === '/email/settings/provider')
+				return Promise.resolve({ data: { provider: 'ollama' } });
 			return Promise.reject(new Error(`unexpected GET ${url}`));
 		});
 		renderSection();
@@ -142,7 +186,8 @@ describe('components/settings/EmailSettingsSection (seam)', () => {
 					: Promise.resolve({ data: allConfiguredStatus });
 			}
 			if (url === '/email/accounts') return Promise.resolve({ data: accounts });
-			if (url === '/email/settings/provider') return Promise.resolve({ data: { provider: 'ollama' } });
+			if (url === '/email/settings/provider')
+				return Promise.resolve({ data: { provider: 'ollama' } });
 			return Promise.reject(new Error(`unexpected GET ${url}`));
 		});
 		renderSection();

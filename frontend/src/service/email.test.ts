@@ -16,6 +16,7 @@ import {
 	getEmailFeatureStatus,
 	getMicrosoftDeviceCodeStatus,
 	startMicrosoftDeviceCode,
+	syncEmailAccountNow,
 	updateEmailAccountSyncEnabled,
 	updateEmailAiProvider,
 } from './email';
@@ -60,6 +61,17 @@ describe('service/email', () => {
 
 		expect(mockedApi.delete).toHaveBeenCalledWith('/email/accounts/1');
 		expect(message).toBe('removida');
+	});
+
+	it('requests an immediate sync without a body and returns the backend message', async () => {
+		mockedApi.post.mockResolvedValue({
+			data: { job_id: 'job-1', message: 'sincronização iniciada' },
+		});
+
+		const message = await syncEmailAccountNow(3);
+
+		expect(mockedApi.post).toHaveBeenCalledWith('/email/accounts/3/sync');
+		expect(message).toBe('sincronização iniciada');
 	});
 
 	it('updates sync enabled', async () => {
@@ -146,7 +158,11 @@ describe('service/email', () => {
 		['a missing flag', { encryption_key_configured: true, google_configured: true }],
 		[
 			'a non-boolean flag',
-			{ encryption_key_configured: 'yes', google_configured: true, microsoft_configured: true },
+			{
+				encryption_key_configured: 'yes',
+				google_configured: true,
+				microsoft_configured: true,
+			},
 		],
 	])('rejects a malformed e-mail feature status (%s)', async (_label, payload) => {
 		mockedApi.get.mockResolvedValue({ data: payload });

@@ -7,6 +7,7 @@ import {
 	getEmailFeatureStatus,
 	getMicrosoftDeviceCodeStatus,
 	startMicrosoftDeviceCode,
+	syncEmailAccountNow,
 	updateEmailAccountSyncEnabled,
 	updateEmailAiProvider,
 } from '@/service/email';
@@ -87,9 +88,9 @@ const useEmailSettings = () => {
 	}, [deviceStatus, invalidateAccounts]);
 
 	const notifyError = useCallback(
-		(error: unknown) => {
+		(error: unknown, fallbackMessageKey = 'EMAIL_ACCOUNT_LINK_FAILED') => {
 			const backendMessage = extractBackendErrorMessage(error);
-			enqueueSnackbar(backendMessage ?? t('EMAIL_ACCOUNT_LINK_FAILED'), {
+			enqueueSnackbar(backendMessage ?? t(fallbackMessageKey), {
 				variant: 'error',
 			});
 		},
@@ -99,6 +100,10 @@ const useEmailSettings = () => {
 	const syncMutation = useMutation({
 		mutationFn: ({ id, enabled }: { id: number; enabled: boolean }) =>
 			updateEmailAccountSyncEnabled(id, enabled),
+		onSuccess: invalidateAccounts,
+	});
+	const syncNowMutation = useMutation({
+		mutationFn: syncEmailAccountNow,
 		onSuccess: invalidateAccounts,
 	});
 	const deleteMutation = useMutation({
@@ -140,12 +145,26 @@ const useEmailSettings = () => {
 		[notifyError, syncMutation]
 	);
 
+	const handleSyncNow = useCallback(
+		async (id: number) => {
+			try {
+				const syncConfirmationMessage = await syncNowMutation.mutateAsync(id);
+				if (syncConfirmationMessage) {
+					enqueueSnackbar(syncConfirmationMessage, { variant: 'success' });
+				}
+			} catch (error) {
+				notifyError(error, 'ERROR_EMAIL_SYNC_NOW_FAILED');
+			}
+		},
+		[enqueueSnackbar, notifyError, syncNowMutation]
+	);
+
 	const handleRemove = useCallback(
 		async (id: number) => {
 			try {
 				const message = await deleteMutation.mutateAsync(id);
-				if (message) {
-					enqueueSnackbar(message, { variant: 'success' });
+				if (syncConfirmationMessage) {
+					enqueueSnackbar(syncConfirmationMessage, { variant: 'success' });
 				}
 			} catch (error) {
 				notifyError(error);
@@ -181,11 +200,13 @@ const useEmailSettings = () => {
 			extractBackendErrorMessage(accountsQuery.error) ?? t('ERROR_EMAIL_ACCOUNTS_LOAD'),
 		deviceCode,
 		deviceStatus,
+		syncingAccountId: syncNowMutation.isPending ? (syncNowMutation.variables ?? null) : null,
 		aiProvider: providerQuery.data?.provider ?? 'ollama',
 		isProviderSaving: providerMutation.isPending,
 		handleLinkGoogle,
 		handleLinkMicrosoft,
 		handleToggleSync,
+		handleSyncNow,
 		handleRemove,
 		handleChangeProvider,
 	};
