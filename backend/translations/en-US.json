@@ -253,6 +253,8 @@
 	"HOME_VIDEO_EPISODE_LABEL": "S{{season}} · E{{episode}}",
 	"HOME_VIDEO_EPISODE_LABEL_NO_SEASON": "E{{episode}}",
 	"HOME_STATUS_DESCRIPTION": "Quick summary of storage, indexing, and recent catalog health.",
+	"HOME_SHORTCUTS_TITLE": "Shortcuts",
+	"HOME_SHORTCUT_UPLOAD": "Upload files",
 	"HOME_STORAGE_LABEL": "Storage used",
 	"HOME_INDEX_LABEL": "Indexed files",
 	"HOME_ERRORS_LABEL": "Errors 24h",

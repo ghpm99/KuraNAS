@@ -34,6 +34,16 @@
     grid-column: span 6;
 }
 
+.shortcutsPanel {
+    grid-column: span 12;
+}
+
+.shortcutList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--app-spacing-3);
+}
+
 .sectionHeader {
     display: flex;
     align-items: flex-start;

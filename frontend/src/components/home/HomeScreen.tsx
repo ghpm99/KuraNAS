@@ -9,6 +9,7 @@ import HomeImagesBlock from './HomeImagesBlock';
 import HomeMusicBlock from './HomeMusicBlock';
 import HomeRecentFilesBlock from './HomeRecentFilesBlock';
 import styles from './HomeScreen.module.css';
+import HomeShortcutsBlock from './HomeShortcutsBlock';
 import HomeStatusBlock from './HomeStatusBlock';
 import HomeVideoBlock from './HomeVideoBlock';
 
@@ -47,6 +48,7 @@ const HomeScreen = () => {
                 <HomeRecentFilesBlock />
                 <HomeFavoritesBlock />
                 <HomeStatusBlock />
+                <HomeShortcutsBlock />
             </div>
         </PageContainer>
     );

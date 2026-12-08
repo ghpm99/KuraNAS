@@ -31,6 +31,8 @@ describe('components/home/HomeScreen without any service mock', () => {
         renderHome();
 
         expect(screen.getByText('HOME_PAGE_TITLE')).toBeInTheDocument();
+        expect(screen.getByText('HOME_SHORTCUTS_TITLE')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'HOME_SHORTCUT_UPLOAD' })).toBeInTheDocument();
         await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(9), {
             timeout: 8000,
         });

@@ -201,6 +201,7 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
             'RECENT_FILES',
             'STARRED_FILES',
             'STATUS_SYSTEM_TITLE',
+            'HOME_SHORTCUTS_TITLE',
         ]);
     });
 
