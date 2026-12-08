@@ -1997,6 +1997,7 @@
 	"FILES_FIND_BY_DISK_PATH_CANCEL": "Cancel",
 	"FILES_FIND_BY_DISK_PATH_FAILED": "Could not find the file",
 	"EMAIL_ACCOUNT_LINKED": "E-mail account linked successfully. You can close this window.",
+	"EMAIL_ACCOUNT_LAST_SYNC_FAILED": "The last sync of this account failed",
 	"EMAIL_ACCOUNT_LINK_FAILED": "Could not link the e-mail account",
 	"EMAIL_ACCOUNT_NOT_FOUND": "E-mail account not found",
 	"EMAIL_ACCOUNT_REMOVED": "E-mail account removed",

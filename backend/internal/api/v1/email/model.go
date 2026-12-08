@@ -27,6 +27,8 @@ const (
 	StatusReauthRequired AccountStatus = "reauth_required"
 )
 
+const LastErrorReauthRequired = "reauth_required"
+
 // AccountModel mirrors a row in the email_account table. TokenCiphertext is
 // the AES-GCM-sealed TokenSet and never leaves the service layer.
 type AccountModel struct {

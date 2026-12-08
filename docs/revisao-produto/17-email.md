@@ -26,7 +26,7 @@ Spec: [`docs/especificacao/19-email.md`](../especificacao/19-email.md) + [`00`](
 ## Lacunas
 
 ### Backend
-- [ ] 01. `last_error` traduzido na origem, erro cru só no log de arquivo — E1, `RN-03`, `CA-10`, `00/RN-40`.
+- [x] 01. `last_error` traduzido na origem, erro cru só no log de arquivo — E1, `RN-03`, `CA-10`, `00/RN-40`. O refresh que falha grava o código `reauth_required` (o erro do provedor vai para o log de arquivo com stack); o DTO devolve o texto traduzido: revincular quando a conta está em `reauth_required` (inclui as linhas antigas com texto cru) e "A última sincronização desta conta falhou" para outro valor, nunca o texto guardado. Verificado no backend local (chave temporária no ambiente): contas com `last_error` cru e com o código voltam com as mensagens traduzidas em `GET /email/accounts`.
 - [ ] 02. Falha transitória de refresh não marca `reauth_required` — E2, `RN-05`.
 - [ ] 03. Notificação de revincular uma vez por transição; conta `reauth_required` fora do ciclo — E2, `RN-05`.
 - [ ] 04. "Sincronizar agora" sincroniza só a conta pedida; pausada ou `reauth_required` → `409` — E3, `RF-03`, `CA-07`.

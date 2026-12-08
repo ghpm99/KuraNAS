@@ -1,6 +1,10 @@
 package email
 
-import "time"
+import (
+	"time"
+
+	"nas-go/api/pkg/i18n"
+)
 
 // AccountDto is the API representation of a linked account. It deliberately
 // has no token field of any kind.
@@ -128,7 +132,17 @@ func (m AccountModel) toDto() AccountDto {
 		Status:      string(m.Status),
 		SyncEnabled: m.SyncEnabled,
 		LastSyncAt:  m.LastSyncAt,
-		LastError:   m.LastError,
+		LastError:   translateLastError(m.Status, m.LastError),
 		CreatedAt:   m.CreatedAt,
 	}
+}
+
+func translateLastError(status AccountStatus, storedLastError string) string {
+	if storedLastError == "" {
+		return ""
+	}
+	if status == StatusReauthRequired || storedLastError == LastErrorReauthRequired {
+		return i18n.GetMessage("EMAIL_OAUTH_REAUTH_REQUIRED")
+	}
+	return i18n.GetMessage("EMAIL_ACCOUNT_LAST_SYNC_FAILED")
 }

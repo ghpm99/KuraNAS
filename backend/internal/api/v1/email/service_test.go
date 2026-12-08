@@ -580,11 +580,8 @@ func TestValidAccessTokenMarksReauthRequired(t *testing.T) {
 	if account.Status != StatusReauthRequired {
 		t.Fatalf("expected reauth_required, got %s", account.Status)
 	}
-	if !strings.Contains(account.LastError, "invalid_grant") {
-		t.Fatalf("expected oauth error code in last_error, got %q", account.LastError)
-	}
-	if strings.Contains(account.LastError, "dead") {
-		t.Fatal("last_error must not contain tokens")
+	if account.LastError != LastErrorReauthRequired {
+		t.Fatalf("expected the reauth code in last_error, never the raw provider error, got %q", account.LastError)
 	}
 }
 

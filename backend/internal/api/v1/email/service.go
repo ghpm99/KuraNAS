@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"nas-go/api/internal/api/v1/jobs"
+	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/crypto"
 	"nas-go/api/pkg/mailfetch"
 	"nas-go/api/pkg/mailfetch/gmail"
@@ -205,8 +206,8 @@ func (s *Service) ValidAccessToken(accountID int) (string, error) {
 
 	refreshed, refreshErr := s.refreshTokens(account.Provider, tokens)
 	if refreshErr != nil {
-		// The OAuth error code is safe to persist; tokens never are.
-		_ = s.repository.UpdateAccountTokens(account.ID, account.TokenCiphertext, StatusReauthRequired, refreshErr.Error())
+		applog.ErrorWithStack("email: token refresh failed", refreshErr, "account_id", account.ID, "provider", string(account.Provider))
+		_ = s.repository.UpdateAccountTokens(account.ID, account.TokenCiphertext, StatusReauthRequired, LastErrorReauthRequired)
 		return "", ErrReauthRequired
 	}
 
