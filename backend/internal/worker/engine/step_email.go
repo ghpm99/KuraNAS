@@ -3,7 +3,6 @@ package engine
 import (
 	"encoding/json"
 	"fmt"
-	"log"
 	"time"
 
 	emailapi "nas-go/api/internal/api/v1/email"
@@ -11,6 +10,7 @@ import (
 	"nas-go/api/internal/api/v1/notifications"
 	"nas-go/api/internal/config"
 	"nas-go/api/internal/worker/job"
+	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/i18n"
 )
 
@@ -146,10 +146,10 @@ func maybeEnqueueEmailSync(context *WorkerContext) {
 
 	jobID, err := context.JobOrchestrator.CreateJob(plan)
 	if err != nil {
-		log.Printf("[email] failed to enqueue email_sync job: %v\n", err)
+		applog.ErrorWithStack("email: failed to enqueue the periodic sync job", err)
 		return
 	}
 	if jobID > 0 {
-		log.Printf("email_sync job enqueued id=%d\n", jobID)
+		applog.Info("email: periodic sync job enqueued", "job_id", jobID)
 	}
 }

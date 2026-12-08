@@ -6,10 +6,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log"
 	"time"
 
 	"nas-go/api/internal/api/v1/jobs"
+	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/mailfetch"
 	"nas-go/api/pkg/utils"
 )
@@ -77,7 +77,7 @@ func (s *Service) syncAccounts(accounts []AccountModel) SyncStats {
 			stats.ReauthRequired = append(stats.ReauthRequired, ReauthAccount{ID: account.ID, Address: account.Address})
 		case syncErr != nil:
 			stats.Failures++
-			log.Printf("[email] sync failed for account %d (%s): %v\n", account.ID, account.Address, syncErr)
+			applog.ErrorWithStack("email: account sync failed", syncErr, "account_id", account.ID, "provider", string(account.Provider))
 		default:
 			stats.Fetched += fetched
 		}
