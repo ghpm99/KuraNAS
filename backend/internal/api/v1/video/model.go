@@ -119,6 +119,10 @@ type ContinueWatchingModel struct {
 	PositionSeconds   float64
 	DurationSeconds   float64
 	ProgressUpdatedAt time.Time
+	SeriesPlaylistID  sql.NullInt64
+	SeriesName        sql.NullString
+	SeriesSeason      sql.NullInt64
+	SeriesEpisode     sql.NullInt64
 }
 
 type VideoBehaviorEventModel struct {

@@ -14,7 +14,11 @@ SELECT
     tech.codec_name,
     progress.position_seconds,
     progress.duration_seconds,
-    progress.updated_at
+    progress.updated_at,
+    series.playlist_id,
+    series.series_name,
+    series.season,
+    series.episode
 FROM video_watch_progress progress
 JOIN home_file file ON file.id = progress.video_id
 LEFT JOIN LATERAL (
@@ -37,6 +41,21 @@ LEFT JOIN LATERAL (
                 latest.file_id = file.id
         )
 ) tech ON TRUE
+LEFT JOIN video_manual_override manual_override ON manual_override.file_id = file.id
+LEFT JOIN LATERAL (
+    SELECT
+        playlist.id AS playlist_id,
+        playlist.name AS series_name,
+        COALESCE(manual_override.season, playlist_item.season) AS season,
+        COALESCE(manual_override.episode, playlist_item.episode) AS episode
+    FROM video_playlist_item playlist_item
+    JOIN video_playlist playlist ON playlist.id = playlist_item.playlist_id
+    WHERE playlist_item.video_id = file.id
+      AND playlist.type = 'series'
+      AND playlist.is_hidden = FALSE
+    ORDER BY playlist.is_auto DESC, playlist.id DESC
+    LIMIT 1
+) series ON TRUE
 WHERE progress.client_id = $1
   AND progress.completed = FALSE
   AND progress.position_seconds > 0

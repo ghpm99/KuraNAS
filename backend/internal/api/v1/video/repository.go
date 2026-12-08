@@ -325,6 +325,10 @@ func (r *Repository) GetContinueWatchingVideos(clientID string, limit int) ([]Co
 				&item.PositionSeconds,
 				&item.DurationSeconds,
 				&item.ProgressUpdatedAt,
+				&item.SeriesPlaylistID,
+				&item.SeriesName,
+				&item.SeriesSeason,
+				&item.SeriesEpisode,
 			); err != nil {
 				return err
 			}

@@ -1,6 +1,7 @@
 package video
 
 import (
+	"database/sql"
 	"time"
 
 	"nas-go/api/internal/api/v1/video/playlist"
@@ -112,10 +113,30 @@ type ContinueWatchingItemDto struct {
 	PositionSeconds float64      `json:"position_seconds"`
 	DurationSeconds float64      `json:"duration_seconds"`
 	UpdatedAt       string       `json:"updated_at"`
+	PlaylistID      *int         `json:"playlist_id"`
+	SeriesName      *string      `json:"series_name"`
+	Season          *int         `json:"season"`
+	Episode         *int         `json:"episode"`
+}
+
+func nullInt64ToIntPointer(value sql.NullInt64) *int {
+	if !value.Valid {
+		return nil
+	}
+	converted := int(value.Int64)
+	return &converted
 }
 
 func (m *ContinueWatchingModel) ToDto() ContinueWatchingItemDto {
+	var seriesName *string
+	if m.SeriesName.Valid {
+		seriesName = &m.SeriesName.String
+	}
 	return ContinueWatchingItemDto{
+		PlaylistID:      nullInt64ToIntPointer(m.SeriesPlaylistID),
+		SeriesName:      seriesName,
+		Season:          nullInt64ToIntPointer(m.SeriesSeason),
+		Episode:         nullInt64ToIntPointer(m.SeriesEpisode),
 		Video:           m.VideoFileModel.ToDto(),
 		PositionSeconds: m.PositionSeconds,
 		DurationSeconds: m.DurationSeconds,

@@ -96,10 +96,10 @@ func TestVideoRepositoryReadPaths(t *testing.T) {
 
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(queries.GetContinueWatchingVideosQuery)).
-		WillReturnRows(sqlmock.NewRows(append(append(append([]string{}, videoCols...), "duration_seconds_metadata", "width", "height", "codec_name"), "position_seconds", "duration_seconds", "progress_updated_at")).
-			AddRow(1, "v", "/v", "/", ".mp4", 100, now, now, false, 5400.5, 1920, 1080, "h264", 10.5, 60.0, now))
+		WillReturnRows(sqlmock.NewRows(append(append(append([]string{}, videoCols...), "duration_seconds_metadata", "width", "height", "codec_name"), "position_seconds", "duration_seconds", "progress_updated_at", "playlist_id", "series_name", "season", "episode")).
+			AddRow(1, "v", "/v", "/", ".mp4", 100, now, now, false, 5400.5, 1920, 1080, "h264", 10.5, 60.0, now, 7, "Serie", 2, 3))
 	mock.ExpectRollback()
-	if out, err := repo.GetContinueWatchingVideos("c1", 10); err != nil || len(out) != 1 || out[0].PositionSeconds != 10.5 || out[0].VideoFileModel.DurationSeconds.Float64 != 5400.5 || out[0].VideoCodec.String != "h264" {
+	if out, err := repo.GetContinueWatchingVideos("c1", 10); err != nil || len(out) != 1 || out[0].PositionSeconds != 10.5 || out[0].VideoFileModel.DurationSeconds.Float64 != 5400.5 || out[0].VideoCodec.String != "h264" || out[0].SeriesName.String != "Serie" || out[0].SeriesEpisode.Int64 != 3 {
 		t.Fatalf("GetContinueWatchingVideos failed out=%+v err=%v", out, err)
 	}
 

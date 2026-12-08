@@ -80,3 +80,21 @@ func TestVideoFileModelToDtoMapsTechnicalMetadata(t *testing.T) {
 		}
 	}
 }
+
+func TestContinueWatchingModelToDtoExposesSeriesFieldsOnlyWhenPresent(t *testing.T) {
+	standalone := (&ContinueWatchingModel{}).ToDto()
+	if standalone.PlaylistID != nil || standalone.SeriesName != nil || standalone.Season != nil || standalone.Episode != nil {
+		t.Fatalf("standalone video must have null series fields, got %+v", standalone)
+	}
+
+	series := (&ContinueWatchingModel{
+		SeriesPlaylistID: sql.NullInt64{Int64: 7, Valid: true},
+		SeriesName:       sql.NullString{String: "Serie", Valid: true},
+		SeriesSeason:     sql.NullInt64{Int64: 2, Valid: true},
+		SeriesEpisode:    sql.NullInt64{Int64: 3, Valid: true},
+	}).ToDto()
+	if series.PlaylistID == nil || *series.PlaylistID != 7 || series.SeriesName == nil || *series.SeriesName != "Serie" ||
+		series.Season == nil || *series.Season != 2 || series.Episode == nil || *series.Episode != 3 {
+		t.Fatalf("unexpected series fields %+v", series)
+	}
+}

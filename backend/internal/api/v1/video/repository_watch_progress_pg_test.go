@@ -128,6 +128,36 @@ func TestGetContinueWatchingVideos_Postgres(t *testing.T) {
 		t.Fatalf("unexpected first item %+v", items[0])
 	}
 
+	if items[0].SeriesName.Valid || items[0].SeriesPlaylistID.Valid || items[0].SeriesSeason.Valid || items[0].SeriesEpisode.Valid {
+		t.Fatalf("standalone video must have null series fields, got %+v", items[0])
+	}
+
+	seriesErr := dbContext.ExecTx(func(tx *sql.Tx) error {
+		if _, err := tx.Exec(`INSERT INTO video_playlist (type, source_path, name, is_auto, classification, is_hidden)
+			VALUES ('series', '/v/serie', 'Minha Serie', TRUE, 'series', FALSE)`); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`INSERT INTO video_playlist_item (playlist_id, video_id, order_index, source_kind, season, episode)
+			SELECT id, 4, 0, 'auto', 1, 5 FROM video_playlist WHERE name = 'Minha Serie'`); err != nil {
+			return err
+		}
+		_, err := tx.Exec(`INSERT INTO video_manual_override (file_id, season, episode) VALUES (4, 2, NULL)`)
+		return err
+	})
+	if seriesErr != nil {
+		t.Fatalf("seed series: %v", seriesErr)
+	}
+
+	withSeries, err := repository.GetContinueWatchingVideos("tv", 10)
+	if err != nil || len(withSeries) != 2 {
+		t.Fatalf("GetContinueWatchingVideos with series: %+v err=%v", withSeries, err)
+	}
+	episodeItem := withSeries[1]
+	if !episodeItem.SeriesName.Valid || episodeItem.SeriesName.String != "Minha Serie" || !episodeItem.SeriesPlaylistID.Valid ||
+		episodeItem.SeriesSeason.Int64 != 2 || episodeItem.SeriesEpisode.Int64 != 5 {
+		t.Fatalf("expected series Minha Serie season 2 (override) episode 5, got %+v", episodeItem)
+	}
+
 	limited, err := repository.GetContinueWatchingVideos("tv", 1)
 	if err != nil || len(limited) != 1 || limited[0].ID != 1 {
 		t.Fatalf("expected limit to keep the most recently updated, got %+v err=%v", limited, err)
