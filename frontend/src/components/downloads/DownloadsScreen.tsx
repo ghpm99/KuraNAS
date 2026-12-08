@@ -1,7 +1,7 @@
 import PageContainer from '@/components/layout/PageContainer';
 import PageHeader from '@/components/layout/PageHeader';
-import { Button, Chip, CircularProgress } from '@mui/material';
-import { Download } from 'lucide-react';
+import { Button, CircularProgress } from '@mui/material';
+import DownloadCard from './DownloadCard';
 import styles from './DownloadsScreen.module.css';
 import { useDownloadsScreen } from './useDownloadsScreen';
 
@@ -12,7 +12,10 @@ const DownloadsScreen = () => {
         isLoading,
         isError,
         isEmpty,
-        hasBrowserExtension,
+        errorMessage,
+        retry,
+        copiedChecksumItemId,
+        copyChecksum,
         formatSize,
         buildDownloadHref,
     } = useDownloadsScreen();
@@ -31,71 +34,31 @@ const DownloadsScreen = () => {
                 </div>
             )}
 
-            {isError && <div className={styles.state}>{t('DOWNLOADS_ERROR')}</div>}
+            {isError && (
+                <div className={styles.stateError} role="alert">
+                    <span>{errorMessage}</span>
+                    <Button variant="outlined" onClick={retry}>
+                        {t('DOWNLOADS_RETRY')}
+                    </Button>
+                </div>
+            )}
 
             {isEmpty && <div className={styles.state}>{t('DOWNLOADS_EMPTY')}</div>}
 
             {!isLoading && !isError && items.length > 0 && (
                 <div className={styles.grid}>
                     {items.map((item) => (
-                        <article key={item.id} className={styles.card}>
-                            <div className={styles.cardHeader}>
-                                <h2 className={styles.cardTitle}>{item.name}</h2>
-                                {item.description && (
-                                    <p className={styles.cardDescription}>{item.description}</p>
-                                )}
-                            </div>
-
-                            <div className={styles.meta}>
-                                {item.version && (
-                                    <Chip
-                                        size="small"
-                                        variant="outlined"
-                                        label={`${t('DOWNLOADS_VERSION')}: ${item.version}`}
-                                    />
-                                )}
-                                {item.min_os && (
-                                    <Chip
-                                        size="small"
-                                        variant="outlined"
-                                        label={`${t('DOWNLOADS_MIN_OS')}: ${item.min_os}`}
-                                    />
-                                )}
-                                <Chip
-                                    size="small"
-                                    variant="outlined"
-                                    label={`${t('DOWNLOADS_SIZE')}: ${formatSize(item.size_bytes)}`}
-                                />
-                            </div>
-
-                            <div className={styles.actions}>
-                                <Button
-                                    component="a"
-                                    href={buildDownloadHref(item)}
-                                    download
-                                    variant="contained"
-                                    startIcon={<Download size={16} />}
-                                >
-                                    {t('DOWNLOADS_BUTTON')}
-                                </Button>
-                            </div>
-                        </article>
+                        <DownloadCard
+                            key={item.id}
+                            item={item}
+                            t={t}
+                            formatSize={formatSize}
+                            downloadHref={buildDownloadHref(item)}
+                            isChecksumCopied={copiedChecksumItemId === item.id}
+                            onCopyChecksum={() => void copyChecksum(item)}
+                        />
                     ))}
                 </div>
-            )}
-
-            {hasBrowserExtension && (
-                <section className={styles.instructions}>
-                    <h3 className={styles.instructionsTitle}>
-                        {t('DOWNLOADS_PLUGIN_INSTRUCTIONS_TITLE')}
-                    </h3>
-                    <ol className={styles.steps}>
-                        <li>{t('DOWNLOADS_PLUGIN_STEP_1')}</li>
-                        <li>{t('DOWNLOADS_PLUGIN_STEP_2')}</li>
-                        <li>{t('DOWNLOADS_PLUGIN_STEP_3')}</li>
-                        <li>{t('DOWNLOADS_PLUGIN_STEP_4')}</li>
-                    </ol>
-                </section>
             )}
         </PageContainer>
     );

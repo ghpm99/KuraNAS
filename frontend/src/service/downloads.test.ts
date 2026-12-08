@@ -40,6 +40,11 @@ describe('service/downloads', () => {
         expect(result).toEqual([sampleItem]);
     });
 
+    it('rejects a response that is not a list', async () => {
+        mockedApi.get.mockResolvedValue({ data: { unexpected: true } });
+        await expect(getDownloads()).rejects.toThrow('invalid downloads response');
+    });
+
     it('builds a same-origin href when no base url is set', () => {
         mockedGetApiBaseUrl.mockReturnValue('');
         expect(buildDownloadHref(sampleItem)).toBe('/api/v1/downloads/android');

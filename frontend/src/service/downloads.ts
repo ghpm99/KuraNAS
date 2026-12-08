@@ -4,6 +4,9 @@ import type { DownloadItem } from '@/types/downloads';
 
 export const getDownloads = async (): Promise<DownloadItem[]> => {
     const response = await apiBase.get<DownloadItem[]>('/downloads');
+    if (!Array.isArray(response.data)) {
+        throw new Error('invalid downloads response');
+    }
     return response.data;
 };
 
