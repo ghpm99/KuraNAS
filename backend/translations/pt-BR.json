@@ -268,6 +268,7 @@
 	"SETTINGS_SEARCH_KEYWORDS_EMAIL": "smtp, senha, servidor, porta, envio",
 	"SETTINGS_SEARCH_KEYWORDS_AUTO_SHUTDOWN": "desligar, energia, horário, computador",
 	"SETTINGS_SEARCH_KEYWORDS_ABOUT": "versão, atualização, atualizar, compilação",
+	"SETTINGS_SEARCH_KEYWORDS_UPDATE": "atualizar, atualização, versão, novidades, reiniciar",
 	"SETTINGS_ABOUT_DESCRIPTION": "Versão do servidor e informações técnicas.",
 	"SETTINGS_ABOUT_OPEN": "Abrir a tela Sobre",
 	"SETTINGS_TRASH_OPEN": "Abrir a lixeira",

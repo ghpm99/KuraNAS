@@ -38,6 +38,7 @@ import SettingsSectionAnchor from './SettingsSectionAnchor';
 import SettingsIndex from './SettingsIndex';
 import TrashSettingsSection from './TrashSettingsSection';
 import AboutSettingsSection from './AboutSettingsSection';
+import UpdateSettingsSection from './UpdateSettingsSection';
 import {
     getSettingsSectionsOfGroup,
     settingsGroups,
@@ -479,6 +480,7 @@ const SettingsScreen = () => {
 
         trash: <TrashSettingsSection className={styles.panel} />,
 
+        update: <UpdateSettingsSection className={styles.panel} />,
         about: <AboutSettingsSection className={styles.panel} />,
     };
 

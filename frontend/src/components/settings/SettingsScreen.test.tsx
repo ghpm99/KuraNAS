@@ -95,6 +95,11 @@ jest.mock('./AboutSettingsSection', () => ({
     default: () => <div>About Section</div>,
 }));
 
+jest.mock('./UpdateSettingsSection', () => ({
+    __esModule: true,
+    default: () => <section>Update Section</section>,
+}));
+
 jest.mock('./YtDlpSettingsSection', () => ({
     __esModule: true,
     default: () => <div>yt-dlp Section</div>,

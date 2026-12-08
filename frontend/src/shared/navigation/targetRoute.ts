@@ -7,17 +7,15 @@ const settingsSectionByScreenId: Readonly<Record<string, string>> = {
     indexing: 'indexing',
     auto_shutdown: 'auto-shutdown',
     ytdlp: 'yt-dlp',
+    trash: 'trash',
+    update: 'update',
 };
-
-const plainSettingsScreenIds: ReadonlySet<string> = new Set(['trash', 'update']);
 
 export const buildSettingsSectionUrl = (sectionId: string): string => `${appRoutes.settings}#${sectionId}`;
 
 const resolveScreenRoute = (screenId: string): string | undefined => {
     const sectionId = settingsSectionByScreenId[screenId];
-    if (sectionId) return buildSettingsSectionUrl(sectionId);
-    if (plainSettingsScreenIds.has(screenId)) return appRoutes.settings;
-    return undefined;
+    return sectionId ? buildSettingsSectionUrl(sectionId) : undefined;
 };
 
 const resolveJobRoute = (jobId: string): string | undefined => {

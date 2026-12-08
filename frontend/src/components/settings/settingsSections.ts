@@ -138,6 +138,13 @@ export const settingsSections = [
         searchKeywordsKey: 'SETTINGS_SEARCH_KEYWORDS_AUTO_SHUTDOWN',
     },
     {
+        id: 'update',
+        group: 'system',
+        labelKey: 'ABOUT_SECTION_UPDATE_TITLE',
+        descriptionKey: 'ABOUT_SECTION_UPDATE_DESCRIPTION',
+        searchKeywordsKey: 'SETTINGS_SEARCH_KEYWORDS_UPDATE',
+    },
+    {
         id: 'vacuum',
         group: 'system',
         labelKey: 'VACUUM_SETTINGS_TITLE',

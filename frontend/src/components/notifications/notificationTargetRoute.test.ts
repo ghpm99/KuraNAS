@@ -29,8 +29,8 @@ describe('components/notifications/notificationTargetRoute', () => {
 		['screen', 'indexing', '/settings#indexing'],
 		['screen', 'auto_shutdown', '/settings#auto-shutdown'],
 		['screen', 'ytdlp', '/settings#yt-dlp'],
-		['screen', 'trash', '/settings'],
-		['screen', 'update', '/settings'],
+		['screen', 'trash', '/settings#trash'],
+		['screen', 'update', '/settings#update'],
 	])('maps %s/%s to %s', (targetType, targetId, expectedRoute) => {
 		const notification = buildNotification({
 			target_type: targetType as Notification['target_type'],

@@ -268,6 +268,7 @@
 	"SETTINGS_SEARCH_KEYWORDS_EMAIL": "smtp, password, server, port, sending",
 	"SETTINGS_SEARCH_KEYWORDS_AUTO_SHUTDOWN": "shutdown, power, schedule, computer",
 	"SETTINGS_SEARCH_KEYWORDS_ABOUT": "version, update, upgrade, build",
+	"SETTINGS_SEARCH_KEYWORDS_UPDATE": "update, upgrade, version, release notes, restart",
 	"SETTINGS_ABOUT_DESCRIPTION": "Server version and technical information.",
 	"SETTINGS_ABOUT_OPEN": "Open the About screen",
 	"SETTINGS_TRASH_OPEN": "Open the trash",

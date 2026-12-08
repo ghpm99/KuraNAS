@@ -22,6 +22,7 @@ jest.mock('./StorageRootsSettingsSection', () => ({ __esModule: true, default: (
 jest.mock('./TieringSettingsSection', () => ({ __esModule: true, default: () => null }));
 jest.mock('./TrashSettingsSection', () => ({ __esModule: true, default: () => null }));
 jest.mock('./AboutSettingsSection', () => ({ __esModule: true, default: () => null }));
+jest.mock('./UpdateSettingsSection', () => ({ __esModule: true, default: () => null }));
 jest.mock('./YtDlpSettingsSection', () => ({ __esModule: true, default: () => null }));
 
 const mockedApi = apiBase as unknown as { get: jest.Mock; put: jest.Mock };

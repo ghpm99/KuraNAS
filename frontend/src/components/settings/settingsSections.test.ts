@@ -40,6 +40,7 @@ describe('settingsSections catalog', () => {
         ]);
         expect(sectionIdsOfGroup('system')).toEqual([
             'auto-shutdown',
+            'update',
             'vacuum',
             'vacuum-cloud',
             'about',
