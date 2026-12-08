@@ -65,14 +65,7 @@
     background: var(--surface-2, rgba(var(--app-color-ink-rgb), 0.04));
 }
 
-.reviewKey {
-    font-weight: 600;
-}
 
-.reviewValue {
-    color: var(--text-secondary, var(--app-color-text-muted));
-    word-break: break-all;
-}
 
 .hint {
     margin: 0;
@@ -83,4 +76,22 @@
     display: flex;
     justify-content: space-between;
     gap: 1rem;
+}
+
+.savedResult {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.backupPathRow {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.backupPath {
+    font-family: monospace;
+    overflow-wrap: anywhere;
+    word-break: break-all;
 }

@@ -3,6 +3,8 @@ import {
     Button,
     Checkbox,
     Chip,
+    IconButton,
+    Tooltip,
     CircularProgress,
     FormControlLabel,
     Step,
@@ -11,6 +13,8 @@ import {
     Switch,
     TextField,
 } from '@mui/material';
+import { Copy } from 'lucide-react';
+import { useSnackbar } from 'notistack';
 import { Link } from 'react-router-dom';
 import PageHeader from '@/components/layout/PageHeader';
 import { appRoutes } from '@/app/routes';
@@ -38,7 +42,8 @@ const ConfigWizardScreen = () => {
         setConfirmed,
         changedDangerous,
         pendingChanges,
-        fieldMap,
+        describeChange,
+        savedResult,
         isLastStep,
         goNext,
         goBack,
@@ -52,6 +57,17 @@ const ConfigWizardScreen = () => {
         save,
         isSaving,
     } = useConfigWizard();
+
+    const { enqueueSnackbar } = useSnackbar();
+
+    const copyBackupPath = async (backupPath: string) => {
+        try {
+            await navigator.clipboard.writeText(backupPath);
+            enqueueSnackbar(t('ENV_BACKUP_PATH_COPIED'), { variant: 'success' });
+        } catch {
+            enqueueSnackbar(t('ENV_BACKUP_PATH_COPY_FAILED'), { variant: 'error' });
+        }
+    };
 
     const renderField = (field: EnvField) => {
         const label = t(`ENV_FIELD_${field.key}`);
@@ -141,26 +157,50 @@ const ConfigWizardScreen = () => {
         );
     };
 
+    const renderSavedResult = (backupPath: string | undefined) => (
+        <Alert severity="success" className={styles.savedResult}>
+            <strong>{t('ENV_SAVED_TITLE')}</strong>
+            {backupPath ? (
+                <>
+                    <p className={styles.hint}>{t('ENV_SAVED_BACKUP_PATH')}</p>
+                    <div className={styles.backupPathRow}>
+                        <code className={styles.backupPath}>{backupPath}</code>
+                        <Tooltip title={t('ENV_BACKUP_PATH_COPY')}>
+                            <IconButton
+                                size="small"
+                                aria-label={t('ENV_BACKUP_PATH_COPY')}
+                                onClick={() => void copyBackupPath(backupPath)}
+                            >
+                                <Copy size={14} />
+                            </IconButton>
+                        </Tooltip>
+                    </div>
+                </>
+            ) : (
+                <p className={styles.hint}>{t('ENV_SAVED_NO_BACKUP')}</p>
+            )}
+            <strong>{t('ENV_RESTART_HOW_TITLE')}</strong>
+            <p className={styles.hint}>{t('ENV_RESTART_HOW_WINDOWS')}</p>
+            <p className={styles.hint}>{t('ENV_RESTART_HOW_LINUX')}</p>
+        </Alert>
+    );
+
     const renderReview = () => {
+        if (savedResult && pendingChanges.length === 0) {
+            return renderSavedResult(savedResult.backupPath);
+        }
+
         if (pendingChanges.length === 0) {
             return <p className={styles.hint}>{t('ENV_REVIEW_NO_CHANGES')}</p>;
         }
 
         return (
             <ul className={styles.reviewList}>
-                {pendingChanges.map((key) => {
-                    const field = fieldMap[key];
-                    if (!field) {
-                        return null;
-                    }
-                    const display = field.kind === 'secret' ? '••••••' : fieldValue(field);
-                    return (
-                        <li key={key} className={styles.reviewItem}>
-                            <span className={styles.reviewKey}>{t(`ENV_FIELD_${key}`)}</span>
-                            <span className={styles.reviewValue}>{display}</span>
-                        </li>
-                    );
-                })}
+                {pendingChanges.map((key) => (
+                    <li key={key} className={styles.reviewItem}>
+                        {describeChange(key)}
+                    </li>
+                ))}
             </ul>
         );
     };
@@ -223,7 +263,10 @@ const ConfigWizardScreen = () => {
                         {renderReview()}
                     </>
                 ) : (
-                    (fieldsByGroup[currentStep.group] ?? []).map(renderField)
+                    <>
+                        <p className={styles.hint}>{t('ENV_TAKES_EFFECT_AFTER_RESTART')}</p>
+                        {(fieldsByGroup[currentStep.group] ?? []).map(renderField)}
+                    </>
                 )}
 
                 {currentStep.group === 'database' ? (

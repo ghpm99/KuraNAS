@@ -83,6 +83,7 @@ export type EnvField = {
 export type EnvConfig = {
     fields: EnvField[];
     restart_required: boolean;
+    backup_path?: string;
 };
 
 export type UpdateEnvConfigRequest = {

@@ -70,6 +70,8 @@ export const useConfigWizard = () => {
     const [pathTestResults, setPathTestResults] = useState<Record<string, EnvTestResult>>({});
     const [serverFieldMessages, setServerFieldMessages] = useState<Record<string, string>>({});
 
+    const [savedResult, setSavedResult] = useState<{ backupPath?: string } | null>(null);
+
     const fields = useMemo(() => data?.fields ?? [], [data]);
 
     const fieldMap = useMemo(() => {
@@ -113,6 +115,30 @@ export const useConfigWizard = () => {
             return change;
         }
         return field.kind === 'secret' ? '' : field.value;
+    };
+
+    const describeChange = (key: string): string | undefined => {
+        const field = fieldMap[key];
+        if (!field) {
+            return undefined;
+        }
+        const label = t(`ENV_FIELD_${key}`);
+        if (field.kind === 'secret') {
+            return t('ENV_REVIEW_CHANGE', {
+                label,
+                oldValue: field.configured
+                    ? t('ENV_REVIEW_SECRET_CONFIGURED')
+                    : t('ENV_REVIEW_SECRET_NOT_CONFIGURED'),
+                newValue: field.configured
+                    ? t('ENV_REVIEW_SECRET_CHANGED')
+                    : t('ENV_REVIEW_SECRET_CONFIGURED'),
+            });
+        }
+        return t('ENV_REVIEW_CHANGE', {
+            label,
+            oldValue: field.value === '' ? t('ENV_REVIEW_EMPTY_VALUE') : field.value,
+            newValue: fieldValue(field) === '' ? t('ENV_REVIEW_EMPTY_VALUE') : fieldValue(field),
+        });
     };
 
     const valueForKey = (key: string): string => {
@@ -177,6 +203,7 @@ export const useConfigWizard = () => {
             queryClient.setQueryData(ENV_QUERY_KEY, config);
             setChanges({});
             setConfirmed(false);
+            setSavedResult({ backupPath: config.backup_path });
             enqueueSnackbar(t('ENV_RESTART_REQUIRED'), { variant: 'warning' });
         },
         onError: (error) => {
@@ -244,6 +271,7 @@ export const useConfigWizard = () => {
         setConfirmed,
         changedDangerous,
         pendingChanges,
+        describeChange,
         fieldMap,
         isLastStep,
         goNext,
@@ -256,6 +284,7 @@ export const useConfigWizard = () => {
         runDbTest,
         runPathTest,
         save,
+        savedResult,
         isSaving: updateMutation.isPending,
     };
 };

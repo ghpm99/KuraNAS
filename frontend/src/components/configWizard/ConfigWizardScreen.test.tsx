@@ -13,7 +13,12 @@ import {
 
 jest.mock('@/components/i18n/provider/i18nContext', () => ({
     __esModule: true,
-    default: () => ({ t: (key: string) => key }),
+    default: () => ({
+        t: (key: string, variables?: Record<string, string>) =>
+            key === 'ENV_REVIEW_CHANGE' && variables
+                ? `${variables.label}: ${variables.oldValue} -> ${variables.newValue}`
+                : key,
+    }),
 }));
 
 jest.mock('@/service/configuration', () => ({
@@ -212,7 +217,12 @@ describe('components/configWizard/ConfigWizardScreen', () => {
 
         clickNext(5);
 
-        expect(screen.getByText('••••••')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                'ENV_FIELD_DB_PASSWORD: ENV_REVIEW_SECRET_CONFIGURED -> ENV_REVIEW_SECRET_CHANGED'
+            )
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/new-secret/)).not.toBeInTheDocument();
 
         const saveButton = screen.getByRole('button', { name: 'ENV_SAVE' });
         expect(saveButton).toBeDisabled();
@@ -242,6 +252,86 @@ describe('components/configWizard/ConfigWizardScreen', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'ENV_BACK' }));
         expect(screen.getByLabelText('ENV_FIELD_WORKER_MAX_CONCURRENT_JOBS')).toBeInTheDocument();
+    });
+
+    it('lists changed plain fields as old to new, secrets without value, and skips unchanged fields', async () => {
+        mockedGetEnvConfig.mockResolvedValue(sampleConfig);
+
+        renderWizard();
+        await waitFor(() => screen.getByLabelText('ENV_FIELD_LANGUAGE'));
+
+        fireEvent.change(screen.getByLabelText('ENV_FIELD_LOG_MAX_SIZE_MB'), {
+            target: { value: '80' },
+        });
+        clickNext(4);
+        fireEvent.change(screen.getByLabelText('ENV_FIELD_AI_OPENAI_API_KEY'), {
+            target: { value: 'typed-secret' },
+        });
+        clickNext(2);
+
+        expect(screen.getByText('ENV_FIELD_LOG_MAX_SIZE_MB: 50 -> 80')).toBeInTheDocument();
+        expect(
+            screen.getByText(
+                'ENV_FIELD_AI_OPENAI_API_KEY: ENV_REVIEW_SECRET_NOT_CONFIGURED -> ENV_REVIEW_SECRET_CONFIGURED'
+            )
+        ).toBeInTheDocument();
+        expect(screen.queryByText(/typed-secret/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/ENV_FIELD_LANGUAGE/)).not.toBeInTheDocument();
+    });
+
+    it('shows the after-restart hint on the field steps', async () => {
+        mockedGetEnvConfig.mockResolvedValue(sampleConfig);
+
+        renderWizard();
+        await waitFor(() => screen.getByLabelText('ENV_FIELD_LANGUAGE'));
+
+        expect(screen.getByText('ENV_TAKES_EFFECT_AFTER_RESTART')).toBeInTheDocument();
+        clickNext(1);
+        expect(screen.getByText('ENV_TAKES_EFFECT_AFTER_RESTART')).toBeInTheDocument();
+    });
+
+    const saveLogMaxSizeChange = async () => {
+        mockedGetEnvConfig.mockResolvedValue(sampleConfig);
+        renderWizard();
+        await waitFor(() => screen.getByLabelText('ENV_FIELD_LANGUAGE'));
+        fireEvent.change(screen.getByLabelText('ENV_FIELD_LOG_MAX_SIZE_MB'), {
+            target: { value: '80' },
+        });
+        clickNext(6);
+        fireEvent.click(screen.getByRole('button', { name: 'ENV_SAVE' }));
+    };
+
+    it('shows the backup path, copies it and explains how to restart after saving', async () => {
+        const backupPath = '/srv/kuranas/.env.bak';
+        mockedUpdateEnvConfig.mockResolvedValue({
+            ...sampleConfig,
+            restart_required: true,
+            backup_path: backupPath,
+        });
+        const writeText = jest.fn().mockResolvedValue(undefined);
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+
+        await saveLogMaxSizeChange();
+
+        expect(await screen.findByText(backupPath)).toBeInTheDocument();
+        expect(screen.getByText('ENV_RESTART_HOW_WINDOWS')).toBeInTheDocument();
+        expect(screen.getByText('ENV_RESTART_HOW_LINUX')).toBeInTheDocument();
+        expect(screen.queryByText('ENV_SAVED_NO_BACKUP')).not.toBeInTheDocument();
+
+        fireEvent.click(screen.getByRole('button', { name: 'ENV_BACKUP_PATH_COPY' }));
+
+        await waitFor(() => expect(writeText).toHaveBeenCalledWith(backupPath));
+        expect(await screen.findByText('ENV_BACKUP_PATH_COPIED')).toBeInTheDocument();
+    });
+
+    it('says there was no previous file when the save returns no backup path', async () => {
+        mockedUpdateEnvConfig.mockResolvedValue({ ...sampleConfig, restart_required: true });
+
+        await saveLogMaxSizeChange();
+
+        expect(await screen.findByText('ENV_SAVED_NO_BACKUP')).toBeInTheDocument();
+        expect(screen.queryByText('ENV_SAVED_BACKUP_PATH')).not.toBeInTheDocument();
+        expect(screen.getByText('ENV_RESTART_HOW_WINDOWS')).toBeInTheDocument();
     });
 
     const configWithDatabasePort: EnvConfig = {
