@@ -174,6 +174,10 @@ func TestListLibraryImagesHandlerDefaultOrderPerSort(t *testing.T) {
 	if service.listRequest.Order != LibrarySortOrderDesc {
 		t.Fatalf("unexpected request %+v", service.listRequest)
 	}
+	serveLibraryRequest(service, "/image/library?sort=added_at")
+	if service.listRequest.Sort != LibrarySortAddedAt || service.listRequest.Order != LibrarySortOrderDesc {
+		t.Fatalf("added_at must default to newest first, got %+v", service.listRequest)
+	}
 }
 
 func TestLibraryHandlersRejectInvalidParameters(t *testing.T) {

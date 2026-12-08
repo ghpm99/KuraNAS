@@ -222,6 +222,8 @@ func TestLibraryOffsetOrderings_Postgres(t *testing.T) {
 		{"size asc", LibrarySortSize, LibrarySortOrderAsc, []string{"c.jpg", "b.jpg", "a.jpg"}},
 		{"size desc", LibrarySortSize, LibrarySortOrderDesc, []string{"a.jpg", "b.jpg", "c.jpg"}},
 		{"taken asc, nulls last", LibrarySortTakenAt, LibrarySortOrderAsc, []string{"b.jpg", "a.jpg", "c.jpg"}},
+		{"added desc", LibrarySortAddedAt, LibrarySortOrderDesc, []string{"c.jpg", "a.jpg", "b.jpg"}},
+		{"added asc", LibrarySortAddedAt, LibrarySortOrderAsc, []string{"b.jpg", "a.jpg", "c.jpg"}},
 	}
 	for _, testCase := range testCases {
 		query := LibraryListQuery{Sort: testCase.sort, Order: testCase.order, Limit: 50}

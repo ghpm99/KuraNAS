@@ -61,6 +61,8 @@ func TestBuildLibraryListQueryOffsetOrderings(t *testing.T) {
 		{LibrarySortName, LibrarySortOrderDesc, "ORDER BY hf.name DESC, hf.id DESC"},
 		{LibrarySortSize, LibrarySortOrderAsc, "ORDER BY hf.size ASC, hf.id DESC"},
 		{LibrarySortSize, LibrarySortOrderDesc, "ORDER BY hf.size DESC, hf.id DESC"},
+		{LibrarySortAddedAt, LibrarySortOrderDesc, "ORDER BY hf.created_at DESC, hf.id DESC"},
+		{LibrarySortAddedAt, LibrarySortOrderAsc, "ORDER BY hf.created_at ASC, hf.id ASC"},
 	}
 	for _, testCase := range testCases {
 		query, arguments, err := buildLibraryListQuery(LibraryListQuery{Sort: testCase.sort, Order: testCase.order, Limit: 10, Offset: 20})

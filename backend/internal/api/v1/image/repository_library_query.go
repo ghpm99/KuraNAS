@@ -165,6 +165,8 @@ func libraryOrderFragment(sort LibrarySort, order LibrarySortOrder) (string, err
 		return pickByOrder(isDescending, queries.LibraryOrderNameDescQuery, queries.LibraryOrderNameAscQuery), nil
 	case LibrarySortSize:
 		return pickByOrder(isDescending, queries.LibraryOrderSizeDescQuery, queries.LibraryOrderSizeAscQuery), nil
+	case LibrarySortAddedAt:
+		return pickByOrder(isDescending, queries.LibraryOrderAddedAtDescQuery, queries.LibraryOrderAddedAtAscQuery), nil
 	default:
 		return "", fmt.Errorf("unsupported library sort: %q", sort)
 	}

@@ -8,6 +8,7 @@ const (
 	LibrarySortTakenAt LibrarySort = "taken_at"
 	LibrarySortName    LibrarySort = "name"
 	LibrarySortSize    LibrarySort = "size"
+	LibrarySortAddedAt LibrarySort = "added_at"
 )
 
 type LibrarySortOrder string

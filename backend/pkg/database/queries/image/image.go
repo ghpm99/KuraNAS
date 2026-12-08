@@ -94,6 +94,12 @@ var LibraryOrderSizeAscQuery string
 //go:embed library_order_size_desc.sql
 var LibraryOrderSizeDescQuery string
 
+//go:embed library_order_added_at_asc.sql
+var LibraryOrderAddedAtAscQuery string
+
+//go:embed library_order_added_at_desc.sql
+var LibraryOrderAddedAtDescQuery string
+
 //go:embed library_limit.sql
 var LibraryLimitQuery string
 

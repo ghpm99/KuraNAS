@@ -179,7 +179,7 @@ func parseLibrarySort(rawSort string) (LibrarySort, error) {
 	switch LibrarySort(rawSort) {
 	case "":
 		return LibrarySortTakenAt, nil
-	case LibrarySortTakenAt, LibrarySortName, LibrarySortSize:
+	case LibrarySortTakenAt, LibrarySortName, LibrarySortSize, LibrarySortAddedAt:
 		return LibrarySort(rawSort), nil
 	default:
 		return "", errInvalidLibrarySort
