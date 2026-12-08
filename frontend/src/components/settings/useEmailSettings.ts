@@ -162,9 +162,9 @@ const useEmailSettings = () => {
 	const handleRemove = useCallback(
 		async (id: number) => {
 			try {
-				const message = await deleteMutation.mutateAsync(id);
-				if (syncConfirmationMessage) {
-					enqueueSnackbar(syncConfirmationMessage, { variant: 'success' });
+				const removalConfirmationMessage = await deleteMutation.mutateAsync(id);
+				if (removalConfirmationMessage) {
+					enqueueSnackbar(removalConfirmationMessage, { variant: 'success' });
 				}
 			} catch (error) {
 				notifyError(error);
