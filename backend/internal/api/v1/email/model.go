@@ -133,6 +133,29 @@ func (i Importance) IsValid() bool {
 	return i == ImportanceLow || i == ImportanceNormal || i == ImportanceHigh
 }
 
+// MessageFilter narrows the message listing. Nil pointers and a false
+// PendingOnly mean "no restriction" for that field.
+type MessageFilter struct {
+	AccountID   *int
+	Verdict     *Verdict
+	Importance  *Importance
+	PendingOnly bool
+}
+
+func (f MessageFilter) queryArgs() []any {
+	var accountID, verdict, importance any
+	if f.AccountID != nil {
+		accountID = *f.AccountID
+	}
+	if f.Verdict != nil {
+		verdict = string(*f.Verdict)
+	}
+	if f.Importance != nil {
+		importance = string(*f.Importance)
+	}
+	return []any{accountID, verdict, importance, f.PendingOnly}
+}
+
 // AnalysisModel mirrors a row in the email_analysis table. Evidence is the
 // structured signal list behind the verdict; Summary is set only for legitimate
 // mail. The model answer is data: it is validated, persisted and shown — never

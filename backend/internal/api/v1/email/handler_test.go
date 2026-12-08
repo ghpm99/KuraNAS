@@ -20,7 +20,7 @@ type mockService struct {
 	callbackFn     func(state, code string) error
 	deviceCodeFn   func() (DeviceCodeDto, error)
 	deviceStatusFn func() DeviceCodeStatusDto
-	listMessagesFn func(page, pageSize int) (utils.PaginationResponse[MessageDto], error)
+	listMessagesFn func(page, pageSize int, filter MessageFilter) (utils.PaginationResponse[MessageDto], error)
 	enqueueSyncFn  func(accountID int) (int, error)
 	analysisFn     func(messageID int) (AnalysisDto, error)
 	getProviderFn  func() (ProviderPreferenceDto, error)
@@ -39,8 +39,8 @@ func (m *mockService) HandleGoogleCallback(state string, code string) error {
 func (m *mockService) StartMicrosoftDeviceCode() (DeviceCodeDto, error) { return m.deviceCodeFn() }
 func (m *mockService) MicrosoftDeviceCodeStatus() DeviceCodeStatusDto   { return m.deviceStatusFn() }
 func (m *mockService) ValidAccessToken(accountID int) (string, error)   { return "", nil }
-func (m *mockService) ListMessages(page, pageSize int) (utils.PaginationResponse[MessageDto], error) {
-	return m.listMessagesFn(page, pageSize)
+func (m *mockService) ListMessages(page, pageSize int, filter MessageFilter) (utils.PaginationResponse[MessageDto], error) {
+	return m.listMessagesFn(page, pageSize, filter)
 }
 func (m *mockService) EnqueueSync(accountID int) (int, error)  { return m.enqueueSyncFn(accountID) }
 func (m *mockService) SyncEnabledAccounts() (SyncStats, error) { return SyncStats{}, nil }
@@ -239,7 +239,7 @@ func TestMicrosoftDeviceCodeStatusHandler(t *testing.T) {
 
 func TestGetMessagesHandler(t *testing.T) {
 	router := newTestRouter(&mockService{
-		listMessagesFn: func(page, pageSize int) (utils.PaginationResponse[MessageDto], error) {
+		listMessagesFn: func(page, pageSize int, filter MessageFilter) (utils.PaginationResponse[MessageDto], error) {
 			if page != 2 || pageSize != 25 {
 				t.Fatalf("unexpected paging: page=%d size=%d", page, pageSize)
 			}
@@ -261,7 +261,6 @@ func TestGetMessagesHandler(t *testing.T) {
 	if len(page.Items) != 1 || page.Items[0].ID != 7 {
 		t.Fatalf("unexpected items: %+v", page.Items)
 	}
-	// The lean DTO must never carry a body field.
 	if strings.Contains(response.Body.String(), "sanitized_body") || strings.Contains(response.Body.String(), "\"body\"") {
 		t.Fatalf("listing must not include a body: %s", response.Body.String())
 	}
@@ -390,5 +389,92 @@ func TestSetProviderHandlerInvalid(t *testing.T) {
 	w := performRequest(router, http.MethodPut, "/email/settings/provider", `{"provider":"gemini"}`)
 	if w.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, want 400", w.Code)
+	}
+}
+
+func TestGetMessagesHandlerRejectsInvalidFilters(t *testing.T) {
+	router := newTestRouter(&mockService{
+		listMessagesFn: func(page, pageSize int, filter MessageFilter) (utils.PaginationResponse[MessageDto], error) {
+			t.Fatalf("service must not be called for an invalid filter")
+			return utils.PaginationResponse[MessageDto]{}, nil
+		},
+	})
+
+	cases := map[string]string{
+		"account_id=abc":     "account_id",
+		"account_id=0":       "account_id",
+		"account_id=-3":      "account_id",
+		"verdict=spam":       "verdict",
+		"importance=urgent":  "importance",
+		"pending_only=maybe": "pending_only",
+		"pending_only=1":     "pending_only",
+	}
+	for query, expectedField := range cases {
+		response := performRequest(router, http.MethodGet, "/email/messages?"+query, "")
+		if response.Code != http.StatusBadRequest {
+			t.Fatalf("%s: expected 400, got %d", query, response.Code)
+		}
+		var body map[string]string
+		if err := json.Unmarshal(response.Body.Bytes(), &body); err != nil {
+			t.Fatalf("%s: decode: %v", query, err)
+		}
+		if body["field"] != expectedField || body["error"] == "" {
+			t.Fatalf("%s: unexpected body %v", query, body)
+		}
+	}
+}
+
+func receivedMessageFilter(t *testing.T, query string) MessageFilter {
+	t.Helper()
+	var receivedFilter MessageFilter
+	router := newTestRouter(&mockService{
+		listMessagesFn: func(page, pageSize int, filter MessageFilter) (utils.PaginationResponse[MessageDto], error) {
+			receivedFilter = filter
+			return utils.PaginationResponse[MessageDto]{Items: []MessageDto{}}, nil
+		},
+	})
+	response := performRequest(router, http.MethodGet, "/email/messages"+query, "")
+	if response.Code != http.StatusOK {
+		t.Fatalf("%s: expected 200, got %d", query, response.Code)
+	}
+	return receivedFilter
+}
+
+func TestGetMessagesHandlerWithoutFiltersSendsEmptyFilter(t *testing.T) {
+	filter := receivedMessageFilter(t, "")
+	if filter.AccountID != nil || filter.Verdict != nil || filter.Importance != nil || filter.PendingOnly {
+		t.Fatalf("expected empty filter, got %+v", filter)
+	}
+	emptyValues := receivedMessageFilter(t, "?account_id=&verdict=&importance=&pending_only=")
+	if emptyValues.AccountID != nil || emptyValues.Verdict != nil || emptyValues.Importance != nil || emptyValues.PendingOnly {
+		t.Fatalf("empty parameters must mean no filter, got %+v", emptyValues)
+	}
+}
+
+func TestGetMessagesHandlerDecodesEachFilter(t *testing.T) {
+	if filter := receivedMessageFilter(t, "?account_id=9"); filter.AccountID == nil || *filter.AccountID != 9 {
+		t.Fatalf("account_id not decoded: %+v", filter)
+	}
+	if filter := receivedMessageFilter(t, "?verdict=malicious"); filter.Verdict == nil || *filter.Verdict != VerdictMalicious {
+		t.Fatalf("verdict not decoded: %+v", filter)
+	}
+	if filter := receivedMessageFilter(t, "?importance=low"); filter.Importance == nil || *filter.Importance != ImportanceLow {
+		t.Fatalf("importance not decoded: %+v", filter)
+	}
+	if filter := receivedMessageFilter(t, "?pending_only=true"); !filter.PendingOnly {
+		t.Fatalf("pending_only not decoded: %+v", filter)
+	}
+	if filter := receivedMessageFilter(t, "?pending_only=false"); filter.PendingOnly {
+		t.Fatalf("pending_only=false must not restrict: %+v", filter)
+	}
+}
+
+func TestGetMessagesHandlerDecodesAllFiltersCombined(t *testing.T) {
+	filter := receivedMessageFilter(t, "?account_id=4&verdict=suspicious&importance=high&pending_only=true")
+	if filter.AccountID == nil || *filter.AccountID != 4 ||
+		filter.Verdict == nil || *filter.Verdict != VerdictSuspicious ||
+		filter.Importance == nil || *filter.Importance != ImportanceHigh ||
+		!filter.PendingOnly {
+		t.Fatalf("combined filter not decoded: %+v", filter)
 	}
 }

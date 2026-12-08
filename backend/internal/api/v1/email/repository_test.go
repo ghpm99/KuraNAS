@@ -225,13 +225,13 @@ func TestRepositoryListMessages(t *testing.T) {
 
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(queries.ListMessagesQuery)).
-		WithArgs(3, 0).
+		WithArgs(3, 0, nil, nil, nil, false).
 		WillReturnRows(sqlmock.NewRows(messageColumns).
 			AddRow(1, 5, "Alice", "a@example.com", "Hi", "snippet", now, "pending", now, "", "", "").
 			AddRow(2, 5, "Bob", "b@example.com", "Yo", "snip2", now, "analyzed", now, "legitimate", "high", "A short summary."))
 	mock.ExpectRollback()
 
-	page, err := repo.ListMessages(1, 2)
+	page, err := repo.ListMessages(1, 2, MessageFilter{})
 	if err != nil {
 		t.Fatalf("ListMessages error: %v", err)
 	}
@@ -329,6 +329,29 @@ func TestRepositoryDeleteAccountCommits(t *testing.T) {
 
 	if err := repo.DeleteAccount(4); err != nil {
 		t.Fatalf("DeleteAccount error: %v", err)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Fatalf("unmet expectations: %v", err)
+	}
+}
+
+func TestRepositoryListMessagesPassesFilterArguments(t *testing.T) {
+	repo, mock, db := newRepoWithMock(t)
+	defer db.Close()
+
+	accountID := 7
+	verdict := VerdictSuspicious
+	importance := ImportanceHigh
+
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(queries.ListMessagesQuery)).
+		WithArgs(11, 10, 7, "suspicious", "high", true).
+		WillReturnRows(sqlmock.NewRows(messageColumns))
+	mock.ExpectRollback()
+
+	filter := MessageFilter{AccountID: &accountID, Verdict: &verdict, Importance: &importance, PendingOnly: true}
+	if _, err := repo.ListMessages(2, 10, filter); err != nil {
+		t.Fatalf("ListMessages error: %v", err)
 	}
 	if err := mock.ExpectationsWereMet(); err != nil {
 		t.Fatalf("unmet expectations: %v", err)

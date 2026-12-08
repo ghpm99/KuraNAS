@@ -149,7 +149,7 @@ func (f *fakeRepo) InsertMessage(message MessageModel) (bool, error) {
 	return true, nil
 }
 
-func (f *fakeRepo) ListMessages(page, pageSize int) (utils.PaginationResponse[MessageModel], error) {
+func (f *fakeRepo) ListMessages(page, pageSize int, filter MessageFilter) (utils.PaginationResponse[MessageModel], error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	response := utils.PaginationResponse[MessageModel]{

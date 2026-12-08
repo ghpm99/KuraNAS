@@ -150,7 +150,13 @@ func (h *Handler) GetMessagesHandler(c *gin.Context) {
 		return
 	}
 
-	messages, err := h.service.ListMessages(page, pageSize)
+	filter, invalidField, filterErr := parseMessageFilter(c)
+	if filterErr != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": filterErr.Error(), "field": invalidField})
+		return
+	}
+
+	messages, err := h.service.ListMessages(page, pageSize, filter)
 	if err != nil {
 		applog.ErrorWithStack("email: list messages failed", err, "ip", c.ClientIP())
 		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_EMAIL_MESSAGES_LOAD")})

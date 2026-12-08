@@ -17,7 +17,7 @@ type RepositoryInterface interface {
 	UpdateAccountLastSync(id int, syncedAt time.Time) error
 	DeleteAccount(id int) error
 	InsertMessage(message MessageModel) (inserted bool, err error)
-	ListMessages(page, pageSize int) (utils.PaginationResponse[MessageModel], error)
+	ListMessages(page, pageSize int, filter MessageFilter) (utils.PaginationResponse[MessageModel], error)
 	ListPendingMessages(limit int) ([]MessageModel, error)
 	UpdateMessagePrefilter(id int, status MessageStatus, rules []string) error
 	PurgeMessagesBefore(cutoff time.Time) (int, error)
@@ -41,7 +41,7 @@ type ServiceInterface interface {
 	// refreshing (and re-sealing) it when expired.
 	ValidAccessToken(accountID int) (string, error)
 	// ListMessages returns one lean page of synced messages (no body).
-	ListMessages(page, pageSize int) (utils.PaginationResponse[MessageDto], error)
+	ListMessages(page, pageSize int, filter MessageFilter) (utils.PaginationResponse[MessageDto], error)
 	// EnqueueSync queues an email_sync job (manual trigger), after checking the
 	// account exists. Returns the job id.
 	EnqueueSync(accountID int) (int, error)

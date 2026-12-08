@@ -201,16 +201,17 @@ func (r *Repository) InsertMessage(message MessageModel) (inserted bool, err err
 	return inserted, nil
 }
 
-// ListMessages returns one lean page (no body) ordered newest-first. It fetches
-// pageSize+1 rows so the shared pagination helper can decide HasNext.
-func (r *Repository) ListMessages(page, pageSize int) (utils.PaginationResponse[MessageModel], error) {
+// ListMessages returns one lean page (no body) ordered newest-first, narrowed by
+// the filter. It fetches pageSize+1 rows so the shared pagination helper can
+// decide HasNext.
+func (r *Repository) ListMessages(page, pageSize int, filter MessageFilter) (utils.PaginationResponse[MessageModel], error) {
 	response := utils.PaginationResponse[MessageModel]{
 		Items:      []MessageModel{},
 		Pagination: utils.Pagination{Page: page, PageSize: pageSize},
 	}
 
 	err := r.DbContext.QueryTx(func(tx *sql.Tx) error {
-		rows, err := tx.Query(queries.ListMessagesQuery, pageSize+1, utils.CalculateOffset(page, pageSize))
+		rows, err := tx.Query(queries.ListMessagesQuery, append([]any{pageSize + 1, utils.CalculateOffset(page, pageSize)}, filter.queryArgs()...)...)
 		if err != nil {
 			return err
 		}

@@ -194,18 +194,18 @@ func TestPurgeExpired(t *testing.T) {
 	}
 }
 
-func TestListMessagesClampsPageSizeAndDropsBody(t *testing.T) {
+func TestListMessagesKeepsPageSizeAndDropsBody(t *testing.T) {
 	repo := newFakeRepo()
 	service := newTestService(repo, testCipher(t), "http://test.local")
 	repo.messages = []MessageModel{{ID: 1, SanitizedBody: "secret", Subject: "Hi", Status: MsgStatusPending}}
 	repo.nextMsgID = 2
 
-	page, err := service.ListMessages(0, 1000)
+	page, err := service.ListMessages(0, 200, MessageFilter{})
 	if err != nil {
 		t.Fatalf("ListMessages: %v", err)
 	}
-	if page.Pagination.Page != 1 || page.Pagination.PageSize != 50 {
-		t.Fatalf("page size/number not clamped: %+v", page.Pagination)
+	if page.Pagination.Page != 1 || page.Pagination.PageSize != 200 {
+		t.Fatalf("page number not normalized or page size reduced: %+v", page.Pagination)
 	}
 	if len(page.Items) != 1 || page.Items[0].Subject != "Hi" {
 		t.Fatalf("unexpected items: %+v", page.Items)

@@ -195,17 +195,17 @@ func (s *Service) PurgeExpired() (int, error) {
 	return s.repository.PurgeMessagesBefore(cutoff)
 }
 
-// ListMessages returns one lean page of synced messages (no body), clamping the
-// page size so a client cannot ask for an unbounded payload.
-func (s *Service) ListMessages(page, pageSize int) (utils.PaginationResponse[MessageDto], error) {
+// ListMessages returns one lean page of synced messages (no body) matching the
+// filter. The handler already bounds the page size.
+func (s *Service) ListMessages(page, pageSize int, filter MessageFilter) (utils.PaginationResponse[MessageDto], error) {
 	if page < 1 {
 		page = 1
 	}
-	if pageSize < 1 || pageSize > 100 {
+	if pageSize < 1 {
 		pageSize = 50
 	}
 
-	models, err := s.repository.ListMessages(page, pageSize)
+	models, err := s.repository.ListMessages(page, pageSize, filter)
 	if err != nil {
 		return utils.PaginationResponse[MessageDto]{}, err
 	}
