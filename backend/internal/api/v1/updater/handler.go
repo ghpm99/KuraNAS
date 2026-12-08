@@ -56,6 +56,10 @@ func (handler *Handler) ApplyUpdateHandler(c *gin.Context) {
 			c.JSON(http.StatusConflict, gin.H{"error": i18n.GetMessage(translationKey)})
 			return
 		}
+		if translationKey, hasSpecificReason := failureTranslationKey(err); hasSpecificReason {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage(translationKey)})
+			return
+		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_UPDATE_APPLY")})
 		return
 	}

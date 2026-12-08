@@ -40,6 +40,7 @@ var (
 	osRenameFunc           = os.Rename
 	osRemoveAllFunc        = os.RemoveAll
 	osMkdirAllFunc         = os.MkdirAll
+	osChmodFunc            = os.Chmod
 	runtimeGOOS            = runtime.GOOS
 
 	apiHTTPClient      = &http.Client{Timeout: 30 * time.Second}
@@ -171,7 +172,7 @@ func (s *Service) DownloadAndApply() error {
 
 	extractDir := filepath.Join(tmpDir, "extracted")
 	if err := extractAllFunc(zipPath, extractDir); err != nil {
-		return fmt.Errorf("failed to extract update: %w", err)
+		return fmt.Errorf("failed to extract update: %w: %w", errUpdateExtractFailed, err)
 	}
 
 	if err := applyFullUpdateFunc(extractDir); err != nil {
@@ -421,47 +422,6 @@ func extractFile(f *zip.File, targetPath string) error {
 	return err
 }
 
-// applyFullUpdate copies all extracted files to the installation directory.
-// For the binary, it uses the rename-to-.old trick (works on Windows even while running).
-// For other directories (dist, translations, scripts, icons, downloads), it replaces them in place.
-// The scripts/.venv directory is preserved if it exists.
-func applyFullUpdate(extractedDir string) error {
-	installDir, err := getInstallDir()
-	if err != nil {
-		return err
-	}
-
-	if err := applyBinaryUpdate(extractedDir, installDir); err != nil {
-		return err
-	}
-
-	assetDirs := []string{"dist", "icons", "translations", "scripts", "downloads"}
-	for _, dir := range assetDirs {
-		srcDir := filepath.Join(extractedDir, dir)
-		if _, err := os.Stat(srcDir); os.IsNotExist(err) {
-			continue
-		}
-
-		dstDir := filepath.Join(installDir, dir)
-
-		if dir == "scripts" {
-			if err := updateScriptsDir(srcDir, dstDir); err != nil {
-				return fmt.Errorf("failed to update %s: %w", dir, err)
-			}
-			continue
-		}
-
-		if err := osRemoveAllFunc(dstDir); err != nil {
-			return fmt.Errorf("failed to remove old %s: %w", dir, err)
-		}
-		if err := copyDir(srcDir, dstDir); err != nil {
-			return fmt.Errorf("failed to copy new %s: %w", dir, err)
-		}
-	}
-
-	return nil
-}
-
 func getInstallDir() (string, error) {
 	exePath, err := osExecutableFunc()
 	if err != nil {
@@ -474,78 +434,6 @@ func getInstallDir() (string, error) {
 	}
 
 	return filepath.Dir(exePath), nil
-}
-
-func applyBinaryUpdate(extractedDir, installDir string) error {
-	binaryName := "kuranas"
-	if runtimeGOOS == "windows" {
-		binaryName = "kuranas.exe"
-	}
-
-	newBinaryPath := filepath.Join(extractedDir, binaryName)
-	if _, err := os.Stat(newBinaryPath); os.IsNotExist(err) {
-		return fmt.Errorf("new binary not found in extracted files: %s", binaryName)
-	}
-
-	currentPath := filepath.Join(installDir, binaryName)
-	oldPath := currentPath + ".old"
-
-	// Remove previous .old if it exists
-	os.Remove(oldPath)
-
-	if err := osRenameFunc(currentPath, oldPath); err != nil {
-		return fmt.Errorf("failed to rename current binary: %w", err)
-	}
-
-	if err := copyFile(newBinaryPath, currentPath); err != nil {
-		osRenameFunc(oldPath, currentPath)
-		return fmt.Errorf("failed to copy new binary: %w", err)
-	}
-
-	if runtimeGOOS != "windows" {
-		if err := os.Chmod(currentPath, 0755); err != nil {
-			return fmt.Errorf("failed to set executable permissions: %w", err)
-		}
-	}
-
-	return nil
-}
-
-// updateScriptsDir replaces the scripts directory while preserving .venv
-func updateScriptsDir(srcDir, dstDir string) error {
-	venvDir := filepath.Join(dstDir, ".venv")
-	venvBackup := filepath.Join(filepath.Dir(dstDir), ".venv-backup")
-
-	hasVenv := false
-	if _, err := os.Stat(venvDir); err == nil {
-		hasVenv = true
-		if err := osRenameFunc(venvDir, venvBackup); err != nil {
-			return fmt.Errorf("failed to backup .venv: %w", err)
-		}
-	}
-
-	if err := osRemoveAllFunc(dstDir); err != nil {
-		if hasVenv {
-			osRenameFunc(venvBackup, venvDir)
-		}
-		return fmt.Errorf("failed to remove old scripts: %w", err)
-	}
-
-	if err := copyDir(srcDir, dstDir); err != nil {
-		if hasVenv {
-			osMkdirAllFunc(dstDir, 0755)
-			osRenameFunc(venvBackup, venvDir)
-		}
-		return fmt.Errorf("failed to copy new scripts: %w", err)
-	}
-
-	if hasVenv {
-		if err := osRenameFunc(venvBackup, venvDir); err != nil {
-			return fmt.Errorf("failed to restore .venv: %w", err)
-		}
-	}
-
-	return nil
 }
 
 func copyFile(src, dst string) error {

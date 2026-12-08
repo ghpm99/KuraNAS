@@ -7,6 +7,7 @@ import (
 	"nas-go/api/pkg/i18n"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"testing"
 
 	"nas-go/api/pkg/logger"
@@ -154,6 +155,44 @@ func TestApplyUpdateHandlerReportsWhetherRestartIsRequired(t *testing.T) {
 			expectedMessage := i18n.GetMessage(tc.expectedMessageKey)
 			if recorder.Code != http.StatusOK || body.Message != expectedMessage || body.Message == tc.expectedMessageKey || body.RestartRequired != tc.expectedRestartRequire {
 				t.Fatalf("unexpected response %d %+v", recorder.Code, body)
+			}
+		})
+	}
+}
+
+func TestApplyUpdateHandlerMapsFailureReasonsToSpecificMessages(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	if err := i18n.LoadTranslations(); err != nil {
+		t.Fatalf("failed to load translations: %v", err)
+	}
+	cases := []struct {
+		name       string
+		failure    error
+		messageKey string
+	}{
+		{"disk full", fmt.Errorf("failed to apply update: %w", &os.PathError{Op: "write", Path: "x", Err: diskFullErrno}), "ERROR_UPDATE_DISK_FULL"},
+		{"permission", fmt.Errorf("failed to apply update: %w", &os.PathError{Op: "open", Path: "x", Err: os.ErrPermission}), "ERROR_UPDATE_PERMISSION"},
+		{"extract", fmt.Errorf("failed to extract update: %w: %w", errUpdateExtractFailed, errors.New("bad zip")), "ERROR_UPDATE_EXTRACT"},
+		{"generic", errors.New("anything else"), "ERROR_UPDATE_APPLY"},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			service := &updaterServiceMock{downloadFn: func() error { return tc.failure }}
+			router := gin.New()
+			router.POST("/update/apply", NewHandler(service, &updaterLoggerMock{}).ApplyUpdateHandler)
+
+			recorder := httptest.NewRecorder()
+			router.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/update/apply", nil))
+
+			var body struct {
+				Error string `json:"error"`
+			}
+			if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
+				t.Fatalf("invalid body: %v", err)
+			}
+			if recorder.Code != http.StatusInternalServerError || body.Error == tc.messageKey || body.Error != i18n.GetMessage(tc.messageKey) {
+				t.Fatalf("expected 500 with %s, got %d %q", tc.messageKey, recorder.Code, body.Error)
 			}
 		})
 	}

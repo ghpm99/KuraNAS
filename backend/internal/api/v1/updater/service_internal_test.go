@@ -15,6 +15,7 @@ func resetUpdaterOSFns() {
 	osRemoveAllFunc = os.RemoveAll
 	osMkdirAllFunc = os.MkdirAll
 	runtimeGOOS = runtime.GOOS
+	osChmodFunc = os.Chmod
 }
 
 func TestGetInstallDirErrorBranches(t *testing.T) {
@@ -147,48 +148,6 @@ func TestApplyBinaryUpdateCopyErrorRollsBack(t *testing.T) {
 	data, _ := os.ReadFile(currentBin)
 	if string(data) != "original" {
 		t.Fatalf("expected rollback to restore original binary, got %q", string(data))
-	}
-}
-
-func TestUpdateScriptsDirPreservesVenv(t *testing.T) {
-	resetUpdaterOSFns()
-	t.Cleanup(resetUpdaterOSFns)
-
-	tmpDir := t.TempDir()
-	srcDir := filepath.Join(tmpDir, "src-scripts")
-	dstDir := filepath.Join(tmpDir, "dst-scripts")
-
-	os.MkdirAll(srcDir, 0755)
-	os.MkdirAll(dstDir, 0755)
-
-	// Create existing .venv
-	venvDir := filepath.Join(dstDir, ".venv")
-	os.MkdirAll(venvDir, 0755)
-	os.WriteFile(filepath.Join(venvDir, "python"), []byte("python-bin"), 0755)
-
-	// Create new script files
-	os.WriteFile(filepath.Join(srcDir, "script.py"), []byte("new-script"), 0644)
-
-	if err := updateScriptsDir(srcDir, dstDir); err != nil {
-		t.Fatalf("expected success, got %v", err)
-	}
-
-	// Verify new script exists
-	data, err := os.ReadFile(filepath.Join(dstDir, "script.py"))
-	if err != nil {
-		t.Fatalf("expected new script to exist: %v", err)
-	}
-	if string(data) != "new-script" {
-		t.Fatalf("expected new-script, got %q", string(data))
-	}
-
-	// Verify .venv was preserved
-	venvData, err := os.ReadFile(filepath.Join(venvDir, "python"))
-	if err != nil {
-		t.Fatalf("expected .venv to be preserved: %v", err)
-	}
-	if string(venvData) != "python-bin" {
-		t.Fatalf("expected python-bin in .venv, got %q", string(venvData))
 	}
 }
 
