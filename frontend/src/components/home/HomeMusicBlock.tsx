@@ -32,7 +32,8 @@ const HomeMusicBlock = () => {
         <HomeBlock
             title={t('HOME_CONTINUE_LISTENING')}
             description={t('HOME_MUSIC_DESCRIPTION')}
-            linkLabel={t('NAV_MUSIC')}
+            linkLabel={t('HOME_VIEW_ALL')}
+            linkAccessibleName={t('HOME_VIEW_ALL_OF', { section: t('HOME_CONTINUE_LISTENING') })}
             linkTo={appRoutes.music}
             isLoading={isLoading}
             failure={blockFailure}

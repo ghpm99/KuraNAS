@@ -15,7 +15,8 @@ const HomeFavoritesBlock = () => {
         <HomeBlock
             title={t('STARRED_FILES')}
             description={t('HOME_FAVORITES_DESCRIPTION')}
-            linkLabel={t('STARRED_FILES')}
+            linkLabel={t('HOME_VIEW_ALL')}
+            linkAccessibleName={t('HOME_VIEW_ALL_OF', { section: t('STARRED_FILES') })}
             linkTo={appRoutes.favorites}
             isLoading={isLoading}
             failure={failure}

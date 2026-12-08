@@ -1,4 +1,4 @@
-import { appRoutes } from '@/app/routes';
+import { appRoutes, getVideoRoute } from '@/app/routes';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { getApiV1BaseUrl } from '@/service/apiUrl';
 import type { VideoContinueItemDto } from '@/service/videoPlayback';
@@ -34,8 +34,9 @@ const HomeVideoBlock = () => {
         <HomeBlock
             title={t('VIDEO_CONTINUE_WATCHING')}
             description={t('HOME_VIDEO_DESCRIPTION')}
-            linkLabel={t('NAV_VIDEOS')}
-            linkTo={appRoutes.videos}
+            linkLabel={t('HOME_VIEW_ALL')}
+            linkAccessibleName={t('HOME_VIEW_ALL_OF', { section: t('VIDEO_CONTINUE_WATCHING') })}
+            linkTo={getVideoRoute('continue')}
             isLoading={isLoading}
             failure={failure}
             isEmpty={continueVideos.length === 0}

@@ -205,6 +205,28 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
         ]);
     });
 
+    it('links every content block to its complete list through View all', async () => {
+        installServer(populatedRoutes());
+        renderHome();
+        await screen.findByText('photo.jpg');
+
+        const viewAllHrefOfBlock = (blockTitle: string) => {
+            const block = screen
+                .getByRole('heading', { level: 2, name: blockTitle })
+                .closest('section') as HTMLElement;
+            return within(block)
+                .getByRole('link', { name: 'HOME_VIEW_ALL_OF' })
+                .getAttribute('href');
+        };
+
+        expect(screen.getAllByRole('link', { name: 'HOME_VIEW_ALL_OF' })).toHaveLength(5);
+        expect(viewAllHrefOfBlock('VIDEO_CONTINUE_WATCHING')).toBe('/videos/continue');
+        expect(viewAllHrefOfBlock('HOME_CONTINUE_LISTENING')).toBe('/music');
+        expect(viewAllHrefOfBlock('HOME_RECENT_PHOTOS')).toBe('/images');
+        expect(viewAllHrefOfBlock('RECENT_FILES')).toBe('/files?filter=recent');
+        expect(viewAllHrefOfBlock('STARRED_FILES')).toBe('/favorites');
+    });
+
     it('reloads every block from the header while keeping the content on screen', async () => {
         installServer(populatedRoutes());
         renderHome();
@@ -498,7 +520,9 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
             params: { page: 1, page_size: 6 },
         });
 
-        fireEvent.click(screen.getAllByRole('button', { name: 'MUSIC_HOME_PLAY_TRACK' })[0] as HTMLElement);
+        fireEvent.click(
+            screen.getAllByRole('button', { name: 'MUSIC_HOME_PLAY_TRACK' })[0] as HTMLElement
+        );
         expect(mockReplaceQueue).toHaveBeenCalledWith(
             recentPlays.map((playedTrack) => playedTrack.track),
             0

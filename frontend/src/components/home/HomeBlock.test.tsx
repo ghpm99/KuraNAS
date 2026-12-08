@@ -72,4 +72,17 @@ describe('components/home/HomeBlock', () => {
 
         expect(screen.getByRole('link', { name: 'Files' })).toHaveAttribute('href', '/files');
     });
+
+    it('names the header link by the accessible name when one is given', () => {
+        renderBlock({
+            linkLabel: 'View all',
+            linkAccessibleName: 'View all: Files',
+            linkTo: '/files',
+        });
+
+        expect(screen.getByRole('link', { name: 'View all: Files' })).toHaveAttribute(
+            'href',
+            '/files'
+        );
+    });
 });

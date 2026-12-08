@@ -27,7 +27,8 @@ const HomeImagesBlock = () => {
         <HomeBlock
             title={t('HOME_RECENT_PHOTOS')}
             description={t('HOME_IMAGES_DESCRIPTION')}
-            linkLabel={t('NAV_IMAGES')}
+            linkLabel={t('HOME_VIEW_ALL')}
+            linkAccessibleName={t('HOME_VIEW_ALL_OF', { section: t('HOME_RECENT_PHOTOS') })}
             linkTo={appRoutes.images}
             isLoading={isLoading}
             failure={failure}

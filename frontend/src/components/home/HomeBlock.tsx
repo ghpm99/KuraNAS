@@ -14,6 +14,7 @@ interface HomeBlockProps {
     title: string;
     description: string;
     linkLabel?: string;
+    linkAccessibleName?: string;
     linkTo?: string;
     isLoading: boolean;
     failure?: HomeQueryFailure | null;
@@ -31,6 +32,7 @@ const HomeBlock = ({
     title,
     description,
     linkLabel,
+    linkAccessibleName,
     linkTo,
     isLoading,
     failure = null,
@@ -82,7 +84,12 @@ const HomeBlock = ({
                     <p className={styles.sectionDescription}>{description}</p>
                 </div>
                 {linkLabel && linkTo ? (
-                    <Button component={RouterLink} to={linkTo} variant="text">
+                    <Button
+                        component={RouterLink}
+                        to={linkTo}
+                        variant="text"
+                        aria-label={linkAccessibleName}
+                    >
                         {linkLabel}
                     </Button>
                 ) : null}

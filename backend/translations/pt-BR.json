@@ -281,6 +281,8 @@
 	"HOME_EMPTY_ACTION_IMAGES": "Abrir Imagens",
 	"HOME_EMPTY_ACTION_FAVORITES": "Escolher favoritos em Arquivos",
 	"HOME_EMPTY_ACTION_VIDEOS": "Abrir Vídeos",
+	"HOME_VIEW_ALL": "Ver todos",
+	"HOME_VIEW_ALL_OF": "Ver todos: {{section}}",
 	"HOME_EMPTY_ACTION_MUSIC": "Abrir Música",
 	"SETTINGS_GROUP_GENERAL": "Geral",
 	"SETTINGS_GROUP_FILES": "Arquivos",

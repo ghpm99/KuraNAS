@@ -1,4 +1,4 @@
-import { appRoutes } from '@/app/routes';
+import { appRoutes, getFilesRecentRoute } from '@/app/routes';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import HomeBlock from './HomeBlock';
 import HomeFileListCard from './HomeFileListCard';
@@ -15,8 +15,9 @@ const HomeRecentFilesBlock = () => {
         <HomeBlock
             title={t('RECENT_FILES')}
             description={t('HOME_RECENT_DESCRIPTION')}
-            linkLabel={t('FILES')}
-            linkTo={appRoutes.files}
+            linkLabel={t('HOME_VIEW_ALL')}
+            linkAccessibleName={t('HOME_VIEW_ALL_OF', { section: t('RECENT_FILES') })}
+            linkTo={getFilesRecentRoute()}
             isLoading={isLoading}
             failure={failure}
             isEmpty={recentFiles.length === 0}
