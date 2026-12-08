@@ -124,6 +124,62 @@ describe('components/settings/SettingsScreen theme control (seam)', () => {
         expect(screen.queryByRole('button', { name: 'SETTINGS_SAVE' })).toBeNull();
     });
 
+    it('toggling a player switch issues PUT /configuration/settings with only the players group', async () => {
+        mockedApi.get.mockResolvedValue({ data: serverSettings });
+
+        renderScreen();
+        const rememberQueueSwitch = await screen.findByRole('switch', {
+            name: 'SETTINGS_PLAYERS_REMEMBER_MUSIC_QUEUE',
+        });
+        await waitFor(() => expect(rememberQueueSwitch).toBeEnabled());
+        fireEvent.click(rememberQueueSwitch);
+
+        await waitFor(() => expect(mockedApi.put).toHaveBeenCalledTimes(1));
+        expect(mockedApi.put).toHaveBeenCalledWith('/configuration/settings', {
+            players: {
+                remember_music_queue: false,
+                remember_video_progress: true,
+                autoplay_next_video: true,
+                image_slideshow_seconds: 4,
+            },
+        });
+    });
+
+    it('choosing a slideshow interval issues PUT /configuration/settings with only the players group', async () => {
+        mockedApi.get.mockResolvedValue({ data: serverSettings });
+
+        renderScreen();
+        const slideshowSelect = await screen.findByLabelText('SETTINGS_PLAYERS_SLIDESHOW_INTERVAL');
+        await waitFor(() => expect(slideshowSelect).not.toHaveAttribute('aria-disabled', 'true'));
+        fireEvent.mouseDown(slideshowSelect);
+        const slideshowOptions = screen.getAllByRole('option');
+        fireEvent.click(slideshowOptions.slice(-1)[0] as HTMLElement);
+
+        await waitFor(() => expect(mockedApi.put).toHaveBeenCalledTimes(1));
+        const [url, payload] = mockedApi.put.mock.calls[0];
+        expect(url).toBe('/configuration/settings');
+        expect(Object.keys(payload)).toEqual(['players']);
+        expect(payload.players.image_slideshow_seconds).not.toBe(4);
+        expect(payload.players.remember_music_queue).toBe(true);
+    });
+
+    it('choosing a language issues PUT /configuration/settings with only the language group', async () => {
+        mockedApi.get.mockResolvedValue({
+            data: { ...serverSettings, language: { current: 'en-US', available: ['en-US', 'pt-BR'] } },
+        });
+
+        renderScreen();
+        const languageSelect = await screen.findByLabelText('LANGUAGE');
+        await waitFor(() => expect(languageSelect).not.toHaveAttribute('aria-disabled', 'true'));
+        fireEvent.mouseDown(languageSelect);
+        fireEvent.click(screen.getByRole('option', { name: 'SETTINGS_LANGUAGE_OPTION_pt-BR' }));
+
+        await waitFor(() => expect(mockedApi.put).toHaveBeenCalledTimes(1));
+        expect(mockedApi.put).toHaveBeenCalledWith('/configuration/settings', {
+            language: { current: 'pt-BR' },
+        });
+    });
+
     it('a refused switch reverts to the stored value and shows the server message', async () => {
         mockedApi.get.mockResolvedValue({ data: serverSettings });
         mockedApi.put.mockRejectedValue({
