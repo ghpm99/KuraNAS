@@ -1827,8 +1827,6 @@
 	"SETTINGS_BACKUP_DESTINATION": "Backup destination folder",
 	"SETTINGS_BACKUP_RETENTION_DAYS": "Version retention (days)",
 	"SETTINGS_BACKUP_INTERVAL_HOURS": "Interval between runs (hours)",
-	"SETTINGS_BACKUP_SAVE": "Save backup",
-	"SETTINGS_BACKUP_SAVED": "Backup settings saved",
 	"SETTINGS_BACKUP_SAVE_ERROR": "Could not save the backup settings",
 	"SETTINGS_BACKUP_LOAD_ERROR": "Could not load the backup settings",
 	"SETTINGS_BACKUP_STATUS_ERROR": "Last run unavailable",

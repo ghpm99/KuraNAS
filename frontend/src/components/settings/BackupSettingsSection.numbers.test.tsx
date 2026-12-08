@@ -40,14 +40,14 @@ const numericFields = [
         serverField: 'retention_days',
         min: 1,
         max: 3650,
-        validText: '30',
+        storedValue: 30,
     },
     {
         label: 'SETTINGS_BACKUP_INTERVAL_HOURS',
         serverField: 'interval_hours',
         min: 1,
         max: 720,
-        validText: '24',
+        storedValue: 24,
     },
 ];
 
@@ -75,8 +75,6 @@ const render = () =>
 
 const findField = async (label: string) =>
     (await screen.findByLabelText(label)) as HTMLInputElement;
-const saveButton = () =>
-    screen.getByText('SETTINGS_BACKUP_SAVE').closest('button') as HTMLButtonElement;
 const rangeMessage = (min: number, max: number) =>
     `SETTINGS_NUMBER_OUT_OF_RANGE ${JSON.stringify({ min: String(min), max: String(max) })}`;
 
@@ -85,11 +83,12 @@ describe('components/settings/BackupSettingsSection numeric fields', () => {
         jest.restoreAllMocks();
     });
 
-    describe.each(numericFields)('$label', ({ label, min, max, validText }) => {
+    describe.each(numericFields)('$label', ({ label, min, max, storedValue }) => {
         it.each(['', '0', '-5', '2.5', String(max + 1)])(
-            'shows the range and blocks saving for "%s"',
+            'shows the range and does not send "%s"',
             async (invalidText) => {
                 stubGet();
+                const putSpy = jest.spyOn(apiBase, 'put');
                 render();
                 const field = await findField(label);
 
@@ -99,12 +98,14 @@ describe('components/settings/BackupSettingsSection numeric fields', () => {
                 expect(field).toHaveAttribute('aria-invalid', 'true');
                 expect(field).toHaveAttribute('min', String(min));
                 expect(field).toHaveAttribute('max', String(max));
-                expect(saveButton()).toBeDisabled();
+                fireEvent.blur(field);
+                expect(putSpy).not.toHaveBeenCalled();
             }
         );
 
-        it('clears the message and enables saving for a valid number', async () => {
+        it('clears the message and saves a valid number', async () => {
             stubGet();
+            const putSpy = jest.spyOn(apiBase, 'put').mockResolvedValue({ data: serverSettings });
             render();
             const field = await findField(label);
             fireEvent.change(field, { target: { value: '0' } });
@@ -115,10 +116,11 @@ describe('components/settings/BackupSettingsSection numeric fields', () => {
             await waitFor(() =>
                 expect(screen.queryByText(rangeMessage(min, max))).not.toBeInTheDocument()
             );
-            expect(saveButton()).toBeEnabled();
+            fireEvent.blur(field);
+            await waitFor(() => expect(putSpy).toHaveBeenCalledTimes(1));
         });
 
-        it('shows the server message on the rejected field without a snackbar and clears it on edit', async () => {
+        it('shows the server message on the rejected field, reverts it and clears the message on edit', async () => {
             stubGet();
             jest.spyOn(apiBase, 'put').mockRejectedValue({
                 response: {
@@ -130,14 +132,15 @@ describe('components/settings/BackupSettingsSection numeric fields', () => {
             });
             render();
             const field = await findField(label);
-            fireEvent.change(field, { target: { value: validText === '1' ? '2' : '1' } });
-            fireEvent.click(saveButton());
+            fireEvent.change(field, { target: { value: '2' } });
+            fireEvent.blur(field);
 
             expect(await screen.findByText('mensagem do servidor')).toBeInTheDocument();
             expect(field).toHaveAttribute('aria-invalid', 'true');
             expect(screen.queryByText('SETTINGS_BACKUP_SAVE_ERROR')).not.toBeInTheDocument();
+            await waitFor(() => expect(field.value).toBe(String(storedValue)));
 
-            fireEvent.change(field, { target: { value: validText } });
+            fireEvent.change(field, { target: { value: '10' } });
 
             await waitFor(() =>
                 expect(screen.queryByText('mensagem do servidor')).not.toBeInTheDocument()
@@ -145,7 +148,7 @@ describe('components/settings/BackupSettingsSection numeric fields', () => {
         });
     });
 
-    it('keeps the snackbar for a 400 without field', async () => {
+    it('shows a 400 without field at section level', async () => {
         stubGet();
         jest.spyOn(apiBase, 'put').mockRejectedValue({
             response: { data: { error: 'erro sem campo' } },
@@ -153,13 +156,13 @@ describe('components/settings/BackupSettingsSection numeric fields', () => {
         render();
         const field = await findField('SETTINGS_BACKUP_RETENTION_DAYS');
         fireEvent.change(field, { target: { value: '2' } });
-        fireEvent.click(saveButton());
+        fireEvent.blur(field);
 
         expect(await screen.findByText('erro sem campo')).toBeInTheDocument();
         expect(field).toHaveAttribute('aria-invalid', 'false');
     });
 
-    it('keeps the snackbar for a 400 with an unknown field', async () => {
+    it('shows a 400 with an unknown field at section level', async () => {
         stubGet();
         jest.spyOn(apiBase, 'put').mockRejectedValue({
             response: { data: { error: 'campo estranho', field: 'cold_dir_path' } },
@@ -167,7 +170,7 @@ describe('components/settings/BackupSettingsSection numeric fields', () => {
         render();
         const field = await findField('SETTINGS_BACKUP_RETENTION_DAYS');
         fireEvent.change(field, { target: { value: '2' } });
-        fireEvent.click(saveButton());
+        fireEvent.blur(field);
 
         expect(await screen.findByText('campo estranho')).toBeInTheDocument();
         expect(field).toHaveAttribute('aria-invalid', 'false');

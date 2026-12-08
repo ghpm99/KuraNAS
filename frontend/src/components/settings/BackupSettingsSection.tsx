@@ -1,5 +1,4 @@
 import Alert from '@mui/material/Alert';
-import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -30,6 +29,8 @@ import {
     minIntervalHours,
     minRetentionDays,
 } from './backupSettingsRanges';
+import SettingsFieldError from './SettingsFieldError';
+import SettingsSaveStatus from './SettingsSaveStatus';
 import { inputTextFromNumber, numberFromInput } from './wholeNumberRange';
 
 type BackupSettingsSectionProps = {
@@ -43,15 +44,15 @@ const BackupSettingsSection = ({ className = '' }: BackupSettingsSectionProps) =
         statusQuery,
         pendingQuery,
         isLoading,
-        isSaving,
         hasLoadError,
         loadErrorMessage,
         refetchSettings,
-        hasUnsavedChanges,
-        isFormValid,
-        serverFieldErrors,
-        setField,
-        handleSave,
+        saveStatus,
+        sectionError,
+        getFieldError,
+        changeField,
+        changeTextField,
+        flushPendingValues,
         lastRunReportQuery,
     } = useBackupSettings();
 
@@ -94,8 +95,7 @@ const BackupSettingsSection = ({ className = '' }: BackupSettingsSectionProps) =
                     control={
                         <Switch
                             checked={form.enabled}
-                            onChange={(_, checked) => setField('enabled', checked)}
-                            disabled={isSaving}
+                            onChange={(_, checked) => changeField('enabled', checked)}
                         />
                     }
                     label={t('SETTINGS_BACKUP_ENABLED')}
@@ -105,14 +105,12 @@ const BackupSettingsSection = ({ className = '' }: BackupSettingsSectionProps) =
                     fullWidth
                     label={t('SETTINGS_BACKUP_DESTINATION')}
                     value={form.destination_path}
-                    onChange={(event) => setField('destination_path', event.target.value)}
-                    disabled={isSaving}
+                    onChange={(event) => changeTextField('destination_path', event.target.value)}
+                    onBlur={flushPendingValues}
+                    error={getFieldError('destination_path') !== undefined}
+                    helperText={getFieldError('destination_path')}
                 />
-                <TestPathAction
-                    path={form.destination_path}
-                    kind="backup_destination"
-                    isDisabled={isSaving}
-                />
+                <TestPathAction path={form.destination_path} kind="backup_destination" />
                 <div className={styles.numbers}>
                     <TextField
                         size="small"
@@ -120,12 +118,12 @@ const BackupSettingsSection = ({ className = '' }: BackupSettingsSectionProps) =
                         label={t('SETTINGS_BACKUP_RETENTION_DAYS')}
                         value={inputTextFromNumber(form.retention_days)}
                         onChange={(event) =>
-                            setField('retention_days', numberFromInput(event.target.value))
+                            changeTextField('retention_days', numberFromInput(event.target.value))
                         }
-                        disabled={isSaving}
+                        onBlur={flushPendingValues}
                         {...rangeFieldProps(
                             isRetentionDaysValid(form.retention_days),
-                            serverFieldErrors.retention_days,
+                            getFieldError('retention_days'),
                             minRetentionDays,
                             maxRetentionDays
                         )}
@@ -136,26 +134,18 @@ const BackupSettingsSection = ({ className = '' }: BackupSettingsSectionProps) =
                         label={t('SETTINGS_BACKUP_INTERVAL_HOURS')}
                         value={inputTextFromNumber(form.interval_hours)}
                         onChange={(event) =>
-                            setField('interval_hours', numberFromInput(event.target.value))
+                            changeTextField('interval_hours', numberFromInput(event.target.value))
                         }
-                        disabled={isSaving}
+                        onBlur={flushPendingValues}
                         {...rangeFieldProps(
                             isIntervalHoursValid(form.interval_hours),
-                            serverFieldErrors.interval_hours,
+                            getFieldError('interval_hours'),
                             minIntervalHours,
                             maxIntervalHours
                         )}
                     />
                 </div>
-                <div className={styles.actions}>
-                    <Button
-                        variant="contained"
-                        onClick={() => void handleSave()}
-                        disabled={isSaving || !hasUnsavedChanges || !isFormValid}
-                    >
-                        {t('SETTINGS_BACKUP_SAVE')}
-                    </Button>
-                </div>
+                <SettingsFieldError message={sectionError} />
             </>
         );
     };
@@ -163,7 +153,10 @@ const BackupSettingsSection = ({ className = '' }: BackupSettingsSectionProps) =
     return (
         <section className={sectionClassName}>
             <div className={styles.header}>
-                <h2 className={styles.title}>{t('SETTINGS_BACKUP_TITLE')}</h2>
+                <div className={styles.titleRow}>
+                    <h2 className={styles.title}>{t('SETTINGS_BACKUP_TITLE')}</h2>
+                    {form === null ? null : <SettingsSaveStatus status={saveStatus} />}
+                </div>
                 <p className={styles.description}>{t('SETTINGS_BACKUP_DESCRIPTION')}</p>
             </div>
             <div className={styles.statusBlock}>

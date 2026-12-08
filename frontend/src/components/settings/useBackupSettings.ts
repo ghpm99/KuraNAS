@@ -6,19 +6,13 @@ import {
     getBackupStatus,
     updateBackupSettings,
 } from '@/service/backup';
-import { extractBackendErrorField } from '@/shared/utils/extractBackendErrorField';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 import type { BackupPending, BackupSettings, BackupStatus } from '@/types/backup';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSnackbar } from 'notistack';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { settingsStaleTimeMs } from '@/components/providers/queryFreshness';
-import {
-    isBackupNumericField,
-    isBackupNumbersValid,
-    type BackupNumericField,
-} from './backupSettingsRanges';
-import { withoutFieldError } from './withoutFieldError';
+import { isIntervalHoursValid, isRetentionDaysValid } from './backupSettingsRanges';
+import useSectionAutoSave from './useSectionAutoSave';
 import { runStatusRefetchInterval, useRefreshWhenRunFinishes } from './runStatusPolling';
 
 const isFiniteNumber = (candidate: unknown): candidate is number =>
@@ -46,6 +40,19 @@ export const isBackupStatus = (status: unknown): status is BackupStatus => {
 export const isBackupPending = (pending: unknown): pending is BackupPending =>
     isFiniteNumber((pending as Partial<BackupPending> | null | undefined)?.pending_files);
 
+const backupSettingsFields: readonly string[] = [
+    'enabled',
+    'destination_path',
+    'retention_days',
+    'interval_hours',
+];
+
+const isBackupFieldValueValid = (field: string, value: unknown): boolean => {
+    if (field === 'retention_days') return isRetentionDaysValid(value as number);
+    if (field === 'interval_hours') return isIntervalHoursValid(value as number);
+    return true;
+};
+
 const statusKeyByValue: Record<string, string> = {
     queued: 'SETTINGS_BACKUP_STATUS_QUEUED',
     running: 'SETTINGS_BACKUP_STATUS_RUNNING',
@@ -60,12 +67,7 @@ export const backupStatusKey = (status: string): string =>
 
 const useBackupSettings = () => {
     const { t } = useI18n();
-    const { enqueueSnackbar } = useSnackbar();
     const queryClient = useQueryClient();
-    const [draft, setDraft] = useState<BackupSettings | null>(null);
-    const [serverFieldErrors, setServerFieldErrors] = useState<
-        Partial<Record<BackupNumericField, string>>
-    >({});
 
     const settingsQuery = useQuery({
         queryKey: ['backup-settings'],
@@ -101,69 +103,44 @@ const useBackupSettings = () => {
         refreshPendingAndReport
     );
 
-    const persistedSettings = isBackupSettings(settingsQuery.data) ? settingsQuery.data : null;
-    const form = draft ?? persistedSettings;
-    const hasLoadError = settingsQuery.isError || (!settingsQuery.isLoading && form === null);
-
-    const setField = useCallback(
-        <K extends keyof BackupSettings>(field: K, value: BackupSettings[K]) => {
-            if (form === null) return;
-            setDraft({ ...form, [field]: value });
-            setServerFieldErrors((currentErrors) => withoutFieldError(currentErrors, field));
-        },
-        [form]
-    );
+    const storedSettings = isBackupSettings(settingsQuery.data) ? settingsQuery.data : null;
+    const hasLoadError =
+        settingsQuery.isError || (!settingsQuery.isLoading && storedSettings === null);
 
     const saveMutation = useMutation({
         mutationFn: updateBackupSettings,
-        onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: ['backup-settings'] });
+        onSuccess: async () => {
             void queryClient.invalidateQueries({ queryKey: ['backup-status'] });
             void queryClient.invalidateQueries({ queryKey: ['backup-pending'] });
             void queryClient.invalidateQueries({ queryKey: ['backup-last-run-report'] });
+            await queryClient.invalidateQueries({ queryKey: ['backup-settings'] });
         },
     });
 
-    const handleSave = useCallback(async () => {
-        if (form === null) return;
-        try {
-            await saveMutation.mutateAsync(form);
-            setDraft(null);
-            setServerFieldErrors({});
-            enqueueSnackbar(t('SETTINGS_BACKUP_SAVED'), { variant: 'success' });
-        } catch (error) {
-            const backendMessage = extractBackendErrorMessage(error);
-            const rejectedField = extractBackendErrorField(error);
-            if (
-                backendMessage !== undefined &&
-                rejectedField !== undefined &&
-                isBackupNumericField(rejectedField)
-            ) {
-                setServerFieldErrors({ [rejectedField]: backendMessage });
-                return;
-            }
-            enqueueSnackbar(backendMessage ?? t('SETTINGS_BACKUP_SAVE_ERROR'), {
-                variant: 'error',
-            });
-        }
-    }, [enqueueSnackbar, form, saveMutation, t]);
+    const autoSave = useSectionAutoSave<BackupSettings>({
+        storedValues: storedSettings,
+        saveValues: saveMutation.mutateAsync,
+        isFieldValueValid: isBackupFieldValueValid,
+        knownFields: backupSettingsFields,
+        fallbackErrorMessage: t('SETTINGS_BACKUP_SAVE_ERROR'),
+    });
 
     return {
         t,
-        form,
+        form: autoSave.values,
         statusQuery,
         pendingQuery,
         lastRunReportQuery,
         isLoading: settingsQuery.isLoading,
-        isSaving: saveMutation.isPending,
         hasLoadError,
         loadErrorMessage: extractBackendErrorMessage(settingsQuery.error),
         refetchSettings: settingsQuery.refetch,
-        hasUnsavedChanges: draft !== null,
-        isFormValid: form !== null && isBackupNumbersValid(form),
-        serverFieldErrors,
-        setField,
-        handleSave,
+        saveStatus: autoSave.saveStatus,
+        sectionError: autoSave.sectionError,
+        getFieldError: autoSave.getFieldError,
+        changeField: autoSave.changeField,
+        changeTextField: autoSave.changeTextField,
+        flushPendingValues: autoSave.flushPendingValues,
     };
 };
 
