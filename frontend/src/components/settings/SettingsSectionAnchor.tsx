@@ -4,11 +4,12 @@ import styles from './SettingsScreen.module.css';
 
 type SettingsSectionAnchorProps = {
     sectionId: SettingsSectionId;
+    isHidden?: boolean;
     children: ReactNode;
 };
 
-const SettingsSectionAnchor = ({ sectionId, children }: SettingsSectionAnchorProps) => (
-    <div id={sectionId} className={styles.anchor}>
+const SettingsSectionAnchor = ({ sectionId, isHidden = false, children }: SettingsSectionAnchorProps) => (
+    <div id={sectionId} className={styles.anchor} hidden={isHidden}>
         {children}
     </div>
 );

@@ -1,6 +1,10 @@
 import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 
+export const scrollToSettingsSection = (sectionId: string) => {
+    document.getElementById(sectionId)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+};
+
 export const useSettingsHashScroll = () => {
     const { hash } = useLocation();
 
@@ -9,6 +13,6 @@ export const useSettingsHashScroll = () => {
         if (anchorId === '') {
             return;
         }
-        document.getElementById(anchorId)?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+        scrollToSettingsSection(anchorId);
     }, [hash]);
 };

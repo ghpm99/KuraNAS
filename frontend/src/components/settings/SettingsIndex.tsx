@@ -9,9 +9,15 @@ import {
     settingsGroups,
     type SettingsSectionId,
 } from './settingsSections';
+import SettingsSearchField from './SettingsSearchField';
+import type { SettingsSearch } from './useSettingsSearch';
 import styles from './SettingsIndex.module.css';
 
-const SettingsIndex = () => {
+type SettingsIndexProps = {
+    search: SettingsSearch;
+};
+
+const SettingsIndex = ({ search }: SettingsIndexProps) => {
     const { t } = useI18n();
     const navigate = useNavigate();
     const isNarrowScreen = useMediaQuery(viewportMediaQueries.belowTablet);
@@ -20,9 +26,30 @@ const SettingsIndex = () => {
         navigate(getSettingsSectionRoute(event.target.value as SettingsSectionId));
     };
 
+    const visibleGroups = settingsGroups
+        .map((group) => ({
+            group,
+            sections: getSettingsSectionsOfGroup(group.id).filter((section) =>
+                search.matchingSectionIds.has(section.id)
+            ),
+        }))
+        .filter(({ sections }) => sections.length > 0);
+
+    const searchControls = (
+        <>
+            <SettingsSearchField search={search} />
+            {search.hasNoResults ? (
+                <p className={styles.noResults} role="status">
+                    {t('SETTINGS_SEARCH_NO_RESULTS')}
+                </p>
+            ) : null}
+        </>
+    );
+
     if (isNarrowScreen) {
         return (
             <nav className={styles.compactIndex} aria-label={t('SETTINGS_INDEX_LABEL')}>
+                {searchControls}
                 <label className={styles.compactLabel} htmlFor="settings-index-select">
                     {t('SETTINGS_INDEX_JUMP_TO')}
                 </label>
@@ -35,9 +62,9 @@ const SettingsIndex = () => {
                     <option value="" disabled>
                         {t('SETTINGS_INDEX_JUMP_TO')}
                     </option>
-                    {settingsGroups.map((group) => (
+                    {visibleGroups.map(({ group, sections }) => (
                         <optgroup key={group.id} label={t(group.labelKey)}>
-                            {getSettingsSectionsOfGroup(group.id).map((section) => (
+                            {sections.map((section) => (
                                 <option key={section.id} value={section.id}>
                                     {t(section.labelKey)}
                                 </option>
@@ -51,11 +78,12 @@ const SettingsIndex = () => {
 
     return (
         <nav className={styles.sideIndex} aria-label={t('SETTINGS_INDEX_LABEL')}>
-            {settingsGroups.map((group) => (
+            {searchControls}
+            {visibleGroups.map(({ group, sections }) => (
                 <div key={group.id} className={styles.group}>
                     <p className={styles.groupLabel}>{t(group.labelKey)}</p>
                     <ul className={styles.sectionList}>
-                        {getSettingsSectionsOfGroup(group.id).map((section) => (
+                        {sections.map((section) => (
                             <li key={section.id}>
                                 <Link
                                     className={styles.sectionLink}

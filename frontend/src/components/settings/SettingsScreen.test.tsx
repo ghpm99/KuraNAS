@@ -275,6 +275,45 @@ describe('components/settings/SettingsScreen', () => {
         });
     });
 
+    it('hides the sections that do not match the search without unmounting them', () => {
+        render(
+            <MemoryRouter>
+                <SettingsScreen />
+            </MemoryRouter>
+        );
+
+        fireEvent.change(screen.getByRole('searchbox', { name: 'SETTINGS_SEARCH_LABEL' }), {
+            target: { value: 'SETTINGS_WEBDAV_TITLE' },
+        });
+
+        expect(document.getElementById('webdav')).toBeVisible();
+        expect(document.getElementById('trash')).not.toBeVisible();
+        expect(document.getElementById('trash')).toBeInTheDocument();
+        expect(screen.getByText('SETTINGS_GROUP_NETWORK', { selector: 'h2' }).closest('section')).toBeVisible();
+        expect(
+            screen.getByText('SETTINGS_GROUP_GENERAL', { selector: 'h2' }).closest('section')
+        ).not.toBeVisible();
+    });
+
+    it('shows every section again after the search is cleared', () => {
+        render(
+            <MemoryRouter>
+                <SettingsScreen />
+            </MemoryRouter>
+        );
+        const searchField = screen.getByRole('searchbox');
+
+        fireEvent.change(searchField, { target: { value: 'zzzzzz' } });
+        expect(screen.getByText('SETTINGS_SEARCH_NO_RESULTS')).toBeInTheDocument();
+        expect(document.getElementById('webdav')).not.toBeVisible();
+
+        fireEvent.keyDown(searchField, { key: 'Escape' });
+
+        settingsSections.forEach((section) => {
+            expect(document.getElementById(section.id)).toBeVisible();
+        });
+    });
+
     it('scrolls to the section named by the url hash', () => {
         const scrollIntoView = jest.fn();
         Element.prototype.scrollIntoView = scrollIntoView;

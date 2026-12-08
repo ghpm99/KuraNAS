@@ -15,6 +15,7 @@ export type SettingsSectionDefinition = {
     group: SettingsGroupId;
     labelKey: string;
     descriptionKey: string;
+    searchKeywordsKey?: string;
 };
 
 export const settingsSections = [
@@ -23,12 +24,14 @@ export const settingsSections = [
         group: 'general',
         labelKey: 'SETTINGS_SECTION_APPEARANCE',
         descriptionKey: 'SETTINGS_SECTION_APPEARANCE_DESCRIPTION',
+        searchKeywordsKey: 'SETTINGS_SEARCH_KEYWORDS_APPEARANCE',
     },
     {
         id: 'language',
         group: 'general',
         labelKey: 'SETTINGS_SECTION_LANGUAGE',
         descriptionKey: 'SETTINGS_SECTION_LANGUAGE_DESCRIPTION',
+        searchKeywordsKey: 'SETTINGS_SEARCH_KEYWORDS_LANGUAGE',
     },
     {
         id: 'players',
@@ -41,6 +44,7 @@ export const settingsSections = [
         group: 'files',
         labelKey: 'SETTINGS_STORAGE_ROOTS_TITLE',
         descriptionKey: 'SETTINGS_STORAGE_ROOTS_DESCRIPTION',
+        searchKeywordsKey: 'SETTINGS_SEARCH_KEYWORDS_STORAGE_ROOTS',
     },
     {
         id: 'libraries',
@@ -71,6 +75,7 @@ export const settingsSections = [
         group: 'files',
         labelKey: 'SETTINGS_BACKUP_TITLE',
         descriptionKey: 'SETTINGS_BACKUP_DESCRIPTION',
+        searchKeywordsKey: 'SETTINGS_SEARCH_KEYWORDS_BACKUP',
     },
     {
         id: 'tiering',
@@ -83,12 +88,14 @@ export const settingsSections = [
         group: 'network',
         labelKey: 'SETTINGS_ACCESS_CONTROL_TITLE',
         descriptionKey: 'SETTINGS_ACCESS_CONTROL_DESCRIPTION',
+        searchKeywordsKey: 'SETTINGS_SEARCH_KEYWORDS_ACCESS_CONTROL',
     },
     {
         id: 'webdav',
         group: 'network',
         labelKey: 'SETTINGS_WEBDAV_TITLE',
         descriptionKey: 'SETTINGS_WEBDAV_DESCRIPTION',
+        searchKeywordsKey: 'SETTINGS_SEARCH_KEYWORDS_WEBDAV',
     },
     {
         id: 'ai',
@@ -101,12 +108,14 @@ export const settingsSections = [
         group: 'media-ai',
         labelKey: 'AI_PROVIDERS_TITLE',
         descriptionKey: 'AI_PROVIDERS_DESCRIPTION',
+        searchKeywordsKey: 'SETTINGS_SEARCH_KEYWORDS_AI_PROVIDERS',
     },
     {
         id: 'yt-dlp',
         group: 'media-ai',
         labelKey: 'SETTINGS_YTDLP_TITLE',
         descriptionKey: 'SETTINGS_YTDLP_DESCRIPTION',
+        searchKeywordsKey: 'SETTINGS_SEARCH_KEYWORDS_YT_DLP',
     },
     {
         id: 'captures',
@@ -119,12 +128,14 @@ export const settingsSections = [
         group: 'media-ai',
         labelKey: 'SETTINGS_EMAIL_TITLE',
         descriptionKey: 'SETTINGS_EMAIL_HELP',
+        searchKeywordsKey: 'SETTINGS_SEARCH_KEYWORDS_EMAIL',
     },
     {
         id: 'auto-shutdown',
         group: 'system',
         labelKey: 'SETTINGS_AUTO_SHUTDOWN_TITLE',
         descriptionKey: 'SETTINGS_AUTO_SHUTDOWN_DESCRIPTION',
+        searchKeywordsKey: 'SETTINGS_SEARCH_KEYWORDS_AUTO_SHUTDOWN',
     },
     {
         id: 'vacuum',
@@ -143,6 +154,7 @@ export const settingsSections = [
         group: 'system',
         labelKey: 'ABOUT',
         descriptionKey: 'SETTINGS_ABOUT_DESCRIPTION',
+        searchKeywordsKey: 'SETTINGS_SEARCH_KEYWORDS_ABOUT',
     },
 ] as const satisfies readonly SettingsSectionDefinition[];
 

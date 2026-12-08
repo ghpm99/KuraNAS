@@ -172,3 +172,8 @@
         grid-template-columns: minmax(0, 1fr);
     }
 }
+
+.anchor[hidden],
+.group[hidden] {
+    display: none;
+}

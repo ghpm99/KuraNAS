@@ -44,6 +44,7 @@ import {
     type SettingsSectionId,
 } from './settingsSections';
 import useSettingsScreen from './useSettingsScreen';
+import { useSettingsSearch } from './useSettingsSearch';
 import { useSettingsHashScroll } from './useSettingsHashScroll';
 import styles from './SettingsScreen.module.css';
 
@@ -67,6 +68,8 @@ const SettingsScreen = () => {
         getGroupError,
         getFieldError,
     } = useSettingsScreen();
+
+    const search = useSettingsSearch();
 
     useSettingsHashScroll();
 
@@ -501,14 +504,26 @@ const SettingsScreen = () => {
             />
 
             <div className={styles.layout}>
-                <SettingsIndex />
+                <SettingsIndex search={search} />
                 <div className={styles.groups}>
                     {settingsGroups.map((group) => (
-                        <section key={group.id} className={styles.group}>
+                        <section
+                            key={group.id}
+                            className={styles.group}
+                            hidden={
+                                !getSettingsSectionsOfGroup(group.id).some((section) =>
+                                    search.matchingSectionIds.has(section.id)
+                                )
+                            }
+                        >
                             <h2 className={styles.groupTitle}>{t(group.labelKey)}</h2>
                             <div className={styles.grid}>
                                 {getSettingsSectionsOfGroup(group.id).map((section) => (
-                                    <SettingsSectionAnchor key={section.id} sectionId={section.id}>
+                                    <SettingsSectionAnchor
+                                        key={section.id}
+                                        sectionId={section.id}
+                                        isHidden={!search.matchingSectionIds.has(section.id)}
+                                    >
                                         {sectionContents[section.id]}
                                     </SettingsSectionAnchor>
                                 ))}
