@@ -2,6 +2,7 @@ import { getImageLibraryPage } from '@/service/image';
 import type { ImageLibraryFilters, ImageLibraryOrdering } from '@/types/imageLibrary';
 import { useQuery } from '@tanstack/react-query';
 import { buildHomeQueryFailure } from './homeQueryFailure';
+import { homeContentQueryFreshness } from './homeContentQueryFreshness';
 
 const homeImagesLimit = 6;
 
@@ -27,6 +28,7 @@ const useHomeImagesBlock = () => {
                 ordering: recentlyAddedFirst,
                 pageSize: homeImagesLimit,
             }),
+        ...homeContentQueryFreshness,
         retry: false,
     });
 

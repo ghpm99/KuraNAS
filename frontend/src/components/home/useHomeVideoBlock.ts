@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { buildHomeQueryFailure } from './homeQueryFailure';
 import { getProgressPercent } from './homeProgress';
+import { homeContentQueryFreshness } from './homeContentQueryFreshness';
 
 const homeContinueVideosLimit = 4;
 
@@ -16,6 +17,7 @@ const useHomeVideoBlock = () => {
     const continueQuery = useQuery({
         queryKey: ['home', 'video-continue-watching'],
         queryFn: () => getVideoContinueWatching(homeContinueVideosLimit),
+        ...homeContentQueryFreshness,
         retry: false,
     });
 

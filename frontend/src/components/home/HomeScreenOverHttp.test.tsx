@@ -253,6 +253,39 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
         expect(screen.getByText('photo.jpg')).toBeInTheDocument();
     });
 
+    it('revalidates the content blocks when Home is opened again while its cache is still fresh', async () => {
+        installServer(populatedRoutes());
+        const queryClient = new QueryClient({
+            defaultOptions: { queries: { retry: false, staleTime: 60_000 } },
+        });
+        const homeTree = (
+            <QueryClientProvider client={queryClient}>
+                <MemoryRouter>
+                    <HomeScreen />
+                </MemoryRouter>
+            </QueryClientProvider>
+        );
+        const requestsTo = (route: string) =>
+            requestedUrls().filter((url) => url.includes(route)).length;
+
+        const firstVisit = render(homeTree);
+        await screen.findByText('photo.jpg');
+        const imageRequestsBefore = requestsTo('/image/library');
+        const recentFileRequestsBefore = requestsTo('/analytics/recent-files');
+        const storageRequestsBefore = requestsTo('/analytics/storage');
+        firstVisit.unmount();
+
+        render(homeTree);
+
+        expect(screen.getByText('photo.jpg')).toBeInTheDocument();
+        await waitFor(() => {
+            expect(requestsTo('/image/library')).toBeGreaterThan(imageRequestsBefore);
+            expect(requestsTo('/analytics/recent-files')).toBeGreaterThan(recentFileRequestsBefore);
+        });
+        expect(requestsTo('/analytics/storage')).toBe(storageRequestsBefore);
+        expect(screen.getByText('photo.jpg')).toBeInTheDocument();
+    });
+
     it('opens a recent file through the media opener and falls back to the Files route', async () => {
         installServer(populatedRoutes());
         renderHome();

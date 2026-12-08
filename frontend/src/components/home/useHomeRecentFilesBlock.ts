@@ -1,7 +1,7 @@
 import { fetchAnalyticsRecentFiles } from '@/service/analytics';
-import { analyticsStaleTimeMs } from '@/components/providers/queryFreshness';
 import { useQuery } from '@tanstack/react-query';
 import { buildHomeQueryFailure } from './homeQueryFailure';
+import { homeContentQueryFreshness } from './homeContentQueryFreshness';
 
 const homeRecentFilesLimit = 6;
 
@@ -11,7 +11,7 @@ const useHomeRecentFilesBlock = () => {
     const recentFilesQuery = useQuery({
         queryKey: homeRecentFilesQueryKey,
         queryFn: () => fetchAnalyticsRecentFiles(homeRecentFilesLimit),
-        staleTime: analyticsStaleTimeMs,
+        ...homeContentQueryFreshness,
         retry: false,
     });
 

@@ -59,7 +59,7 @@ describe('UploadQueueProvider', () => {
             jest.advanceTimersByTime(2000);
         });
 
-        expect(invalidateSpy).toHaveBeenCalledTimes(4);
+        expect(invalidateSpy).toHaveBeenCalledTimes(5);
         jest.useRealTimers();
     });
 

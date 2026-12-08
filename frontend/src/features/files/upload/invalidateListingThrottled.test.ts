@@ -22,11 +22,12 @@ describe('createThrottledListingInvalidation', () => {
             { queryKey: ['files-path'] },
             { queryKey: ['filesRecent'] },
             { queryKey: ['documents'] },
+            { queryKey: ['home'] },
         ]);
 
         throttled.request();
         jest.advanceTimersByTime(1000);
-        expect(invalidateSpy).toHaveBeenCalledTimes(8);
+        expect(invalidateSpy).toHaveBeenCalledTimes(10);
     });
 
     it('cancel drops a pending invalidation', () => {

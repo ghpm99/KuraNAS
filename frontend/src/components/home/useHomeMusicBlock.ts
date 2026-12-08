@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { buildHomeQueryFailure } from './homeQueryFailure';
 import { getProgressPercent } from './homeProgress';
+import { homeContentQueryFreshness } from './homeContentQueryFreshness';
 
 const recentPlaysLimit = 6;
 
@@ -31,11 +32,13 @@ const useHomeMusicBlock = () => {
     const playerStateQuery = useQuery({
         queryKey: ['home', 'music-player-state'],
         queryFn: () => getPlayerState(),
+        ...homeContentQueryFreshness,
         retry: false,
     });
     const playerQueueQuery = useQuery({
         queryKey: ['home', 'music-player-queue'],
         queryFn: () => getPlayerQueue(),
+        ...homeContentQueryFreshness,
         retry: false,
     });
 
@@ -84,6 +87,7 @@ const useHomeMusicBlock = () => {
         queryKey: ['home', 'music-recent-plays'],
         queryFn: () => getRecentlyPlayedTracks(1, recentPlaysLimit),
         enabled: isQueueEmpty,
+        ...homeContentQueryFreshness,
         retry: false,
     });
     const recentTracks = useMemo<IMusicData[]>(

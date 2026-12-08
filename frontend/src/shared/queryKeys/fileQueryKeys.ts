@@ -1,6 +1,14 @@
+export const homeQueryKey = 'home';
+
 export const documentsQueryKey = 'documents';
 
-export const fileQueryKeys = ['files', 'files-path', 'filesRecent', documentsQueryKey];
+export const fileQueryKeys = [
+    'files',
+    'files-path',
+    'filesRecent',
+    documentsQueryKey,
+    homeQueryKey,
+];
 export const ancestorsQueryKey = 'files-ancestors';
 export const searchQueryKey = 'files-search';
 

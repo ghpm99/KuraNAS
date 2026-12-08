@@ -7,7 +7,6 @@ import { isMusicMetadataDependentQuery } from './isMusicMetadataDependentQuery';
 const indexedContentQueryRoots = [
     'images',
     'analytics',
-    'home',
     'global-search',
     'global-search-ai',
     'libraries',
