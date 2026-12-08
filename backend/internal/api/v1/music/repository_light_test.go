@@ -94,10 +94,10 @@ func TestMusicRepositoryBasicsAndReads(t *testing.T) {
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(queries.GetPlayerStateQuery)).
 		WithArgs("c1").
-		WillReturnRows(sqlmock.NewRows([]string{"id", "client_id", "playlist_id", "current_file_id", "current_position", "volume", "shuffle", "repeat_mode", "updated_at"}).
-			AddRow(1, "c1", nil, nil, 1.5, 0.8, false, "off", now))
+		WillReturnRows(sqlmock.NewRows([]string{"id", "client_id", "playlist_id", "current_file_id", "current_position", "volume", "shuffle", "repeat_mode", "is_playing", "updated_at"}).
+			AddRow(1, "c1", nil, nil, 1.5, 0.8, false, "off", true, now))
 	mock.ExpectRollback()
-	if s, err := repo.GetPlayerState("c1"); err != nil || s.ClientID != "c1" {
+	if s, err := repo.GetPlayerState("c1"); err != nil || s.ClientID != "c1" || !s.IsPlaying {
 		t.Fatalf("GetPlayerState failed s=%+v err=%v", s, err)
 	}
 

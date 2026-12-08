@@ -39,13 +39,13 @@ func TestAutoShutdownUploadCheckersSkipNilServices(t *testing.T) {
 	}
 }
 
-func TestAutoShutdownActivitySourcesPlacePlaybackLast(t *testing.T) {
+func TestAutoShutdownActivitySourcesPlacePlaybackSourcesLast(t *testing.T) {
 	appContext := &AppContext{AutoShutdown: &AutoShutdownContext{Repository: &autoshutdown.Repository{}}}
 
 	sources := autoShutdownActivitySources(appContext)
 
-	if len(sources) != 3 {
-		t.Fatalf("expected job, upload and playback sources, got %d", len(sources))
+	if len(sources) != 4 {
+		t.Fatalf("expected job, upload, video and music sources, got %d", len(sources))
 	}
 	if _, isJob := sources[0].(*autoshutdown.RunningJobActivity); !isJob {
 		t.Fatalf("expected the running job source first, got %T", sources[0])
@@ -53,8 +53,11 @@ func TestAutoShutdownActivitySourcesPlacePlaybackLast(t *testing.T) {
 	if _, isUpload := sources[1].(*autoshutdown.UploadActivity); !isUpload {
 		t.Fatalf("expected the upload source second, got %T", sources[1])
 	}
-	if _, isPlayback := sources[2].(*autoshutdown.VideoPlaybackActivity); !isPlayback {
-		t.Fatalf("expected the playback source last, got %T", sources[2])
+	if _, isVideoPlayback := sources[2].(*autoshutdown.VideoPlaybackActivity); !isVideoPlayback {
+		t.Fatalf("expected the video playback source third, got %T", sources[2])
+	}
+	if _, isMusicPlayback := sources[3].(*autoshutdown.MusicPlaybackActivity); !isMusicPlayback {
+		t.Fatalf("expected the music playback source last, got %T", sources[3])
 	}
 }
 

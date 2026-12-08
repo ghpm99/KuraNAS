@@ -64,6 +64,7 @@ type PlayerStateDto struct {
 	Volume          float64   `json:"volume"`
 	Shuffle         bool      `json:"shuffle"`
 	RepeatMode      string    `json:"repeat_mode"`
+	IsPlaying       bool      `json:"is_playing"`
 	UpdatedAt       time.Time `json:"updated_at"`
 }
 
@@ -74,6 +75,7 @@ type UpdatePlayerStateRequest struct {
 	Volume          float64 `json:"volume"`
 	Shuffle         bool    `json:"shuffle"`
 	RepeatMode      string  `json:"repeat_mode"`
+	IsPlaying       *bool   `json:"is_playing"`
 }
 
 func (m *PlayerStateModel) ToDto() PlayerStateDto {
@@ -84,6 +86,7 @@ func (m *PlayerStateModel) ToDto() PlayerStateDto {
 		Volume:          m.Volume,
 		Shuffle:         m.Shuffle,
 		RepeatMode:      m.RepeatMode,
+		IsPlaying:       m.IsPlaying,
 		UpdatedAt:       m.UpdatedAt,
 	}
 	if m.PlaylistID.Valid {

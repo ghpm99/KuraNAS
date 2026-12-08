@@ -7,6 +7,7 @@ SELECT
     ps.volume,
     ps.shuffle,
     ps.repeat_mode,
+    ps.is_playing,
     ps.updated_at
 FROM
     player_state ps

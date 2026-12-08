@@ -281,6 +281,7 @@ func (s *Service) UpdatePlayerState(clientID string, req UpdatePlayerStateReques
 		Volume:          req.Volume,
 		Shuffle:         req.Shuffle,
 		RepeatMode:      req.RepeatMode,
+		IsPlaying:       req.IsPlaying != nil && *req.IsPlaying,
 	}
 
 	if req.PlaylistID != nil {
@@ -313,6 +314,7 @@ func (s *Service) UpdatePlayerState(clientID string, req UpdatePlayerStateReques
 	result.Volume = req.Volume
 	result.Shuffle = req.Shuffle
 	result.RepeatMode = req.RepeatMode
+	result.IsPlaying = state.IsPlaying
 
 	return result.ToDto(), nil
 }

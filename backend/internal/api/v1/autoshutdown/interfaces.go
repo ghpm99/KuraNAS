@@ -19,6 +19,9 @@ type RepositoryInterface interface {
 	// HasActiveVideoPlayback reports whether a client synced a playing video
 	// within the last 2 minutes.
 	HasActiveVideoPlayback() (isPlaying bool, err error)
+	// HasActiveMusicPlayback reports whether a client synced a playing music
+	// player state within the last 2 minutes.
+	HasActiveMusicPlayback() (isPlaying bool, err error)
 }
 
 type ServiceInterface interface {

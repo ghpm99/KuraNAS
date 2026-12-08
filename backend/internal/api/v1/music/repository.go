@@ -453,7 +453,7 @@ func (r *Repository) GetPlayerState(clientID string) (PlayerStateModel, error) {
 			&state.ID, &state.ClientID, &state.PlaylistID,
 			&state.CurrentFileID, &state.CurrentPosition,
 			&state.Volume, &state.Shuffle, &state.RepeatMode,
-			&state.UpdatedAt,
+			&state.IsPlaying, &state.UpdatedAt,
 		)
 	})
 
@@ -469,6 +469,7 @@ func (r *Repository) UpsertPlayerState(tx *sql.Tx, state PlayerStateModel) (Play
 		queries.UpsertPlayerStateQuery,
 		state.ClientID, state.PlaylistID, state.CurrentFileID,
 		state.CurrentPosition, state.Volume, state.Shuffle, state.RepeatMode,
+		state.IsPlaying,
 	).Scan(&state.ID, &state.UpdatedAt)
 
 	if err != nil {

@@ -15,11 +15,18 @@ type playerClientRecordingServiceMock struct {
 	musicHandlerServiceMock
 	receivedClientIDs []string
 	receivedRequest   ReplacePlayerQueueRequest
+	receivedState     UpdatePlayerStateRequest
 	replaceFailure    error
 }
 
 func (m *playerClientRecordingServiceMock) GetPlayerState(clientID string) (PlayerStateDto, error) {
 	m.receivedClientIDs = append(m.receivedClientIDs, clientID)
+	return PlayerStateDto{ClientID: clientID}, nil
+}
+
+func (m *playerClientRecordingServiceMock) UpdatePlayerState(clientID string, request UpdatePlayerStateRequest) (PlayerStateDto, error) {
+	m.receivedClientIDs = append(m.receivedClientIDs, clientID)
+	m.receivedState = request
 	return PlayerStateDto{ClientID: clientID}, nil
 }
 
@@ -39,6 +46,7 @@ func newPlayerStateRouter(service ServiceInterface) *gin.Engine {
 	handler := NewHandler(service, nil, &musicRecentServiceMock{}, &musicLoggerMock{})
 	router := gin.New()
 	router.GET("/music/player-state/", handler.GetPlayerStateHandler)
+	router.PUT("/music/player-state/", handler.UpdatePlayerStateHandler)
 	router.GET("/music/player-state/queue", handler.GetPlayerQueueHandler)
 	router.PUT("/music/player-state/queue", handler.ReplacePlayerQueueHandler)
 	router.POST("/music/player-state/queue", handler.ReplacePlayerQueueHandler)
@@ -136,4 +144,31 @@ func TestGetPlayerQueueReturnsItemsAndCurrentIndex(t *testing.T) {
 	if body["current_index"] != float64(2) {
 		t.Fatalf("current_index = %v", body["current_index"])
 	}
+}
+
+func TestUpdatePlayerStateDecodesIsPlayingAndKeepsAbsentAsNil(t *testing.T) {
+	cases := []struct {
+		name     string
+		body     string
+		expected *bool
+	}{
+		{"playing", `{"current_position":3,"is_playing":true}`, boolPointer(true)},
+		{"paused", `{"is_playing":false}`, boolPointer(false)},
+		{"absent from an old client", `{"current_position":3}`, nil},
+	}
+	for _, testCase := range cases {
+		service := &playerClientRecordingServiceMock{}
+		router := newPlayerStateRouter(service)
+
+		recorder := performPlayerRequest(router, http.MethodPut, "/music/player-state/", testCase.body, nil)
+
+		received := service.receivedState.IsPlaying
+		if recorder.Code != http.StatusOK || (received == nil) != (testCase.expected == nil) || (received != nil && *received != *testCase.expected) {
+			t.Fatalf("%s: status=%d is_playing=%v", testCase.name, recorder.Code, received)
+		}
+	}
+}
+
+func boolPointer(value bool) *bool {
+	return &value
 }

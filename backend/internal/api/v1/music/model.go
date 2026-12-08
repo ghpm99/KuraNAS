@@ -80,6 +80,7 @@ type PlayerStateModel struct {
 	Volume          float64
 	Shuffle         bool
 	RepeatMode      string
+	IsPlaying       bool
 	UpdatedAt       time.Time
 }
 

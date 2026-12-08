@@ -20,6 +20,7 @@ func autoShutdownActivitySources(appContext *AppContext) []autoshutdown.Activity
 	activitySources = append(activitySources, autoshutdown.NewUploadActivity(autoshutdown.RecentUploadActivityWindow, uploadCheckers...))
 	if appContext.AutoShutdown.Repository != nil {
 		activitySources = append(activitySources, autoshutdown.NewVideoPlaybackActivity(appContext.AutoShutdown.Repository))
+		activitySources = append(activitySources, autoshutdown.NewMusicPlaybackActivity(appContext.AutoShutdown.Repository))
 	}
 	return activitySources
 }

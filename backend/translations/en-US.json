@@ -597,6 +597,7 @@
 	"AUTO_SHUTDOWN_POSTPONED_TIER_MIGRATION": "Shutdown postponed: a hot/cold storage migration is in progress.",
 	"AUTO_SHUTDOWN_POSTPONED_UPLOAD": "Shutdown postponed: a file upload is in progress.",
 	"AUTO_SHUTDOWN_POSTPONED_PLAYBACK": "Shutdown postponed: a video is playing.",
+	"AUTO_SHUTDOWN_POSTPONED_MUSIC": "Shutdown postponed: music is playing.",
 	"SETTINGS_AUTO_SHUTDOWN_TITLE": "Auto-shutdown",
 	"SETTINGS_AUTO_SHUTDOWN_DESCRIPTION": "Automatically shut down the server at a time of day.",
 	"SETTINGS_AUTO_SHUTDOWN_ENABLE_LABEL": "Enable auto-shutdown",

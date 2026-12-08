@@ -23,6 +23,8 @@ type stubRepository struct {
 	runningJobErr  error
 	isPlaying      bool
 	playbackErr    error
+	isMusicPlaying bool
+	musicErr       error
 }
 
 func (s *stubRepository) GetRunningJobType() (string, bool, error) {
@@ -31,6 +33,10 @@ func (s *stubRepository) GetRunningJobType() (string, bool, error) {
 
 func (s *stubRepository) HasActiveVideoPlayback() (bool, error) {
 	return s.isPlaying, s.playbackErr
+}
+
+func (s *stubRepository) HasActiveMusicPlayback() (bool, error) {
+	return s.isMusicPlaying, s.musicErr
 }
 
 func (s *stubRepository) GetDbContext() *database.DbContext { return nil }

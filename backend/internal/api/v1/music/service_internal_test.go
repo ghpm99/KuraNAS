@@ -654,3 +654,31 @@ func TestMusicService_BrowseMethodErrors(t *testing.T) {
 		t.Fatalf("expected GetMusicByGenre error")
 	}
 }
+
+func TestUpdatePlayerStateStoresIsPlayingAndTreatsAbsentAsFalse(t *testing.T) {
+	isPlaying := true
+	isPaused := false
+	cases := []struct {
+		name              string
+		requestIsPlaying  *bool
+		expectedIsPlaying bool
+	}{
+		{"absent", nil, false},
+		{"playing", &isPlaying, true},
+		{"paused", &isPaused, false},
+	}
+	for _, testCase := range cases {
+		var upsertedState PlayerStateModel
+		repository := &musicRepoMock{upsertPlayerStateFn: func(tx *sql.Tx, state PlayerStateModel) (PlayerStateModel, error) {
+			upsertedState = state
+			return state, nil
+		}}
+		service := newMusicServiceForTest(t, repository)
+
+		updated, err := service.UpdatePlayerState("client-1", UpdatePlayerStateRequest{IsPlaying: testCase.requestIsPlaying})
+
+		if err != nil || upsertedState.IsPlaying != testCase.expectedIsPlaying || updated.IsPlaying != testCase.expectedIsPlaying {
+			t.Fatalf("%s: upserted=%v dto=%v err=%v", testCase.name, upsertedState.IsPlaying, updated.IsPlaying, err)
+		}
+	}
+}

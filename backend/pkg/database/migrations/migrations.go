@@ -275,6 +275,9 @@ var AddWatchFolderImportedCountQuery string
 //go:embed queries/0088_dedupe_home_file_active_path_and_create_unique_index.sql
 var DedupeHomeFileActivePathAndCreateUniqueIndexQuery string
 
+//go:embed queries/0089_add_player_state_is_playing.sql
+var AddPlayerStateIsPlayingQuery string
+
 func defaultMigrationFunc(query string) func(tx *sql.Tx) error {
 	return func(tx *sql.Tx) error {
 		_, err := tx.Exec(query)
@@ -502,6 +505,10 @@ func musicMigrationList() {
 	addMigrationRequiring("0078_add_document_text_index_state",
 		[]string{"0057_create_document_text_table"},
 		defaultMigrationFunc(AddDocumentTextIndexStateQuery))
+
+	addMigrationRequiring("0089_add_player_state_is_playing",
+		[]string{"0013_create_player_state_table"},
+		defaultMigrationFunc(AddPlayerStateIsPlayingQuery))
 }
 
 func videoMigrationList() {

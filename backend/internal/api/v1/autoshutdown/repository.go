@@ -98,3 +98,16 @@ func (r *Repository) HasActiveVideoPlayback() (bool, error) {
 	}
 	return isPlaying, nil
 }
+
+// HasActiveMusicPlayback reports whether any client synced a playing music
+// player state within the last 2 minutes, measured on the database clock.
+func (r *Repository) HasActiveMusicPlayback() (bool, error) {
+	var isPlaying bool
+	err := r.DbContext.QueryTx(func(tx *sql.Tx) error {
+		return tx.QueryRow(queries.HasActiveMusicPlaybackQuery).Scan(&isPlaying)
+	})
+	if err != nil {
+		return false, fmt.Errorf("HasActiveMusicPlayback: %w", err)
+	}
+	return isPlaying, nil
+}

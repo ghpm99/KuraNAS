@@ -18,3 +18,6 @@ var GetRunningJobTypeQuery string
 
 //go:embed has_active_video_playback.sql
 var HasActiveVideoPlaybackQuery string
+
+//go:embed has_active_music_playback.sql
+var HasActiveMusicPlaybackQuery string
