@@ -5,6 +5,7 @@ import (
 	"nas-go/api/pkg/i18n"
 	"nas-go/api/pkg/logger"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
@@ -133,7 +134,13 @@ func (handler *Handler) TestEnvPathHandler(c *gin.Context) {
 }
 
 func respondEnvError(c *gin.Context, err error) {
+	var fieldError *EnvFieldError
 	switch {
+	case errors.As(err, &fieldError):
+		c.JSON(http.StatusBadRequest, gin.H{
+			"error": envFieldErrorMessage(fieldError),
+			"field": fieldError.Key,
+		})
 	case errors.Is(err, ErrInvalidEnvKey):
 		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_ENV_INVALID_KEY")})
 	case errors.Is(err, ErrInvalidEnvValue):
@@ -143,4 +150,12 @@ func respondEnvError(c *gin.Context, err error) {
 	default:
 		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_ENV_UPDATE_FAILED")})
 	}
+}
+
+func envFieldErrorMessage(fieldError *EnvFieldError) string {
+	message := i18n.GetMessage(fieldError.MessageKey)
+	if !strings.Contains(message, "%s") {
+		return message
+	}
+	return i18n.Translate(fieldError.MessageKey, fieldError.Value)
 }

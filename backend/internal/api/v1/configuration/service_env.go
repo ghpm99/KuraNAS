@@ -28,6 +28,31 @@ var (
 	ErrEnvConfirmationRequired = errors.New("confirmation required for dangerous env change")
 )
 
+// EnvFieldError is the validation failure of a single .env field. MessageKey is
+// the i18n key of the user-facing reason; Value is the offending input and is
+// empty for secret fields, which are never echoed. It wraps ErrInvalidEnvValue.
+type EnvFieldError struct {
+	Key        string
+	MessageKey string
+	Value      string
+}
+
+func (e *EnvFieldError) Error() string {
+	return fmt.Sprintf("%s: %s: %s", ErrInvalidEnvValue, e.Key, e.MessageKey)
+}
+
+func (e *EnvFieldError) Unwrap() error {
+	return ErrInvalidEnvValue
+}
+
+func newEnvFieldError(field envField, value string, messageKey string) *EnvFieldError {
+	fieldError := &EnvFieldError{Key: field.Key, MessageKey: messageKey}
+	if field.Kind != envKindSecret {
+		fieldError.Value = value
+	}
+	return fieldError
+}
+
 type envKind string
 
 const (
@@ -157,7 +182,12 @@ func (s *Service) buildEnvConfig(values map[string]string) EnvConfigDto {
 }
 
 func (s *Service) UpdateEnvConfig(request UpdateEnvConfigRequest) (EnvConfigDto, error) {
-	sanitized, err := sanitizeEnvChanges(request.Changes)
+	availableLocales, err := s.localesForEnvChanges(request.Changes)
+	if err != nil {
+		return EnvConfigDto{}, err
+	}
+
+	sanitized, err := sanitizeEnvChanges(request.Changes, availableLocales)
 	if err != nil {
 		return EnvConfigDto{}, err
 	}
@@ -188,6 +218,13 @@ func (s *Service) UpdateEnvConfig(request UpdateEnvConfigRequest) (EnvConfigDto,
 	return s.buildEnvConfig(current), nil
 }
 
+func (s *Service) localesForEnvChanges(changes map[string]string) ([]string, error) {
+	if _, changesLanguage := changes["LANGUAGE"]; !changesLanguage {
+		return nil, nil
+	}
+	return s.listAvailableLocales()
+}
+
 func (s *Service) TestDatabaseConnection(request TestDatabaseRequest) error {
 	host := strings.TrimSpace(request.Host)
 	port := strings.TrimSpace(request.Port)
@@ -213,30 +250,44 @@ func (s *Service) TestDatabaseConnection(request TestDatabaseRequest) error {
 }
 
 func (s *Service) TestPath(request TestPathRequest) error {
-	trimmed := strings.TrimSpace(request.Path)
-	if trimmed == "" {
+	if strings.TrimSpace(request.Path) == "" {
 		return fmt.Errorf("%w: path is required", ErrInvalidEnvValue)
 	}
 
-	clean := filepath.Clean(trimmed)
-	if !filepath.IsAbs(clean) {
-		return fmt.Errorf("%w: path must be absolute", ErrInvalidEnvValue)
-	}
-
-	info, err := os.Stat(clean)
-	if err != nil {
-		return fmt.Errorf("%w: %v", ErrInvalidEnvValue, err)
-	}
-	if !info.IsDir() {
-		return fmt.Errorf("%w: path is not a directory", ErrInvalidEnvValue)
+	if !isExistingAbsoluteDirectory(request.Path) {
+		return fmt.Errorf("%w: path is not an existing absolute directory", ErrInvalidEnvValue)
 	}
 
 	return nil
 }
 
+func isExistingAbsoluteDirectory(path string) bool {
+	clean := filepath.Clean(strings.TrimSpace(path))
+	if !filepath.IsAbs(clean) {
+		return false
+	}
+	info, err := os.Stat(clean)
+	return err == nil && info.IsDir()
+}
+
+func isExistingAbsoluteRegularFile(path string) bool {
+	clean := filepath.Clean(strings.TrimSpace(path))
+	if !filepath.IsAbs(clean) {
+		return false
+	}
+	info, err := os.Stat(clean)
+	return err == nil && info.Mode().IsRegular()
+}
+
+func isKeepCurrentSecret(field envField, value string) bool {
+	return field.Kind == envKindSecret && strings.TrimSpace(value) == ""
+}
+
 // sanitizeEnvChanges drops no-op secret entries, rejects unknown keys and
 // validates each value against its catalog kind. Returns the keys to persist.
-func sanitizeEnvChanges(changes map[string]string) (map[string]string, error) {
+// availableLocales is the set of locales the server can serve, used to validate
+// LANGUAGE.
+func sanitizeEnvChanges(changes map[string]string, availableLocales []string) (map[string]string, error) {
 	sanitized := make(map[string]string, len(changes))
 	for key, value := range changes {
 		field, ok := envCatalogByKey[key]
@@ -244,14 +295,11 @@ func sanitizeEnvChanges(changes map[string]string) (map[string]string, error) {
 			return nil, fmt.Errorf("%w: %s", ErrInvalidEnvKey, key)
 		}
 
-		if field.Kind == envKindSecret {
-			// An empty secret means "keep current" — never overwrite with blank.
-			if strings.TrimSpace(value) == "" {
-				continue
-			}
+		if isKeepCurrentSecret(field, value) {
+			continue
 		}
 
-		if err := validateEnvValue(field, value); err != nil {
+		if err := validateEnvValue(field, value, availableLocales); err != nil {
 			return nil, err
 		}
 
@@ -261,48 +309,96 @@ func sanitizeEnvChanges(changes map[string]string) (map[string]string, error) {
 	return sanitized, nil
 }
 
-func validateEnvValue(field envField, value string) error {
+func validateEnvValue(field envField, value string, availableLocales []string) error {
 	switch field.Kind {
 	case envKindInt:
 		parsed, err := strconv.Atoi(strings.TrimSpace(value))
 		if err != nil || parsed <= 0 {
-			return fmt.Errorf("%w: %s must be a positive integer", ErrInvalidEnvValue, field.Key)
+			return newEnvFieldError(field, value, "ERROR_ENV_POSITIVE_INTEGER")
 		}
 	case envKindBool:
 		if value != "true" && value != "false" {
-			return fmt.Errorf("%w: %s must be true or false", ErrInvalidEnvValue, field.Key)
+			return newEnvFieldError(field, value, "ERROR_ENV_BOOLEAN")
 		}
 	case envKindSecret:
 		if field.Key == "EMAIL_TOKEN_KEY" {
-			if err := validateTokenKey(value); err != nil {
-				return err
-			}
+			return validateTokenKey(field, value)
 		}
 	case envKindString:
-		if field.Key == "ALLOWED_ORIGINS" {
-			if err := validateAllowedOrigins(value); err != nil {
-				return err
-			}
-		}
+		return validateStringField(field, value, availableLocales)
 	}
 
+	return nil
+}
+
+func validateStringField(field envField, value string, availableLocales []string) error {
+	switch field.Key {
+	case "ALLOWED_ORIGINS":
+		return validateAllowedOrigins(field, value)
+	case "LANGUAGE":
+		return validateLanguage(field, value, availableLocales)
+	case "DB_PORT":
+		return validateDatabasePort(field, value)
+	case "ENTRY_POINT":
+		return validateEntryPoint(field, value)
+	case "YTDLP_PATH":
+		return validateYtDlpPath(field, value)
+	}
+	return nil
+}
+
+func validateLanguage(field envField, value string, availableLocales []string) error {
+	trimmed := strings.TrimSpace(value)
+	if trimmed == "" {
+		return nil
+	}
+	for _, locale := range availableLocales {
+		if locale == trimmed {
+			return nil
+		}
+	}
+	return newEnvFieldError(field, trimmed, "ERROR_ENV_LANGUAGE_UNAVAILABLE")
+}
+
+func validateDatabasePort(field envField, value string) error {
+	port, err := strconv.Atoi(strings.TrimSpace(value))
+	if err != nil || port < 1 || port > 65535 {
+		return newEnvFieldError(field, value, "ERROR_ENV_PORT_OUT_OF_RANGE")
+	}
+	return nil
+}
+
+func validateEntryPoint(field envField, value string) error {
+	if !isExistingAbsoluteDirectory(value) {
+		return newEnvFieldError(field, strings.TrimSpace(value), "ERROR_ENV_DIRECTORY_NOT_FOUND")
+	}
+	return nil
+}
+
+func validateYtDlpPath(field envField, value string) error {
+	if strings.TrimSpace(value) == "" {
+		return nil
+	}
+	if !isExistingAbsoluteRegularFile(value) {
+		return newEnvFieldError(field, strings.TrimSpace(value), "ERROR_ENV_FILE_NOT_FOUND")
+	}
 	return nil
 }
 
 // validateTokenKey enforces the EMAIL_TOKEN_KEY contract: base64 decoding to
 // exactly 32 bytes (AES-256). A wrong length silently breaks token decryption.
-func validateTokenKey(value string) error {
+func validateTokenKey(field envField, value string) error {
 	decoded, err := base64.StdEncoding.DecodeString(strings.TrimSpace(value))
 	if err != nil || len(decoded) != 32 {
-		return fmt.Errorf("%w: EMAIL_TOKEN_KEY must be base64 of 32 bytes", ErrInvalidEnvValue)
+		return newEnvFieldError(field, value, "ERROR_ENV_TOKEN_KEY_INVALID")
 	}
 	return nil
 }
 
-func validateAllowedOrigins(value string) error {
+func validateAllowedOrigins(field envField, value string) error {
 	trimmed := strings.TrimSpace(value)
 	if trimmed == "" {
-		return fmt.Errorf("%w: ALLOWED_ORIGINS must not be empty", ErrInvalidEnvValue)
+		return newEnvFieldError(field, value, "ERROR_ENV_ORIGINS_REQUIRED")
 	}
 	for _, origin := range strings.Split(trimmed, ",") {
 		origin = strings.TrimSpace(origin)
@@ -310,7 +406,7 @@ func validateAllowedOrigins(value string) error {
 			continue
 		}
 		if !strings.HasPrefix(origin, "http://") && !strings.HasPrefix(origin, "https://") {
-			return fmt.Errorf("%w: each origin must start with http:// or https://", ErrInvalidEnvValue)
+			return newEnvFieldError(field, value, "ERROR_ENV_ORIGINS_INVALID_SCHEME")
 		}
 	}
 	return nil
