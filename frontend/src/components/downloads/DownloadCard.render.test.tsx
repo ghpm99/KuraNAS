@@ -69,3 +69,21 @@ describe('DownloadCard recommendation', () => {
         expect(screen.queryByText('DOWNLOADS_RECOMMENDED_FOR_DEVICE')).not.toBeInTheDocument();
     });
 });
+
+describe('DownloadCard size', () => {
+    it('hides the size when the server does not send it instead of showing NaN', () => {
+        render(
+            <DownloadCard
+                item={partialItem}
+                t={(key) => key}
+                formatSize={(sizeBytes) => `${sizeBytes / 1024} KB`}
+                downloadHref="/api/v1/downloads/unknown-app"
+                isChecksumCopied={false}
+                onCopyChecksum={jest.fn()}
+            />
+        );
+
+        expect(screen.queryByText(/DOWNLOADS_SIZE/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
+    });
+});

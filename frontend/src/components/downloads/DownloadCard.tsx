@@ -36,6 +36,7 @@ const DownloadCard = ({
     const platformLabelKey = getPlatformLabelKey(item.platform);
     const platformLabel = platformLabelKey ? t(platformLabelKey) : item.platform;
     const instructionsId = `download-instructions-${item.id}`;
+    const hasKnownSize = Number.isFinite(item.size_bytes);
 
     return (
         <article
@@ -71,11 +72,13 @@ const DownloadCard = ({
                         label={`${t('DOWNLOADS_MIN_OS')}: ${item.min_os}`}
                     />
                 )}
-                <Chip
-                    size="small"
-                    variant="outlined"
-                    label={`${t('DOWNLOADS_SIZE')}: ${formatSize(item.size_bytes)}`}
-                />
+                {hasKnownSize && (
+                    <Chip
+                        size="small"
+                        variant="outlined"
+                        label={`${t('DOWNLOADS_SIZE')}: ${formatSize(item.size_bytes)}`}
+                    />
+                )}
             </div>
 
             {item.sha256 && (

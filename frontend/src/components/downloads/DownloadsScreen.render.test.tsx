@@ -54,5 +54,6 @@ describe('DownloadsScreen without service mocks', () => {
 
         expect(await screen.findByText('Unknown App')).toBeInTheDocument();
         expect(screen.queryByText(/undefined/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
     });
 });
