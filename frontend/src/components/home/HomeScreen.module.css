@@ -51,6 +51,8 @@
 
 .emptyState {
     display: flex;
+    flex-direction: column;
+    gap: var(--app-spacing-3);
     align-items: center;
     justify-content: center;
     min-height: 120px;

@@ -1,0 +1,254 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
+import HomeScreen from './HomeScreen';
+
+const mockOpenMediaItem = jest.fn();
+const mockNavigate = jest.fn();
+
+jest.mock('@/components/hooks/useMediaOpener/useMediaOpener', () => ({
+    __esModule: true,
+    default: () => ({ openMediaItem: (...args: unknown[]) => mockOpenMediaItem(...args) }),
+}));
+jest.mock('react-router-dom', () => ({
+    ...jest.requireActual('react-router-dom'),
+    useNavigate: () => mockNavigate,
+}));
+
+jest.mock('@/service/index', () => ({ apiBase: { get: jest.fn() } }));
+
+const renderHome = () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    return render(
+        <QueryClientProvider client={queryClient}>
+            <MemoryRouter>
+                <HomeScreen />
+            </MemoryRouter>
+        </QueryClientProvider>
+    );
+};
+
+describe('components/home/HomeScreen over the HTTP layer', () => {
+    type Handler = () => unknown;
+
+    const serverFailure = (status: number, message: string) => () => {
+        throw { response: { status, data: { error: message } } };
+    };
+
+    const recentFile = {
+        id: 21,
+        name: 'photo.jpg',
+        path: '/photos/photo.jpg',
+        parent_path: '/photos',
+        format: '.jpg',
+        size_bytes: 1024,
+        created_at: '2026-03-14T12:00:00Z',
+    };
+
+    const healthyHealthRoute: Handler = () => ({
+        status: 'ok',
+        indexed_files: 10,
+        errors_last_24h: 0,
+        last_scan_at: '2026-03-14T12:00:00Z',
+    });
+
+    const populatedRoutes = (): Record<string, Handler> => ({
+        '/analytics/recent-files': () => [recentFile],
+        '/analytics/storage': () => ({
+            storage: { used_bytes: 1024, total_bytes: 2048, free_bytes: 1024 },
+            counts: {},
+        }),
+        '/analytics/health': healthyHealthRoute,
+        '/files/images': () => ({
+            items: [{ id: 41, name: 'cover.jpg', created_at: '2026-03-14T12:00:00Z' }],
+        }),
+        '/files/starred': () => ({
+            items: [{ ...recentFile, id: 31, name: 'favorite.mp4', format: '.mp4' }],
+        }),
+        '/video/continue': () => [
+            {
+                video: { id: 5, name: 'Episode 5', parent_path: '/shows' },
+                position_seconds: 50,
+                duration_seconds: 100,
+            },
+        ],
+        '/video/playback/state': () => ({
+            playlist: {
+                id: 14,
+                items: [{ video: { id: 7, name: 'Hero Movie', parent_path: '/movies' } }],
+            },
+            playback_state: { video_id: 7, current_time: 10, duration: 100, playlist_id: 14 },
+        }),
+        '/music/player-state/': () => ({ current_position: 40 }),
+        '/music/player-state/queue': () => ({
+            items: [
+                {
+                    file_id: 11,
+                    name: 'track.mp3',
+                    path: '/music/track.mp3',
+                    format: '.mp3',
+                    title: 'Track Title',
+                    artist: 'Artist Name',
+                    album: 'Album',
+                    length: 200,
+                },
+            ],
+            current_index: 0,
+        }),
+    });
+
+    const emptyRoutes = (): Record<string, Handler> => ({
+        ...populatedRoutes(),
+        '/analytics/recent-files': () => [],
+        '/files/images': () => ({ items: [] }),
+        '/files/starred': () => ({ items: [] }),
+        '/video/continue': () => [],
+        '/video/playback/state': serverFailure(404, 'no saved session'),
+        '/music/player-state/queue': () => ({ items: [], current_index: 0 }),
+    });
+
+    const requestedUrls = () =>
+        (apiBaseGet as jest.Mock).mock.calls.map((call: unknown[]) => call[0] as string);
+
+    let apiBaseGet: jest.Mock;
+
+    const installServer = (routes: Record<string, Handler>) => {
+        apiBaseGet.mockImplementation(async (url: string) => {
+            const handler = routes[url];
+            if (!handler) {
+                throw new Error(`unexpected ${url}`);
+            }
+            return { data: handler() };
+        });
+    };
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+        apiBaseGet = jest.requireMock('@/service/index').apiBase.get;
+        mockOpenMediaItem.mockReturnValue(false);
+    });
+
+    it('shows every block filled when all endpoints answer', async () => {
+        installServer(populatedRoutes());
+        renderHome();
+
+        expect(await screen.findByText('photo.jpg')).toBeInTheDocument();
+        expect(await screen.findByText('cover.jpg')).toBeInTheDocument();
+        expect(await screen.findByText('favorite.mp4')).toBeInTheDocument();
+        expect(await screen.findByText('Track Title')).toBeInTheDocument();
+        expect(await screen.findByText('Hero Movie')).toBeInTheDocument();
+        expect(await screen.findByText('Episode 5')).toBeInTheDocument();
+        expect(await screen.findByText('HOME_STORAGE_LABEL')).toBeInTheDocument();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('opens a recent file through the media opener and falls back to the Files route', async () => {
+        installServer(populatedRoutes());
+        renderHome();
+
+        fireEvent.click(await screen.findByRole('button', { name: /photo\.jpg/i }));
+
+        expect(mockOpenMediaItem).toHaveBeenCalledWith(
+            expect.objectContaining({ id: 21, name: 'photo.jpg' })
+        );
+        expect(mockNavigate).toHaveBeenCalledWith({
+            pathname: '/files',
+            search: '?path=%2Fphotos%2Fphoto.jpg',
+        });
+    });
+
+    it('keeps recent files and shows the storage plus a health error that retries only the health endpoint', async () => {
+        const routes = populatedRoutes();
+        routes['/analytics/health'] = serverFailure(500, 'health down');
+        installServer(routes);
+        renderHome();
+
+        expect(await screen.findByText('photo.jpg')).toBeInTheDocument();
+        expect(await screen.findByText('health down')).toBeInTheDocument();
+        expect(screen.getByText('HOME_STORAGE_LABEL')).toBeInTheDocument();
+        expect(screen.getAllByRole('alert')).toHaveLength(1);
+
+        apiBaseGet.mockClear();
+        routes['/analytics/health'] = healthyHealthRoute;
+        fireEvent.click(within(screen.getByRole('alert')).getByRole('button'));
+
+        expect(await screen.findByText('HOME_INDEX_LABEL')).toBeInTheDocument();
+        expect(requestedUrls()).toEqual(['/analytics/health']);
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('shows an error only on the favorites block when /files/starred fails', async () => {
+        const routes = populatedRoutes();
+        routes['/files/starred'] = serverFailure(500, 'starred down');
+        installServer(routes);
+        renderHome();
+
+        expect(await screen.findByText('starred down')).toBeInTheDocument();
+        expect(await screen.findByText('photo.jpg')).toBeInTheDocument();
+        expect(await screen.findByText('Track Title')).toBeInTheDocument();
+        expect(screen.getAllByRole('alert')).toHaveLength(1);
+        expect(screen.queryByText('HOME_FAVORITES_EMPTY')).not.toBeInTheDocument();
+    });
+
+    it('lists continue watching when /video/playback/state fails and only the hero shows an error', async () => {
+        const routes = populatedRoutes();
+        routes['/video/playback/state'] = serverFailure(500, 'playback down');
+        installServer(routes);
+        renderHome();
+
+        expect(await screen.findByText('Episode 5')).toBeInTheDocument();
+        expect(await screen.findByText('playback down')).toBeInTheDocument();
+        expect(screen.getAllByRole('alert')).toHaveLength(1);
+    });
+
+    it('shows the saved queue track when the player state fails', async () => {
+        const routes = populatedRoutes();
+        routes['/music/player-state/'] = serverFailure(500, 'state down');
+        installServer(routes);
+        renderHome();
+
+        expect(await screen.findByText('Track Title')).toBeInTheDocument();
+        expect(await screen.findByText('state down')).toBeInTheDocument();
+        expect(screen.getAllByRole('alert')).toHaveLength(1);
+    });
+
+    it('shows the music error and no empty state when the queue fails', async () => {
+        const routes = populatedRoutes();
+        routes['/music/player-state/queue'] = serverFailure(500, 'queue down');
+        installServer(routes);
+        renderHome();
+
+        expect(await screen.findByText('queue down')).toBeInTheDocument();
+        expect(screen.queryByText('HOME_MUSIC_EMPTY')).not.toBeInTheDocument();
+    });
+
+    it('shows one video error when both video endpoints fail', async () => {
+        const routes = populatedRoutes();
+        routes['/video/continue'] = serverFailure(500, 'continue down');
+        routes['/video/playback/state'] = serverFailure(500, 'playback down');
+        installServer(routes);
+        renderHome();
+
+        expect(await screen.findByText('continue down')).toBeInTheDocument();
+        expect(screen.getAllByRole('alert')).toHaveLength(1);
+    });
+
+    it('shows every empty block with its action to get started and no error', async () => {
+        installServer(emptyRoutes());
+        renderHome();
+
+        expect(await screen.findByText('HOME_RECENT_EMPTY')).toBeInTheDocument();
+        expect(await screen.findByText('HOME_IMAGES_EMPTY')).toBeInTheDocument();
+        expect(await screen.findByText('HOME_FAVORITES_EMPTY')).toBeInTheDocument();
+        expect(await screen.findByText('HOME_MUSIC_EMPTY')).toBeInTheDocument();
+        expect(await screen.findByText('HOME_VIDEO_EMPTY')).toBeInTheDocument();
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+        const hrefOf = (label: string) => screen.getByRole('link', { name: label });
+        expect(hrefOf('HOME_EMPTY_ACTION_FILES')).toHaveAttribute('href', '/files');
+        expect(hrefOf('HOME_EMPTY_ACTION_IMAGES')).toHaveAttribute('href', '/images');
+        expect(hrefOf('HOME_EMPTY_ACTION_FAVORITES')).toHaveAttribute('href', '/files');
+        expect(hrefOf('HOME_EMPTY_ACTION_VIDEOS')).toHaveAttribute('href', '/videos');
+        expect(hrefOf('HOME_EMPTY_ACTION_MUSIC')).toHaveAttribute('href', '/music');
+    });
+});
