@@ -9,6 +9,9 @@ export interface AboutContextType {
     enable_workers: boolean;
     uptime: string;
     statup_time: string;
+    startup_time?: string;
+    build_date?: string;
+    server_language?: string;
     gin_mode: string;
     gin_version: string;
     go_version: string;

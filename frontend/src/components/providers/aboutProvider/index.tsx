@@ -41,10 +41,11 @@ export const AboutProvider = ({ children }: { children: React.ReactNode }) => {
     });
 
     const getCurrentUptime = (): string => {
-        if (!data?.statup_time) {
+        const startedAtTimestamp = data?.startup_time || data?.statup_time;
+        if (!startedAtTimestamp) {
             return t('LOADING');
         }
-        const date = new Date(data.statup_time);
+        const date = new Date(startedAtTimestamp);
         const uptimeInSeconds = Math.floor((currentTime.getTime() - date.getTime()) / 1000);
         return formatElapsedDuration(uptimeInSeconds);
     };

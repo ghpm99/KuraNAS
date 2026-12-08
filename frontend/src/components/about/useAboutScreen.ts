@@ -1,6 +1,8 @@
 import { appRoutes } from '@/app/routes';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { useAbout } from '@/components/providers/aboutProvider/AboutContext';
+import { useAppLanguageTag } from '@/components/layout/documentMetadata/documentLanguage';
+import { formatDateTime } from '@/shared/utils/formatDateTime';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 type AboutDetail = {
@@ -16,22 +18,18 @@ type AboutTool = {
 
 const COPY_FEEDBACK_TIMEOUT_MS = 2000;
 
-const formatTechnicalTimestamp = (value: string) => {
-    if (!value) {
+const formatLocalizedTimestamp = (timestamp: string | undefined, languageTag: string) => {
+    if (!timestamp) {
         return '-';
     }
 
-    const parsedDate = new Date(value);
-    if (Number.isNaN(parsedDate.getTime())) {
-        return value;
-    }
-
-    return parsedDate.toISOString();
+    return formatDateTime(timestamp, languageTag) || timestamp;
 };
 
 export const useAboutScreen = () => {
     const about = useAbout();
     const { t } = useI18n();
+    const appLanguageTag = useAppLanguageTag();
     const [copied, setCopied] = useState(false);
     const copyFeedbackTimeoutRef = useRef<number | null>(null);
 
@@ -42,6 +40,22 @@ export const useAboutScreen = () => {
             }
         };
     }, []);
+
+    const serverLanguageLabel = useMemo(() => {
+        if (!about.server_language) {
+            return '-';
+        }
+        const languageOptionKey = `SETTINGS_LANGUAGE_OPTION_${about.server_language}`;
+        const translatedLanguage = t(languageOptionKey);
+        return translatedLanguage === languageOptionKey
+            ? about.server_language
+            : translatedLanguage;
+    }, [about.server_language, t]);
+
+    const startedAt = formatLocalizedTimestamp(
+        about.startup_time || about.statup_time,
+        appLanguageTag
+    );
 
     const runtimeDetails = useMemo<AboutDetail[]>(
         () => [
@@ -54,17 +68,29 @@ export const useAboutScreen = () => {
                     : t('SETTINGS_STATUS_DISABLED'),
             },
             { label: t('ABOUT_RUNTIME_UPTIME'), value: about.uptime || t('LOADING') },
-            {
-                label: t('ABOUT_RUNTIME_STARTED_AT'),
-                value: formatTechnicalTimestamp(about.statup_time),
-            },
+            { label: t('ABOUT_RUNTIME_STARTED_AT'), value: startedAt },
+            { label: t('ABOUT_RUNTIME_SERVER_LANGUAGE'), value: serverLanguageLabel },
         ],
-        [about.enable_workers, about.path, about.statup_time, about.uptime, about.version, t]
+        [
+            about.enable_workers,
+            about.path,
+            about.uptime,
+            about.version,
+            serverLanguageLabel,
+            startedAt,
+            t,
+        ]
     );
 
     const buildDetails = useMemo<AboutDetail[]>(
         () => [
             { label: t('ABOUT_BUILD_COMMIT'), value: about.commit_hash || '-' },
+            {
+                label: t('ABOUT_BUILD_DATE'),
+                value: about.build_date
+                    ? formatLocalizedTimestamp(about.build_date, appLanguageTag)
+                    : t('ABOUT_BUILD_DATE_NOT_INFORMED'),
+            },
             { label: t('ABOUT_BUILD_PLATFORM'), value: about.platform || '-' },
             { label: t('ABOUT_BUILD_LANGUAGE'), value: about.lang || '-' },
             { label: t('ABOUT_BUILD_MODE'), value: about.gin_mode || '-' },
@@ -73,6 +99,7 @@ export const useAboutScreen = () => {
             { label: t('ABOUT_BUILD_NODE'), value: about.node_version || '-' },
         ],
         [
+            about.build_date,
             about.commit_hash,
             about.gin_mode,
             about.gin_version,
@@ -80,6 +107,7 @@ export const useAboutScreen = () => {
             about.lang,
             about.node_version,
             about.platform,
+            appLanguageTag,
             t,
         ]
     );
