@@ -7,6 +7,7 @@ const accountIdParam = 'account_id';
 const verdictParam = 'verdict';
 const importanceParam = 'importance';
 const pendingOnlyParam = 'pending_only';
+export const focusedMessageParam = 'message';
 
 const parsePositiveInteger = (rawValue: string | null): number | undefined => {
 	if (rawValue === null || !/^[1-9][0-9]*$/.test(rawValue)) return undefined;
@@ -52,3 +53,6 @@ export const hasActiveEmailMessageFilter = (filter: EmailMessageFilter): boolean
 	filter.verdict !== undefined ||
 	filter.importance !== undefined ||
 	filter.pendingOnly === true;
+
+export const parseFocusedMessageId = (searchParams: URLSearchParams): number | undefined =>
+	parsePositiveInteger(searchParams.get(focusedMessageParam));

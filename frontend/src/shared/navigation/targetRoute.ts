@@ -1,4 +1,4 @@
-import { appRoutes, buildJobDetailUrl, buildOpenDownloadUrl, buildOpenFileUrl } from '@/app/routes';
+import { appRoutes, buildJobDetailUrl, buildOpenDownloadUrl, buildOpenEmailMessageUrl, buildOpenFileUrl } from '@/app/routes';
 import type { NotificationTargetType } from '@/types/notification';
 
 const settingsSectionByScreenId: Readonly<Record<string, string>> = {
@@ -31,10 +31,14 @@ const resolveFileRoute = (fileId: string): string | undefined =>
 const resolveDownloadRoute = (downloadId: string): string | undefined =>
     /^\d+$/.test(downloadId) ? buildOpenDownloadUrl(Number(downloadId)) : undefined;
 
+const resolveEmailMessageRoute = (messageId: string | null): string =>
+    messageId !== null && /^[1-9][0-9]*$/.test(messageId) ? buildOpenEmailMessageUrl(Number(messageId)) : appRoutes.email;
+
 export const resolveTargetRoute = (
     targetType: NotificationTargetType | null,
     targetId: string | null,
 ): string | undefined => {
+    if (targetType === 'email_message') return resolveEmailMessageRoute(targetId);
     if (!targetType || !targetId) return undefined;
 
     switch (targetType) {
@@ -49,7 +53,6 @@ export const resolveTargetRoute = (
         case 'takeout_import':
             return appRoutes.takeout;
         case 'email_account':
-        case 'email_message':
             return buildSettingsSectionUrl('email');
         case 'screen':
             return resolveScreenRoute(targetId);

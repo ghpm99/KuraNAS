@@ -8,10 +8,12 @@ import useI18n from '@/components/i18n/provider/i18nContext';
 import ListFeedback from '@/components/listFeedback/ListFeedback';
 import PageContainer from '@/components/layout/PageContainer';
 import PageHeader from '@/components/layout/PageHeader';
+import EmailFocusedMessagePanel from './EmailFocusedMessagePanel';
 import EmailFilterBar from './EmailFilterBar';
 import EmailMessageRow from './EmailMessageRow';
 import styles from './EmailScreen.module.css';
 import useEmailMessages from './useEmailMessages';
+import useFocusedEmailMessage from './useFocusedEmailMessage';
 
 const emailSettingsUrl = `${appRoutes.settings}#email`;
 
@@ -41,6 +43,8 @@ const EmailScreen = () => {
 		retryStatus,
 		reload,
 	} = useEmailMessages();
+
+	const { focusedMessageId, closeFocusedMessage } = useFocusedEmailMessage();
 
 	const openSettingsAction = (
 		<Button size="small" variant="outlined" component={Link} to={emailSettingsUrl}>
@@ -131,6 +135,7 @@ const EmailScreen = () => {
 						<EmailMessageRow
 							key={message.id}
 							message={message}
+							isFocused={message.id === focusedMessageId}
 							accountAddress={accountAddressesById.get(message.account_id)}
 						/>
 					))}
@@ -162,6 +167,12 @@ const EmailScreen = () => {
 			/>
 			{isFilterBarVisible ? (
 				<EmailFilterBar filter={filter} accounts={accounts} onChange={changeFilter} />
+			) : null}
+			{isFilterBarVisible && focusedMessageId !== undefined ? (
+				<EmailFocusedMessagePanel
+					messageId={focusedMessageId}
+					onClose={closeFocusedMessage}
+				/>
 			) : null}
 			{renderBody()}
 		</PageContainer>

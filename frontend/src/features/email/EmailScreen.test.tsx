@@ -425,6 +425,106 @@ describe('EmailScreen filters in the URL', () => {
 		expect(await screen.findByText('filtro inválido')).toBeInTheDocument();
 	});
 
+	describe('message from a notification', () => {
+		const summaryCalls = () =>
+			mockGet.mock.calls.filter(([url]) => url === '/email/messages/7/summary');
+
+		const routeWithSummary = (messageIds: number[]) => {
+			mockGet.mockImplementation((url: string) => {
+				if (url === '/email/status') return Promise.resolve({ data: enabledStatus });
+				if (url === '/email/accounts') return Promise.resolve({ data: [linkedAccount] });
+				if (url === '/email/messages') {
+					return Promise.resolve(buildPage(messageIds, 1, false));
+				}
+				if (url === '/email/messages/7/summary') {
+					return Promise.resolve({
+						data: { verdict: 'legitimate', summary: 'Resumo da sete', risk_score: 0 },
+					});
+				}
+				return Promise.reject(new Error('unexpected url'));
+			});
+		};
+
+		it('opens the panel, fetches the summary once and closes it without filtering the list', async () => {
+			routeWithSummary([1, 2]);
+			renderWithoutBackend(<EmailScreen />, ['/email?message=7']);
+
+			expect(await screen.findByText('EMAIL_FOCUSED_MESSAGE_TITLE')).toBeInTheDocument();
+			expect(await screen.findByText('Resumo da sete')).toBeInTheDocument();
+			expect(summaryCalls()).toHaveLength(1);
+			expect(lastMessagesParams()).toEqual({ page: 1, page_size: 50 });
+
+			fireEvent.click(screen.getByRole('button', { name: 'EMAIL_FOCUSED_MESSAGE_CLOSE' }));
+
+			await waitFor(() =>
+				expect(screen.queryByText('EMAIL_FOCUSED_MESSAGE_TITLE')).not.toBeInTheDocument()
+			);
+			expect(screen.getByText('Assunto 1')).toBeInTheDocument();
+		});
+
+		it('keeps the other filters when closing the panel', async () => {
+			routeWithSummary([1]);
+			renderWithoutBackend(<EmailScreen />, ['/email?message=7&verdict=malicious']);
+
+			await screen.findByText('EMAIL_FOCUSED_MESSAGE_TITLE');
+			fireEvent.click(screen.getByRole('button', { name: 'EMAIL_FOCUSED_MESSAGE_CLOSE' }));
+
+			await waitFor(() =>
+				expect(screen.queryByText('EMAIL_FOCUSED_MESSAGE_TITLE')).not.toBeInTheDocument()
+			);
+			expect(lastMessagesParams()).toEqual({
+				page: 1,
+				page_size: 50,
+				verdict: 'malicious',
+			});
+		});
+
+		it('highlights the row of the message when it is in the list and scrolls it into view', async () => {
+			const scrollIntoView = jest.fn();
+			Element.prototype.scrollIntoView = scrollIntoView;
+			routeWithSummary([1, 7]);
+			renderWithoutBackend(<EmailScreen />, ['/email?message=7']);
+
+			const focusedRow = (await screen.findByText('Assunto 7')).closest('li');
+			const otherRow = screen.getByText('Assunto 1').closest('li');
+
+			expect(focusedRow?.className).toContain('rowFocused');
+			expect(otherRow?.className).not.toContain('rowFocused');
+			expect(scrollIntoView).toHaveBeenCalledTimes(1);
+		});
+
+		it('ignores an invalid message parameter', async () => {
+			routeWithSummary([1]);
+			renderWithoutBackend(<EmailScreen />, ['/email?message=abc']);
+
+			expect(await screen.findByText('Assunto 1')).toBeInTheDocument();
+			expect(screen.queryByText('EMAIL_FOCUSED_MESSAGE_TITLE')).not.toBeInTheDocument();
+			expect(summaryCalls()).toHaveLength(0);
+		});
+
+		it('does not show the panel when the integration is off', async () => {
+			routeRequests({
+				status: { ...enabledStatus, encryption_key_configured: false },
+				messages: () => Promise.reject(new Error('must not be called')),
+			});
+			renderWithoutBackend(<EmailScreen />, ['/email?message=7']);
+
+			expect(await screen.findByText('EMAIL_DISABLED_TITLE')).toBeInTheDocument();
+			expect(screen.queryByText('EMAIL_FOCUSED_MESSAGE_TITLE')).not.toBeInTheDocument();
+		});
+
+		it('does not show the panel when there are no linked accounts', async () => {
+			routeRequests({
+				accounts: [],
+				messages: () => Promise.resolve(buildPage([], 1, false)),
+			});
+			renderWithoutBackend(<EmailScreen />, ['/email?message=7']);
+
+			expect(await screen.findByText('EMAIL_NO_ACCOUNTS_TITLE')).toBeInTheDocument();
+			expect(screen.queryByText('EMAIL_FOCUSED_MESSAGE_TITLE')).not.toBeInTheDocument();
+		});
+	});
+
 	function lastRequestHasFilter() {
 		const params = lastMessagesParams();
 		return Boolean(params && 'verdict' in params);

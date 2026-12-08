@@ -2113,6 +2113,8 @@
 	"EMAIL_IMPORTANCE_LOW": "Importância baixa",
 	"EMAIL_IMPORTANCE_NORMAL": "Importância normal",
 	"EMAIL_IMPORTANCE_HIGH": "Importância alta",
+	"EMAIL_FOCUSED_MESSAGE_TITLE": "Mensagem da notificação",
+	"EMAIL_FOCUSED_MESSAGE_CLOSE": "Fechar",
 	"EMAIL_DETAILS_TOGGLE": "Detalhes",
 	"EMAIL_DETAILS_LOADING": "Carregando detalhes…",
 	"EMAIL_DETAILS_LOAD_ERROR": "Não foi possível carregar os detalhes da mensagem",

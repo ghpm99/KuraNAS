@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, Chip } from '@mui/material';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { useAppLanguageTag } from '@/components/layout/documentMetadata/documentLanguage';
@@ -11,6 +11,7 @@ import styles from './EmailScreen.module.css';
 type EmailMessageRowProps = {
 	message: EmailMessageDto;
 	accountAddress?: string;
+	isFocused?: boolean;
 };
 
 const highlightClassNameOf = (verdict: EmailMessageDto['verdict']): string => {
@@ -19,7 +20,7 @@ const highlightClassNameOf = (verdict: EmailMessageDto['verdict']): string => {
 	return '';
 };
 
-const EmailMessageRow = ({ message, accountAddress }: EmailMessageRowProps) => {
+const EmailMessageRow = ({ message, accountAddress, isFocused = false }: EmailMessageRowProps) => {
 	const { t } = useI18n();
 	const appLanguageTag = useAppLanguageTag();
 	const classificationBadge = classificationBadgeOf(message);
@@ -28,11 +29,20 @@ const EmailMessageRow = ({ message, accountAddress }: EmailMessageRowProps) => {
 	const [isExpanded, setIsExpanded] = useState(false);
 	const detailsId = `email-message-details-${message.id}`;
 	const toggleDetails = () => setIsExpanded((wasExpanded) => !wasExpanded);
+	const rowElementRef = useRef<HTMLLIElement>(null);
 	const senderLabel = message.sender_name || message.sender_address;
+
+	useEffect(() => {
+		if (!isFocused) return;
+		rowElementRef.current?.scrollIntoView?.({ block: 'center' });
+	}, [isFocused]);
+
+	const focusClassName = isFocused ? styles.rowFocused : '';
 
 	return (
 		<li
-			className={`${styles.row} ${styles.rowExpandable} ${highlightClassNameOf(message.verdict)}`}
+			ref={rowElementRef}
+			className={`${styles.row} ${styles.rowExpandable} ${highlightClassNameOf(message.verdict)} ${focusClassName}`}
 			onClick={toggleDetails}
 		>
 			<div className={styles.rowHeader}>

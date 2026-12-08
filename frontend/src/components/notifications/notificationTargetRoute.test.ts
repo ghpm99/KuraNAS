@@ -23,7 +23,8 @@ describe('components/notifications/notificationTargetRoute', () => {
 		['ingest_download', '5', '/open-download/5'],
 		['takeout_import', '9', '/takeout'],
 		['email_account', '2', '/settings#email'],
-		['email_message', '11', '/settings#email'],
+		['email_message', '7', '/email?message=7'],
+		['email_message', 'abc', '/email'],
 		['screen', 'backup', '/settings#backup'],
 		['screen', 'tiering', '/settings#tiering'],
 		['screen', 'indexing', '/settings#indexing'],
@@ -52,5 +53,10 @@ describe('components/notifications/notificationTargetRoute', () => {
 		[{ group_key: 'ytdlp-update-2026.1' }],
 	])('returns undefined for %p', (overrides) => {
 		expect(resolveNotificationTargetRoute(buildNotification(overrides))).toBeUndefined();
+	});
+
+	it('opens the email screen when an email_message notification has no target id', () => {
+		const notification = buildNotification({ target_type: 'email_message', target_id: null });
+		expect(resolveNotificationTargetRoute(notification)).toBe('/email');
 	});
 });

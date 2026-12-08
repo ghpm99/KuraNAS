@@ -135,6 +135,9 @@ export const buildOpenFileUrl = (fileId: number): string => `${appRoutes.openFil
 export const buildOpenDownloadUrl = (downloadId: number): string =>
     `${appRoutes.openDownload}/${downloadId}`;
 
+export const buildOpenEmailMessageUrl = (messageId: number): string =>
+    `${appRoutes.email}?message=${messageId}`;
+
 export const buildFilesUrl = (filePath: string): string =>
     buildBrowserUrl(appRoutes.files, filePath);
 
