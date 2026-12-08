@@ -31,26 +31,6 @@ jest.mock('@/components/i18n/provider/i18nContext', () => ({
     }),
 }));
 
-const mockMutate = jest.fn();
-
-jest.mock('@tanstack/react-query', () => ({
-    useQuery: () => ({
-        data: undefined,
-        isLoading: false,
-        isError: false,
-    }),
-    useMutation: () => ({
-        mutate: mockMutate,
-        isPending: false,
-    }),
-}));
-
-jest.mock('notistack', () => ({
-    useSnackbar: () => ({
-        enqueueSnackbar: jest.fn(),
-    }),
-}));
-
 describe('useAboutScreen', () => {
     beforeEach(() => {
         jest.useFakeTimers();

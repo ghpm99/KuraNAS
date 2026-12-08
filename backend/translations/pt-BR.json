@@ -3099,5 +3099,12 @@
 	"DEPENDENCY_YTDLP_ENABLES": "Download de mídia por URL.",
 	"DEPENDENCY_YTDLP_UNAVAILABLE_WITHOUT": "Downloads por URL.",
 	"DEPENDENCY_OLLAMA_ENABLES": "IA local: classificação e busca de imagens por conteúdo e assistente.",
-	"DEPENDENCY_OLLAMA_UNAVAILABLE_WITHOUT": "Classificação e busca de imagens por conteúdo e o assistente."
+	"DEPENDENCY_OLLAMA_UNAVAILABLE_WITHOUT": "Classificação e busca de imagens por conteúdo e o assistente.",
+	"UPDATE_PANEL_UP_TO_DATE": "Em dia (versão {{version}})",
+	"UPDATE_PANEL_AVAILABLE": "Versão {{version}} disponível",
+	"UPDATE_PANEL_RELEASE_NOTES_LINK": "Ver novidades da versão",
+	"UPDATE_PANEL_PROGRESS": "Baixando e aplicando…",
+	"UPDATE_PANEL_CONFIRM_TITLE": "Atualizar o KuraNAS?",
+	"UPDATE_PANEL_CONFIRM_BODY": "O servidor ficará indisponível por até 1 minuto e as reproduções em andamento serão interrompidas. Os clientes reconectam sozinhos depois do reinício.",
+	"UPDATE_PANEL_CONFIRM_ACTION": "Atualizar agora"
 }

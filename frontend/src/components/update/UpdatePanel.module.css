@@ -1,0 +1,75 @@
+.panel {
+    display: grid;
+    gap: 16px;
+}
+
+.loading {
+    display: flex;
+    justify-content: center;
+    padding: 24px 0;
+}
+
+.checkError {
+    margin: 0;
+}
+
+.statusRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.detailList {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+}
+
+.detailRow {
+    display: grid;
+    gap: 6px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(var(--app-color-ink-rgb), 0.06);
+}
+
+.detailRow:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.detailLabel {
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--mui-palette-text-secondary, var(--app-color-text-secondary));
+}
+
+.detailValue {
+    margin: 0;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: var(--mui-palette-text-primary, var(--app-color-text-primary));
+    word-break: break-word;
+}
+
+.releaseNotes {
+    padding-top: 16px;
+    border-top: 1px solid rgba(var(--app-color-ink-rgb), 0.06);
+}
+
+.releaseNotes p {
+    margin-top: 8px;
+    white-space: pre-line;
+}
+
+.progress {
+    display: grid;
+    gap: 8px;
+}
+
+.actions {
+    display: flex;
+    justify-content: flex-end;
+}

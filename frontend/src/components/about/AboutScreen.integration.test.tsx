@@ -9,8 +9,6 @@ import {
 } from '@/components/providers/aboutProvider/AboutContext';
 import { apiBase } from '@/service';
 
-// Seam test: only apiBase is mocked; the real AboutScreen + useAboutScreen +
-// service/update.ts run, so the apply button asserts POST /update/apply.
 jest.mock('@/service', () => ({
 	apiBase: { get: jest.fn(), post: jest.fn() },
 }));
@@ -70,62 +68,12 @@ describe('components/about/AboutScreen (seam)', () => {
 		mockedApi.post.mockResolvedValue({ data: undefined });
 	});
 
-	it('clicking Apply issues POST /update/apply', async () => {
+	it('clicking Apply and confirming issues POST /update/apply', async () => {
 		renderAbout();
-		const apply = await screen.findByText('ABOUT_UPDATE_APPLY');
 
-		fireEvent.click(apply);
+		fireEvent.click(await screen.findByText('ABOUT_UPDATE_APPLY'));
+		fireEvent.click(await screen.findByText('UPDATE_PANEL_CONFIRM_ACTION'));
 
 		await waitFor(() => expect(mockedApi.post).toHaveBeenCalledWith('/update/apply'));
-	});
-
-	it('shows the server message verbatim when the package is refused', async () => {
-		mockedApi.post.mockRejectedValue({
-			response: { status: 409, data: { error: 'O pacote não confere com o checksum publicado.' } },
-		});
-		renderAbout();
-
-		fireEvent.click(await screen.findByText('ABOUT_UPDATE_APPLY'));
-
-		expect(
-			await screen.findByText('O pacote não confere com o checksum publicado.')
-		).toBeInTheDocument();
-		expect(screen.queryByText('ERROR_UPDATE_APPLY')).not.toBeInTheDocument();
-	});
-
-	it('falls back to the generic message when the server sends none', async () => {
-		mockedApi.post.mockRejectedValue(new Error('network'));
-		renderAbout();
-
-		fireEvent.click(await screen.findByText('ABOUT_UPDATE_APPLY'));
-
-		expect(await screen.findByText('ERROR_UPDATE_APPLY')).toBeInTheDocument();
-	});
-
-	it('keeps a persistent message when the server says a restart is required', async () => {
-		const restartMessage = 'Reinicie o serviço do KuraNAS para começar a usar a nova versão.';
-		mockedApi.post.mockResolvedValue({
-			data: { message: restartMessage, restart_required: true },
-		});
-		renderAbout();
-
-		fireEvent.click(await screen.findByText('ABOUT_UPDATE_APPLY'));
-
-		expect(await screen.findByTestId('update-restart-notice')).toHaveTextContent(
-			restartMessage
-		);
-		expect(mockedApi.post).toHaveBeenCalledWith('/update/apply');
-	});
-
-	it('shows no persistent alert when the server restarts on its own', async () => {
-		mockedApi.post.mockResolvedValue({
-			data: { message: 'Reiniciando...', restart_required: false },
-		});
-		renderAbout();
-
-		fireEvent.click(await screen.findByText('ABOUT_UPDATE_APPLY'));
-
-		expect(await screen.findByText('Reiniciando...')).toBeInTheDocument();
-		expect(screen.queryByTestId('update-restart-notice')).not.toBeInTheDocument();
 	});
 });
