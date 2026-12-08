@@ -268,3 +268,34 @@ func TestEnqueueSyncWithoutDispatcher(t *testing.T) {
 		t.Fatalf("expected ErrAccountNotFound for unknown account, got %v", err)
 	}
 }
+
+func TestSyncSkipsAccountsAlreadyWaitingForRelink(t *testing.T) {
+	repo := newFakeRepo()
+	cipher := testCipher(t)
+	refreshAttempts := 0
+	revokedGrantServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		refreshAttempts++
+		w.WriteHeader(http.StatusBadRequest)
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": "invalid_grant"})
+	}))
+	defer revokedGrantServer.Close()
+	service := newTestService(repo, cipher, revokedGrantServer.URL)
+	seedAccount(t, repo, cipher, ProviderGoogle, "stale@gmail.com", time.Now().Add(-time.Hour))
+	service.fetchers = map[Provider]mailfetch.Fetcher{ProviderGoogle: &fakeFetcher{}}
+
+	firstPass, err := service.SyncEnabledAccounts()
+	if err != nil || len(firstPass.ReauthRequired) != 1 {
+		t.Fatalf("first pass must report the transition once: stats=%+v err=%v", firstPass, err)
+	}
+
+	secondPass, err := service.SyncEnabledAccounts()
+	if err != nil {
+		t.Fatalf("second pass: %v", err)
+	}
+	if len(secondPass.ReauthRequired) != 0 || secondPass.Accounts != 0 {
+		t.Fatalf("an account waiting for relink must stay out of the cycle, got %+v", secondPass)
+	}
+	if refreshAttempts != 1 {
+		t.Fatalf("the revoked token must not be retried every cycle, got %d refresh attempts", refreshAttempts)
+	}
+}

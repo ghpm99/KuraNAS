@@ -39,9 +39,9 @@ type ReauthAccount struct {
 }
 
 // SyncEnabledAccounts fetches and stores new messages for every sync-enabled
-// account. A token rejected during refresh marks that account reauth_required
-// (handled inside ValidAccessToken) and is reported back without aborting the
-// other accounts.
+// account that is not waiting to be relinked. An account whose token is
+// rejected during this pass is reported in ReauthRequired once, at the
+// transition; later passes skip it until it is linked again.
 func (s *Service) SyncEnabledAccounts() (SyncStats, error) {
 	accounts, err := s.repository.ListAccounts()
 	if err != nil {
@@ -50,7 +50,7 @@ func (s *Service) SyncEnabledAccounts() (SyncStats, error) {
 
 	var stats SyncStats
 	for _, account := range accounts {
-		if !account.SyncEnabled {
+		if !isAccountSyncable(account) {
 			continue
 		}
 		stats.Accounts++
@@ -273,4 +273,8 @@ func (s *Service) EnqueueSync(accountID int) (int, error) {
 		return 0, fmt.Errorf("EnqueueSync: %w", err)
 	}
 	return jobID, nil
+}
+
+func isAccountSyncable(account AccountModel) bool {
+	return account.SyncEnabled && account.Status != StatusReauthRequired
 }
