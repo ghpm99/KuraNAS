@@ -281,6 +281,9 @@ var AddPlayerStateIsPlayingQuery string
 //go:embed queries/0090_extend_system_event_type_check_machine_shutdown.sql
 var ExtendSystemEventTypeCheckMachineShutdownQuery string
 
+//go:embed queries/0091_create_home_file_recently_changed_index.sql
+var CreateHomeFileRecentlyChangedIndexQuery string
+
 func defaultMigrationFunc(query string) func(tx *sql.Tx) error {
 	return func(tx *sql.Tx) error {
 		_, err := tx.Exec(query)
@@ -342,6 +345,9 @@ func fileMigrationList() {
 
 	addMigration("0047_create_home_file_physical_path_index",
 		defaultMigrationFunc(CreateHomeFilePhysicalPathIndexQuery))
+
+	addMigration("0091_create_home_file_recently_changed_index",
+		defaultMigrationFunc(CreateHomeFileRecentlyChangedIndexQuery))
 
 	addMigration("0048_create_home_file_name_trigram_index",
 		defaultMigrationFunc(CreateHomeFileNameTrigramIndexQuery))

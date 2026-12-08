@@ -25,7 +25,7 @@ Spec: [`docs/especificacao/14-home.md`](../especificacao/14-home.md) + [`00`](..
 ## Lacunas
 
 ### Backend
-- [ ] 01. `/analytics/recent-files` por `GREATEST(created_at, updated_at)` com desempate por `id`, sem caminhos temporários — E3, `RN-05`, `RF-04`, `00/RN-17`.
+- [x] 01. `/analytics/recent-files` por `GREATEST(created_at, updated_at)` com desempate por `id`, sem caminhos temporários — E3, `RN-05`, `RF-04`, `00/RN-17`. Mesmos filtros de caminho temporário de `storage_kpis.sql`; índice de expressão novo (migração 0091) para a ordenação; textos da Home e do Analytics passam a dizer "adicionados ou modificados". Verificado no backend local: 0091 aplicada e o índice usado no plano; um arquivo de 2015 com `updated_at` de agora sobe para o topo da lista.
 - [ ] 02. 500 de `files` e `image` com stack no log de arquivo — `00/RN-42`.
 - [ ] 03. Fotos recentes pela adição ao servidor — E4, `RF-03`.
 - [ ] 04. Contagem de tarefas em andamento (endpoint pequeno) — E6, `RF-06`.
