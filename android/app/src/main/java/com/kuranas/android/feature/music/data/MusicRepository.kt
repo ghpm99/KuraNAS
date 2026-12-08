@@ -49,6 +49,7 @@ class MusicRepository @Inject constructor(
     suspend fun addTrackToPlaylist(playlistId: Int, trackId: Int): AppResult<Unit> = safeApiCall { api.addTrackToPlaylist(playlistId, AddTrackRequest(trackId)) }
     suspend fun removeTrackFromPlaylist(playlistId: Int, trackId: Int): AppResult<Unit> = safeApiCall { api.removeTrackFromPlaylist(playlistId, trackId) }
     suspend fun getPlayerState(): AppResult<PlayerStateDto> = safeApiCall { api.getPlayerState() }
+    suspend fun updatePlayerState(request: UpdatePlayerStateRequest): AppResult<Unit> = safeApiCall { api.updatePlayerState(request) }
 
     suspend fun streamUrl(trackId: Int): String = "${baseUrl()}/api/v1/files/stream/$trackId"
 

@@ -244,6 +244,7 @@ data class UpdatePlayerStateRequest(
     val volume: Double = 1.0,
     val shuffle: Boolean = false,
     @SerialName("repeat_mode") val repeatMode: String = "none",
+    @SerialName("is_playing") val isPlaying: Boolean = false,
 )
 
 @Serializable

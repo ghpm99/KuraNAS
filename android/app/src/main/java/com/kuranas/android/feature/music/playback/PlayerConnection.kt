@@ -69,9 +69,16 @@ class PlayerConnection @Inject constructor(
     private var controller: MediaController? = null
     private var pendingAction: (() -> Unit)? = null
 
+    private val playerStateReporter = PlayerStateReporter(
+        nowPlaying = state,
+        sendPlayerState = { request -> repository.updatePlayerState(request) },
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    )
+
     init {
         connect()
         startPositionTicker()
+        playerStateReporter.start()
     }
 
     private fun connect() {
