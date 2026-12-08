@@ -68,7 +68,7 @@ func (s *Service) UpdateSettings(request UpdateSettingsRequest) (SettingsDto, er
 	}
 
 	defaults := buildDefaultSettings(availableLocales)
-	normalized := normalizeState(request.toStateKeepingAbsentIndexingKeys(currentState), defaults, availableLocales)
+	normalized := normalizeState(request.applyTo(currentState), defaults, availableLocales)
 	payload, err := json.Marshal(normalized)
 	if err != nil {
 		return SettingsDto{}, fmt.Errorf("falha ao serializar configuracoes: %w", err)
@@ -187,25 +187,53 @@ func validateThemeMode(themeMode string) error {
 }
 
 func validateUpdateRequest(request UpdateSettingsRequest, availableLocales []string) error {
-	if _, ok := allowedAccentColors[request.Appearance.AccentColor]; !ok {
+	if err := validateAppearanceGroup(request.Appearance); err != nil {
+		return err
+	}
+	if err := validatePlayersGroup(request.Players); err != nil {
+		return err
+	}
+	if err := validateLanguageGroup(request.Language, availableLocales); err != nil {
+		return err
+	}
+	if request.Indexing != nil {
+		if err := validateScanIntervalHours(request.Indexing.ScanIntervalHours); err != nil {
+			return err
+		}
+	}
+	if request.Captures != nil {
+		return validateCapturesPath(request.Captures.SavePath)
+	}
+	return nil
+}
+
+func validateAppearanceGroup(appearance *AppearanceSettingsRequest) error {
+	if appearance == nil {
+		return nil
+	}
+	if _, ok := allowedAccentColors[appearance.AccentColor]; !ok {
 		return fmt.Errorf("%w: accent_color", ErrInvalidSettingsRequest)
 	}
-	if err := validateThemeMode(request.Appearance.ThemeMode); err != nil {
-		return err
+	return validateThemeMode(appearance.ThemeMode)
+}
+
+func validatePlayersGroup(players *PlayerSettingsRequest) error {
+	if players == nil {
+		return nil
 	}
-	if _, ok := allowedSlideshowSeconds[request.Players.ImageSlideshowSeconds]; !ok {
+	if _, ok := allowedSlideshowSeconds[players.ImageSlideshowSeconds]; !ok {
 		return fmt.Errorf("%w: image_slideshow_seconds", ErrInvalidSettingsRequest)
 	}
-	if resolveLocale(request.Language.Current, availableLocales) != strings.TrimSpace(request.Language.Current) {
+	return nil
+}
+
+func validateLanguageGroup(language *LanguageSettingsRequest, availableLocales []string) error {
+	if language == nil {
+		return nil
+	}
+	if resolveLocale(language.Current, availableLocales) != strings.TrimSpace(language.Current) {
 		return fmt.Errorf("%w: language.current", ErrInvalidSettingsRequest)
 	}
-	if err := validateScanIntervalHours(request.Indexing.ScanIntervalHours); err != nil {
-		return err
-	}
-	if err := validateCapturesPath(request.Captures.SavePath); err != nil {
-		return err
-	}
-
 	return nil
 }
 

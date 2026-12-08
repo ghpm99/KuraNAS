@@ -104,13 +104,15 @@ type EnvTestResultDto struct {
 	Message string `json:"message"`
 }
 
+// UpdateSettingsRequest updates settings by group: a nil group keeps the stored
+// state of that whole group, a present group replaces it.
 type UpdateSettingsRequest struct {
-	Indexing   IndexingSettingsRequest   `json:"indexing"`
-	Captures   CapturesSettingsRequest   `json:"captures"`
-	AI         AISettingsRequest         `json:"ai"`
-	Players    PlayerSettingsRequest     `json:"players"`
-	Appearance AppearanceSettingsRequest `json:"appearance"`
-	Language   LanguageSettingsRequest   `json:"language"`
+	Indexing   *IndexingSettingsRequest   `json:"indexing"`
+	Captures   *CapturesSettingsRequest   `json:"captures"`
+	AI         *AISettingsRequest         `json:"ai"`
+	Players    *PlayerSettingsRequest     `json:"players"`
+	Appearance *AppearanceSettingsRequest `json:"appearance"`
+	Language   *LanguageSettingsRequest   `json:"language"`
 }
 
 type CapturesSettingsRequest struct {

@@ -88,23 +88,23 @@ func TestConfigurationServiceUpdateSettingsPersistsNormalizedState(t *testing.T)
 	})
 
 	settings, err := service.UpdateSettings(UpdateSettingsRequest{
-		Indexing: IndexingSettingsRequest{
+		Indexing: &IndexingSettingsRequest{
 			ScanOnStartup:    false,
 			ExtractMetadata:  true,
 			GeneratePreviews: false,
 		},
-		Players: PlayerSettingsRequest{
+		Players: &PlayerSettingsRequest{
 			RememberMusicQueue:    true,
 			RememberVideoProgress: true,
 			AutoplayNextVideo:     false,
 			ImageSlideshowSeconds: 8,
 		},
-		Appearance: AppearanceSettingsRequest{
+		Appearance: &AppearanceSettingsRequest{
 			AccentColor:  "cyan",
 			ReduceMotion: true,
 			ThemeMode:    "light",
 		},
-		Language: LanguageSettingsRequest{
+		Language: &LanguageSettingsRequest{
 			Current: "en-US",
 		},
 	})
@@ -133,13 +133,13 @@ func TestConfigurationServiceUpdateSettingsValidatesRequest(t *testing.T) {
 	service := newConfigurationServiceForTest(t, &serviceRepoMock{})
 
 	_, err := service.UpdateSettings(UpdateSettingsRequest{
-		Players: PlayerSettingsRequest{
+		Players: &PlayerSettingsRequest{
 			ImageSlideshowSeconds: 1,
 		},
-		Appearance: AppearanceSettingsRequest{
+		Appearance: &AppearanceSettingsRequest{
 			AccentColor: "unknown",
 		},
-		Language: LanguageSettingsRequest{
+		Language: &LanguageSettingsRequest{
 			Current: "de-DE",
 		},
 	})
@@ -153,10 +153,10 @@ func TestConfigurationServiceUpdateSettingsValidatesRequest(t *testing.T) {
 
 func validCapturesUpdateRequest(savePath string) UpdateSettingsRequest {
 	return UpdateSettingsRequest{
-		Captures:   CapturesSettingsRequest{SavePath: savePath},
-		Players:    PlayerSettingsRequest{ImageSlideshowSeconds: 4},
-		Appearance: AppearanceSettingsRequest{AccentColor: "violet"},
-		Language:   LanguageSettingsRequest{Current: "en-US"},
+		Captures:   &CapturesSettingsRequest{SavePath: savePath},
+		Players:    &PlayerSettingsRequest{ImageSlideshowSeconds: 4},
+		Appearance: &AppearanceSettingsRequest{AccentColor: "violet"},
+		Language:   &LanguageSettingsRequest{Current: "en-US"},
 	}
 }
 
@@ -368,9 +368,9 @@ func TestBuildDefaultSettingsUsesDarkTheme(t *testing.T) {
 
 func TestValidateUpdateRequestBranches(t *testing.T) {
 	validRequest := UpdateSettingsRequest{
-		Appearance: AppearanceSettingsRequest{AccentColor: "violet"},
-		Players:    PlayerSettingsRequest{ImageSlideshowSeconds: 4},
-		Language:   LanguageSettingsRequest{Current: "en-US"},
+		Appearance: &AppearanceSettingsRequest{AccentColor: "violet"},
+		Players:    &PlayerSettingsRequest{ImageSlideshowSeconds: 4},
+		Language:   &LanguageSettingsRequest{Current: "en-US"},
 	}
 
 	t.Run("valid request", func(t *testing.T) {
@@ -382,7 +382,7 @@ func TestValidateUpdateRequestBranches(t *testing.T) {
 
 	t.Run("invalid accent color", func(t *testing.T) {
 		req := validRequest
-		req.Appearance.AccentColor = "red"
+		req.Appearance = &AppearanceSettingsRequest{AccentColor: "red"}
 		err := validateUpdateRequest(req, []string{"en-US"})
 		if !errors.Is(err, ErrInvalidSettingsRequest) {
 			t.Fatalf("expected ErrInvalidSettingsRequest, got %v", err)
@@ -391,7 +391,7 @@ func TestValidateUpdateRequestBranches(t *testing.T) {
 
 	t.Run("invalid slideshow seconds", func(t *testing.T) {
 		req := validRequest
-		req.Players.ImageSlideshowSeconds = 99
+		req.Players = &PlayerSettingsRequest{ImageSlideshowSeconds: 99}
 		err := validateUpdateRequest(req, []string{"en-US"})
 		if !errors.Is(err, ErrInvalidSettingsRequest) {
 			t.Fatalf("expected ErrInvalidSettingsRequest, got %v", err)
@@ -401,7 +401,7 @@ func TestValidateUpdateRequestBranches(t *testing.T) {
 	t.Run("invalid locale", func(t *testing.T) {
 		config.AppConfig.Lang = ""
 		req := validRequest
-		req.Language.Current = "xx-XX"
+		req.Language = &LanguageSettingsRequest{Current: "xx-XX"}
 		err := validateUpdateRequest(req, []string{"en-US", "pt-BR"})
 		if !errors.Is(err, ErrInvalidSettingsRequest) {
 			t.Fatalf("expected ErrInvalidSettingsRequest, got %v", err)
@@ -439,10 +439,10 @@ func TestConfigurationServiceUpdateSettingsPersistsAIToggle(t *testing.T) {
 	})
 
 	settings, err := service.UpdateSettings(UpdateSettingsRequest{
-		AI:         AISettingsRequest{ImageClassification: false},
-		Players:    PlayerSettingsRequest{ImageSlideshowSeconds: 4},
-		Appearance: AppearanceSettingsRequest{AccentColor: "violet"},
-		Language:   LanguageSettingsRequest{Current: "en-US"},
+		AI:         &AISettingsRequest{ImageClassification: false},
+		Players:    &PlayerSettingsRequest{ImageSlideshowSeconds: 4},
+		Appearance: &AppearanceSettingsRequest{AccentColor: "violet"},
+		Language:   &LanguageSettingsRequest{Current: "en-US"},
 	})
 	if err != nil {
 		t.Fatalf("UpdateSettings returned error: %v", err)

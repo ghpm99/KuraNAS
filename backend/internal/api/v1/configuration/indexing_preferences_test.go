@@ -35,10 +35,10 @@ func newServiceWithStoredDocument(t *testing.T, initialDocument string) *Service
 
 func validUpdateRequest(indexing IndexingSettingsRequest) UpdateSettingsRequest {
 	return UpdateSettingsRequest{
-		Indexing:   indexing,
-		Players:    PlayerSettingsRequest{ImageSlideshowSeconds: 4},
-		Appearance: AppearanceSettingsRequest{AccentColor: "violet", ThemeMode: "dark"},
-		Language:   LanguageSettingsRequest{Current: "en-US"},
+		Indexing:   &indexing,
+		Players:    &PlayerSettingsRequest{ImageSlideshowSeconds: 4},
+		Appearance: &AppearanceSettingsRequest{AccentColor: "violet", ThemeMode: "dark"},
+		Language:   &LanguageSettingsRequest{Current: "en-US"},
 	}
 }
 

@@ -91,48 +91,61 @@ func normalizeState(candidate settingsState, defaults settingsState, availableLo
 	return normalized
 }
 
-func (request UpdateSettingsRequest) toState() settingsState {
-	return settingsState{
-		Indexing: indexingSettingsState{
-			ScanOnStartup:    request.Indexing.ScanOnStartup,
-			ExtractMetadata:  request.Indexing.ExtractMetadata,
-			GeneratePreviews: request.Indexing.GeneratePreviews,
+func (request UpdateSettingsRequest) applyTo(current settingsState) settingsState {
+	state := current
+	if request.Indexing != nil {
+		state.Indexing = request.Indexing.toState(current.Indexing)
+	}
+	if request.Captures != nil {
+		state.Captures = capturesSettingsState{SavePath: request.Captures.SavePath}
+	}
+	if request.AI != nil {
+		state.AI = aiSettingsState{ImageClassification: boolPtr(request.AI.ImageClassification)}
+	}
+	if request.Players != nil {
+		state.Players = request.Players.toState()
+	}
+	if request.Appearance != nil {
+		state.Appearance = request.Appearance.toState()
+	}
+	if request.Language != nil {
+		state.Language = languageSettingsState{Current: request.Language.Current}
+	}
+	return state
+}
 
-			IndexDocumentText: request.Indexing.IndexDocumentText,
-			ScanIntervalHours: derefInt(request.Indexing.ScanIntervalHours, 0),
-		},
-		Captures: capturesSettingsState{
-			SavePath: request.Captures.SavePath,
-		},
-		AI: aiSettingsState{
-			ImageClassification: boolPtr(request.AI.ImageClassification),
-		},
-		Players: playerSettingsState{
-			RememberMusicQueue:    request.Players.RememberMusicQueue,
-			RememberVideoProgress: request.Players.RememberVideoProgress,
-			AutoplayNextVideo:     request.Players.AutoplayNextVideo,
-			ImageSlideshowSeconds: request.Players.ImageSlideshowSeconds,
-		},
-		Appearance: appearanceSettingsState{
-			AccentColor:  request.Appearance.AccentColor,
-			ReduceMotion: request.Appearance.ReduceMotion,
-			ThemeMode:    request.Appearance.ThemeMode,
-		},
-		Language: languageSettingsState{
-			Current: request.Language.Current,
-		},
+func (request IndexingSettingsRequest) toState(current indexingSettingsState) indexingSettingsState {
+	state := indexingSettingsState{
+		ScanOnStartup:     request.ScanOnStartup,
+		ExtractMetadata:   request.ExtractMetadata,
+		GeneratePreviews:  request.GeneratePreviews,
+		IndexDocumentText: request.IndexDocumentText,
+		ScanIntervalHours: current.ScanIntervalHours,
+	}
+	if request.IndexDocumentText == nil {
+		state.IndexDocumentText = current.IndexDocumentText
+	}
+	if request.ScanIntervalHours != nil {
+		state.ScanIntervalHours = *request.ScanIntervalHours
+	}
+	return state
+}
+
+func (request PlayerSettingsRequest) toState() playerSettingsState {
+	return playerSettingsState{
+		RememberMusicQueue:    request.RememberMusicQueue,
+		RememberVideoProgress: request.RememberVideoProgress,
+		AutoplayNextVideo:     request.AutoplayNextVideo,
+		ImageSlideshowSeconds: request.ImageSlideshowSeconds,
 	}
 }
 
-func (request UpdateSettingsRequest) toStateKeepingAbsentIndexingKeys(current settingsState) settingsState {
-	state := request.toState()
-	if request.Indexing.IndexDocumentText == nil {
-		state.Indexing.IndexDocumentText = current.Indexing.IndexDocumentText
+func (request AppearanceSettingsRequest) toState() appearanceSettingsState {
+	return appearanceSettingsState{
+		AccentColor:  request.AccentColor,
+		ReduceMotion: request.ReduceMotion,
+		ThemeMode:    request.ThemeMode,
 	}
-	if request.Indexing.ScanIntervalHours == nil {
-		state.Indexing.ScanIntervalHours = current.Indexing.ScanIntervalHours
-	}
-	return state
 }
 
 func (state settingsState) toDto(availableLocales []string) SettingsDto {
