@@ -78,6 +78,10 @@ const EmailSettingsSection = ({ className = '' }: EmailSettingsSectionProps) => 
 		stopAwaitingGoogleLink,
 		syncingAccountId,
 		aiProvider,
+		isProviderLoading,
+		hasProviderError,
+		providerError,
+		retryProvider,
 		isProviderSaving,
 		handleLinkGoogle,
 		handleLinkMicrosoft,
@@ -97,6 +101,25 @@ const EmailSettingsSection = ({ className = '' }: EmailSettingsSectionProps) => 
 
 	const relinkAccount = (provider: EmailProvider) =>
 		void (provider === 'google' ? handleLinkGoogle() : handleLinkMicrosoft());
+
+	const [cloudProviderPendingConfirmation, setCloudProviderPendingConfirmation] =
+		useState<EmailAiProvider | null>(null);
+
+	const requestProviderChange = (provider: EmailAiProvider) => {
+		if (isCloudEmailProvider(provider)) {
+			setCloudProviderPendingConfirmation(provider);
+			return;
+		}
+		void handleChangeProvider(provider);
+	};
+
+	const cancelCloudProvider = () => setCloudProviderPendingConfirmation(null);
+
+	const confirmCloudProvider = () => {
+		if (!cloudProviderPendingConfirmation) return;
+		void handleChangeProvider(cloudProviderPendingConfirmation);
+		setCloudProviderPendingConfirmation(null);
+	};
 
 	const cancelRemoval = () => setAccountPendingRemoval(null);
 
@@ -228,27 +251,39 @@ const EmailSettingsSection = ({ className = '' }: EmailSettingsSectionProps) => 
 				</Alert>
 			) : null}
 			<div className={styles.providerField}>
-				<TextField
-					select
-					size="small"
-					label={t('SETTINGS_EMAIL_AI_PROVIDER')}
-					value={aiProvider}
-					disabled={isProviderSaving}
-					helperText={t('SETTINGS_EMAIL_AI_PROVIDER_HELP')}
-					onChange={(event) =>
-						void handleChangeProvider(event.target.value as EmailAiProvider)
-					}
-				>
-					{providerOptions.map((option) => (
-						<MenuItem key={option.value} value={option.value}>
-							{t(option.labelKey)}
-						</MenuItem>
-					))}
-				</TextField>
-				{isCloudEmailProvider(aiProvider) ? (
-					<Alert severity="warning">
-						{t('SETTINGS_EMAIL_AI_PROVIDER_PRIVACY_WARNING')}
-					</Alert>
+				{isProviderLoading ? <CircularProgress size={20} /> : null}
+				{hasProviderError ? (
+					<SettingsSectionLoadError
+						error={providerError}
+						fallbackMessageKey="ERROR_EMAIL_AI_PROVIDER_LOAD"
+						onRetry={retryProvider}
+					/>
+				) : null}
+				{aiProvider ? (
+					<>
+						<TextField
+							select
+							size="small"
+							label={t('SETTINGS_EMAIL_AI_PROVIDER')}
+							value={aiProvider}
+							disabled={isProviderSaving}
+							helperText={t('SETTINGS_EMAIL_AI_PROVIDER_HELP')}
+							onChange={(event) =>
+								requestProviderChange(event.target.value as EmailAiProvider)
+							}
+						>
+							{providerOptions.map((option) => (
+								<MenuItem key={option.value} value={option.value}>
+									{t(option.labelKey)}
+								</MenuItem>
+							))}
+						</TextField>
+						{isCloudEmailProvider(aiProvider) ? (
+							<Alert severity="warning">
+								{t('SETTINGS_EMAIL_AI_PROVIDER_PRIVACY_WARNING')}
+							</Alert>
+						) : null}
+					</>
 				) : null}
 			</div>
 			{accounts.length === 0 ? (
@@ -314,6 +349,14 @@ const EmailSettingsSection = ({ className = '' }: EmailSettingsSectionProps) => 
 					</div>
 				))
 			)}
+			<ConfirmDialog
+				isOpen={cloudProviderPendingConfirmation !== null}
+				title={t('SETTINGS_EMAIL_AI_PROVIDER_CLOUD_CONFIRM_TITLE')}
+				message={t('SETTINGS_EMAIL_AI_PROVIDER_PRIVACY_WARNING')}
+				confirmLabel={t('SETTINGS_EMAIL_AI_PROVIDER_CLOUD_CONFIRM')}
+				onCancel={cancelCloudProvider}
+				onConfirm={confirmCloudProvider}
+			/>
 			<ConfirmDialog
 				isOpen={accountPendingRemoval !== null}
 				title={t('SETTINGS_EMAIL_REMOVE_CONFIRM_TITLE')}

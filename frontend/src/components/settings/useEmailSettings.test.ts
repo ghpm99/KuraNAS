@@ -463,9 +463,9 @@ describe('components/settings/useEmailSettings', () => {
 		});
 	});
 
-	it('defaults the AI provider to local ollama before the query resolves', () => {
+	it('does not invent an AI provider before the server has answered', () => {
 		const { result } = renderHook(() => useEmailSettings());
-		expect(result.current.aiProvider).toBe('ollama');
+		expect(result.current.aiProvider).toBeUndefined();
 	});
 
 	it('changes the AI provider and caches the new value', async () => {

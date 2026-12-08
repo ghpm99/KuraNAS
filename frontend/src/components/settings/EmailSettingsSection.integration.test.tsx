@@ -81,19 +81,98 @@ describe('components/settings/EmailSettingsSection (seam)', () => {
 		);
 	});
 
-	it('changing the AI provider issues PUT /email/settings/provider', async () => {
+	const chooseProvider = async (labelKey: string) => {
+		fireEvent.mouseDown(screen.getByRole('combobox'));
+		const listbox = await screen.findByRole('listbox');
+		fireEvent.click(within(listbox).getByText(labelKey));
+	};
+
+	it('choosing a cloud provider asks for confirmation and only saves after confirming', async () => {
 		renderSection();
 		await screen.findByText('owner@gmail.com');
 
-		fireEvent.mouseDown(screen.getByRole('combobox'));
-		const listbox = await screen.findByRole('listbox');
-		fireEvent.click(within(listbox).getByText('SETTINGS_EMAIL_AI_PROVIDER_OPENAI'));
+		await chooseProvider('SETTINGS_EMAIL_AI_PROVIDER_OPENAI');
+		const dialog = await screen.findByRole('dialog');
+		expect(
+			within(dialog).getByText('SETTINGS_EMAIL_AI_PROVIDER_PRIVACY_WARNING')
+		).toBeInTheDocument();
+		expect(mockedApi.put).not.toHaveBeenCalled();
+		fireEvent.click(
+			within(dialog).getByRole('button', {
+				name: 'SETTINGS_EMAIL_AI_PROVIDER_CLOUD_CONFIRM',
+			})
+		);
 
 		await waitFor(() =>
 			expect(mockedApi.put).toHaveBeenCalledWith('/email/settings/provider', {
 				provider: 'openai',
 			})
 		);
+	});
+
+	it('cancelling the cloud confirmation saves nothing and keeps the saved provider', async () => {
+		renderSection();
+		await screen.findByText('owner@gmail.com');
+
+		await chooseProvider('SETTINGS_EMAIL_AI_PROVIDER_ANTHROPIC');
+		fireEvent.click(await screen.findByRole('button', { name: 'ACTION_CANCEL' }));
+
+		await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+		expect(mockedApi.put).not.toHaveBeenCalled();
+		expect(screen.getByRole('combobox')).toHaveTextContent('SETTINGS_EMAIL_AI_PROVIDER_OLLAMA');
+	});
+
+	it.each([
+		['SETTINGS_EMAIL_AI_PROVIDER_AUTO', 'auto'],
+		['SETTINGS_EMAIL_AI_PROVIDER_OLLAMA', 'ollama'],
+	])('choosing %s saves right away without a dialog', async (labelKey, provider) => {
+		mockedApi.get.mockImplementation((url: string) => {
+			if (url === '/email/status') return Promise.resolve({ data: allConfiguredStatus });
+			if (url === '/email/accounts') return Promise.resolve({ data: accounts });
+			if (url === '/email/settings/provider')
+				return Promise.resolve({
+					data: { provider: provider === 'auto' ? 'ollama' : 'auto' },
+				});
+			return Promise.reject(new Error(`unexpected GET ${url}`));
+		});
+		renderSection();
+		await screen.findByText('owner@gmail.com');
+		await screen.findByRole('combobox');
+
+		await chooseProvider(labelKey);
+
+		await waitFor(() =>
+			expect(mockedApi.put).toHaveBeenCalledWith('/email/settings/provider', { provider })
+		);
+		expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+	});
+
+	it('a failed provider load shows the error with retry, keeps the accounts and never shows an invented provider', async () => {
+		let isProviderServerUp = false;
+		mockedApi.get.mockImplementation((url: string) => {
+			if (url === '/email/status') return Promise.resolve({ data: allConfiguredStatus });
+			if (url === '/email/accounts') return Promise.resolve({ data: accounts });
+			if (url === '/email/settings/provider')
+				return isProviderServerUp
+					? Promise.resolve({ data: { provider: 'anthropic' } })
+					: Promise.reject({
+							response: { status: 500, data: { error: 'provedor fora' } },
+						});
+			return Promise.reject(new Error(`unexpected GET ${url}`));
+		});
+		renderSection();
+
+		expect(await screen.findByText('provedor fora')).toBeInTheDocument();
+		expect(screen.getByText('owner@gmail.com')).toBeInTheDocument();
+		expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+		expect(screen.queryByText('SETTINGS_EMAIL_AI_PROVIDER_OLLAMA')).not.toBeInTheDocument();
+
+		isProviderServerUp = true;
+		fireEvent.click(screen.getByRole('button', { name: 'SETTINGS_SECTION_RETRY' }));
+
+		const providerSelect = await screen.findByRole('combobox');
+		expect(providerSelect).toHaveTextContent('SETTINGS_EMAIL_AI_PROVIDER_ANTHROPIC');
+		expect(screen.queryByText('provedor fora')).not.toBeInTheDocument();
 	});
 
 	it('toggling account sync issues PUT /email/accounts/:id/sync-enabled', async () => {

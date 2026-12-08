@@ -9,6 +9,7 @@ const mockHandleSyncNow = jest.fn();
 const mockHandleRemove = jest.fn();
 const mockHandleChangeProvider = jest.fn();
 const mockRetryStatus = jest.fn();
+const mockRetryProvider = jest.fn();
 const mockUseEmailSettings = jest.fn();
 
 jest.mock('./useEmailSettings', () => ({
@@ -60,6 +61,10 @@ const createState = (overrides: Record<string, unknown> = {}) => ({
 	deviceCode: null,
 	deviceStatus: null,
 	aiProvider: 'ollama',
+	isProviderLoading: false,
+	hasProviderError: false,
+	providerError: undefined,
+	retryProvider: mockRetryProvider,
 	isProviderSaving: false,
 	handleLinkGoogle: mockHandleLinkGoogle,
 	handleLinkMicrosoft: mockHandleLinkMicrosoft,
@@ -266,6 +271,33 @@ describe('components/settings/EmailSettingsSection', () => {
 		expect(
 			screen.queryByText('SETTINGS_EMAIL_AI_PROVIDER_PRIVACY_WARNING')
 		).not.toBeInTheDocument();
+	});
+
+	it('shows a loading indicator instead of an invented provider while the provider loads', () => {
+		mockUseEmailSettings.mockReturnValue(
+			createState({ aiProvider: undefined, isProviderLoading: true })
+		);
+		render(<EmailSettingsSection />);
+
+		expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+		expect(screen.getByRole('progressbar')).toBeInTheDocument();
+	});
+
+	it('shows the provider failure with retry while keeping the accounts', () => {
+		mockUseEmailSettings.mockReturnValue(
+			createState({
+				aiProvider: undefined,
+				hasProviderError: true,
+				providerError: { response: { data: { error: 'provedor indisponível' } } },
+			})
+		);
+		render(<EmailSettingsSection />);
+
+		expect(screen.getByText('provedor indisponível')).toBeInTheDocument();
+		expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+		expect(screen.getByText('owner@gmail.com')).toBeInTheDocument();
+		fireEvent.click(screen.getByRole('button', { name: 'SETTINGS_SECTION_RETRY' }));
+		expect(mockRetryProvider).toHaveBeenCalledTimes(1);
 	});
 
 	it('warns about privacy when a cloud provider is selected', () => {
