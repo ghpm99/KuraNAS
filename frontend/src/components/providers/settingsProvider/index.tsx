@@ -93,7 +93,8 @@ export const SettingsProvider = ({ children }: { children: React.ReactNode }) =>
     });
 
     const settings = mergeSettingsConfiguration(settingsQuery.data);
-    const { isLoading, isError, refetch } = settingsQuery;
+    const { isLoading, isError, error, data, refetch } = settingsQuery;
+    const hasLoadedSettings = data !== undefined;
     const { isPending, mutateAsync } = saveMutation;
 
     useEffect(() => {
@@ -106,13 +107,15 @@ export const SettingsProvider = ({ children }: { children: React.ReactNode }) =>
             isLoading,
             isSaving: isPending,
             hasError: isError,
+            loadError: error,
+            hasLoadedSettings,
             refresh: async () => {
                 await refetch();
             },
             saveSettings: async (request: UpdateSettingsConfigurationRequest) =>
                 mutateAsync(request),
         }),
-        [isError, isLoading, isPending, mutateAsync, refetch, settings]
+        [error, hasLoadedSettings, isError, isLoading, isPending, mutateAsync, refetch, settings]
     );
 
     return <SettingsContextProvider value={value}>{children}</SettingsContextProvider>;

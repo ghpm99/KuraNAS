@@ -92,7 +92,11 @@ const useAutoShutdownSettings = () => {
 		isLoading: settingsQuery.isLoading,
 		isSaving: saveMutation.isPending,
 		isSuggesting: suggestMutation.isPending,
-		hasError: settingsQuery.isError,
+		hasError: settingsQuery.isError && settingsQuery.data === undefined,
+		loadError: settingsQuery.error,
+		retryLoad: () => {
+			void settingsQuery.refetch();
+		},
 		hasUnsavedChanges: draft !== null,
 		isGracePeriodInvalid,
 		setField,

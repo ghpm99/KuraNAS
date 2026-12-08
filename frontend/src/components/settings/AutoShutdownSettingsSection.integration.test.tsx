@@ -142,4 +142,25 @@ describe('components/settings/AutoShutdownSettingsSection (seam)', () => {
 			grace_period_seconds: seconds,
 		});
 	});
+
+	it('shows the load error without the form and recovers on retry', async () => {
+		mockedApi.get.mockImplementation((url: string) => {
+			if (url === '/auto-shutdown/settings') return Promise.reject(new Error('down'));
+			return Promise.reject(new Error(`unexpected GET ${url}`));
+		});
+		renderSection();
+
+		expect(await screen.findByText('SETTINGS_AUTO_SHUTDOWN_LOAD_ERROR')).toBeInTheDocument();
+		expect(screen.queryByText('SETTINGS_AUTO_SHUTDOWN_SAVE')).not.toBeInTheDocument();
+
+		mockedApi.get.mockImplementation((url: string) =>
+			url === '/auto-shutdown/settings'
+				? Promise.resolve({ data: serverSettings })
+				: Promise.reject(new Error(`unexpected GET ${url}`))
+		);
+		fireEvent.click(screen.getByText('SETTINGS_SECTION_RETRY'));
+
+		expect(await screen.findByText('SETTINGS_AUTO_SHUTDOWN_SAVE')).toBeInTheDocument();
+		expect(screen.queryByText('SETTINGS_AUTO_SHUTDOWN_LOAD_ERROR')).not.toBeInTheDocument();
+	});
 });

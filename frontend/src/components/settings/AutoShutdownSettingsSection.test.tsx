@@ -5,6 +5,7 @@ import { formatDateTime } from '@/shared/utils/formatDateTime';
 const mockSetField = jest.fn();
 const mockHandleSave = jest.fn();
 const mockHandleSuggest = jest.fn();
+const mockRetryLoad = jest.fn();
 const mockUseAutoShutdownSettings = jest.fn();
 
 jest.mock('./useAutoShutdownSettings', () => ({
@@ -26,6 +27,8 @@ const createState = (overrides: Record<string, unknown> = {}) => ({
 	isSaving: false,
 	isSuggesting: false,
 	hasError: false,
+	loadError: null,
+	retryLoad: mockRetryLoad,
 	hasUnsavedChanges: true,
 	isGracePeriodInvalid: false,
 	setField: mockSetField,
@@ -126,11 +129,17 @@ describe('components/settings/AutoShutdownSettingsSection', () => {
 		expect(screen.queryByText('SETTINGS_AUTO_SHUTDOWN_SAVE')).not.toBeInTheDocument();
 	});
 
-	it('renders the load error alert', () => {
+	it('renders the load error with retry and no form or save button', () => {
 		mockUseAutoShutdownSettings.mockReturnValue(createState({ hasError: true }));
 		render(<AutoShutdownSettingsSection />);
 
 		expect(screen.getByText('SETTINGS_AUTO_SHUTDOWN_LOAD_ERROR')).toBeInTheDocument();
+		expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+		expect(screen.queryByText('SETTINGS_AUTO_SHUTDOWN_SAVE')).not.toBeInTheDocument();
+
+		fireEvent.click(screen.getByText('SETTINGS_SECTION_RETRY'));
+
+		expect(mockRetryLoad).toHaveBeenCalledTimes(1);
 	});
 
 	it('shows the warning notice and the next execution when enabled', () => {

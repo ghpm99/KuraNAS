@@ -29,6 +29,9 @@ import VacuumCloudSettingsSection from './VacuumCloudSettingsSection';
 import VacuumSettingsSection from './VacuumSettingsSection';
 import WebDAVSettingsSection from './WebDAVSettingsSection';
 import YtDlpSettingsSection from './YtDlpSettingsSection';
+import SettingsDraftSection from './SettingsDraftSection';
+import IndexingScanStatus from './IndexingScanStatus';
+import IndexingPendingStages from './IndexingPendingStages';
 import SettingsSectionAnchor from './SettingsSectionAnchor';
 import useSettingsScreen from './useSettingsScreen';
 import { useSettingsHashScroll } from './useSettingsHashScroll';
@@ -41,7 +44,9 @@ const SettingsScreen = () => {
         draft,
         isLoading,
         isSaving,
-        hasError,
+        isSettingsUnavailable,
+        loadError,
+        retryLoad,
         hasUnsavedChanges,
         isDraftValid,
         languageOptions,
@@ -68,20 +73,20 @@ const SettingsScreen = () => {
                 title={t('SETTINGS_PAGE_TITLE')}
                 subtitle={t('SETTINGS_PAGE_DESCRIPTION')}
                 actions={
-                    <>
-                        <Chip
-                            label={`${t('SETTINGS_SUMMARY_WORKERS')}: ${settings.indexing.workers_enabled ? t('SETTINGS_STATUS_ENABLED') : t('SETTINGS_STATUS_DISABLED')}`}
-                            variant="outlined"
-                        />
-                        <Chip
-                            label={`${t('LANGUAGE')}: ${draft.language.current}`}
-                            variant="outlined"
-                        />
-                    </>
+                    isSettingsUnavailable ? null : (
+                        <>
+                            <Chip
+                                label={`${t('SETTINGS_SUMMARY_WORKERS')}: ${settings.indexing.workers_enabled ? t('SETTINGS_STATUS_ENABLED') : t('SETTINGS_STATUS_DISABLED')}`}
+                                variant="outlined"
+                            />
+                            <Chip
+                                label={`${t('LANGUAGE')}: ${draft.language.current}`}
+                                variant="outlined"
+                            />
+                        </>
+                    )
                 }
             />
-
-            {hasError ? <Alert severity="error">{t('SETTINGS_LOAD_ERROR')}</Alert> : null}
 
             <div className={styles.grid}>
                 <SettingsSectionAnchor sectionId="storage-roots">
@@ -137,23 +142,41 @@ const SettingsScreen = () => {
                 </SettingsSectionAnchor>
 
                 <SettingsSectionAnchor sectionId="indexing">
-                    <IndexingSettingsSection
-                        className={styles.panel}
-                        indexing={draft.indexing}
-                        isWorkersEnabled={settings.indexing.workers_enabled}
-                        isDisabled={disableActions}
-                        onChange={setIndexingField}
-                    />
+                    {isSettingsUnavailable ? (
+                        <SettingsDraftSection
+                            title={t('SETTINGS_SECTION_INDEXING')}
+                            description={t('SETTINGS_SECTION_INDEXING_DESCRIPTION')}
+                            isUnavailable
+                            loadError={loadError}
+                            onRetry={retryLoad}
+                            independentContent={
+                                <>
+                                    <IndexingScanStatus />
+                                    <IndexingPendingStages />
+                                </>
+                            }
+                        >
+                            {null}
+                        </SettingsDraftSection>
+                    ) : (
+                        <IndexingSettingsSection
+                            className={styles.panel}
+                            indexing={draft.indexing}
+                            isWorkersEnabled={settings.indexing.workers_enabled}
+                            isDisabled={disableActions}
+                            onChange={setIndexingField}
+                        />
+                    )}
                 </SettingsSectionAnchor>
 
                 <SettingsSectionAnchor sectionId="captures">
-                    <section className={styles.panel}>
-                        <div className={styles.panelHeader}>
-                            <h2 className={styles.panelTitle}>{t('SETTINGS_SECTION_CAPTURES')}</h2>
-                            <p className={styles.panelDescription}>
-                                {t('SETTINGS_SECTION_CAPTURES_DESCRIPTION')}
-                            </p>
-                        </div>
+                    <SettingsDraftSection
+                        title={t('SETTINGS_SECTION_CAPTURES')}
+                        description={t('SETTINGS_SECTION_CAPTURES_DESCRIPTION')}
+                        isUnavailable={isSettingsUnavailable}
+                        loadError={loadError}
+                        onRetry={retryLoad}
+                    >
                         <TextField
                             fullWidth
                             label={t('SETTINGS_CAPTURES_SAVE_PATH')}
@@ -177,17 +200,17 @@ const SettingsScreen = () => {
                         <Alert severity="warning">
                             {t('SETTINGS_CAPTURES_OUTSIDE_ROOTS_HELP')}
                         </Alert>
-                    </section>
+                    </SettingsDraftSection>
                 </SettingsSectionAnchor>
 
                 <SettingsSectionAnchor sectionId="ai">
-                    <section className={styles.panel}>
-                        <div className={styles.panelHeader}>
-                            <h2 className={styles.panelTitle}>{t('SETTINGS_SECTION_AI')}</h2>
-                            <p className={styles.panelDescription}>
-                                {t('SETTINGS_SECTION_AI_DESCRIPTION')}
-                            </p>
-                        </div>
+                    <SettingsDraftSection
+                        title={t('SETTINGS_SECTION_AI')}
+                        description={t('SETTINGS_SECTION_AI_DESCRIPTION')}
+                        isUnavailable={isSettingsUnavailable}
+                        loadError={loadError}
+                        onRetry={retryLoad}
+                    >
                         <div className={styles.summary}>
                             <Chip
                                 label={t('SETTINGS_AI_IMAGE_CLASSIFICATION')}
@@ -210,17 +233,17 @@ const SettingsScreen = () => {
                         <ImageClassificationBackfill
                             disabled={!draft.ai.image_classification || disableActions}
                         />
-                    </section>
+                    </SettingsDraftSection>
                 </SettingsSectionAnchor>
 
                 <SettingsSectionAnchor sectionId="players">
-                    <section className={styles.panel}>
-                        <div className={styles.panelHeader}>
-                            <h2 className={styles.panelTitle}>{t('SETTINGS_SECTION_PLAYERS')}</h2>
-                            <p className={styles.panelDescription}>
-                                {t('SETTINGS_SECTION_PLAYERS_DESCRIPTION')}
-                            </p>
-                        </div>
+                    <SettingsDraftSection
+                        title={t('SETTINGS_SECTION_PLAYERS')}
+                        description={t('SETTINGS_SECTION_PLAYERS_DESCRIPTION')}
+                        isUnavailable={isSettingsUnavailable}
+                        loadError={loadError}
+                        onRetry={retryLoad}
+                    >
                         <FormControlLabel
                             control={
                                 <Switch
@@ -280,19 +303,17 @@ const SettingsScreen = () => {
                                 ))}
                             </Select>
                         </FormControl>
-                    </section>
+                    </SettingsDraftSection>
                 </SettingsSectionAnchor>
 
                 <SettingsSectionAnchor sectionId="appearance">
-                    <section className={styles.panel}>
-                        <div className={styles.panelHeader}>
-                            <h2 className={styles.panelTitle}>
-                                {t('SETTINGS_SECTION_APPEARANCE')}
-                            </h2>
-                            <p className={styles.panelDescription}>
-                                {t('SETTINGS_SECTION_APPEARANCE_DESCRIPTION')}
-                            </p>
-                        </div>
+                    <SettingsDraftSection
+                        title={t('SETTINGS_SECTION_APPEARANCE')}
+                        description={t('SETTINGS_SECTION_APPEARANCE_DESCRIPTION')}
+                        isUnavailable={isSettingsUnavailable}
+                        loadError={loadError}
+                        onRetry={retryLoad}
+                    >
                         <FormControl fullWidth>
                             <InputLabel id="settings-accent-label">
                                 {t('SETTINGS_APPEARANCE_ACCENT')}
@@ -362,17 +383,17 @@ const SettingsScreen = () => {
                                 </div>
                             ))}
                         </div>
-                    </section>
+                    </SettingsDraftSection>
                 </SettingsSectionAnchor>
 
                 <SettingsSectionAnchor sectionId="language">
-                    <section className={styles.panel}>
-                        <div className={styles.panelHeader}>
-                            <h2 className={styles.panelTitle}>{t('SETTINGS_SECTION_LANGUAGE')}</h2>
-                            <p className={styles.panelDescription}>
-                                {t('SETTINGS_SECTION_LANGUAGE_DESCRIPTION')}
-                            </p>
-                        </div>
+                    <SettingsDraftSection
+                        title={t('SETTINGS_SECTION_LANGUAGE')}
+                        description={t('SETTINGS_SECTION_LANGUAGE_DESCRIPTION')}
+                        isUnavailable={isSettingsUnavailable}
+                        loadError={loadError}
+                        onRetry={retryLoad}
+                    >
                         <FormControl fullWidth>
                             <InputLabel id="settings-language-label">{t('LANGUAGE')}</InputLabel>
                             <Select
@@ -390,7 +411,7 @@ const SettingsScreen = () => {
                             </Select>
                         </FormControl>
                         <p className={styles.hint}>{t('SETTINGS_LANGUAGE_HELP')}</p>
-                    </section>
+                    </SettingsDraftSection>
                 </SettingsSectionAnchor>
             </div>
 
@@ -403,22 +424,24 @@ const SettingsScreen = () => {
                         {t('ABOUT')}
                     </Button>
                 </div>
-                <div className={styles.actions}>
-                    <Button
-                        variant="text"
-                        onClick={handleReset}
-                        disabled={disableActions || !hasUnsavedChanges}
-                    >
-                        {t('SETTINGS_RESET')}
-                    </Button>
-                    <Button
-                        variant="contained"
-                        onClick={() => void handleSave()}
-                        disabled={disableActions || !hasUnsavedChanges || !isDraftValid}
-                    >
-                        {isSaving ? t('SAVING') : t('SETTINGS_SAVE')}
-                    </Button>
-                </div>
+                {isSettingsUnavailable ? null : (
+                    <div className={styles.actions}>
+                        <Button
+                            variant="text"
+                            onClick={handleReset}
+                            disabled={disableActions || !hasUnsavedChanges}
+                        >
+                            {t('SETTINGS_RESET')}
+                        </Button>
+                        <Button
+                            variant="contained"
+                            onClick={() => void handleSave()}
+                            disabled={disableActions || !hasUnsavedChanges || !isDraftValid}
+                        >
+                            {isSaving ? t('SAVING') : t('SETTINGS_SAVE')}
+                        </Button>
+                    </div>
+                )}
             </footer>
         </PageContainer>
     );

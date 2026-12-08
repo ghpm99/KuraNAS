@@ -23,6 +23,9 @@ jest.mock('@/components/i18n/provider/i18nContext', () => ({
     }),
 }));
 
+const mockRefresh = jest.fn();
+const mockSettingsState = { hasError: false, hasLoadedSettings: true };
+
 jest.mock('notistack', () => ({
     useSnackbar: () => ({ enqueueSnackbar: mockEnqueueSnackbar }),
 }));
@@ -55,7 +58,10 @@ jest.mock('@/components/providers/settingsProvider/settingsContext', () => ({
         },
         isLoading: false,
         isSaving: false,
-        hasError: false,
+        hasError: mockSettingsState.hasError,
+        loadError: null,
+        hasLoadedSettings: mockSettingsState.hasLoadedSettings,
+        refresh: mockRefresh,
         saveSettings: mockSaveSettings,
     }),
 }));
@@ -293,6 +299,28 @@ describe('components/settings/useSettingsScreen', () => {
         expect(result.current.settings.indexing.workers_enabled).toBe(true);
         expect(result.current.isLoading).toBe(false);
         expect(result.current.isSaving).toBe(false);
-        expect(result.current.hasError).toBe(false);
+        expect(result.current.isSettingsUnavailable).toBe(false);
+    });
+
+    it('marks settings unavailable only when loading failed and nothing was ever loaded', () => {
+        mockSettingsState.hasError = true;
+        mockSettingsState.hasLoadedSettings = false;
+        const { result, rerender } = renderHook(() => useSettingsScreen());
+
+        expect(result.current.isSettingsUnavailable).toBe(true);
+
+        mockSettingsState.hasLoadedSettings = true;
+        rerender();
+
+        expect(result.current.isSettingsUnavailable).toBe(false);
+        mockSettingsState.hasError = false;
+    });
+
+    it('retryLoad refreshes the settings provider', () => {
+        const { result } = renderHook(() => useSettingsScreen());
+
+        result.current.retryLoad();
+
+        expect(mockRefresh).toHaveBeenCalledTimes(1);
     });
 });

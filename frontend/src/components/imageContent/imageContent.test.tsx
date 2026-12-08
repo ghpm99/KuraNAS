@@ -182,6 +182,8 @@ const settingsValue = {
     isLoading: false,
     isSaving: false,
     hasError: false,
+    loadError: null,
+    hasLoadedSettings: true,
     refresh: jest.fn(),
     saveSettings: jest.fn(),
 };

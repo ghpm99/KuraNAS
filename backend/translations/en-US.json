@@ -3054,6 +3054,7 @@
 	"SETTINGS_INDEXING_PENDING_THUMBNAIL": "Thumbnails",
 	"SETTINGS_INDEXING_PENDING_DOCUMENT_TEXT": "Document text",
 	"SETTINGS_INDEXING_RETRY": "Try again",
+	"SETTINGS_SECTION_RETRY": "Try again",
 	"SETTINGS_WATCH_FOLDERS_TITLE": "Watched folders",
 	"SETTINGS_WATCH_FOLDERS_DESCRIPTION": "Drop folders whose files are moved into the library",
 	"SETTINGS_WATCH_FOLDERS_HELP": "Files placed in these folders are moved into the matching library, keeping their subfolders. Temporary download files are ignored.",

@@ -1,9 +1,9 @@
-import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
+import SettingsSectionLoadError from './SettingsSectionLoadError';
 import useAutoShutdownSettings from './useAutoShutdownSettings';
 import { useAppLanguageTag } from '@/components/layout/documentMetadata/documentLanguage';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
@@ -24,6 +24,8 @@ const AutoShutdownSettingsSection = ({ className = '' }: AutoShutdownSettingsSec
         isSaving,
         isSuggesting,
         hasError,
+        loadError,
+        retryLoad,
         hasUnsavedChanges,
         isGracePeriodInvalid,
         setField,
@@ -35,14 +37,22 @@ const AutoShutdownSettingsSection = ({ className = '' }: AutoShutdownSettingsSec
     const nextExecution = formatDateTime(nextRunAt ?? undefined, appLanguageTag);
     const sectionClassName = `${className} ${styles.section}`.trim();
 
-    if (isLoading) {
+    if (isLoading || hasError) {
         return (
             <section className={sectionClassName}>
                 <div className={styles.header}>
                     <h2 className={styles.title}>{t('SETTINGS_AUTO_SHUTDOWN_TITLE')}</h2>
                     <p className={styles.description}>{t('SETTINGS_AUTO_SHUTDOWN_DESCRIPTION')}</p>
                 </div>
-                <CircularProgress size={20} />
+                {hasError ? (
+                    <SettingsSectionLoadError
+                        error={loadError}
+                        fallbackMessageKey="SETTINGS_AUTO_SHUTDOWN_LOAD_ERROR"
+                        onRetry={retryLoad}
+                    />
+                ) : (
+                    <CircularProgress size={20} />
+                )}
             </section>
         );
     }
@@ -53,9 +63,6 @@ const AutoShutdownSettingsSection = ({ className = '' }: AutoShutdownSettingsSec
                 <h2 className={styles.title}>{t('SETTINGS_AUTO_SHUTDOWN_TITLE')}</h2>
                 <p className={styles.description}>{t('SETTINGS_AUTO_SHUTDOWN_DESCRIPTION')}</p>
             </div>
-            {hasError ? (
-                <Alert severity="error">{t('SETTINGS_AUTO_SHUTDOWN_LOAD_ERROR')}</Alert>
-            ) : null}
             <FormControlLabel
                 control={
                     <Switch

@@ -36,6 +36,8 @@ const buildThemeWrapper = (
         isLoading: false,
         isSaving: false,
         hasError: false,
+        loadError: null,
+        hasLoadedSettings: true,
         refresh: async () => undefined,
         saveSettings,
     };

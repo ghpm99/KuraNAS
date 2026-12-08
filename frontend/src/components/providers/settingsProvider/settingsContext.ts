@@ -43,6 +43,8 @@ export type SettingsContextType = {
     isLoading: boolean;
     isSaving: boolean;
     hasError: boolean;
+    loadError: unknown;
+    hasLoadedSettings: boolean;
     refresh: () => Promise<void>;
     saveSettings: (request: UpdateSettingsConfigurationRequest) => Promise<SettingsConfiguration>;
 };

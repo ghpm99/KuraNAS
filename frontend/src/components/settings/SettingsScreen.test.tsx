@@ -12,10 +12,21 @@ const mockSetPlayersField = jest.fn();
 const mockSetAppearanceField = jest.fn();
 const mockSetLanguageField = jest.fn();
 const mockUseSettingsScreen = jest.fn();
+const mockRetryLoad = jest.fn();
 
 jest.mock('./useSettingsScreen', () => ({
     __esModule: true,
     default: () => mockUseSettingsScreen(),
+}));
+
+jest.mock('./IndexingScanStatus', () => ({
+    __esModule: true,
+    default: () => <div>Indexing scan status</div>,
+}));
+
+jest.mock('./IndexingPendingStages', () => ({
+    __esModule: true,
+    default: () => <div>Indexing pending stages</div>,
 }));
 
 jest.mock('./IndexingSettingsSection', () => ({
@@ -170,7 +181,9 @@ const createScreenState = (overrides: Record<string, any> = {}) => ({
     },
     isLoading: false,
     isSaving: false,
-    hasError: false,
+    isSettingsUnavailable: false,
+    loadError: null,
+    retryLoad: mockRetryLoad,
     hasUnsavedChanges: true,
     isDraftValid: true,
     languageOptions: [
@@ -301,10 +314,9 @@ describe('components/settings/SettingsScreen', () => {
         expect(screen.getByRole('button', { name: 'Reset' })).toBeDisabled();
     });
 
-    it('surfaces load errors and disables actions while saving', () => {
+    it('disables actions while saving', () => {
         mockUseSettingsScreen.mockReturnValue(
             createScreenState({
-                hasError: true,
                 isSaving: true,
                 hasUnsavedChanges: true,
             })
@@ -316,7 +328,6 @@ describe('components/settings/SettingsScreen', () => {
             </MemoryRouter>
         );
 
-        expect(screen.getByText('Unable to load settings.')).toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Reset' })).toBeDisabled();
         expect(screen.getByRole('button', { name: 'Saving...' })).toBeDisabled();
         expect(screen.getByRole('switch', { name: 'Remember music queue' })).toBeDisabled();
@@ -478,5 +489,27 @@ describe('components/settings/SettingsScreen', () => {
         // accentOptions has Violet and Cyan; each appears in swatches
         expect(screen.getAllByText('Violet').length).toBeGreaterThanOrEqual(1);
         expect(screen.getAllByText('Cyan').length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('shows per-section load errors with retry and no controls or save footer when settings failed to load', () => {
+        mockUseSettingsScreen.mockReturnValue(createScreenState({ isSettingsUnavailable: true }));
+
+        render(
+            <MemoryRouter>
+                <SettingsScreen />
+            </MemoryRouter>
+        );
+
+        expect(screen.getAllByText('SETTINGS_LOAD_ERROR').length).toBeGreaterThanOrEqual(6);
+        expect(screen.queryByLabelText('Save path')).not.toBeInTheDocument();
+        expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+        expect(screen.queryByText('Save changes')).not.toBeInTheDocument();
+        expect(screen.queryByText('Reset')).not.toBeInTheDocument();
+        expect(screen.getByText('Indexing scan status')).toBeInTheDocument();
+        expect(screen.getByText('Indexing pending stages')).toBeInTheDocument();
+
+        fireEvent.click(screen.getAllByText('SETTINGS_SECTION_RETRY')[0]!);
+
+        expect(mockRetryLoad).toHaveBeenCalledTimes(1);
     });
 });

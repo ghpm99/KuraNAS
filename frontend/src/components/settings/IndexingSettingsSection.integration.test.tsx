@@ -76,15 +76,20 @@ describe('components/settings indexing preferences (seam)', () => {
         }));
     });
 
-    it('renders the defaults when the server is unreachable', async () => {
+    it('shows the load error without controls or save when the server is unreachable and recovers on retry', async () => {
         mockedApi.get.mockRejectedValue(new Error('offline'));
 
         renderScreen();
 
+        expect((await screen.findAllByText('SETTINGS_LOAD_ERROR')).length).toBeGreaterThan(0);
+        expect(screen.queryByLabelText('SETTINGS_INDEXING_SCAN_INTERVAL_HOURS')).toBeNull();
+        expect(screen.queryByRole('button', { name: 'SETTINGS_SAVE' })).toBeNull();
+
+        mockedApi.get.mockResolvedValue({ data: serverSettings });
+        fireEvent.click(screen.getAllByText('SETTINGS_SECTION_RETRY')[0]!);
+
         expect(await findEnabledIntervalField()).toHaveValue(24);
-        expect(
-            screen.getByRole('switch', { name: 'SETTINGS_INDEXING_INDEX_DOCUMENT_TEXT' })
-        ).toBeChecked();
+        expect(screen.queryAllByText('SETTINGS_LOAD_ERROR')).toHaveLength(0);
     });
 
     it('resolves keys missing from a partial server payload to the defaults', async () => {

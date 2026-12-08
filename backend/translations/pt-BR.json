@@ -3054,6 +3054,7 @@
 	"SETTINGS_INDEXING_PENDING_THUMBNAIL": "Miniaturas",
 	"SETTINGS_INDEXING_PENDING_DOCUMENT_TEXT": "Texto de documentos",
 	"SETTINGS_INDEXING_RETRY": "Tentar de novo",
+	"SETTINGS_SECTION_RETRY": "Tentar de novo",
 	"SETTINGS_WATCH_FOLDERS_TITLE": "Pastas monitoradas",
 	"SETTINGS_WATCH_FOLDERS_DESCRIPTION": "Pastas de entrada cujos arquivos são movidos para a biblioteca",
 	"SETTINGS_WATCH_FOLDERS_HELP": "Os arquivos colocados nestas pastas são movidos para a biblioteca do tipo correspondente, mantendo as subpastas. Arquivos temporários de download são ignorados.",

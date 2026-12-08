@@ -19,7 +19,20 @@ const areSettingsEqual = (
 const useSettingsScreen = () => {
     const { t } = useI18n();
     const { enqueueSnackbar } = useSnackbar();
-    const { settings, isLoading, isSaving, hasError, saveSettings } = useSettings();
+    const {
+        settings,
+        isLoading,
+        isSaving,
+        hasError,
+        loadError,
+        hasLoadedSettings,
+        refresh,
+        saveSettings,
+    } = useSettings();
+    const isSettingsUnavailable = hasError && !hasLoadedSettings;
+    const retryLoad = useCallback(() => {
+        void refresh();
+    }, [refresh]);
     const settingsSnapshot = useMemo(
         () => JSON.stringify(buildDraftFromSettings(settings)),
         [settings]
@@ -188,7 +201,9 @@ const useSettingsScreen = () => {
         draft,
         isLoading,
         isSaving,
-        hasError,
+        isSettingsUnavailable,
+        loadError,
+        retryLoad,
         hasUnsavedChanges,
         isDraftValid,
         languageOptions,
