@@ -27,6 +27,7 @@ import { settingsStaleTimeMs } from '@/components/providers/queryFreshness';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 
 const DEVICE_STATUS_POLL_MS = 3000;
+const GOOGLE_LINK_WAIT_LIMIT_MS = 10 * 60 * 1000;
 
 const useEmailSettings = () => {
 	const { t } = useI18n();
@@ -37,6 +38,9 @@ const useEmailSettings = () => {
 		null
 	);
 	const [pendingRemovalAccountId, setPendingRemovalAccountId] = useState<number | null>(null);
+	const [linkedAccountIdsBeforeGoogleLink, setLinkedAccountIdsBeforeGoogleLink] = useState<
+		number[] | null
+	>(null);
 
 	const statusQuery = useQuery({
 		queryKey: ['email-status'],
@@ -121,14 +125,57 @@ const useEmailSettings = () => {
 		},
 	});
 
+	const accounts = accountsQuery.data;
+
+	const stopAwaitingGoogleLink = useCallback(() => setLinkedAccountIdsBeforeGoogleLink(null), []);
+
+	const newlyLinkedGoogleAccount = linkedAccountIdsBeforeGoogleLink
+		? accounts?.find(
+				(account) =>
+					account.status === 'linked' &&
+					!linkedAccountIdsBeforeGoogleLink.includes(account.id)
+			)
+		: undefined;
+	const isAwaitingGoogleLink =
+		linkedAccountIdsBeforeGoogleLink !== null && newlyLinkedGoogleAccount === undefined;
+	const newlyLinkedGoogleAddress = newlyLinkedGoogleAccount?.address;
+
+	useEffect(() => {
+		if (!newlyLinkedGoogleAddress) return;
+		enqueueSnackbar(t('EMAIL_GOOGLE_LINK_SUCCESS', { address: newlyLinkedGoogleAddress }), {
+			variant: 'success',
+		});
+	}, [newlyLinkedGoogleAddress, enqueueSnackbar, t]);
+
+	useEffect(() => {
+		if (!isAwaitingGoogleLink) return;
+		const revalidateWhenVisible = () => {
+			if (document.visibilityState === 'hidden') return;
+			invalidateAccounts();
+		};
+		window.addEventListener('focus', revalidateWhenVisible);
+		document.addEventListener('visibilitychange', revalidateWhenVisible);
+		const waitLimitTimer = setTimeout(stopAwaitingGoogleLink, GOOGLE_LINK_WAIT_LIMIT_MS);
+		return () => {
+			window.removeEventListener('focus', revalidateWhenVisible);
+			document.removeEventListener('visibilitychange', revalidateWhenVisible);
+			clearTimeout(waitLimitTimer);
+		};
+	}, [isAwaitingGoogleLink, invalidateAccounts, stopAwaitingGoogleLink]);
+
 	const handleLinkGoogle = useCallback(async () => {
 		try {
 			const { auth_url: authUrl } = await createGoogleAuthUrl();
 			window.open(authUrl, '_blank', 'noopener');
+			setLinkedAccountIdsBeforeGoogleLink(
+				(accounts ?? [])
+					.filter((account) => account.status === 'linked')
+					.map((account) => account.id)
+			);
 		} catch (error) {
 			notifyError(error);
 		}
-	}, [notifyError]);
+	}, [accounts, notifyError]);
 
 	const handleLinkMicrosoft = useCallback(async () => {
 		try {
@@ -137,8 +184,6 @@ const useEmailSettings = () => {
 			notifyError(error);
 		}
 	}, [notifyError]);
-
-	const accounts = accountsQuery.data;
 
 	const handleToggleSync = useCallback(
 		async (id: number, enabled: boolean) => {
@@ -222,6 +267,8 @@ const useEmailSettings = () => {
 			extractBackendErrorMessage(accountsQuery.error) ?? t('ERROR_EMAIL_ACCOUNTS_LOAD'),
 		deviceCode,
 		deviceStatus,
+		isAwaitingGoogleLink,
+		stopAwaitingGoogleLink,
 		syncingAccountId: syncNowMutation.isPending ? (syncNowMutation.variables ?? null) : null,
 		aiProvider: providerQuery.data?.provider ?? 'ollama',
 		isProviderSaving: providerMutation.isPending,

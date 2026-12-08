@@ -17,6 +17,7 @@ import type {
 	EmailAiProvider,
 	EmailDeviceCodeStatus,
 } from '@/types/email';
+import EmailLinkGuide from './EmailLinkGuide';
 import SettingsSectionLoadError from './SettingsSectionLoadError';
 import useEmailSettings, { isCloudEmailProvider } from './useEmailSettings';
 import styles from './EmailSettingsSection.module.css';
@@ -44,6 +45,11 @@ const deviceStatusKeyByStatus: Record<EmailDeviceCodeStatus, string> = {
 	error: 'SETTINGS_EMAIL_DEVICE_ERROR',
 };
 
+const googleGuideStepKeys = [1, 2, 3, 4].map((step) => `SETTINGS_EMAIL_GUIDE_GOOGLE_STEP_${step}`);
+const microsoftGuideStepKeys = [1, 2, 3, 4].map(
+	(step) => `SETTINGS_EMAIL_GUIDE_MICROSOFT_STEP_${step}`
+);
+
 const providerOptions: { value: EmailAiProvider; labelKey: string }[] = [
 	{ value: 'ollama', labelKey: 'SETTINGS_EMAIL_AI_PROVIDER_OLLAMA' },
 	{ value: 'auto', labelKey: 'SETTINGS_EMAIL_AI_PROVIDER_AUTO' },
@@ -68,6 +74,8 @@ const EmailSettingsSection = ({ className = '' }: EmailSettingsSectionProps) => 
 		loadErrorMessage,
 		deviceCode,
 		deviceStatus,
+		isAwaitingGoogleLink,
+		stopAwaitingGoogleLink,
 		syncingAccountId,
 		aiProvider,
 		isProviderSaving,
@@ -187,7 +195,26 @@ const EmailSettingsSection = ({ className = '' }: EmailSettingsSectionProps) => 
 					)}
 				</div>
 			</div>
-			<Alert severity="info">{t('SETTINGS_EMAIL_GOOGLE_HINT')}</Alert>
+			<EmailLinkGuide
+				title={t('SETTINGS_EMAIL_GUIDE_GOOGLE_TITLE')}
+				steps={googleGuideStepKeys.map((stepKey) => t(stepKey))}
+			/>
+			<EmailLinkGuide
+				title={t('SETTINGS_EMAIL_GUIDE_MICROSOFT_TITLE')}
+				steps={microsoftGuideStepKeys.map((stepKey) => t(stepKey))}
+			/>
+			{isAwaitingGoogleLink ? (
+				<Alert
+					severity="info"
+					action={
+						<Button color="inherit" size="small" onClick={stopAwaitingGoogleLink}>
+							{t('SETTINGS_EMAIL_GOOGLE_STOP_AWAITING')}
+						</Button>
+					}
+				>
+					{t('SETTINGS_EMAIL_GOOGLE_AWAITING')}
+				</Alert>
+			) : null}
 			{deviceCode && deviceStatus ? (
 				<Alert severity={deviceStatus === 'linked' ? 'success' : 'info'}>
 					<div className={styles.deviceCode}>

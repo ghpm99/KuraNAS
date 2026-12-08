@@ -98,3 +98,15 @@
 	color: var(--app-color-text-secondary);
 	font-size: 0.85rem;
 }
+
+.guide {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+}
+
+.guideSteps {
+	margin: 0;
+	padding-left: var(--app-spacing-6, 24px);
+	color: var(--app-color-text-secondary);
+}
