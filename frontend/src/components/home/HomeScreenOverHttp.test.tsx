@@ -67,18 +67,24 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
         }),
         '/video/continue': () => [
             {
-                video: { id: 5, name: 'Episode 5', parent_path: '/shows' },
+                video: { id: 5, name: 'Episode 5.mkv', parent_path: '/shows' },
                 position_seconds: 50,
                 duration_seconds: 100,
+                playlist_id: 14,
+                series_name: 'Great Show',
+                season: 2,
+                episode: 5,
+            },
+            {
+                video: { id: 7, name: 'Standalone Movie.mp4', parent_path: '/movies' },
+                position_seconds: 10,
+                duration_seconds: 100,
+                playlist_id: null,
+                series_name: null,
+                season: null,
+                episode: null,
             },
         ],
-        '/video/playback/state': () => ({
-            playlist: {
-                id: 14,
-                items: [{ video: { id: 7, name: 'Hero Movie', parent_path: '/movies' } }],
-            },
-            playback_state: { video_id: 7, current_time: 10, duration: 100, playlist_id: 14 },
-        }),
         '/music/player-state/': () => ({ current_position: 40 }),
         '/music/player-state/queue': () => ({
             items: [
@@ -103,7 +109,6 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
         '/files/images': () => ({ items: [] }),
         '/files/starred': () => ({ items: [] }),
         '/video/continue': () => [],
-        '/video/playback/state': serverFailure(404, 'no saved session'),
         '/music/player-state/queue': () => ({ items: [], current_index: 0 }),
     });
 
@@ -136,8 +141,8 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
         expect(await screen.findByText('cover.jpg')).toBeInTheDocument();
         expect(await screen.findByText('favorite.mp4')).toBeInTheDocument();
         expect(await screen.findByText('Track Title')).toBeInTheDocument();
-        expect(await screen.findByText('Hero Movie')).toBeInTheDocument();
-        expect(await screen.findByText('Episode 5')).toBeInTheDocument();
+        expect(await screen.findByText('Great Show')).toBeInTheDocument();
+        expect(await screen.findByText('Standalone Movie.mp4')).toBeInTheDocument();
         expect(await screen.findByText('HOME_STORAGE_LABEL')).toBeInTheDocument();
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
@@ -247,15 +252,60 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
         expect(screen.queryByText('HOME_FAVORITES_EMPTY')).not.toBeInTheDocument();
     });
 
-    it('lists continue watching when /video/playback/state fails and only the hero shows an error', async () => {
+    it('shows the series name and episode label and links to the player with the playlist', async () => {
+        installServer(populatedRoutes());
+        renderHome();
+
+        const seriesTitle = await screen.findByText('Great Show');
+        expect(screen.getByText('HOME_VIDEO_EPISODE_LABEL')).toBeInTheDocument();
+        expect(seriesTitle.closest('a')).toHaveAttribute('href', '/video/5?playlist=14');
+    });
+
+    it('shows the file name and folder for a video outside a series and links without playlist', async () => {
+        installServer(populatedRoutes());
+        renderHome();
+
+        const movieTitle = await screen.findByText('Standalone Movie.mp4');
+        expect(screen.getByText('/movies')).toBeInTheDocument();
+        expect(movieTitle.closest('a')).toHaveAttribute('href', '/video/7');
+    });
+
+    it('labels the episode without season and falls back to the file name without episode', async () => {
         const routes = populatedRoutes();
-        routes['/video/playback/state'] = serverFailure(500, 'playback down');
+        routes['/video/continue'] = () => [
+            {
+                video: { id: 5, name: 'Loose Episode.mkv', parent_path: '/shows' },
+                position_seconds: 50,
+                duration_seconds: 100,
+                playlist_id: 14,
+                series_name: 'Great Show',
+                season: null,
+                episode: 6,
+            },
+            {
+                video: { id: 8, name: 'Special.mkv', parent_path: '/shows' },
+                position_seconds: 20,
+                duration_seconds: 100,
+                playlist_id: 14,
+                series_name: 'Other Show',
+                season: null,
+                episode: null,
+            },
+        ];
         installServer(routes);
         renderHome();
 
-        expect(await screen.findByText('Episode 5')).toBeInTheDocument();
-        expect(await screen.findByText('playback down')).toBeInTheDocument();
-        expect(screen.getAllByRole('alert')).toHaveLength(1);
+        expect(await screen.findByText('HOME_VIDEO_EPISODE_LABEL_NO_SEASON')).toBeInTheDocument();
+        expect(screen.getByText('Special.mkv')).toBeInTheDocument();
+    });
+
+    it('asks for four continue watching videos and never reads the saved playback state', async () => {
+        installServer(populatedRoutes());
+        renderHome();
+
+        await screen.findByText('Great Show');
+        expect(apiBaseGet).toHaveBeenCalledWith('/video/continue', { params: { limit: 4 } });
+        expect(requestedUrls()).not.toContain('/video/playback/state');
     });
 
     it('shows the saved queue track when the player state fails', async () => {
@@ -279,10 +329,9 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
         expect(screen.queryByText('HOME_MUSIC_EMPTY')).not.toBeInTheDocument();
     });
 
-    it('shows one video error when both video endpoints fail', async () => {
+    it('shows one video error when /video/continue fails', async () => {
         const routes = populatedRoutes();
         routes['/video/continue'] = serverFailure(500, 'continue down');
-        routes['/video/playback/state'] = serverFailure(500, 'playback down');
         installServer(routes);
         renderHome();
 

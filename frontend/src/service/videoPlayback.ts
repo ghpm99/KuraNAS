@@ -111,6 +111,10 @@ export interface VideoContinueItemDto {
     position_seconds: number;
     duration_seconds: number;
     updated_at: string;
+    playlist_id?: number | null;
+    series_name?: string | null;
+    season?: number | null;
+    episode?: number | null;
 }
 
 export interface VideoCatalogSectionDto {
