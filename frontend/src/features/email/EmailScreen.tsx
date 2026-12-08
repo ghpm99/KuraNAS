@@ -8,6 +8,7 @@ import useI18n from '@/components/i18n/provider/i18nContext';
 import ListFeedback from '@/components/listFeedback/ListFeedback';
 import PageContainer from '@/components/layout/PageContainer';
 import PageHeader from '@/components/layout/PageHeader';
+import EmailFilterBar from './EmailFilterBar';
 import EmailMessageRow from './EmailMessageRow';
 import styles from './EmailScreen.module.css';
 import useEmailMessages from './useEmailMessages';
@@ -17,6 +18,11 @@ const emailSettingsUrl = `${appRoutes.settings}#email`;
 const EmailScreen = () => {
 	const { t } = useI18n();
 	const {
+		filter,
+		hasActiveFilter,
+		changeFilter,
+		clearFilter,
+		accounts,
 		messages,
 		accountAddressesById,
 		isStatusLoading,
@@ -42,6 +48,32 @@ const EmailScreen = () => {
 		</Button>
 	);
 	const isListFullyLoaded = messages.length > 0 && !hasNextPage && !isNextPageError;
+
+	const renderEmptyState = () => {
+		if (hasActiveFilter) {
+			return (
+				<EmptyState
+					icon={<Mail size={32} aria-hidden="true" />}
+					title={t('EMAIL_FILTER_EMPTY_TITLE')}
+					description={t('EMAIL_FILTER_EMPTY_DESCRIPTION')}
+					actions={
+						<Button size="small" variant="outlined" onClick={clearFilter}>
+							{t('EMAIL_FILTER_CLEAR')}
+						</Button>
+					}
+				/>
+			);
+		}
+		return (
+			<EmptyState
+				icon={<Mail size={32} aria-hidden="true" />}
+				title={t('EMAIL_EMPTY_TITLE')}
+				description={t('EMAIL_EMPTY_DESCRIPTION')}
+			/>
+		);
+	};
+	const isFilterBarVisible =
+		!isStatusLoading && !isStatusError && isIntegrationEnabled && !hasNoLinkedAccounts;
 
 	const renderBody = () => {
 		if (isStatusLoading || isLoading) {
@@ -92,13 +124,7 @@ const EmailScreen = () => {
 				hasNextPage={hasNextPage}
 				isFetchingNextPage={isFetchingNextPage}
 				onLoadMore={fetchNextPage}
-				emptyState={
-					<EmptyState
-						icon={<Mail size={32} aria-hidden="true" />}
-						title={t('EMAIL_EMPTY_TITLE')}
-						description={t('EMAIL_EMPTY_DESCRIPTION')}
-					/>
-				}
+				emptyState={renderEmptyState()}
 			>
 				<ul className={styles.list} aria-label={t('NAV_EMAIL')}>
 					{messages.map((message) => (
@@ -134,6 +160,9 @@ const EmailScreen = () => {
 					</Button>
 				}
 			/>
+			{isFilterBarVisible ? (
+				<EmailFilterBar filter={filter} accounts={accounts} onChange={changeFilter} />
+			) : null}
 			{renderBody()}
 		</PageContainer>
 	);

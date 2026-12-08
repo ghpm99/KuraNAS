@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderWithoutBackend } from '@/shared/test/renderWithoutBackend';
 import EmailScreen from './EmailScreen';
 
@@ -118,7 +118,7 @@ describe('EmailScreen', () => {
 		expect(mockGet).toHaveBeenCalledWith('/email/messages', {
 			params: { page: 1, page_size: 50 },
 		});
-		expect(screen.getAllByText('conta@example.com')).toHaveLength(2);
+		expect(within(screen.getByRole('list')).getAllByText('conta@example.com')).toHaveLength(2);
 		expect(screen.getByText('EMAIL_TOTAL')).toBeInTheDocument();
 	});
 
@@ -284,8 +284,149 @@ describe('EmailScreen', () => {
 
 		expect(await screen.findByText('resumo legítimo')).toBeInTheDocument();
 		expect(screen.queryByText('resumo malicioso')).not.toBeInTheDocument();
-		expect(screen.getByText('EMAIL_VERDICT_MALICIOUS')).toBeInTheDocument();
+		expect(
+			within(screen.getByRole('list')).getByText('EMAIL_VERDICT_MALICIOUS')
+		).toBeInTheDocument();
 		expect(screen.getByText('EMAIL_STATUS_SPAM')).toBeInTheDocument();
 		expect(screen.getByText('EMAIL_STATUS_PENDING')).toBeInTheDocument();
 	});
+});
+
+describe('EmailScreen filters in the URL', () => {
+	beforeEach(() => {
+		jest.clearAllMocks();
+	});
+
+	const emptyPage = {
+		data: {
+			items: [],
+			pagination: { page: 1, page_size: 50, has_next: false, has_prev: false },
+		},
+	};
+
+	const lastMessagesParams = () => messagesCalls().slice(-1)[0]?.[1]?.params;
+
+	it('filters the first call with the filters already in the URL', async () => {
+		routeRequests({ messages: () => Promise.resolve(buildPage([1], 1, false)) });
+
+		renderWithoutBackend(<EmailScreen />, [
+			'/email?account_id=7&verdict=suspicious&importance=high&pending_only=true',
+		]);
+
+		expect(await screen.findByText('Assunto 1')).toBeInTheDocument();
+		expect(messagesCalls()).toHaveLength(1);
+		expect(messagesCalls()[0][1].params).toEqual({
+			page: 1,
+			page_size: 50,
+			account_id: 7,
+			verdict: 'suspicious',
+			importance: 'high',
+			pending_only: true,
+		});
+	});
+
+	it('ignores invalid values in the URL and does not send them', async () => {
+		routeRequests({ messages: () => Promise.resolve(buildPage([1], 1, false)) });
+
+		renderWithoutBackend(<EmailScreen />, [
+			'/email?account_id=-3&verdict=spam&importance=urgent&pending_only=maybe',
+		]);
+
+		expect(await screen.findByText('Assunto 1')).toBeInTheDocument();
+		expect(messagesCalls()[0][1].params).toEqual({ page: 1, page_size: 50 });
+	});
+
+	it.each([
+		['EMAIL_FILTER_ACCOUNT', '7', { account_id: 7 }],
+		['EMAIL_FILTER_VERDICT', 'malicious', { verdict: 'malicious' }],
+		['EMAIL_FILTER_IMPORTANCE', 'low', { importance: 'low' }],
+	])(
+		'choosing %s sends the parameter and restarts at page 1',
+		async (label, option, expected) => {
+			intersectOnObserve();
+			routeRequests({
+				messages: (page) =>
+					Promise.resolve(
+						page === 1 ? buildPage([1], 1, true) : buildPage([2], 2, false)
+					),
+			});
+			renderWithoutBackend(<EmailScreen />);
+			expect(await screen.findByText('Assunto 1')).toBeInTheDocument();
+			await waitFor(() => expect(lastMessagesParams().page).toBe(2));
+
+			fireEvent.change(screen.getByLabelText(label), { target: { value: option } });
+
+			await waitFor(() =>
+				expect(messagesCalls().map(([, config]) => config.params)).toContainEqual({
+					page: 1,
+					page_size: 50,
+					...expected,
+				})
+			);
+		}
+	);
+
+	it('choosing only pending sends pending_only and combines with other filters', async () => {
+		routeRequests({ messages: () => Promise.resolve(buildPage([1], 1, false)) });
+		renderWithoutBackend(<EmailScreen />);
+		expect(await screen.findByText('Assunto 1')).toBeInTheDocument();
+
+		fireEvent.click(screen.getByLabelText('EMAIL_FILTER_PENDING_ONLY'));
+		await waitFor(() => expect(lastMessagesParams().pending_only).toBe(true));
+		fireEvent.change(screen.getByLabelText('EMAIL_FILTER_VERDICT'), {
+			target: { value: 'legitimate' },
+		});
+
+		await waitFor(() =>
+			expect(lastMessagesParams()).toEqual({
+				page: 1,
+				page_size: 50,
+				verdict: 'legitimate',
+				pending_only: true,
+			})
+		);
+	});
+
+	it('shows the filtered empty state and clearing the filters reloads without parameters', async () => {
+		routeRequests({
+			messages: () =>
+				Promise.resolve(lastRequestHasFilter() ? emptyPage : buildPage([1], 1, false)),
+		});
+		renderWithoutBackend(<EmailScreen />, ['/email?verdict=malicious']);
+
+		expect(await screen.findByText('EMAIL_FILTER_EMPTY_TITLE')).toBeInTheDocument();
+		expect(screen.queryByText('EMAIL_EMPTY_TITLE')).not.toBeInTheDocument();
+
+		fireEvent.click(screen.getByRole('button', { name: 'EMAIL_FILTER_CLEAR' }));
+
+		expect(await screen.findByText('Assunto 1')).toBeInTheDocument();
+		expect(lastMessagesParams()).toEqual({ page: 1, page_size: 50 });
+	});
+
+	it('keeps the general empty state when no filter is active', async () => {
+		routeRequests({ messages: () => Promise.resolve(emptyPage) });
+
+		renderWithoutBackend(<EmailScreen />);
+
+		expect(await screen.findByText('EMAIL_EMPTY_TITLE')).toBeInTheDocument();
+		expect(screen.queryByText('EMAIL_FILTER_CLEAR')).not.toBeInTheDocument();
+	});
+
+	it('shows the server message when the filter is rejected with 400', async () => {
+		routeRequests({
+			messages: () =>
+				Promise.reject({
+					response: { status: 400, data: { error: 'filtro inválido', field: 'verdict' } },
+				}),
+		});
+
+		renderWithoutBackend(<EmailScreen />, ['/email?verdict=malicious']);
+
+		expect(await screen.findByText('filtro inválido')).toBeInTheDocument();
+	});
+
+	function lastRequestHasFilter() {
+		const params = lastMessagesParams();
+		return Boolean(params && 'verdict' in params);
+	}
 });

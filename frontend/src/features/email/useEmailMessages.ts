@@ -6,10 +6,11 @@ import useRetryFailedPage from '@/shared/hooks/useRetryFailedPage';
 import useReloadInfiniteListFromStart from '@/shared/hooks/useReloadInfiniteListFromStart';
 import { listingStaleTimeMs } from '@/components/providers/queryFreshness';
 import type { EmailMessageDto } from '@/types/email';
+import useEmailMessageFilter from './useEmailMessageFilter';
 
 export const emailMessagesPageSize = 50;
 
-const emailMessagesQueryKey = ['email-messages'];
+const emailMessagesQueryKeyPrefix = ['email-messages'];
 
 const dedupeById = (messages: EmailMessageDto[]): EmailMessageDto[] => {
 	const seenIds = new Set<number>();
@@ -21,6 +22,8 @@ const dedupeById = (messages: EmailMessageDto[]): EmailMessageDto[] => {
 };
 
 const useEmailMessages = () => {
+	const { filter, hasActiveFilter, changeFilter, clearFilter } = useEmailMessageFilter();
+	const emailMessagesQueryKey = [...emailMessagesQueryKeyPrefix, filter];
 	const statusQuery = useQuery({
 		queryKey: ['email-status'],
 		queryFn: getEmailFeatureStatus,
@@ -39,7 +42,7 @@ const useEmailMessages = () => {
 
 	const messagesQuery = useInfiniteQuery({
 		queryKey: emailMessagesQueryKey,
-		queryFn: ({ pageParam = 1 }) => getEmailMessages(pageParam, emailMessagesPageSize),
+		queryFn: ({ pageParam = 1 }) => getEmailMessages(pageParam, emailMessagesPageSize, filter),
 		initialPageParam: 1,
 		getNextPageParam: getNextPageNumber,
 		enabled: isIntegrationEnabled,
@@ -60,6 +63,11 @@ const useEmailMessages = () => {
 	);
 
 	return {
+		filter,
+		hasActiveFilter,
+		changeFilter,
+		clearFilter,
+		accounts: accountsQuery.data ?? [],
 		messages,
 		accountAddressesById,
 		isStatusLoading: statusQuery.isPending,

@@ -66,3 +66,10 @@ export interface EmailMessageDto {
 }
 
 export type EmailMessagesPage = Pagination<EmailMessageDto>;
+
+export interface EmailMessageFilter {
+	accountId?: number;
+	verdict?: Exclude<EmailMessageVerdict, ''>;
+	importance?: Exclude<EmailMessageImportance, ''>;
+	pendingOnly?: boolean;
+}

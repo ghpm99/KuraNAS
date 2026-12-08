@@ -5,6 +5,7 @@ import type {
 	EmailDeviceCodeDto,
 	EmailDeviceCodeStatusDto,
 	EmailFeatureStatusDto,
+	EmailMessageFilter,
 	EmailMessagesPage,
 	EmailProviderPreferenceDto,
 	GoogleAuthUrlDto,
@@ -91,12 +92,20 @@ export const updateEmailAiProvider = async (
 	return response.data;
 };
 
+const buildEmailMessageFilterParams = (filter: EmailMessageFilter) => ({
+	...(filter.accountId === undefined ? {} : { account_id: filter.accountId }),
+	...(filter.verdict ? { verdict: filter.verdict } : {}),
+	...(filter.importance ? { importance: filter.importance } : {}),
+	...(filter.pendingOnly ? { pending_only: true } : {}),
+});
+
 export const getEmailMessages = async (
 	page: number,
-	pageSize: number
+	pageSize: number,
+	filter: EmailMessageFilter = {}
 ): Promise<EmailMessagesPage> => {
 	const response = await apiBase.get<EmailMessagesPage>('/email/messages', {
-		params: { page, page_size: pageSize },
+		params: { page, page_size: pageSize, ...buildEmailMessageFilterParams(filter) },
 	});
 	if (!Array.isArray(response.data?.items)) {
 		throw new Error('invalid email messages response');

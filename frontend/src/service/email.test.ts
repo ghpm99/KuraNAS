@@ -186,6 +186,43 @@ describe('service/email', () => {
 		expect(result).toEqual(page);
 	});
 
+	it('sends only the filled filter parameters', async () => {
+		mockedApi.get.mockResolvedValue({ data: { items: [] } });
+
+		await getEmailMessages(1, 50, {
+			accountId: 7,
+			verdict: 'malicious',
+			importance: undefined,
+			pendingOnly: false,
+		});
+
+		expect(mockedApi.get).toHaveBeenCalledWith('/email/messages', {
+			params: { page: 1, page_size: 50, account_id: 7, verdict: 'malicious' },
+		});
+	});
+
+	it('sends every filter parameter when all are filled', async () => {
+		mockedApi.get.mockResolvedValue({ data: { items: [] } });
+
+		await getEmailMessages(3, 50, {
+			accountId: 2,
+			verdict: 'legitimate',
+			importance: 'high',
+			pendingOnly: true,
+		});
+
+		expect(mockedApi.get).toHaveBeenCalledWith('/email/messages', {
+			params: {
+				page: 3,
+				page_size: 50,
+				account_id: 2,
+				verdict: 'legitimate',
+				importance: 'high',
+				pending_only: true,
+			},
+		});
+	});
+
 	it('turns a malformed messages payload into an error', async () => {
 		mockedApi.get.mockResolvedValue({ data: { items: 'x' } });
 
