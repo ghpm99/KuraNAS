@@ -40,3 +40,32 @@ describe('DownloadCard without mocks', () => {
         expect(onCopyChecksum).toHaveBeenCalledTimes(1);
     });
 });
+
+describe('DownloadCard recommendation', () => {
+    it('shows the recommended badge only when recommended for the device', () => {
+        const { rerender } = render(
+            <DownloadCard
+                item={{ ...partialItem, platform: 'android' }}
+                t={(key) => key}
+                formatSize={() => '1 MB'}
+                downloadHref="/api/v1/downloads/android"
+                isChecksumCopied={false}
+                onCopyChecksum={jest.fn()}
+                isRecommendedForDevice
+            />
+        );
+        expect(screen.getByText('DOWNLOADS_RECOMMENDED_FOR_DEVICE')).toBeInTheDocument();
+
+        rerender(
+            <DownloadCard
+                item={{ ...partialItem, platform: 'android' }}
+                t={(key) => key}
+                formatSize={() => '1 MB'}
+                downloadHref="/api/v1/downloads/android"
+                isChecksumCopied={false}
+                onCopyChecksum={jest.fn()}
+            />
+        );
+        expect(screen.queryByText('DOWNLOADS_RECOMMENDED_FOR_DEVICE')).not.toBeInTheDocument();
+    });
+});

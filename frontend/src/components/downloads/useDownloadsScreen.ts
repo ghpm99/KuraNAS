@@ -4,6 +4,7 @@ import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMe
 import { formatSize } from '@/shared/utils/formatSize';
 import type { DownloadItem } from '@/types/downloads';
 import { useQuery } from '@tanstack/react-query';
+import { isAndroidDevice, isRecommendedForAndroidDevice, orderForDevice } from './downloadDeviceRecommendation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const COPY_FEEDBACK_TIMEOUT_MS = 2000;
@@ -19,7 +20,15 @@ export const useDownloadsScreen = () => {
         refetchOnWindowFocus: false,
     });
 
-    const items = useMemo(() => data ?? [], [data]);
+    const isOnAndroidDevice = useMemo(
+        () => typeof navigator !== 'undefined' && isAndroidDevice(navigator.userAgent ?? ''),
+        []
+    );
+    const items = useMemo(() => orderForDevice(data ?? [], isOnAndroidDevice), [data, isOnAndroidDevice]);
+    const isRecommendedForDevice = useCallback(
+        (item: DownloadItem) => isOnAndroidDevice && isRecommendedForAndroidDevice(item),
+        [isOnAndroidDevice]
+    );
     const errorMessage = isError ? (extractBackendErrorMessage(error) ?? t('DOWNLOADS_ERROR')) : '';
 
     useEffect(
@@ -58,6 +67,7 @@ export const useDownloadsScreen = () => {
         isEmpty: !isLoading && !isError && items.length === 0,
         copiedChecksumItemId,
         copyChecksum,
+        isRecommendedForDevice,
         formatSize,
         buildDownloadHref,
     };

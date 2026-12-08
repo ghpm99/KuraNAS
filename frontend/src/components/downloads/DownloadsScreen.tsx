@@ -9,6 +9,7 @@ const DownloadsScreen = () => {
     const {
         t,
         items,
+        isRecommendedForDevice,
         isLoading,
         isError,
         isEmpty,
@@ -56,6 +57,7 @@ const DownloadsScreen = () => {
                             downloadHref={buildDownloadHref(item)}
                             isChecksumCopied={copiedChecksumItemId === item.id}
                             onCopyChecksum={() => void copyChecksum(item)}
+                            isRecommendedForDevice={isRecommendedForDevice(item)}
                         />
                     ))}
                 </div>

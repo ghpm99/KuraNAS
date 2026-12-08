@@ -14,6 +14,7 @@ type DownloadCardProps = {
     downloadHref: string;
     isChecksumCopied: boolean;
     onCopyChecksum: () => void;
+    isRecommendedForDevice?: boolean;
 };
 
 const truncateChecksum = (checksum: string): string =>
@@ -28,6 +29,7 @@ const DownloadCard = ({
     downloadHref,
     isChecksumCopied,
     onCopyChecksum,
+    isRecommendedForDevice = false,
 }: DownloadCardProps) => {
     const [isInstructionsOpen, setIsInstructionsOpen] = useState(false);
     const installStepKeys = getInstallStepKeys(item);
@@ -36,9 +38,14 @@ const DownloadCard = ({
     const instructionsId = `download-instructions-${item.id}`;
 
     return (
-        <article className={styles.card}>
+        <article
+            className={isRecommendedForDevice ? `${styles.card} ${styles.recommendedCard}` : styles.card}
+        >
             <div className={styles.cardHeader}>
                 <h2 className={styles.cardTitle}>{item.name}</h2>
+                {isRecommendedForDevice && (
+                    <Chip size="small" color="primary" label={t('DOWNLOADS_RECOMMENDED_FOR_DEVICE')} />
+                )}
                 {item.description && <p className={styles.cardDescription}>{item.description}</p>}
             </div>
 
