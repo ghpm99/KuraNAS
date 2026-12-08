@@ -99,7 +99,8 @@ type pkceState struct {
 }
 
 type deviceLinkState struct {
-	status string
+	status     string
+	generation int
 }
 
 type Service struct {

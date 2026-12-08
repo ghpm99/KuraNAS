@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -499,6 +500,53 @@ func TestMicrosoftDeviceCodePendingThenExpired(t *testing.T) {
 	waitForStatus(t, service, DeviceCodeExpired)
 	if calls < 2 {
 		t.Fatalf("expected at least 2 polls, got %d", calls)
+	}
+}
+
+func TestMicrosoftDeviceCodeSupersededLinkStopsWithoutTouchingTheNewOne(t *testing.T) {
+	var mu sync.Mutex
+	deviceCodesIssued := 0
+	tokenPollsByDeviceCode := map[string]int{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		switch r.URL.Path {
+		case "/ms/devicecode":
+			deviceCodesIssued++
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"device_code": fmt.Sprintf("dev-%d", deviceCodesIssued), "user_code": "X", "verification_uri": "v", "expires_in": 900, "interval": 1,
+			})
+		case "/ms/token":
+			_ = r.ParseForm()
+			deviceCode := r.PostForm.Get("device_code")
+			tokenPollsByDeviceCode[deviceCode]++
+			w.WriteHeader(http.StatusBadRequest)
+			if deviceCode == "dev-1" && tokenPollsByDeviceCode[deviceCode] > 1 {
+				_ = json.NewEncoder(w).Encode(map[string]string{"error": "access_denied"})
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]string{"error": "authorization_pending"})
+		}
+	}))
+	defer server.Close()
+
+	service := newTestService(newFakeRepo(), testCipher(t), server.URL)
+	if _, err := service.StartMicrosoftDeviceCode(); err != nil {
+		t.Fatalf("first link: %v", err)
+	}
+	if _, err := service.StartMicrosoftDeviceCode(); err != nil {
+		t.Fatalf("second link: %v", err)
+	}
+
+	time.Sleep(2500 * time.Millisecond)
+	if status := service.MicrosoftDeviceCodeStatus().Status; status != DeviceCodePending {
+		t.Fatalf("the superseded link must not overwrite the new one, got %q", status)
+	}
+	mu.Lock()
+	supersededPolls := tokenPollsByDeviceCode["dev-1"]
+	mu.Unlock()
+	if supersededPolls > 1 {
+		t.Fatalf("the superseded link must stop polling, got %d polls", supersededPolls)
 	}
 }
 

@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"net/url"
 	"time"
+
+	"nas-go/api/pkg/applog"
 )
 
 // microsoftScopes is exactly read-only mail access plus offline_access (for
@@ -46,14 +48,16 @@ func (s *Service) StartMicrosoftDeviceCode() (DeviceCodeDto, error) {
 		return DeviceCodeDto{}, oauthError("microsoft device code", response.Error)
 	}
 
-	s.setDeviceLinkStatus(DeviceCodePending)
+	linkGeneration := s.beginDeviceLink()
 
 	interval := time.Duration(response.Interval) * time.Second
 	if interval <= 0 {
 		interval = 5 * time.Second
 	}
 	expiresAt := time.Now().Add(time.Duration(response.ExpiresIn) * time.Second)
-	go s.pollMicrosoftToken(response.DeviceCode, interval, expiresAt)
+	applog.Go("email: microsoft device code poll", func() {
+		s.pollMicrosoftToken(linkGeneration, response.DeviceCode, interval, expiresAt)
+	})
 
 	return DeviceCodeDto{
 		UserCode:        response.UserCode,
@@ -70,46 +74,68 @@ func (s *Service) MicrosoftDeviceCodeStatus() DeviceCodeStatusDto {
 	return DeviceCodeStatusDto{Status: s.deviceLink.status}
 }
 
-func (s *Service) setDeviceLinkStatus(status string) {
+func (s *Service) beginDeviceLink() int {
 	s.mu.Lock()
-	s.deviceLink.status = status
-	s.mu.Unlock()
+	defer s.mu.Unlock()
+	s.deviceLink.generation++
+	s.deviceLink.status = DeviceCodePending
+	return s.deviceLink.generation
 }
 
-// pollMicrosoftToken drives the device-code grant to completion. RFC 8628:
-// authorization_pending → keep polling; slow_down → stretch the interval;
-// expired_token → give up.
-func (s *Service) pollMicrosoftToken(deviceCode string, interval time.Duration, expiresAt time.Time) {
+func (s *Service) isCurrentDeviceLink(linkGeneration int) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.deviceLink.generation == linkGeneration
+}
+
+func (s *Service) finishDeviceLink(linkGeneration int, status string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.deviceLink.generation != linkGeneration {
+		return
+	}
+	s.deviceLink.status = status
+}
+
+func (s *Service) failDeviceLink(linkGeneration int, reason string, err error) {
+	applog.ErrorWithStack("email: microsoft device code link failed", err, "reason", reason)
+	s.finishDeviceLink(linkGeneration, DeviceCodeError)
+}
+
+// pollMicrosoftToken drives the device-code grant to completion (RFC 8628):
+// authorization_pending keeps polling, slow_down stretches the interval and
+// expired_token gives up. A poll superseded by a newer link stops without
+// touching the newer link's status.
+func (s *Service) pollMicrosoftToken(linkGeneration int, deviceCode string, interval time.Duration, expiresAt time.Time) {
 	form := url.Values{}
 	form.Set("grant_type", "urn:ietf:params:oauth:grant-type:device_code")
 	form.Set("client_id", s.config.MicrosoftClientID)
 	form.Set("device_code", deviceCode)
 
-	for {
+	for s.isCurrentDeviceLink(linkGeneration) {
 		if time.Now().After(expiresAt) {
-			s.setDeviceLinkStatus(DeviceCodeExpired)
+			s.finishDeviceLink(linkGeneration, DeviceCodeExpired)
 			return
 		}
 
 		response, _, err := s.postForm(s.endpoints.MicrosoftToken, form)
 		if err != nil {
-			s.setDeviceLinkStatus(DeviceCodeError)
+			s.failDeviceLink(linkGeneration, "token request", err)
 			return
 		}
 
 		switch {
 		case response.AccessToken != "":
-			s.finishMicrosoftLink(response)
+			s.finishMicrosoftLink(linkGeneration, response)
 			return
 		case response.Error == "authorization_pending":
-			// user has not finished yet — keep waiting
 		case response.Error == "slow_down":
 			interval += 5 * time.Second
 		case response.Error == "expired_token":
-			s.setDeviceLinkStatus(DeviceCodeExpired)
+			s.finishDeviceLink(linkGeneration, DeviceCodeExpired)
 			return
 		default:
-			s.setDeviceLinkStatus(DeviceCodeError)
+			s.failDeviceLink(linkGeneration, "token response", oauthError("microsoft device code", response.Error))
 			return
 		}
 
@@ -117,19 +143,19 @@ func (s *Service) pollMicrosoftToken(deviceCode string, interval time.Duration, 
 	}
 }
 
-func (s *Service) finishMicrosoftLink(response tokenResponse) {
+func (s *Service) finishMicrosoftLink(linkGeneration int, response tokenResponse) {
 	address, err := emailFromIDToken(response.IDToken)
 	if err != nil {
-		s.setDeviceLinkStatus(DeviceCodeError)
+		s.failDeviceLink(linkGeneration, "id_token", err)
 		return
 	}
 
 	if err := s.persistLinkedAccount(ProviderMicrosoft, address, displayNameFromIDToken(response.IDToken), response.toTokenSet("")); err != nil {
-		s.setDeviceLinkStatus(DeviceCodeError)
+		s.failDeviceLink(linkGeneration, "persist account", err)
 		return
 	}
 
-	s.setDeviceLinkStatus(DeviceCodeLinked)
+	s.finishDeviceLink(linkGeneration, DeviceCodeLinked)
 }
 
 func (s *Service) refreshMicrosoftTokens(tokens TokenSet) (TokenSet, error) {
