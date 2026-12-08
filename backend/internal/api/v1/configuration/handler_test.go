@@ -161,6 +161,15 @@ func TestGetAboutHandler(t *testing.T) {
 	if !strings.Contains(rec.Body.String(), `"lang":"pt-BR"`) {
 		t.Fatalf("expected response to contain service language, got %s", rec.Body.String())
 	}
+	if !strings.Contains(rec.Body.String(), `"server_language":"en-US"`) {
+		t.Fatalf("expected server_language from the LANGUAGE env, got %s", rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), `"startup_time":"`+config.AppConfig.StartupTime.Format(time.RFC3339)+`"`) {
+		t.Fatalf("expected RFC3339 startup_time with offset, got %s", rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), `"statup_time":"`) || !strings.Contains(rec.Body.String(), `"build_date":""`) {
+		t.Fatalf("expected legacy statup_time kept and empty build_date in dev, got %s", rec.Body.String())
+	}
 	if !l.createCalled || !l.completeCalled {
 		t.Fatalf("expected logger create and complete calls")
 	}

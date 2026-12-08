@@ -213,7 +213,7 @@ Ordem: 29–38 → 39–45 → 46–50.
 - [x] 80. 500 de atualizador e assistente sem stack no log de arquivo — `00/RN-42`. Todo 500 de `/update/*` e `/configuration/env*` passa por `respondServerError`/`respondEnvServerError`: log de arquivo com método, rota, status, erro original e stack (antes o assistente sem `logService` não registrava nada e o resto só tinha operação + stack). Verificado no backend local: `.env` sem permissão de leitura → `GET /configuration/env` 500 e a linha `method=GET path=/api/v1/configuration/env status=500` com o erro e o stack no log.
 
 ### Backend — contrato e qualidade
-- [ ] 81. `/configuration/about` ganha `startup_time` (RFC3339 com fuso), `build_date` e `server_language`, mantendo `statup_time` — `RF-08`, §7, `00/RN-44`.
+- [x] 81. `/configuration/about` ganha `startup_time` (RFC3339 com fuso), `build_date` e `server_language`, mantendo `statup_time` — `RF-08`, §7, `00/RN-44`. `build_date` vem de `api.BuildDate` (ldflags; o job `version` do release calcula um instante UTC único para as duas compilações; vazio em dev); `server_language` é o idioma em que o servidor responde (`LANGUAGE` válido ou `en-US`), separado do `lang` das preferências. Verificado no backend local com `BuildDate` injetado: os quatro campos na resposta. A tela usa na 97.
 - [ ] 82. `GET /configuration/dependencies` (ffmpeg, yt-dlp, Ollama) com `installed`, `version` e `enables` traduzido (E21) — `RF-10`, `CA-14`.
 - [ ] 83. Situação dos processos de fundo para o Sobre — `RF-08`. Depende de D14.
 - [ ] 84. `PUT /configuration/settings` zera grupos omitidos (bools não-ponteiro): atualização parcial por grupo, pré-requisito do salvar ao alterar — `RN-02`.

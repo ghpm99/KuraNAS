@@ -25,6 +25,12 @@ func GetPathFileTranslate() string {
 	return filepath.Join(ResolveTranslationsPath(), defaultLocale+".json")
 }
 
+// ActiveLocale returns the locale the server answers in: the LANGUAGE env when
+// it is a well-formed locale, otherwise the default en-US.
+func ActiveLocale() string {
+	return sanitizeLocale(config.AppConfig.Lang)
+}
+
 func GetPathFileTranslateByLang(lang string) string {
 	filePath, err := resolveTranslationFilePath(lang)
 	if err == nil {

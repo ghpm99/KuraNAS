@@ -9,6 +9,7 @@ import (
 	"nas-go/api/pkg/i18n"
 	"nas-go/api/pkg/logger"
 	"net/http"
+	"time"
 
 	"github.com/gin-gonic/gin"
 )
@@ -62,17 +63,20 @@ func (handler *Handler) GetAboutHandler(c *gin.Context) {
 	}
 
 	c.JSON(200, gin.H{
-		"version":        api.Version,
-		"commit_hash":    api.CommitHash,
-		"platform":       config.GetBuildConfig("BuildVersion"),
-		"path":           config.AppConfig.EntryPoint,
-		"lang":           currentLang,
-		"enable_workers": config.AppConfig.EnableWorkers,
-		"statup_time":    config.AppConfig.StartupTime.Format("2006-01-02 15:04:05"),
-		"gin_mode":       gin.Mode(),
-		"gin_version":    gin.Version,
-		"go_version":     api.GoVersion,
-		"node_version":   api.NodeVersion,
+		"version":         api.Version,
+		"commit_hash":     api.CommitHash,
+		"platform":        config.GetBuildConfig("BuildVersion"),
+		"path":            config.AppConfig.EntryPoint,
+		"lang":            currentLang,
+		"enable_workers":  config.AppConfig.EnableWorkers,
+		"statup_time":     config.AppConfig.StartupTime.Format("2006-01-02 15:04:05"),
+		"startup_time":    config.AppConfig.StartupTime.Format(time.RFC3339),
+		"build_date":      api.BuildDate,
+		"server_language": i18n.ActiveLocale(),
+		"gin_mode":        gin.Mode(),
+		"gin_version":     gin.Version,
+		"go_version":      api.GoVersion,
+		"node_version":    api.NodeVersion,
 	})
 	handler.completeSuccess(loggerModel)
 }

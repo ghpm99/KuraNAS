@@ -229,3 +229,22 @@ func TestResolveTranslationsPathPrefersConfiguredDirectoryAndRootTranslationsFal
 		t.Fatalf("expected root fallback path %q, got %q ok=%v", rootFallback+string(os.PathSeparator), detectedPath, ok)
 	}
 }
+
+func TestActiveLocaleFallsBackToDefaultForMissingOrMalformedLanguage(t *testing.T) {
+	previousLang := config.AppConfig.Lang
+	t.Cleanup(func() { config.AppConfig.Lang = previousLang })
+
+	scenarios := map[string]string{
+		"pt-BR":      "pt-BR",
+		" en-US ":    "en-US",
+		"":           defaultLocale,
+		"../escape":  defaultLocale,
+		"pt BR;drop": defaultLocale,
+	}
+	for configuredLang, expectedLocale := range scenarios {
+		config.AppConfig.Lang = configuredLang
+		if activeLocale := ActiveLocale(); activeLocale != expectedLocale {
+			t.Fatalf("LANGUAGE %q: expected %q, got %q", configuredLang, expectedLocale, activeLocale)
+		}
+	}
+}
