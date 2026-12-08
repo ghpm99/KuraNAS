@@ -44,6 +44,7 @@ func (m *mockService) ListMessages(page, pageSize int) (utils.PaginationResponse
 }
 func (m *mockService) EnqueueSync(accountID int) (int, error)  { return m.enqueueSyncFn(accountID) }
 func (m *mockService) SyncEnabledAccounts() (SyncStats, error) { return SyncStats{}, nil }
+func (m *mockService) SyncAccount(int) (SyncStats, error)      { return SyncStats{}, nil }
 func (m *mockService) PrefilterPending() (int, error)          { return 0, nil }
 func (m *mockService) PurgeExpired() (int, error)              { return 0, nil }
 func (m *mockService) AnalyzePending() (AnalyzeStats, error)   { return AnalyzeStats{}, nil }
@@ -304,6 +305,18 @@ func TestSyncAccountHandlerUnavailable(t *testing.T) {
 	response := performRequest(router, http.MethodPost, "/email/accounts/1/sync", "")
 	if response.Code != http.StatusServiceUnavailable {
 		t.Fatalf("expected 503, got %d", response.Code)
+	}
+}
+
+func TestSyncAccountHandlerConflictWhenAccountCannotSync(t *testing.T) {
+	for _, refusal := range []error{ErrAccountPaused, ErrAccountNeedsRelink} {
+		router := newTestRouter(&mockService{
+			enqueueSyncFn: func(accountID int) (int, error) { return 0, refusal },
+		})
+		response := performRequest(router, http.MethodPost, "/email/accounts/1/sync", "")
+		if response.Code != http.StatusConflict {
+			t.Fatalf("%v: expected 409, got %d", refusal, response.Code)
+		}
 	}
 }
 

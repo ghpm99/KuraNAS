@@ -61,6 +61,8 @@ type WorkerInterface interface {
 	// SyncEnabledAccounts fetches+stores new messages for every sync-enabled
 	// account, returning per-run stats (including accounts that need reauth).
 	SyncEnabledAccounts() (SyncStats, error)
+	// SyncAccount is the same pass restricted to one account (manual sync).
+	SyncAccount(accountID int) (SyncStats, error)
 	// PrefilterPending runs the deterministic pre-filter over pending messages,
 	// flagging spam. Returns how many were flagged.
 	PrefilterPending() (int, error)

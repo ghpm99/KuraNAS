@@ -11,17 +11,24 @@ import (
 )
 
 type fakeEmailService struct {
-	stats        emailapi.SyncStats
-	syncErr      error
-	flagged      int
-	prefilterErr error
-	purged       int
-	purgeErr     error
-	analyzeStats emailapi.AnalyzeStats
-	analyzeErr   error
+	syncedAccountIDs []int
+	syncedAll        bool
+	stats            emailapi.SyncStats
+	syncErr          error
+	flagged          int
+	prefilterErr     error
+	purged           int
+	purgeErr         error
+	analyzeStats     emailapi.AnalyzeStats
+	analyzeErr       error
 }
 
 func (f *fakeEmailService) SyncEnabledAccounts() (emailapi.SyncStats, error) {
+	f.syncedAll = true
+	return f.stats, f.syncErr
+}
+func (f *fakeEmailService) SyncAccount(accountID int) (emailapi.SyncStats, error) {
+	f.syncedAccountIDs = append(f.syncedAccountIDs, accountID)
 	return f.stats, f.syncErr
 }
 func (f *fakeEmailService) PrefilterPending() (int, error) { return f.flagged, f.prefilterErr }
@@ -49,6 +56,31 @@ func TestExecuteEmailFetchStepSucceedsAndDoesNotFailOnReauth(t *testing.T) {
 	}}
 	if err := executeEmailFetchStep(context, jobsapi.StepModel{}); err != nil {
 		t.Fatalf("reauth must not fail the step, got %v", err)
+	}
+}
+
+func TestExecuteEmailFetchStepWithAccountPayloadSyncsOnlyThatAccount(t *testing.T) {
+	emailService := &fakeEmailService{}
+	context := &WorkerContext{EmailService: emailService}
+	_ = executeEmailFetchStep(context, jobsapi.StepModel{Payload: []byte(`{"account_id":7}`)})
+	if emailService.syncedAll || len(emailService.syncedAccountIDs) != 1 || emailService.syncedAccountIDs[0] != 7 {
+		t.Fatalf("expected only account 7 synced, got all=%v ids=%v", emailService.syncedAll, emailService.syncedAccountIDs)
+	}
+}
+
+func TestExecuteEmailFetchStepWithoutPayloadSyncsEveryAccount(t *testing.T) {
+	emailService := &fakeEmailService{}
+	context := &WorkerContext{EmailService: emailService}
+	_ = executeEmailFetchStep(context, jobsapi.StepModel{})
+	if !emailService.syncedAll || len(emailService.syncedAccountIDs) != 0 {
+		t.Fatalf("the periodic cycle must sync every account, got all=%v ids=%v", emailService.syncedAll, emailService.syncedAccountIDs)
+	}
+}
+
+func TestExecuteEmailFetchStepRejectsMalformedPayload(t *testing.T) {
+	context := &WorkerContext{EmailService: &fakeEmailService{}}
+	if err := executeEmailFetchStep(context, jobsapi.StepModel{Payload: []byte(`{`)}); err == nil {
+		t.Fatal("expected malformed payload to fail the step")
 	}
 }
 

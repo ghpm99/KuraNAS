@@ -171,6 +171,10 @@ func (h *Handler) SyncAccountHandler(c *gin.Context) {
 		switch {
 		case errors.Is(err, ErrAccountNotFound):
 			c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("EMAIL_ACCOUNT_NOT_FOUND")})
+		case errors.Is(err, ErrAccountPaused):
+			c.JSON(http.StatusConflict, gin.H{"error": i18n.GetMessage("EMAIL_SYNC_ACCOUNT_PAUSED")})
+		case errors.Is(err, ErrAccountNeedsRelink):
+			c.JSON(http.StatusConflict, gin.H{"error": i18n.GetMessage("EMAIL_OAUTH_REAUTH_REQUIRED")})
 		case errors.Is(err, ErrSyncUnavailable):
 			c.JSON(http.StatusServiceUnavailable, gin.H{"error": i18n.GetMessage("EMAIL_SYNC_UNAVAILABLE")})
 		default:

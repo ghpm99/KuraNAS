@@ -47,7 +47,23 @@ func (s *Service) SyncEnabledAccounts() (SyncStats, error) {
 	if err != nil {
 		return SyncStats{}, err
 	}
+	return s.syncAccounts(accounts), nil
+}
 
+// SyncAccount is SyncEnabledAccounts restricted to one account: the manual
+// "sync now". An account paused or waiting to be relinked is left untouched.
+func (s *Service) SyncAccount(accountID int) (SyncStats, error) {
+	account, err := s.repository.GetAccountByID(accountID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return SyncStats{}, ErrAccountNotFound
+	}
+	if err != nil {
+		return SyncStats{}, err
+	}
+	return s.syncAccounts([]AccountModel{account}), nil
+}
+
+func (s *Service) syncAccounts(accounts []AccountModel) SyncStats {
 	var stats SyncStats
 	for _, account := range accounts {
 		if !isAccountSyncable(account) {
@@ -66,7 +82,7 @@ func (s *Service) SyncEnabledAccounts() (SyncStats, error) {
 			stats.Fetched += fetched
 		}
 	}
-	return stats, nil
+	return stats
 }
 
 func (s *Service) syncAccount(account AccountModel) (int, error) {
@@ -205,18 +221,26 @@ func (s *Service) ListMessages(page, pageSize int) (utils.PaginationResponse[Mes
 // account first so a stale id 404s; the job itself re-syncs every enabled
 // account, which is idempotent and cheap.
 func (s *Service) EnqueueSync(accountID int) (int, error) {
-	if _, err := s.repository.GetAccountByID(accountID); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return 0, ErrAccountNotFound
-		}
+	account, err := s.repository.GetAccountByID(accountID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, ErrAccountNotFound
+	}
+	if err != nil {
 		return 0, err
+	}
+	if refusal := manualSyncRefusal(account); refusal != nil {
+		return 0, refusal
 	}
 	if s.jobsRepo == nil {
 		return 0, ErrSyncUnavailable
 	}
+	fetchPayload, err := json.Marshal(FetchStepPayload{AccountID: accountID})
+	if err != nil {
+		return 0, err
+	}
 
 	var jobID int
-	err := s.jobsRepo.GetDbContext().ExecTx(func(tx *sql.Tx) error {
+	err = s.jobsRepo.GetDbContext().ExecTx(func(tx *sql.Tx) error {
 		createdJob, createErr := s.jobsRepo.CreateJob(tx, jobs.JobModel{
 			Type:     syncJobType,
 			Priority: "normal",
@@ -232,6 +256,7 @@ func (s *Service) EnqueueSync(accountID int) (int, error) {
 			Status:      "queued",
 			DependsOn:   []byte("[]"),
 			MaxAttempts: 1,
+			Payload:     fetchPayload,
 		})
 		if stepErr != nil {
 			return stepErr
@@ -277,4 +302,20 @@ func (s *Service) EnqueueSync(accountID int) (int, error) {
 
 func isAccountSyncable(account AccountModel) bool {
 	return account.SyncEnabled && account.Status != StatusReauthRequired
+}
+
+func manualSyncRefusal(account AccountModel) error {
+	if account.Status == StatusReauthRequired {
+		return ErrAccountNeedsRelink
+	}
+	if !account.SyncEnabled {
+		return ErrAccountPaused
+	}
+	return nil
+}
+
+// FetchStepPayload scopes an email_fetch step to one account. A step without
+// payload (the periodic cycle) fetches every sync-enabled account.
+type FetchStepPayload struct {
+	AccountID int `json:"account_id"`
 }

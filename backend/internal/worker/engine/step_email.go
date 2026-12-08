@@ -1,9 +1,12 @@
 package engine
 
 import (
+	"encoding/json"
+	"fmt"
 	"log"
 	"time"
 
+	emailapi "nas-go/api/internal/api/v1/email"
 	"nas-go/api/internal/api/v1/jobs"
 	"nas-go/api/internal/api/v1/notifications"
 	"nas-go/api/internal/config"
@@ -16,14 +19,12 @@ import (
 // reauth_required (handled in the service) and surfaces a notification, but does
 // NOT fail the step — the other accounts still sync.
 func executeEmailFetchStep(context *WorkerContext, step jobs.StepModel) error {
-	_ = step
-
 	// The e-mail feature is off (no EMAIL_TOKEN_KEY); there is nothing to fetch.
 	if context == nil || context.EmailService == nil {
 		return ErrStepSkipped
 	}
 
-	stats, err := context.EmailService.SyncEnabledAccounts()
+	stats, err := runEmailFetch(context.EmailService, step.Payload)
 	if err != nil {
 		return err
 	}
@@ -51,6 +52,20 @@ func executeEmailFetchStep(context *WorkerContext, step jobs.StepModel) error {
 		"email_sync",
 	)
 	return nil
+}
+
+func runEmailFetch(emailService emailapi.WorkerInterface, rawPayload []byte) (emailapi.SyncStats, error) {
+	if len(rawPayload) == 0 {
+		return emailService.SyncEnabledAccounts()
+	}
+	var payload emailapi.FetchStepPayload
+	if err := json.Unmarshal(rawPayload, &payload); err != nil {
+		return emailapi.SyncStats{}, fmt.Errorf("email_fetch payload: %w", err)
+	}
+	if payload.AccountID <= 0 {
+		return emailService.SyncEnabledAccounts()
+	}
+	return emailService.SyncAccount(payload.AccountID)
 }
 
 // executeEmailPrefilterStep runs the deterministic pre-filter over pending

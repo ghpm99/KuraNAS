@@ -31,6 +31,8 @@ var (
 	ErrHostNotAllowed          = errors.New("email: host not in the oauth allowlist")
 	ErrNoDeviceLink            = errors.New("email: no device-code link in progress")
 	ErrSyncUnavailable         = errors.New("email: sync dispatcher not configured")
+	ErrAccountPaused           = errors.New("email: account sync is paused")
+	ErrAccountNeedsRelink      = errors.New("email: account must be linked again")
 	ErrInvalidProvider         = errors.New("email: invalid AI provider")
 	ErrAnalysisNotFound        = errors.New("email: message not analyzed")
 )

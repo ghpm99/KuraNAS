@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
@@ -233,6 +234,7 @@ func TestEnqueueSyncCreatesThreeStepJob(t *testing.T) {
 		WillReturnRows(sqlmock.NewRows(jobCols).
 			AddRow(77, "email_sync", "normal", nil, "queued", now, nil, nil, false, ""))
 	mock.ExpectQuery(regexp.QuoteMeta(jobqueries.InsertStepQuery)).
+		WithArgs(77, "email_fetch", "queued", []byte("[]"), 0, 1, "", 0, []byte(fmt.Sprintf(`{"account_id":%d}`, id))).
 		WillReturnRows(sqlmock.NewRows(stepCols).
 			AddRow(1, 77, "email_fetch", "queued", []byte("[]"), 0, 1, "", 0, nil, now, nil, nil))
 	mock.ExpectQuery(regexp.QuoteMeta(jobqueries.InsertStepQuery)).
@@ -297,5 +299,60 @@ func TestSyncSkipsAccountsAlreadyWaitingForRelink(t *testing.T) {
 	}
 	if refreshAttempts != 1 {
 		t.Fatalf("the revoked token must not be retried every cycle, got %d refresh attempts", refreshAttempts)
+	}
+}
+
+func TestEnqueueSyncRefusesAccountsThatCannotSync(t *testing.T) {
+	cases := map[string]struct {
+		prepare       func(account *AccountModel)
+		expectedError error
+	}{
+		"paused":         {func(account *AccountModel) { account.SyncEnabled = false }, ErrAccountPaused},
+		"waiting relink": {func(account *AccountModel) { account.Status = StatusReauthRequired }, ErrAccountNeedsRelink},
+	}
+	for caseName, testCase := range cases {
+		t.Run(caseName, func(t *testing.T) {
+			repo := newFakeRepo()
+			cipher := testCipher(t)
+			service := newTestService(repo, cipher, "http://test.local")
+			id := seedAccount(t, repo, cipher, ProviderGoogle, "a@gmail.com", time.Now().Add(time.Hour))
+			repo.mu.Lock()
+			account := repo.accounts[id]
+			testCase.prepare(&account)
+			repo.accounts[id] = account
+			repo.mu.Unlock()
+
+			if _, err := service.EnqueueSync(id); !errors.Is(err, testCase.expectedError) {
+				t.Fatalf("expected %v, got %v", testCase.expectedError, err)
+			}
+		})
+	}
+}
+
+func TestSyncAccountFetchesOnlyTheRequestedAccount(t *testing.T) {
+	repo := newFakeRepo()
+	cipher := testCipher(t)
+	service := newTestService(repo, cipher, "http://test.local")
+	requestedID := seedAccount(t, repo, cipher, ProviderGoogle, "requested@gmail.com", time.Now().Add(time.Hour))
+	seedAccount(t, repo, cipher, ProviderMicrosoft, "other@outlook.com", time.Now().Add(time.Hour))
+	otherFetcher := &fakeFetcher{messages: []mailfetch.RawMessage{{ProviderMessageID: "other-1", SenderAddress: "x@outlook.com", ReceivedAt: time.Now()}}}
+	service.fetchers = map[Provider]mailfetch.Fetcher{
+		ProviderGoogle:    &fakeFetcher{messages: []mailfetch.RawMessage{{ProviderMessageID: "req-1", SenderAddress: "y@gmail.com", ReceivedAt: time.Now()}}},
+		ProviderMicrosoft: otherFetcher,
+	}
+
+	stats, err := service.SyncAccount(requestedID)
+	if err != nil {
+		t.Fatalf("SyncAccount: %v", err)
+	}
+	if stats.Accounts != 1 || stats.Fetched != 1 || len(repo.messages) != 1 {
+		t.Fatalf("expected only the requested account synced, stats=%+v stored=%d", stats, len(repo.messages))
+	}
+}
+
+func TestSyncAccountUnknownAccount(t *testing.T) {
+	service := newTestService(newFakeRepo(), testCipher(t), "http://test.local")
+	if _, err := service.SyncAccount(99); !errors.Is(err, ErrAccountNotFound) {
+		t.Fatalf("expected ErrAccountNotFound, got %v", err)
 	}
 }

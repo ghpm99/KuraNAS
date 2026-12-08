@@ -1998,6 +1998,7 @@
 	"FILES_FIND_BY_DISK_PATH_FAILED": "Não foi possível localizar o arquivo",
 	"EMAIL_ACCOUNT_LINKED": "Conta de e-mail vinculada com sucesso. Pode fechar esta janela.",
 	"EMAIL_ACCOUNT_LAST_SYNC_FAILED": "A última sincronização desta conta falhou",
+	"EMAIL_SYNC_ACCOUNT_PAUSED": "A sincronização desta conta está pausada; retome-a para sincronizar",
 	"EMAIL_ACCOUNT_LINK_FAILED": "Não foi possível vincular a conta de e-mail",
 	"EMAIL_ACCOUNT_NOT_FOUND": "Conta de e-mail não encontrada",
 	"EMAIL_ACCOUNT_REMOVED": "Conta de e-mail removida",
