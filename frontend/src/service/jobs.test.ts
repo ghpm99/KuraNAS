@@ -6,7 +6,7 @@ jest.mock('./index', () => ({
 }));
 
 import { apiBase } from './index';
-import { cancelJob, getJob, getJobSteps, listJobs, retryJob } from './jobs';
+import { cancelJob, getActiveJobCount, getJob, getJobSteps, listJobs, retryJob } from './jobs';
 
 const mockedApi = apiBase as unknown as {
 	get: jest.Mock;
@@ -87,5 +87,18 @@ describe('service/jobs', () => {
 		mockedApi.post.mockResolvedValue({ data: {} });
 
 		await expect(retryJob(7)).rejects.toThrow('invalid retried job response');
+	});
+
+	it('reads the active job count from its own endpoint', async () => {
+		mockedApi.get.mockResolvedValue({ data: { queued: 2, running: 1, total: 3 } });
+
+		await expect(getActiveJobCount()).resolves.toEqual({ queued: 2, running: 1, total: 3 });
+		expect(mockedApi.get).toHaveBeenCalledWith('/jobs/active-count');
+	});
+
+	it('rejects an active job count response without a total', async () => {
+		mockedApi.get.mockResolvedValue({ data: {} });
+
+		await expect(getActiveJobCount()).rejects.toThrow('invalid active job count response');
 	});
 });

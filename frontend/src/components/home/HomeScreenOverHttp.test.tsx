@@ -58,12 +58,24 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
         created_at: '2026-03-14T12:00:00Z',
     };
 
-    const healthyHealthRoute: Handler = () => ({
+    const healthyHealth = {
         status: 'ok',
         indexed_files: 10,
         errors_last_24h: 0,
         last_scan_at: '2026-03-14T12:00:00Z',
-    });
+    };
+    const healthyHealthRoute: Handler = () => healthyHealth;
+
+    const healthyBackupStatus = {
+        enabled: true,
+        has_run: true,
+        status: 'completed',
+        job_id: 3,
+        started_at: '2026-03-14T11:00:00Z',
+        ended_at: '2026-03-14T12:00:00Z',
+        last_error: '',
+        next_run_at: null,
+    };
 
     const populatedRoutes = (): Record<string, Handler> => ({
         '/analytics/recent-files': () => [recentFile],
@@ -72,6 +84,8 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
             counts: {},
         }),
         '/analytics/health': healthyHealthRoute,
+        '/backup/status': () => healthyBackupStatus,
+        '/jobs/active-count': () => ({ queued: 2, running: 1, total: 3 }),
         '/image/library': () => ({
             items: [
                 {
@@ -280,6 +294,87 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
         expect(await screen.findByText('HOME_INDEX_LABEL')).toBeInTheDocument();
         expect(requestedUrls()).toEqual(['/analytics/health']);
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('highlights a failed backup with its error and links to the backup settings', async () => {
+        const routes = populatedRoutes();
+        routes['/backup/status'] = () => ({
+            ...healthyBackupStatus,
+            status: 'failed',
+            last_error: 'destination unreachable',
+        });
+        installServer(routes);
+        renderHome();
+
+        const backupLink = (await screen.findByText('destination unreachable')).closest('a');
+        expect(backupLink).toHaveAttribute('href', '/settings#backup');
+        expect(backupLink).toHaveAttribute('data-problem', 'true');
+        expect(backupLink).toHaveAccessibleName('HOME_PROBLEM_LABEL: HOME_BACKUP_LABEL');
+        expect(document.querySelectorAll('[data-problem="true"]')).toHaveLength(1);
+    });
+
+    it('highlights a partially failed backup even without an error message', async () => {
+        const routes = populatedRoutes();
+        routes['/backup/status'] = () => ({
+            ...healthyBackupStatus,
+            status: 'partial_fail',
+            last_error: '',
+        });
+        installServer(routes);
+        renderHome();
+
+        const backupLink = (await screen.findByText('HOME_BACKUP_LABEL')).closest('a');
+        expect(backupLink).toHaveAttribute('href', '/settings#backup');
+        expect(backupLink).toHaveAttribute('data-problem', 'true');
+    });
+
+    it('highlights an indexing in error and links to the indexing settings', async () => {
+        const routes = populatedRoutes();
+        routes['/analytics/health'] = () => ({ ...healthyHealth, status: 'error' });
+        installServer(routes);
+        renderHome();
+
+        const indexingLink = (await screen.findByText('HOME_INDEX_LABEL')).closest('a');
+        expect(indexingLink).toHaveAttribute('href', '/settings#indexing');
+        expect(indexingLink).toHaveAttribute('data-problem', 'true');
+        expect(screen.getByText('HOME_BACKUP_UP_TO_DATE').closest('a')).not.toHaveAttribute(
+            'data-problem'
+        );
+    });
+
+    it('highlights indexing when the last 24 hours had errors', async () => {
+        const routes = populatedRoutes();
+        routes['/analytics/health'] = () => ({ ...healthyHealth, errors_last_24h: 4 });
+        installServer(routes);
+        renderHome();
+
+        const errorsLink = (await screen.findByText('HOME_ERRORS_LABEL')).closest('a');
+        expect(errorsLink).toHaveAttribute('data-problem', 'true');
+    });
+
+    it('shows the tasks in progress linking to the tasks screen', async () => {
+        installServer(populatedRoutes());
+        renderHome();
+
+        const jobsLink = (await screen.findByText('HOME_JOBS_IN_PROGRESS')).closest('a');
+        expect(jobsLink).toHaveAttribute('href', '/jobs');
+        expect(jobsLink).not.toHaveAttribute('data-problem');
+        expect(screen.getByText('HOME_JOBS_BREAKDOWN')).toBeInTheDocument();
+    });
+
+    it.each([
+        ['/backup/status', 'backup down'],
+        ['/jobs/active-count', 'jobs down'],
+    ])('shows an error only for the part whose %s endpoint fails', async (url, message) => {
+        const routes = populatedRoutes();
+        routes[url] = serverFailure(500, message);
+        installServer(routes);
+        renderHome();
+
+        expect(await screen.findByText(message)).toBeInTheDocument();
+        expect(screen.getByText('HOME_STORAGE_LABEL')).toBeInTheDocument();
+        expect(screen.getByText('HOME_INDEX_LABEL')).toBeInTheDocument();
+        expect(screen.getAllByRole('alert')).toHaveLength(1);
     });
 
     it('asks the favorites block for the most recently starred files', async () => {

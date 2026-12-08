@@ -31,7 +31,7 @@ describe('components/home/HomeScreen without any service mock', () => {
         renderHome();
 
         expect(screen.getByText('HOME_PAGE_TITLE')).toBeInTheDocument();
-        await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(7), {
+        await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(9), {
             timeout: 8000,
         });
         expect(screen.queryByText('HOME_RECENT_EMPTY')).not.toBeInTheDocument();

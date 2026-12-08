@@ -70,3 +70,9 @@ const TERMINAL_JOB_STATUSES: readonly JobStatus[] = ['completed', 'failed', 'can
 
 export const isJobFinished = (status: JobStatus): boolean =>
 	TERMINAL_JOB_STATUSES.includes(status);
+
+export type ActiveJobCount = {
+	queued: number;
+	running: number;
+	total: number;
+};

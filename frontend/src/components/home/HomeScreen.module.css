@@ -344,6 +344,25 @@
     background: rgba(var(--app-color-ink-rgb), 0.03);
 }
 
+.statusCardLink {
+    color: inherit;
+    text-decoration: none;
+}
+
+.statusCardLink:hover {
+    border-color: var(--app-color-text-secondary);
+}
+
+.statusCardProblem {
+    border-color: var(--app-color-danger);
+    background: color-mix(in srgb, var(--app-color-danger) 8%, transparent);
+}
+
+.statusCardProblem .statusLabel,
+.statusCardProblem .statusValue {
+    color: var(--app-color-danger);
+}
+
 .statusLabel {
     display: inline-flex;
     align-items: center;

@@ -1,5 +1,5 @@
 import { apiBase } from '@/service';
-import type { Job, JobStep, ListJobsParams } from '@/types/jobs';
+import type { ActiveJobCount, Job, JobStep, ListJobsParams } from '@/types/jobs';
 import type { Pagination } from '@/types/pagination';
 
 export const getJob = async (id: number): Promise<Job> => {
@@ -41,6 +41,14 @@ export const retryJob = async (id: number): Promise<Job> => {
 	const response = await apiBase.post<Job>(`/jobs/${id}/retry`);
 	if (typeof response.data?.id !== 'number') {
 		throw new Error('invalid retried job response');
+	}
+	return response.data;
+};
+
+export const getActiveJobCount = async (): Promise<ActiveJobCount> => {
+	const response = await apiBase.get<ActiveJobCount>('/jobs/active-count');
+	if (typeof response.data?.total !== 'number') {
+		throw new Error('invalid active job count response');
 	}
 	return response.data;
 };
