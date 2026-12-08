@@ -81,6 +81,44 @@ describe('components/settings/EmailSettingsSection (seam)', () => {
 		);
 	});
 
+	it('linking Microsoft issues POST device-code, shows the code and follows the status until linked', async () => {
+		let accountListRequests = 0;
+		mockedApi.get.mockImplementation((url: string) => {
+			if (url === '/email/status') return Promise.resolve({ data: allConfiguredStatus });
+			if (url === '/email/accounts') {
+				accountListRequests += 1;
+				return Promise.resolve({ data: accounts });
+			}
+			if (url === '/email/settings/provider')
+				return Promise.resolve({ data: { provider: 'ollama' } });
+			if (url === '/email/accounts/microsoft/device-code/status')
+				return Promise.resolve({ data: { status: 'linked' } });
+			return Promise.reject(new Error(`unexpected GET ${url}`));
+		});
+		mockedApi.post.mockResolvedValue({
+			data: {
+				user_code: 'ABCD-1234',
+				verification_uri: 'https://microsoft.com/devicelogin',
+				expires_in: 900,
+				message: 'Abra o endereço e digite o código',
+			},
+		});
+		renderSection();
+		await screen.findByText('owner@gmail.com');
+		const accountRequestsBeforeLink = accountListRequests;
+
+		fireEvent.click(screen.getByText('SETTINGS_EMAIL_ADD_MICROSOFT'));
+
+		await waitFor(() =>
+			expect(mockedApi.post).toHaveBeenCalledWith('/email/accounts/microsoft/device-code')
+		);
+		expect(await screen.findByText('ABCD-1234')).toBeInTheDocument();
+		expect(screen.getByText('Abra o endereço e digite o código')).toBeInTheDocument();
+		expect(await screen.findByText('SETTINGS_EMAIL_DEVICE_LINKED')).toBeInTheDocument();
+		expect(mockedApi.get).toHaveBeenCalledWith('/email/accounts/microsoft/device-code/status');
+		await waitFor(() => expect(accountListRequests).toBeGreaterThan(accountRequestsBeforeLink));
+	});
+
 	const chooseProvider = async (labelKey: string) => {
 		fireEvent.mouseDown(screen.getByRole('combobox'));
 		const listbox = await screen.findByRole('listbox');

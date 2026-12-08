@@ -371,14 +371,19 @@ func TestGetProviderHandler(t *testing.T) {
 }
 
 func TestSetProviderHandler(t *testing.T) {
+	var decodedProvider string
 	router := newTestRouter(&mockService{
 		setProviderFn: func(provider string) (ProviderPreferenceDto, error) {
+			decodedProvider = provider
 			return ProviderPreferenceDto{Provider: provider}, nil
 		},
 	})
 	w := performRequest(router, http.MethodPut, "/email/settings/provider", `{"provider":"anthropic"}`)
 	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), "anthropic") {
 		t.Fatalf("status=%d body=%s", w.Code, w.Body.String())
+	}
+	if decodedProvider != "anthropic" {
+		t.Fatalf("the handler must decode the provider from the body, got %q", decodedProvider)
 	}
 }
 
