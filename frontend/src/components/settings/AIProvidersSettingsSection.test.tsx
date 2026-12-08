@@ -3,6 +3,10 @@ import AIProvidersSettingsSection from './AIProvidersSettingsSection';
 import useAIProvidersSettings from './useAIProvidersSettings';
 
 jest.mock('./useAIProvidersSettings');
+jest.mock('./AIProviderSettingsCard', () => ({
+	__esModule: true,
+	default: ({ provider }: { provider: { name: string } }) => <span>{provider.name}</span>,
+}));
 
 const mockedUseHook = useAIProvidersSettings as jest.Mock;
 
@@ -42,7 +46,6 @@ const baseHook = {
 	],
 	isLoading: false,
 	hasError: false,
-	isSaving: false,
 	ollamaStatus: {
 		reachable: true,
 		version: '0.5.0',
@@ -50,10 +53,6 @@ const baseHook = {
 		models: [{ name: 'llama3.1:latest', size: 1024, digest: 'abc', modified_at: '', parameter_size: '8B' }],
 	},
 	ollamaLoading: false,
-	toggleEnabled: jest.fn(),
-	setField: jest.fn(),
-	setParam: jest.fn(),
-	saveProvider: jest.fn(),
 	pullModelName: '',
 	setPullModelName: jest.fn(),
 	handlePull: jest.fn(),
@@ -80,19 +79,7 @@ describe('components/settings/AIProvidersSettingsSection', () => {
 
 		expect(screen.getByText('ollama')).toBeInTheDocument();
 		expect(screen.getByText('openai')).toBeInTheDocument();
-		// cloud provider without a key is flagged
-		expect(screen.getByText('AI_PROVIDERS_NO_API_KEY')).toBeInTheDocument();
-		// installed model is listed
 		expect(screen.getByText('llama3.1:latest')).toBeInTheDocument();
-	});
-
-	it('saves a provider when the save button is clicked', () => {
-		render(<AIProvidersSettingsSection />);
-
-		const saveButtons = screen.getAllByText('AI_PROVIDERS_SAVE');
-		fireEvent.click(saveButtons[0]!);
-
-		expect(baseHook.saveProvider).toHaveBeenCalledWith('ollama');
 	});
 
 	it('triggers a model pull', () => {
@@ -186,48 +173,4 @@ describe('components/settings/AIProvidersSettingsSection', () => {
 		expect(screen.getByText(/Q4_0/)).toBeInTheDocument();
 	});
 
-	it('renders empty inputs when a provider has no tuning params', () => {
-		mockedUseHook.mockReturnValue({
-			...baseHook,
-			providers: [{ ...baseHook.providers[0], params: {} }],
-		});
-		render(<AIProvidersSettingsSection />);
-
-		expect(screen.getByLabelText('AI_PROVIDERS_TIMEOUT')).toHaveValue(null);
-		expect(screen.getByLabelText('AI_PROVIDERS_KEEP_ALIVE')).toHaveValue('');
-	});
-
-	it('edits provider fields and params through the inputs', () => {
-		const { container } = render(<AIProvidersSettingsSection />);
-
-		fireEvent.change(screen.getAllByLabelText('AI_PROVIDERS_MODEL')[0]!, {
-			target: { value: 'qwen2.5' },
-		});
-		expect(baseHook.setField).toHaveBeenCalledWith('ollama', 'model', 'qwen2.5');
-
-		fireEvent.change(screen.getAllByLabelText('AI_PROVIDERS_BASE_URL')[0]!, {
-			target: { value: 'http://nas:11434' },
-		});
-		expect(baseHook.setField).toHaveBeenCalledWith('ollama', 'base_url', 'http://nas:11434');
-
-		fireEvent.change(screen.getAllByLabelText('AI_PROVIDERS_PRIORITY')[0]!, {
-			target: { value: '3' },
-		});
-		expect(baseHook.setField).toHaveBeenCalledWith('ollama', 'priority', 3);
-
-		fireEvent.change(screen.getAllByLabelText('AI_PROVIDERS_TIMEOUT')[0]!, {
-			target: { value: '300' },
-		});
-		expect(baseHook.setParam).toHaveBeenCalledWith('ollama', 'timeout_seconds', 300);
-
-		fireEvent.change(screen.getByLabelText('AI_PROVIDERS_KEEP_ALIVE'), {
-			target: { value: '30m' },
-		});
-		expect(baseHook.setParam).toHaveBeenCalledWith('ollama', 'keep_alive', '30m');
-
-		// ollama starts enabled, so clicking its switch toggles it off
-		const switches = container.querySelectorAll('input[type="checkbox"]');
-		fireEvent.click(switches[0]!);
-		expect(baseHook.toggleEnabled).toHaveBeenCalledWith('ollama', false);
-	});
 });

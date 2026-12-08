@@ -229,6 +229,7 @@ Ordem: 29–38 → 39–45 → 46–50.
   - [x] 91.1. Backup: salva ao alterar com `useSectionAutoSave` (genérico para um objeto de configurações, reaproveitado nas próximas); sai o Salvar e o snackbar; recusa volta ao salvo com a mensagem no campo ou na seção.
   - [x] 91.2. Tiering: salva ao alterar com `useSectionAutoSave` (agora com teste próprio); tela em MiB, grava bytes; sai o Salvar. Saem também as validações de objeto inteiro que ficaram sem uso (`isTieringNumbersValid`, `isBackupNumbersValid`, `withoutFieldError`).
   - [x] 91.3. Desligamento: salva ao alterar (switch na hora; horário e período de aviso com debounce e ao sair do campo; "Sugerir horário" salva pelo mesmo caminho); a próxima execução vem da resposta do PUT; recusa do servidor (sem `field`) aparece na seção e volta ao valor salvo; payload malformado vira erro de carga com "Tentar de novo".
+  - [x] 91.4. Provedores de IA: um cartão por provedor (`AIProviderSettingsCard` + `useAIProviderAutoSave`), cada um salva ao alterar com um PUT só do provedor; `params` remontado preservando chaves não editáveis; prioridade e tempo-limite inválidos não são enviados; saem o Salvar por provedor e os snackbars.
 - [ ] 92. Autoplay do próximo vídeo lê o padrão do cliente enquanto as configurações carregam: verificar e corrigir em dispositivo novo — `RN-09`, `CA-07`.
 - [ ] 93. Índice lateral agrupado (Geral, Arquivos, Rede, Mídia e IA, Sistema; lista em tela estreita) e seções faltantes `update`, `about`, `trash` — `RN-06`, `RF-01`.
 - [ ] 94. Busca dentro das configurações — `RF-02`. Depende da 93.

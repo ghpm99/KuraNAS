@@ -1,6 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { updateAIProvider } from '@/service/aiProviders';
 import { deleteOllamaModel, pullOllamaModel } from '@/service/ollama';
 import useAIProvidersSettings from './useAIProvidersSettings';
 
@@ -25,7 +24,6 @@ jest.mock('notistack', () => ({
 
 jest.mock('@/service/aiProviders', () => ({
 	getAIProviders: jest.fn(),
-	updateAIProvider: jest.fn(),
 }));
 
 jest.mock('@/service/ollama', () => ({
@@ -41,7 +39,6 @@ jest.mock('@/service/jobs', () => ({
 const mockedUseQuery = useQuery as jest.Mock;
 const mockedUseMutation = useMutation as jest.Mock;
 const mockedUseQueryClient = useQueryClient as jest.Mock;
-const mockedUpdateAIProvider = updateAIProvider as jest.Mock;
 const mockedPullModel = pullOllamaModel as jest.Mock;
 const mockedDeleteModel = deleteOllamaModel as jest.Mock;
 
@@ -109,71 +106,8 @@ describe('components/settings/useAIProvidersSettings', () => {
 				isPending: false,
 			})
 		);
-		mockedUpdateAIProvider.mockResolvedValue(providersData[0]);
 		mockedPullModel.mockResolvedValue({ job_id: 99 });
 		mockedDeleteModel.mockResolvedValue(undefined);
-	});
-
-	it('merges providers with local edits via setField and setParam', () => {
-		const { result } = renderHook(() => useAIProvidersSettings());
-
-		act(() => {
-			result.current.setField('ollama', 'model', 'qwen2.5');
-			result.current.setParam('ollama', 'timeout_seconds', 300);
-			// second param edit merges onto the already-edited params
-			result.current.setParam('ollama', 'max_retries', 5);
-		});
-
-		const ollama = result.current.providers.find((p) => p.name === 'ollama');
-		expect(ollama?.model).toBe('qwen2.5');
-		expect(ollama?.params.timeout_seconds).toBe(300);
-		expect(ollama?.params.max_retries).toBe(5);
-		// untouched param preserved
-		expect(ollama?.params.keep_alive).toBe('5m');
-	});
-
-	it('toggles a provider enabled and persists the override', async () => {
-		const { result } = renderHook(() => useAIProvidersSettings());
-
-		await act(async () => {
-			await result.current.toggleEnabled('ollama', true);
-		});
-
-		expect(mockedUpdateAIProvider).toHaveBeenCalledWith(
-			'ollama',
-			expect.objectContaining({ enabled: true, model: 'llama3.1' })
-		);
-		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('AI_PROVIDERS_ENABLED', { variant: 'success' });
-	});
-
-	it('disables a provider with the matching message', async () => {
-		const { result } = renderHook(() => useAIProvidersSettings());
-
-		await act(async () => {
-			await result.current.toggleEnabled('ollama', false);
-		});
-
-		expect(mockedUpdateAIProvider).toHaveBeenCalledWith(
-			'ollama',
-			expect.objectContaining({ enabled: false })
-		);
-		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('AI_PROVIDERS_DISABLED', { variant: 'success' });
-	});
-
-	it('saves edited provider fields', async () => {
-		const { result } = renderHook(() => useAIProvidersSettings());
-
-		act(() => {
-			result.current.setParam('openai', 'timeout_seconds', 45);
-		});
-		await act(async () => {
-			await result.current.saveProvider('openai');
-		});
-
-		expect(mockedUpdateAIProvider).toHaveBeenCalledWith(
-			'openai',
-			expect.objectContaining({ params: expect.objectContaining({ timeout_seconds: 45 }) })
-		);
 	});
 
 	it('starts a model pull', async () => {
@@ -199,17 +133,6 @@ describe('components/settings/useAIProvidersSettings', () => {
 
 		expect(mockedDeleteModel).toHaveBeenCalledWith('llama3.1:latest');
 		expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['ollama-status'] });
-	});
-
-	it('surfaces an error snackbar when saving fails', async () => {
-		mockedUpdateAIProvider.mockRejectedValue(new Error('boom'));
-		const { result } = renderHook(() => useAIProvidersSettings());
-
-		await act(async () => {
-			await result.current.saveProvider('ollama');
-		});
-
-		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('AI_PROVIDERS_SAVE_ERROR', { variant: 'error' });
 	});
 
 	it('surfaces an error snackbar when the pull request fails', async () => {
@@ -259,17 +182,6 @@ describe('components/settings/useAIProvidersSettings', () => {
 		});
 
 		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('AI_OLLAMA_PULL_COMPLETED', { variant: 'success' });
-	});
-
-	it('ignores toggle and save for an unknown provider', async () => {
-		const { result } = renderHook(() => useAIProvidersSettings());
-
-		await act(async () => {
-			await result.current.toggleEnabled('bogus' as never, true);
-			await result.current.saveProvider('bogus' as never);
-		});
-
-		expect(mockedUpdateAIProvider).not.toHaveBeenCalled();
 	});
 
 	it('handles missing provider and status data gracefully', () => {

@@ -3,10 +3,9 @@ import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import LinearProgress from '@mui/material/LinearProgress';
-import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
-import type { AIProviderDto } from '@/types/aiProviders';
 import JobDetailLink from '@/components/jobs/JobDetailLink';
+import AIProviderSettingsCard from './AIProviderSettingsCard';
 import useAIProvidersSettings from './useAIProvidersSettings';
 import styles from './AIProvidersSettingsSection.module.css';
 
@@ -32,13 +31,8 @@ const AIProvidersSettingsSection = ({ className = '' }: AIProvidersSettingsSecti
 		providers,
 		isLoading,
 		hasError,
-		isSaving,
 		ollamaStatus,
 		ollamaLoading,
-		toggleEnabled,
-		setField,
-		setParam,
-		saveProvider,
 		pullModelName,
 		setPullModelName,
 		handlePull,
@@ -63,97 +57,6 @@ const AIProvidersSettingsSection = ({ className = '' }: AIProvidersSettingsSecti
 		);
 	}
 
-	const renderProvider = (provider: AIProviderDto) => {
-		const missingKey = provider.requires_api_key && !provider.api_key_configured;
-		const showBaseUrl = provider.name !== 'anthropic';
-
-		return (
-			<div key={provider.name} className={styles.provider}>
-				<div className={styles.providerHeader}>
-					<span className={styles.providerName}>
-						{provider.name}
-						{missingKey ? (
-							<Chip size="small" color="warning" label={t('AI_PROVIDERS_NO_API_KEY')} />
-						) : null}
-						{provider.enabled ? (
-							<Chip size="small" color="success" label={t('AI_PROVIDERS_ACTIVE')} variant="outlined" />
-						) : null}
-					</span>
-					<Switch
-						checked={provider.enabled}
-						onChange={(_, checked) => void toggleEnabled(provider.name, checked)}
-						disabled={isSaving || missingKey}
-					/>
-				</div>
-
-				<div className={styles.fields}>
-					<TextField
-						size="small"
-						label={t('AI_PROVIDERS_MODEL')}
-						value={provider.model}
-						onChange={(event) => setField(provider.name, 'model', event.target.value)}
-						disabled={isSaving}
-					/>
-					{showBaseUrl ? (
-						<TextField
-							size="small"
-							label={t('AI_PROVIDERS_BASE_URL')}
-							value={provider.base_url}
-							onChange={(event) => setField(provider.name, 'base_url', event.target.value)}
-							disabled={isSaving}
-						/>
-					) : (
-						<span />
-					)}
-					<TextField
-						size="small"
-						type="number"
-						label={t('AI_PROVIDERS_PRIORITY')}
-						value={String(provider.priority)}
-						onChange={(event) =>
-							setField(provider.name, 'priority', Number(event.target.value) || 0)
-						}
-						disabled={isSaving}
-					/>
-					<Button
-						variant="outlined"
-						onClick={() => void saveProvider(provider.name)}
-						disabled={isSaving}
-					>
-						{t('AI_PROVIDERS_SAVE')}
-					</Button>
-				</div>
-
-				<div className={styles.fields}>
-					<TextField
-						size="small"
-						type="number"
-						label={t('AI_PROVIDERS_TIMEOUT')}
-						value={String(provider.params.timeout_seconds ?? '')}
-						onChange={(event) =>
-							setParam(provider.name, 'timeout_seconds', Number(event.target.value) || 0)
-						}
-						disabled={isSaving}
-						helperText={provider.name === 'ollama' ? t('AI_PROVIDERS_TIMEOUT_HINT') : undefined}
-					/>
-					{provider.name === 'ollama' ? (
-						<TextField
-							size="small"
-							label={t('AI_PROVIDERS_KEEP_ALIVE')}
-							value={provider.params.keep_alive ?? ''}
-							onChange={(event) => setParam(provider.name, 'keep_alive', event.target.value)}
-							disabled={isSaving}
-						/>
-					) : (
-						<span />
-					)}
-					<span />
-					<span />
-				</div>
-			</div>
-		);
-	};
-
 	const ollamaEnabled = providers.some(
 		(provider) => provider.name === 'ollama' && provider.enabled
 	);
@@ -168,7 +71,9 @@ const AIProvidersSettingsSection = ({ className = '' }: AIProvidersSettingsSecti
 			{hasError ? <Alert severity="error">{t('AI_PROVIDERS_LOAD_ERROR')}</Alert> : null}
 			<Alert severity="info">{t('AI_PROVIDERS_FALLBACK_HINT')}</Alert>
 
-			{providers.map(renderProvider)}
+			{providers.map((provider) => (
+				<AIProviderSettingsCard key={provider.name} provider={provider} />
+			))}
 
 			{ollamaEnabled ? (
 				<div className={styles.ollamaPanel}>
