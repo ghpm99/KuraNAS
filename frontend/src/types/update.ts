@@ -1,3 +1,8 @@
+export interface ApplyUpdateResponse {
+    message?: string;
+    restart_required?: boolean;
+}
+
 export interface UpdateStatus {
     current_version: string;
     latest_version: string;

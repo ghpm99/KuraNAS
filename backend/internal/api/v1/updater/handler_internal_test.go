@@ -17,10 +17,12 @@ import (
 type updaterServiceMock struct {
 	checkFn    func() (UpdateStatusDto, error)
 	downloadFn func() error
+	restarts   bool
 }
 
 func (m *updaterServiceMock) CheckForUpdate() (UpdateStatusDto, error) { return m.checkFn() }
 func (m *updaterServiceMock) DownloadAndApply() error                  { return m.downloadFn() }
+func (m *updaterServiceMock) RestartsAfterApply() bool                 { return m.restarts }
 
 type updaterLoggerMock struct{ logger.LoggerServiceInterface }
 
@@ -113,6 +115,45 @@ func TestApplyUpdateHandlerRefusalsRespondConflictWithTranslatedMessage(t *testi
 			}
 			if recorder.Code != http.StatusConflict || body.Error == tc.messageKey || body.Error != i18n.GetMessage(tc.messageKey) {
 				t.Fatalf("expected 409 with %s, got %d %q", tc.messageKey, recorder.Code, body.Error)
+			}
+		})
+	}
+}
+
+func TestApplyUpdateHandlerReportsWhetherRestartIsRequired(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	if err := i18n.LoadTranslations(); err != nil {
+		t.Fatalf("failed to load translations: %v", err)
+	}
+	cases := []struct {
+		name                   string
+		restartsOnItsOwn       bool
+		expectedMessageKey     string
+		expectedRestartRequire bool
+	}{
+		{"restarts by itself", true, "UPDATE_APPLIED", false},
+		{"needs manual restart", false, "UPDATE_APPLIED_RESTART_REQUIRED", true},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			service := &updaterServiceMock{downloadFn: func() error { return nil }, restarts: tc.restartsOnItsOwn}
+			router := gin.New()
+			router.POST("/update/apply", NewHandler(service, &updaterLoggerMock{}).ApplyUpdateHandler)
+
+			recorder := httptest.NewRecorder()
+			router.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/update/apply", nil))
+
+			var body struct {
+				Message         string `json:"message"`
+				RestartRequired bool   `json:"restart_required"`
+			}
+			if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
+				t.Fatalf("invalid body: %v", err)
+			}
+			expectedMessage := i18n.GetMessage(tc.expectedMessageKey)
+			if recorder.Code != http.StatusOK || body.Message != expectedMessage || body.Message == tc.expectedMessageKey || body.RestartRequired != tc.expectedRestartRequire {
+				t.Fatalf("unexpected response %d %+v", recorder.Code, body)
 			}
 		})
 	}

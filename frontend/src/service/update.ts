@@ -1,4 +1,4 @@
-import { UpdateStatus } from '@/types/update';
+import { ApplyUpdateResponse, UpdateStatus } from '@/types/update';
 import { apiBase } from '.';
 
 export const getUpdateStatus = async () => {
@@ -7,6 +7,6 @@ export const getUpdateStatus = async () => {
 };
 
 export const applyUpdate = async () => {
-    const response = await apiBase.post('/update/apply');
+    const response = await apiBase.post<ApplyUpdateResponse>('/update/apply');
     return response.data;
 };

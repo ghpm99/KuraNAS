@@ -61,7 +61,15 @@ func (handler *Handler) ApplyUpdateHandler(c *gin.Context) {
 	}
 
 	handler.logService.CompleteWithSuccessLog(loggerModel)
-	c.JSON(http.StatusOK, gin.H{"message": i18n.GetMessage("UPDATE_APPLIED")})
+	restartsOnItsOwn := handler.service.RestartsAfterApply()
+	messageKey := "UPDATE_APPLIED"
+	if !restartsOnItsOwn {
+		messageKey = "UPDATE_APPLIED_RESTART_REQUIRED"
+	}
+	c.JSON(http.StatusOK, gin.H{
+		"message":          i18n.GetMessage(messageKey),
+		"restart_required": !restartsOnItsOwn,
+	})
 }
 
 func refusalTranslationKey(err error) (string, bool) {

@@ -708,6 +708,7 @@
 	"ERROR_ANALYTICS_INVALID_DUPLICATES_TYPE": "Tipo de duplicadas inválido. Use image ou omita o parâmetro.",
 	"ERROR_ANALYTICS_INVALID_DUPLICATE_GROUPS_TYPE": "Tipo de duplicadas inválido. Use image, audio, video, document ou other, ou omita o parâmetro.",
 	"UPDATE_APPLIED": "Atualização aplicada com sucesso. Reiniciando...",
+	"UPDATE_APPLIED_RESTART_REQUIRED": "Atualização aplicada. Reinicie o serviço do KuraNAS para começar a usar a nova versão.",
 	"ANALYTICS_PAGE_TITLE": "Analytics de Arquivos",
 	"ANALYTICS_PAGE_DESCRIPTION": "Análise detalhada do uso de armazenamento e distribuição de arquivos",
 	"ANALYTICS_REFRESH": "Atualizar Dados",

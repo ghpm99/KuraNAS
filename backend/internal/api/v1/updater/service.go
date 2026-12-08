@@ -62,6 +62,10 @@ func NewService() *Service {
 	return &Service{}
 }
 
+func (s *Service) RestartsAfterApply() bool {
+	return s.shutdownFn != nil
+}
+
 func (s *Service) SetShutdownFn(fn func()) {
 	s.shutdownFn = fn
 }

@@ -275,3 +275,14 @@ func TestShutdownFnCalled(t *testing.T) {
 		t.Fatalf("expected shutdownFn to be called")
 	}
 }
+
+func TestRestartsAfterApplyDependsOnShutdownFn(t *testing.T) {
+	service := NewService()
+	if service.RestartsAfterApply() {
+		t.Fatal("expected no automatic restart without shutdownFn")
+	}
+	service.SetShutdownFn(func() {})
+	if !service.RestartsAfterApply() {
+		t.Fatal("expected automatic restart once shutdownFn is set")
+	}
+}

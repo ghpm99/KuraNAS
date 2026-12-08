@@ -119,10 +119,16 @@ export const useAboutScreen = () => {
         refetchOnWindowFocus: false,
     });
 
+    const [restartNotice, setRestartNotice] = useState<string | null>(null);
+
     const { mutate: triggerUpdate, isPending: isApplyingUpdate } = useMutation({
         mutationFn: applyUpdate,
-        onSuccess: () => {
-            enqueueSnackbar(t('UPDATE_APPLIED'), { variant: 'success' });
+        onSuccess: (applyResponse) => {
+            const serverMessage = applyResponse?.message ?? t('UPDATE_APPLIED');
+            if (applyResponse?.restart_required) {
+                setRestartNotice(serverMessage);
+            }
+            enqueueSnackbar(serverMessage, { variant: 'success' });
         },
         onError: (applyError) => {
             enqueueSnackbar(extractBackendErrorMessage(applyError) ?? t('ERROR_UPDATE_APPLY'), {
@@ -184,5 +190,6 @@ export const useAboutScreen = () => {
         isUpdateError,
         isApplyingUpdate,
         triggerUpdate,
+        restartNotice,
     };
 };

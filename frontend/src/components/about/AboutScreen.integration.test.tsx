@@ -101,4 +101,31 @@ describe('components/about/AboutScreen (seam)', () => {
 
 		expect(await screen.findByText('ERROR_UPDATE_APPLY')).toBeInTheDocument();
 	});
+
+	it('keeps a persistent message when the server says a restart is required', async () => {
+		const restartMessage = 'Reinicie o serviço do KuraNAS para começar a usar a nova versão.';
+		mockedApi.post.mockResolvedValue({
+			data: { message: restartMessage, restart_required: true },
+		});
+		renderAbout();
+
+		fireEvent.click(await screen.findByText('ABOUT_UPDATE_APPLY'));
+
+		expect(await screen.findByTestId('update-restart-notice')).toHaveTextContent(
+			restartMessage
+		);
+		expect(mockedApi.post).toHaveBeenCalledWith('/update/apply');
+	});
+
+	it('shows no persistent alert when the server restarts on its own', async () => {
+		mockedApi.post.mockResolvedValue({
+			data: { message: 'Reiniciando...', restart_required: false },
+		});
+		renderAbout();
+
+		fireEvent.click(await screen.findByText('ABOUT_UPDATE_APPLY'));
+
+		expect(await screen.findByText('Reiniciando...')).toBeInTheDocument();
+		expect(screen.queryByTestId('update-restart-notice')).not.toBeInTheDocument();
+	});
 });

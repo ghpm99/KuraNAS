@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Button, Chip, CircularProgress } from '@mui/material';
+import { Alert, Button, Chip, CircularProgress } from '@mui/material';
 import { Copy, Download, ExternalLink, Wand2 } from 'lucide-react';
 import { appRoutes } from '@/app/routes';
 import PageContainer from '@/components/layout/PageContainer';
@@ -23,6 +23,7 @@ const AboutScreen = () => {
         isUpdateError,
         isApplyingUpdate,
         triggerUpdate,
+        restartNotice,
     } = useAboutScreen();
 
     return (
@@ -182,6 +183,12 @@ const AboutScreen = () => {
                                             : t('ABOUT_UPDATE_APPLY')}
                                     </Button>
                                 </div>
+                            )}
+
+                            {restartNotice && (
+                                <Alert severity="info" data-testid="update-restart-notice">
+                                    {restartNotice}
+                                </Alert>
                             )}
                         </>
                     )}
