@@ -125,7 +125,7 @@ describe('components/configWizard/useConfigWizard', () => {
         await act(async () => {
             await result.current.runPathTest('ENTRY_POINT');
         });
-        expect(result.current.pathTestResult).toEqual({ ok: false, message: 'path' });
+        expect(result.current.pathTestResults).toEqual({ ENTRY_POINT: { ok: false, message: 'path' } });
     });
 
     it('surfaces the translated backend error on save failure', async () => {

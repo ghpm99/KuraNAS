@@ -195,7 +195,7 @@ describe('components/configWizard/ConfigWizardScreen', () => {
         expect(screen.getByText('ENV_TOKEN_KEY_WARNING')).toBeInTheDocument();
     });
 
-    it('requires confirmation before saving a dangerous change', async () => {
+    it('masks secret changes in the review list and requires confirmation before saving a dangerous change', async () => {
         mockedGetEnvConfig.mockResolvedValue(sampleConfig);
         mockedUpdateEnvConfig.mockResolvedValue({ ...sampleConfig, restart_required: true });
 
@@ -212,7 +212,6 @@ describe('components/configWizard/ConfigWizardScreen', () => {
 
         clickNext(5);
 
-        // Secret changes are masked in the review list.
         expect(screen.getByText('••••••')).toBeInTheDocument();
 
         const saveButton = screen.getByRole('button', { name: 'ENV_SAVE' });
@@ -243,6 +242,158 @@ describe('components/configWizard/ConfigWizardScreen', () => {
 
         fireEvent.click(screen.getByRole('button', { name: 'ENV_BACK' }));
         expect(screen.getByLabelText('ENV_FIELD_WORKER_MAX_CONCURRENT_JOBS')).toBeInTheDocument();
+    });
+
+    const configWithDatabasePort: EnvConfig = {
+        ...sampleConfig,
+        fields: [
+            ...sampleConfig.fields,
+            { key: 'DB_PORT', group: 'database', kind: 'string', value: '5432', configured: true, dangerous: true },
+        ],
+    };
+
+    it('blocks Next and shows the message under the field when the database port is out of range', async () => {
+        mockedGetEnvConfig.mockResolvedValue(configWithDatabasePort);
+
+        renderWizard();
+        await waitFor(() => screen.getByLabelText('ENV_FIELD_LANGUAGE'));
+        clickNext(1);
+
+        const portInput = screen.getByLabelText('ENV_FIELD_DB_PORT');
+        fireEvent.change(portInput, { target: { value: '99999' } });
+
+        expect(portInput).toHaveAttribute('aria-invalid', 'true');
+        expect(screen.getByText('ERROR_ENV_PORT_OUT_OF_RANGE')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'ENV_NEXT' })).toBeDisabled();
+    });
+
+    it('blocks Next when a required field is cleared and allows it once filled', async () => {
+        mockedGetEnvConfig.mockResolvedValue(sampleConfig);
+
+        renderWizard();
+        await waitFor(() => screen.getByLabelText('ENV_FIELD_ENTRY_POINT'));
+
+        fireEvent.change(screen.getByLabelText('ENV_FIELD_ENTRY_POINT'), { target: { value: '' } });
+        expect(screen.getByText('ENV_VALIDATION_REQUIRED')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'ENV_NEXT' })).toBeDisabled();
+
+        fireEvent.change(screen.getByLabelText('ENV_FIELD_ENTRY_POINT'), { target: { value: '/data' } });
+        expect(screen.getByRole('button', { name: 'ENV_NEXT' })).toBeEnabled();
+    });
+
+    it('allows Next with valid values on every step', async () => {
+        mockedGetEnvConfig.mockResolvedValue(configWithDatabasePort);
+
+        renderWizard();
+        await waitFor(() => screen.getByLabelText('ENV_FIELD_LANGUAGE'));
+
+        expect(screen.getByRole('button', { name: 'ENV_NEXT' })).toBeEnabled();
+        clickNext(1);
+        expect(screen.getByRole('button', { name: 'ENV_NEXT' })).toBeEnabled();
+    });
+
+    it('blocks Next with an invalid allowed origin and an invalid email token key', async () => {
+        mockedGetEnvConfig.mockResolvedValue(sampleConfig);
+
+        renderWizard();
+        await waitFor(() => screen.getByLabelText('ENV_FIELD_LANGUAGE'));
+        clickNext(2);
+
+        fireEvent.change(screen.getByLabelText('ENV_FIELD_ALLOWED_ORIGINS'), {
+            target: { value: 'ftp://host' },
+        });
+        expect(screen.getByText('ERROR_ENV_ORIGINS_INVALID_SCHEME')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'ENV_NEXT' })).toBeDisabled();
+
+        fireEvent.change(screen.getByLabelText('ENV_FIELD_ALLOWED_ORIGINS'), { target: { value: '*' } });
+        clickNext(1);
+        fireEvent.change(screen.getByLabelText('ENV_FIELD_EMAIL_TOKEN_KEY'), {
+            target: { value: 'short' },
+        });
+        expect(screen.getByText('ERROR_ENV_TOKEN_KEY_INVALID')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'ENV_NEXT' })).toBeDisabled();
+    });
+
+    it('shows the successful database test message next to the button using the step values', async () => {
+        mockedGetEnvConfig.mockResolvedValue(configWithDatabasePort);
+        mockedTestEnvDatabase.mockResolvedValue({ ok: true, message: 'db-connected' });
+
+        renderWizard();
+        await waitFor(() => screen.getByLabelText('ENV_FIELD_LANGUAGE'));
+        clickNext(1);
+        fireEvent.click(screen.getByRole('button', { name: 'ENV_TEST_DB_BUTTON' }));
+
+        expect(await screen.findByText('db-connected')).toBeInTheDocument();
+        expect(screen.queryByText('ENV_DB_TEST_FAILED_WARNING')).not.toBeInTheDocument();
+        expect(mockedTestEnvDatabase).toHaveBeenCalledWith(
+            expect.objectContaining({ host: 'localhost', port: '5432' })
+        );
+    });
+
+    it('warns without blocking Next when the last database test failed', async () => {
+        mockedGetEnvConfig.mockResolvedValue(configWithDatabasePort);
+        mockedTestEnvDatabase.mockResolvedValue({ ok: false, message: 'db-refused' });
+
+        renderWizard();
+        await waitFor(() => screen.getByLabelText('ENV_FIELD_LANGUAGE'));
+        clickNext(1);
+        fireEvent.click(screen.getByRole('button', { name: 'ENV_TEST_DB_BUTTON' }));
+
+        expect(await screen.findByText('db-refused')).toBeInTheDocument();
+        expect(screen.getByText('ENV_DB_TEST_FAILED_WARNING')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'ENV_NEXT' })).toBeEnabled();
+    });
+
+    it('shows a visible failure when the database test request itself fails', async () => {
+        mockedGetEnvConfig.mockResolvedValue(configWithDatabasePort);
+        mockedTestEnvDatabase.mockRejectedValue(new Error('Network Error'));
+
+        renderWizard();
+        await waitFor(() => screen.getByLabelText('ENV_FIELD_LANGUAGE'));
+        clickNext(1);
+        fireEvent.click(screen.getByRole('button', { name: 'ENV_TEST_DB_BUTTON' }));
+
+        expect(await screen.findByText('ENV_TEST_REQUEST_FAILED')).toBeInTheDocument();
+    });
+
+    it('shows the path test failure under the tested field', async () => {
+        mockedGetEnvConfig.mockResolvedValue(sampleConfig);
+        mockedTestEnvPath.mockResolvedValue({ ok: false, message: 'path-missing' });
+
+        renderWizard();
+        await waitFor(() => screen.getByLabelText('ENV_FIELD_ENTRY_POINT'));
+        fireEvent.change(screen.getByLabelText('ENV_FIELD_ENTRY_POINT'), {
+            target: { value: '/nowhere' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'ENV_TEST_PATH_BUTTON' }));
+
+        expect(await screen.findByText('path-missing')).toBeInTheDocument();
+        expect(mockedTestEnvPath).toHaveBeenCalledWith({ path: '/nowhere' });
+    });
+
+    it('jumps to the step of the rejected field and shows the server message under it', async () => {
+        mockedGetEnvConfig.mockResolvedValue(configWithDatabasePort);
+        mockedUpdateEnvConfig.mockRejectedValue({
+            response: { status: 400, data: { error: 'porta-invalida-no-servidor', field: 'DB_PORT' } },
+        });
+
+        renderWizard();
+        await waitFor(() => screen.getByLabelText('ENV_FIELD_LANGUAGE'));
+        clickNext(1);
+        fireEvent.change(screen.getByLabelText('ENV_FIELD_DB_PORT'), { target: { value: '5433' } });
+        clickNext(5);
+        fireEvent.click(screen.getByLabelText('ENV_CONFIRM_DANGEROUS'));
+        fireEvent.click(screen.getByRole('button', { name: 'ENV_SAVE' }));
+
+        await waitFor(() => {
+            expect(screen.getByLabelText('ENV_FIELD_DB_PORT')).toBeInTheDocument();
+        });
+        expect(screen.getAllByText('porta-invalida-no-servidor').length).toBeGreaterThan(0);
+        expect(screen.getByLabelText('ENV_FIELD_DB_PORT')).toHaveAttribute('aria-invalid', 'true');
+        expect(screen.getByRole('button', { name: 'ENV_NEXT' })).toBeDisabled();
+
+        fireEvent.change(screen.getByLabelText('ENV_FIELD_DB_PORT'), { target: { value: '5434' } });
+        expect(screen.getByRole('button', { name: 'ENV_NEXT' })).toBeEnabled();
     });
 
     it('shows the restart banner when a write is pending', async () => {

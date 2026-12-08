@@ -42,8 +42,11 @@ const ConfigWizardScreen = () => {
         isLastStep,
         goNext,
         goBack,
+        isCurrentStepValid,
+        fieldErrorMessage,
+        shouldWarnAboutFailedDbTest,
         dbTestResult,
-        pathTestResult,
+        pathTestResults,
         runDbTest,
         runPathTest,
         save,
@@ -53,6 +56,8 @@ const ConfigWizardScreen = () => {
     const renderField = (field: EnvField) => {
         const label = t(`ENV_FIELD_${field.key}`);
         const value = fieldValue(field);
+        const errorMessage = fieldErrorMessage(field);
+        const pathTestResult = pathTestResults[field.key];
 
         if (field.kind === 'bool') {
             return (
@@ -80,6 +85,8 @@ const ConfigWizardScreen = () => {
                         label={label}
                         value={value}
                         placeholder={t('ENV_SECRET_PLACEHOLDER')}
+                        error={errorMessage !== undefined}
+                        helperText={errorMessage}
                         onChange={(event) => setField(field.key, event.target.value)}
                     />
                     <div className={styles.fieldMeta}>
@@ -116,12 +123,19 @@ const ConfigWizardScreen = () => {
                     type={field.kind === 'int' ? 'number' : 'text'}
                     label={label}
                     value={value}
+                    error={errorMessage !== undefined}
+                    helperText={errorMessage}
                     onChange={(event) => setField(field.key, event.target.value)}
                 />
-                {PATH_TEST_KEYS.includes(field.key) ? (
+                {PATH_TEST_KEYS.includes(field.key) && value.trim() !== '' ? (
                     <Button size="small" onClick={() => void runPathTest(field.key)}>
                         {t('ENV_TEST_PATH_BUTTON')}
                     </Button>
+                ) : null}
+                {pathTestResult ? (
+                    <Alert severity={pathTestResult.ok ? 'success' : 'error'}>
+                        {pathTestResult.message}
+                    </Alert>
                 ) : null}
             </div>
         );
@@ -225,10 +239,8 @@ const ConfigWizardScreen = () => {
                     </div>
                 ) : null}
 
-                {pathTestResult ? (
-                    <Alert severity={pathTestResult.ok ? 'success' : 'error'}>
-                        {pathTestResult.message}
-                    </Alert>
+                {shouldWarnAboutFailedDbTest ? (
+                    <Alert severity="warning">{t('ENV_DB_TEST_FAILED_WARNING')}</Alert>
                 ) : null}
 
                 {changedDangerous ? (
@@ -261,7 +273,7 @@ const ConfigWizardScreen = () => {
                         {isSaving ? t('SAVING') : t('ENV_SAVE')}
                     </Button>
                 ) : (
-                    <Button variant="contained" onClick={goNext}>
+                    <Button variant="contained" onClick={goNext} disabled={!isCurrentStepValid}>
                         {t('ENV_NEXT')}
                     </Button>
                 )}

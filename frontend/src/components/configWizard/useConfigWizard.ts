@@ -13,6 +13,7 @@ import { useSnackbar } from 'notistack';
 import { useMemo, useState } from 'react';
 import { classifyEnvLoadFailure } from './classifyEnvLoadFailure';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
+import { validateEnvField } from './validateEnvField';
 
 export const ENV_STEP_GROUPS = ['general', 'database', 'access', 'email', 'ai', 'workers'] as const;
 
@@ -27,8 +28,19 @@ const STEP_TITLE_KEYS: Record<string, string> = {
 
 const ENV_QUERY_KEY = ['envConfig'];
 
-// generateTokenKey builds a base64-encoded 32-byte key for EMAIL_TOKEN_KEY,
-// matching the AES-256 contract the backend validates.
+const withoutKey = <T>(record: Record<string, T>, key: string): Record<string, T> => {
+    if (!(key in record)) {
+        return record;
+    }
+    return Object.fromEntries(Object.entries(record).filter(([entryKey]) => entryKey !== key));
+};
+
+const extractRejectedFieldKey = (error: unknown): string | undefined => {
+    const rejectedField = (error as { response?: { data?: { field?: unknown } } } | null)?.response
+        ?.data?.field;
+    return typeof rejectedField === 'string' ? rejectedField : undefined;
+};
+
 export const generateTokenKey = (): string => {
     const bytes = new Uint8Array(32);
     crypto.getRandomValues(bytes);
@@ -55,7 +67,8 @@ export const useConfigWizard = () => {
     const [changes, setChanges] = useState<Record<string, string>>({});
     const [confirmed, setConfirmed] = useState(false);
     const [dbTestResult, setDbTestResult] = useState<EnvTestResult | null>(null);
-    const [pathTestResult, setPathTestResult] = useState<EnvTestResult | null>(null);
+    const [pathTestResults, setPathTestResults] = useState<Record<string, EnvTestResult>>({});
+    const [serverFieldMessages, setServerFieldMessages] = useState<Record<string, string>>({});
 
     const fields = useMemo(() => data?.fields ?? [], [data]);
 
@@ -87,6 +100,11 @@ export const useConfigWizard = () => {
 
     const setField = (key: string, value: string) => {
         setChanges((previous) => ({ ...previous, [key]: value }));
+        setServerFieldMessages((previous) => withoutKey(previous, key));
+        setPathTestResults((previous) => withoutKey(previous, key));
+        if (key.startsWith('DB_')) {
+            setDbTestResult(null);
+        }
     };
 
     const fieldValue = (field: EnvField): string => {
@@ -103,6 +121,19 @@ export const useConfigWizard = () => {
             return changes[key] ?? '';
         }
         return fieldValue(field);
+    };
+
+    const fieldErrorMessage = (field: EnvField): string | undefined => {
+        const serverMessage = serverFieldMessages[field.key];
+        if (serverMessage !== undefined) {
+            return serverMessage;
+        }
+        const messageKey = validateEnvField(
+            field,
+            fieldValue(field),
+            changes[field.key] !== undefined
+        );
+        return messageKey === undefined ? undefined : t(messageKey);
     };
 
     const pendingChanges = useMemo(
@@ -125,8 +156,19 @@ export const useConfigWizard = () => {
         [pendingChanges, fieldMap]
     );
 
+    const currentGroup = steps[activeStep]?.group;
+    const isCurrentStepValid = (fieldsByGroup[currentGroup ?? ''] ?? []).every(
+        (field) => fieldErrorMessage(field) === undefined
+    );
+    const shouldWarnAboutFailedDbTest = currentGroup === 'database' && dbTestResult?.ok === false;
+
     const isLastStep = activeStep === steps.length - 1;
-    const goNext = () => setActiveStep((step) => Math.min(step + 1, steps.length - 1));
+    const goNext = () => {
+        if (!isCurrentStepValid) {
+            return;
+        }
+        setActiveStep((step) => Math.min(step + 1, steps.length - 1));
+    };
     const goBack = () => setActiveStep((step) => Math.max(step - 1, 0));
 
     const updateMutation = useMutation({
@@ -138,26 +180,44 @@ export const useConfigWizard = () => {
             enqueueSnackbar(t('ENV_RESTART_REQUIRED'), { variant: 'warning' });
         },
         onError: (error) => {
-            enqueueSnackbar(extractBackendErrorMessage(error) ?? t('ERROR_ENV_UPDATE_FAILED'), {
-                variant: 'error',
-            });
+            const message = extractBackendErrorMessage(error) ?? t('ERROR_ENV_UPDATE_FAILED');
+            const rejectedField = fieldMap[extractRejectedFieldKey(error) ?? ''];
+            if (rejectedField) {
+                setServerFieldMessages((previous) => ({ ...previous, [rejectedField.key]: message }));
+                const rejectedStep = steps.findIndex((step) => step.group === rejectedField.group);
+                setActiveStep(rejectedStep);
+            }
+            enqueueSnackbar(message, { variant: 'error' });
         },
     });
 
+    const describeTestFailure = (error: unknown): EnvTestResult => ({
+        ok: false,
+        message: extractBackendErrorMessage(error) ?? t('ENV_TEST_REQUEST_FAILED'),
+    });
+
     const runDbTest = async () => {
-        const result = await testEnvDatabase({
-            host: valueForKey('DB_HOST'),
-            port: valueForKey('DB_PORT'),
-            user: valueForKey('DB_USER'),
-            name: valueForKey('DB_NAME'),
-            password: changes['DB_PASSWORD'] ?? '',
-        });
-        setDbTestResult(result);
+        try {
+            const result = await testEnvDatabase({
+                host: valueForKey('DB_HOST'),
+                port: valueForKey('DB_PORT'),
+                user: valueForKey('DB_USER'),
+                name: valueForKey('DB_NAME'),
+                password: changes['DB_PASSWORD'] ?? '',
+            });
+            setDbTestResult(result);
+        } catch (error) {
+            setDbTestResult(describeTestFailure(error));
+        }
     };
 
     const runPathTest = async (key: string) => {
-        const result = await testEnvPath({ path: valueForKey(key) });
-        setPathTestResult(result);
+        try {
+            const result = await testEnvPath({ path: valueForKey(key) });
+            setPathTestResults((previous) => ({ ...previous, [key]: result }));
+        } catch (error) {
+            setPathTestResults((previous) => ({ ...previous, [key]: describeTestFailure(error) }));
+        }
     };
 
     const save = () => {
@@ -188,8 +248,11 @@ export const useConfigWizard = () => {
         isLastStep,
         goNext,
         goBack,
+        isCurrentStepValid,
+        fieldErrorMessage,
+        shouldWarnAboutFailedDbTest,
         dbTestResult,
-        pathTestResult,
+        pathTestResults,
         runDbTest,
         runPathTest,
         save,
