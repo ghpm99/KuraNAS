@@ -16,6 +16,7 @@ export interface AboutContextType {
     gin_version: string;
     go_version: string;
     node_version: string;
+    log_dir?: string;
 }
 
 export const AboutContext = createContext<AboutContextType | undefined>(undefined);

@@ -32,12 +32,17 @@ export const useAboutScreen = () => {
     const appLanguageTag = useAppLanguageTag();
     const [copied, setCopied] = useState(false);
     const copyFeedbackTimeoutRef = useRef<number | null>(null);
+    const [logDirCopied, setLogDirCopied] = useState(false);
+    const logDirCopyTimeoutRef = useRef<number | null>(null);
 
     useEffect(() => {
+        const copyFeedbackTimeoutRefs = [copyFeedbackTimeoutRef, logDirCopyTimeoutRef];
         return () => {
-            if (copyFeedbackTimeoutRef.current !== null) {
-                window.clearTimeout(copyFeedbackTimeoutRef.current);
-            }
+            copyFeedbackTimeoutRefs.forEach((timeoutRef) => {
+                if (timeoutRef.current !== null) {
+                    window.clearTimeout(timeoutRef.current);
+                }
+            });
         };
     }, []);
 
@@ -124,29 +129,58 @@ export const useAboutScreen = () => {
                 description: t('ABOUT_TOOL_SETTINGS_DESCRIPTION'),
                 href: appRoutes.settings,
             },
+            {
+                title: t('ABOUT_TOOL_JOBS_TITLE'),
+                description: t('ABOUT_TOOL_JOBS_DESCRIPTION'),
+                href: appRoutes.jobs,
+            },
+            {
+                title: t('ENV_WIZARD_TITLE'),
+                description: t('ABOUT_TOOL_WIZARD_DESCRIPTION'),
+                href: appRoutes.configWizard,
+            },
         ],
         [t]
+    );
+
+    const copyTextWithFeedback = useCallback(
+        async (
+            text: string,
+            setIsCopied: (isCopied: boolean) => void,
+            timeoutRef: { current: number | null }
+        ) => {
+            try {
+                await navigator.clipboard.writeText(text);
+                setIsCopied(true);
+                if (timeoutRef.current !== null) {
+                    window.clearTimeout(timeoutRef.current);
+                }
+                timeoutRef.current = window.setTimeout(() => {
+                    setIsCopied(false);
+                    timeoutRef.current = null;
+                }, COPY_FEEDBACK_TIMEOUT_MS);
+            } catch {
+                setIsCopied(false);
+            }
+        },
+        []
     );
 
     const copyCommitHash = useCallback(async () => {
         if (!about.commit_hash) {
             return;
         }
+        await copyTextWithFeedback(about.commit_hash, setCopied, copyFeedbackTimeoutRef);
+    }, [about.commit_hash, copyTextWithFeedback]);
 
-        try {
-            await navigator.clipboard.writeText(about.commit_hash);
-            setCopied(true);
-            if (copyFeedbackTimeoutRef.current !== null) {
-                window.clearTimeout(copyFeedbackTimeoutRef.current);
-            }
-            copyFeedbackTimeoutRef.current = window.setTimeout(() => {
-                setCopied(false);
-                copyFeedbackTimeoutRef.current = null;
-            }, COPY_FEEDBACK_TIMEOUT_MS);
-        } catch {
-            setCopied(false);
+    const logDir = about.log_dir || '';
+
+    const copyLogDir = useCallback(async () => {
+        if (!logDir) {
+            return;
         }
-    }, [about.commit_hash]);
+        await copyTextWithFeedback(logDir, setLogDirCopied, logDirCopyTimeoutRef);
+    }, [logDir, copyTextWithFeedback]);
 
     return {
         t,
@@ -157,5 +191,8 @@ export const useAboutScreen = () => {
         tools,
         copied,
         copyCommitHash,
+        logDir,
+        logDirCopied,
+        copyLogDir,
     };
 };

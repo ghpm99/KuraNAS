@@ -98,12 +98,64 @@ describe('components/about/AboutScreen', () => {
         expect(screen.getByText('ABOUT_TOOL_SETTINGS_TITLE')).toBeInTheDocument();
 
         const links = screen.getAllByRole('link', { name: 'ABOUT_OPEN_TOOL' });
-        expect(links).toHaveLength(2);
+        expect(links).toHaveLength(4);
         expect(links[0]).toHaveAttribute('href', '/analytics');
         expect(links[1]).toHaveAttribute('href', '/settings');
+        expect(links[2]).toHaveAttribute('href', '/jobs');
+        expect(links[3]).toHaveAttribute('href', '/internal/config-wizard');
+        expect(screen.getByText('ABOUT_TOOL_WIZARD_DESCRIPTION')).toBeInTheDocument();
+    });
 
-        const wizardLink = screen.getByRole('link', { name: /ENV_WIZARD_OPEN/ });
-        expect(wizardLink).toHaveAttribute('href', '/internal/config-wizard');
+    it('shows the server log folder and copies it with feedback', async () => {
+        render(
+            <QueryClientProvider client={queryClient}>
+                <SnackbarProvider>
+                    <MemoryRouter>
+                        <AboutContextProvider
+                            value={{ ...aboutValue, log_dir: '/opt/kuranas/log' }}
+                        >
+                            <AboutScreen />
+                        </AboutContextProvider>
+                    </MemoryRouter>
+                </SnackbarProvider>
+            </QueryClientProvider>
+        );
+
+        expect(screen.getByText('/opt/kuranas/log')).toBeInTheDocument();
+        expect(screen.getByText('ABOUT_LOGS_DESCRIPTION')).toBeInTheDocument();
+
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: 'ABOUT_COPY_LOGS_PATH' }));
+        });
+
+        await waitFor(() => {
+            expect(navigator.clipboard.writeText).toHaveBeenCalledWith('/opt/kuranas/log');
+        });
+        expect(screen.getByRole('button', { name: 'ABOUT_LOGS_PATH_COPIED' })).toBeInTheDocument();
+    });
+
+    it('shows the fallback and no copy button when the log folder is absent', () => {
+        renderAbout();
+
+        expect(screen.getByText('ABOUT_LOGS_UNAVAILABLE')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'ABOUT_COPY_LOGS_PATH' })).toBeNull();
+    });
+
+    it('shows the fallback when the log folder is empty', () => {
+        render(
+            <QueryClientProvider client={queryClient}>
+                <SnackbarProvider>
+                    <MemoryRouter>
+                        <AboutContextProvider value={{ ...aboutValue, log_dir: '' }}>
+                            <AboutScreen />
+                        </AboutContextProvider>
+                    </MemoryRouter>
+                </SnackbarProvider>
+            </QueryClientProvider>
+        );
+
+        expect(screen.getByText('ABOUT_LOGS_UNAVAILABLE')).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'ABOUT_COPY_LOGS_PATH' })).toBeNull();
     });
 
     it('renders the external dependencies section', async () => {

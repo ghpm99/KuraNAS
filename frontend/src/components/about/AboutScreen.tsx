@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Button, Chip } from '@mui/material';
-import { Copy, ExternalLink, Wand2 } from 'lucide-react';
-import { appRoutes } from '@/app/routes';
+import { Copy, ExternalLink } from 'lucide-react';
 import PageContainer from '@/components/layout/PageContainer';
 import PageHeader from '@/components/layout/PageHeader';
 import ExternalDependenciesPanel from '@/components/dependencies/ExternalDependenciesPanel';
@@ -19,6 +18,9 @@ const AboutScreen = () => {
         tools,
         copied,
         copyCommitHash,
+        logDir,
+        logDirCopied,
+        copyLogDir,
     } = useAboutScreen();
 
     return (
@@ -132,20 +134,6 @@ const AboutScreen = () => {
                             {t('ABOUT_SECTION_TOOLS_DESCRIPTION')}
                         </p>
                     </div>
-                    <article className={styles.toolCard}>
-                        <div>
-                            <h3 className={styles.toolTitle}>{t('ENV_WIZARD_TITLE')}</h3>
-                            <p className={styles.toolDescription}>{t('ENV_WIZARD_DESCRIPTION')}</p>
-                        </div>
-                        <Button
-                            component={Link}
-                            to={appRoutes.configWizard}
-                            variant="contained"
-                            startIcon={<Wand2 size={14} />}
-                        >
-                            {t('ENV_WIZARD_OPEN')}
-                        </Button>
-                    </article>
                     <div className={styles.toolsGrid}>
                         {tools.map((tool) => (
                             <article key={tool.href} className={styles.toolCard}>
@@ -163,6 +151,28 @@ const AboutScreen = () => {
                                 </Button>
                             </article>
                         ))}
+                        <article className={styles.toolCard}>
+                            <div>
+                                <h3 className={styles.toolTitle}>{t('ABOUT_LOGS_TITLE')}</h3>
+                                <p className={styles.toolDescription}>
+                                    {logDir
+                                        ? t('ABOUT_LOGS_DESCRIPTION')
+                                        : t('ABOUT_LOGS_UNAVAILABLE')}
+                                </p>
+                                {logDir ? <code className={styles.logPath}>{logDir}</code> : null}
+                            </div>
+                            {logDir ? (
+                                <Button
+                                    variant="outlined"
+                                    onClick={() => void copyLogDir()}
+                                    startIcon={<Copy size={14} />}
+                                >
+                                    {logDirCopied
+                                        ? t('ABOUT_LOGS_PATH_COPIED')
+                                        : t('ABOUT_COPY_LOGS_PATH')}
+                                </Button>
+                            ) : null}
+                        </article>
                     </div>
                 </section>
             </div>

@@ -141,3 +141,10 @@
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
+
+.logPath {
+    display: block;
+    margin-top: 8px;
+    font-family: 'Roboto Mono', monospace;
+    word-break: break-all;
+}
