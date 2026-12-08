@@ -215,7 +215,7 @@ Ordem: 29–38 → 39–45 → 46–50.
 ### Backend — contrato e qualidade
 - [x] 81. `/configuration/about` ganha `startup_time` (RFC3339 com fuso), `build_date` e `server_language`, mantendo `statup_time` — `RF-08`, §7, `00/RN-44`. `build_date` vem de `api.BuildDate` (ldflags; o job `version` do release calcula um instante UTC único para as duas compilações; vazio em dev); `server_language` é o idioma em que o servidor responde (`LANGUAGE` válido ou `en-US`), separado do `lang` das preferências. Verificado no backend local com `BuildDate` injetado: os quatro campos na resposta. A tela usa na 97.
 - [ ] 82. `GET /configuration/dependencies` (ffmpeg, yt-dlp, Ollama) com `installed`, `version` e `enables` traduzido (E21) — `RF-10`, `CA-14`.
-- [ ] 83. Situação dos processos de fundo para o Sobre — `RF-08`. Depende de D14.
+- 🚫 83. Situação dos processos de fundo para o Sobre — `RF-08`. Depende de D14 (quais processos contam); segue para a 84.
 - [ ] 84. `PUT /configuration/settings` zera grupos omitidos (bools não-ponteiro): atualização parcial por grupo, pré-requisito do salvar ao alterar — `RN-02`.
 - [ ] 85. Valor inválido em `accent_color`, `image_slideshow_seconds` e idioma vira erro genérico: mensagem própria por campo com `field` no corpo — `RN-03`, `CA-03`.
 - [ ] 86. Chaves `ERROR_UPDATE_CHECKSUM_*`/`ERROR_UPDATE_PACKAGE_TOO_LARGE` sem acento — i18n.
