@@ -12,6 +12,7 @@ import {
 	createGoogleAuthUrl,
 	deleteEmailAccount,
 	getEmailAccounts,
+	getEmailMessages,
 	getEmailAiProvider,
 	getEmailFeatureStatus,
 	getMicrosoftDeviceCodeStatus,
@@ -168,5 +169,32 @@ describe('service/email', () => {
 		mockedApi.get.mockResolvedValue({ data: payload });
 
 		await expect(getEmailFeatureStatus()).rejects.toThrow('invalid email status response');
+	});
+
+	it('lists e-mail messages with explicit page and page size', async () => {
+		const page = {
+			items: [],
+			pagination: { page: 2, page_size: 50, has_next: false, has_prev: true },
+		};
+		mockedApi.get.mockResolvedValue({ data: page });
+
+		const result = await getEmailMessages(2, 50);
+
+		expect(mockedApi.get).toHaveBeenCalledWith('/email/messages', {
+			params: { page: 2, page_size: 50 },
+		});
+		expect(result).toEqual(page);
+	});
+
+	it('turns a malformed messages payload into an error', async () => {
+		mockedApi.get.mockResolvedValue({ data: { items: 'x' } });
+
+		await expect(getEmailMessages(1, 50)).rejects.toThrow('invalid email messages response');
+	});
+
+	it('turns an empty messages payload into an error', async () => {
+		mockedApi.get.mockResolvedValue({ data: undefined });
+
+		await expect(getEmailMessages(1, 50)).rejects.toThrow('invalid email messages response');
 	});
 });

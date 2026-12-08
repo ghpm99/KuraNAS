@@ -5,6 +5,7 @@ import type {
 	EmailDeviceCodeDto,
 	EmailDeviceCodeStatusDto,
 	EmailFeatureStatusDto,
+	EmailMessagesPage,
 	EmailProviderPreferenceDto,
 	GoogleAuthUrlDto,
 } from '@/types/email';
@@ -87,5 +88,18 @@ export const updateEmailAiProvider = async (
 	const response = await apiBase.put<EmailProviderPreferenceDto>('/email/settings/provider', {
 		provider,
 	});
+	return response.data;
+};
+
+export const getEmailMessages = async (
+	page: number,
+	pageSize: number
+): Promise<EmailMessagesPage> => {
+	const response = await apiBase.get<EmailMessagesPage>('/email/messages', {
+		params: { page, page_size: pageSize },
+	});
+	if (!Array.isArray(response.data?.items)) {
+		throw new Error('invalid email messages response');
+	}
 	return response.data;
 };

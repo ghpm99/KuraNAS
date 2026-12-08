@@ -10,6 +10,7 @@ import {
     Info,
     ListChecks,
     LayoutGrid,
+    Mail,
     MessageSquare,
     Music,
     NotebookPen,
@@ -87,6 +88,12 @@ export const navigationItems: NavigationItem[] = [
         icon: <MessageSquare size={20} />,
         labelKey: 'NAV_ASSISTANT',
         descriptionKey: 'GLOBAL_SEARCH_ACTION_ASSISTANT_DESCRIPTION',
+    },
+    {
+        href: appRoutes.email,
+        icon: <Mail size={20} />,
+        labelKey: 'NAV_EMAIL',
+        descriptionKey: 'EMAIL_PAGE_DESCRIPTION',
     },
     {
         href: appRoutes.takeout,

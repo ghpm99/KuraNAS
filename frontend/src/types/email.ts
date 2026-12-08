@@ -1,3 +1,5 @@
+import type { Pagination } from '@/types/pagination';
+
 export type EmailProvider = 'google' | 'microsoft';
 
 export type EmailAccountStatus = 'linked' | 'error' | 'reauth_required';
@@ -42,3 +44,25 @@ export interface EmailFeatureStatusDto {
 	google_configured: boolean;
 	microsoft_configured: boolean;
 }
+
+export type EmailMessageStatus = 'pending' | 'prefiltered_spam' | 'analyzed' | 'failed';
+
+export type EmailMessageVerdict = 'legitimate' | 'suspicious' | 'malicious' | '';
+
+export type EmailMessageImportance = 'low' | 'normal' | 'high' | '';
+
+export interface EmailMessageDto {
+	id: number;
+	account_id: number;
+	sender_name: string;
+	sender_address: string;
+	subject: string;
+	snippet: string;
+	received_at: string;
+	status: EmailMessageStatus;
+	verdict?: EmailMessageVerdict;
+	importance?: EmailMessageImportance;
+	summary?: string;
+}
+
+export type EmailMessagesPage = Pagination<EmailMessageDto>;

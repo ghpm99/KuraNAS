@@ -102,6 +102,7 @@ jest.mock('@/pages/trash', () => () => <div>TrashPage</div>);
 jest.mock('@/pages/documents', () => () => <div>DocumentsPage</div>);
 jest.mock('@/pages/documentViewer', () => () => <div>DocumentViewerPage</div>);
 jest.mock('@/pages/assistant', () => () => <div>AssistantPage</div>);
+jest.mock('@/pages/email', () => () => <div>EmailPage</div>);
 
 describe('App', () => {
     it('shows global player when route is not video', async () => {
@@ -126,5 +127,12 @@ describe('App', () => {
 
         expect(await screen.findByText('JobsPage')).toBeInTheDocument();
         expect(await screen.findByText('JobDetailPage')).toBeInTheDocument();
+    });
+
+    it('registers the e-mail page', async () => {
+        mockUseLocation.mockReturnValue({ pathname: '/email' });
+        render(<App />);
+
+        expect(await screen.findByText('EmailPage')).toBeInTheDocument();
     });
 });

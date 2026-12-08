@@ -28,6 +28,7 @@ export const appRoutes = {
     videoPlayerBase: '/video',
     notifications: '/notifications',
     jobs: '/jobs',
+    email: '/email',
 } as const;
 
 export const buildJobDetailUrl = (jobId: number): string => `${appRoutes.jobs}/${jobId}`;

@@ -43,6 +43,13 @@ describe('navigationItems', () => {
         expect(jobsItem?.descriptionKey).toBe('JOBS_PAGE_DESCRIPTION');
     });
 
+    it('lists the e-mail entry with its own translation keys', () => {
+        const emailItem = navigationItems.find((item) => item.href === appRoutes.email);
+
+        expect(emailItem?.labelKey).toBe('NAV_EMAIL');
+        expect(emailItem?.descriptionKey).toBe('EMAIL_PAGE_DESCRIPTION');
+    });
+
     it('has no repeated destination', () => {
         const itemRoutes = navigationItems.map((item) => item.href);
 

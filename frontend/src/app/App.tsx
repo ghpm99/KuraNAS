@@ -44,6 +44,7 @@ const CapturesPage = lazy(() => import('@/pages/captures'));
 const IngestPage = lazy(() => import('@/pages/ingest'));
 const VacuumPage = lazy(() => import('@/pages/vacuum'));
 const DownloadsPage = lazy(() => import('@/pages/downloads'));
+const EmailPage = lazy(() => import('@/pages/email'));
 const TrashPage = lazy(() => import('@/pages/trash'));
 const OpenFileRedirectPage = lazy(() => import('@/pages/files/open'));
 const OpenDownloadRedirectPage = lazy(() => import('@/pages/ingest/open'));
@@ -137,6 +138,7 @@ function AppContent() {
                     <Route path={appRoutes.ingest} element={<IngestPage />} />
                     <Route path={appRoutes.vacuum} element={<VacuumPage />} />
                     <Route path={appRoutes.downloads} element={<DownloadsPage />} />
+                    <Route path={appRoutes.email} element={<EmailPage />} />
                     <Route path={appRoutes.trash} element={<TrashPage />} />
                     <Route path="*" element={<NotFoundPage />} />
                 </Route>

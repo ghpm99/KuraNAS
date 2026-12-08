@@ -24,6 +24,10 @@ describe('app routes helpers', () => {
         expect(buildJobDetailUrl(5)).toBe('/jobs/5');
     });
 
+    it('registers the e-mail route', () => {
+        expect(appRoutes.email).toBe('/email');
+    });
+
     it('builds the video player url from the file id', () => {
         expect(buildVideoPlayerUrl(42)).toBe('/video/42');
     });
