@@ -142,6 +142,24 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
+    it('lays the blocks out in the order of the spec', async () => {
+        installServer(populatedRoutes());
+        renderHome();
+        await screen.findByText('photo.jpg');
+
+        const blockTitles = screen
+            .getAllByRole('heading', { level: 2 })
+            .map((heading) => heading.textContent);
+        expect(blockTitles).toEqual([
+            'VIDEO_CONTINUE_WATCHING',
+            'MUSIC_NOW_PLAYING',
+            'NAV_IMAGES',
+            'RECENT_FILES',
+            'STARRED_FILES',
+            'STATUS_SYSTEM_TITLE',
+        ]);
+    });
+
     it('opens a recent file through the media opener and falls back to the Files route', async () => {
         installServer(populatedRoutes());
         renderHome();

@@ -26,8 +26,12 @@
     grid-column: span 8;
 }
 
-.statusPanel {
+.musicPanel {
     grid-column: span 4;
+}
+
+.statusPanel {
+    grid-column: span 6;
 }
 
 .sectionHeader {
@@ -366,6 +370,7 @@
 
 @media (max-width: 1199.95px) {
     .videoPanel,
+    .musicPanel,
     .statusPanel,
     .panel {
         grid-column: span 12;

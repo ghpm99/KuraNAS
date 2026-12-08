@@ -32,7 +32,7 @@ Spec: [`docs/especificacao/14-home.md`](../especificacao/14-home.md) + [`00`](..
 
 ### Frontend
 - [x] 05. `HomeBlock` com erro e "Tentar de novo" por bloco, vazio com ação, uma consulta por bloco (sai o `Promise.all` de analytics) — E2, `RN-01`, `RN-02`, `CA-02`, `CA-03`. `HomeBlock` (carregando, erro com a mensagem do servidor e "Tentar de novo", vazio com ação, conteúdo) substitui o `HomeSectionShell`; um hook e um componente por bloco (sai o `useHomeScreen`, `HomeScreen` cai para ~25 linhas); analytics em três consultas (`recent-files`, `storage`, `health`) — a Situação mostra a parte que veio e o erro da outra; vídeo e música com o estado do player independente da lista/fila; 404 de `/video/playback/state` é "sem sessão" (vazio), não erro; vazios com ação (Arquivos, Imagens, Vídeos, Música). Validado por render sem mock (backend ausente: cada bloco mostra o seu erro) e testes com `apiBase` (saúde, favoritos e estado do vídeo falhando isolados, "Tentar de novo" refaz só a consulta do bloco); não exercitado em navegador.
-- [ ] 06. Ordem dos blocos da spec — E1.
+- [x] 06. Ordem dos blocos da spec — E1. Vídeo, Música, Fotos, Arquivos, Favoritos, Situação (Atalhos entra na 13); grade de 12 colunas refeita para não deixar buraco: Vídeo 8 + Música 4, Fotos 6 + Arquivos 6, Favoritos 6 + Situação 6 (abaixo de 1200 px, um por linha). Teste confere a ordem dos títulos; não exercitado em navegador.
 - [ ] 07. Recarregar no cabeçalho — E2, `RF-08`.
 - [ ] 08. Favoritos pelos favoritados mais recentemente — `RF-05`, `CA-06`.
 - [ ] 09. Continuar assistindo: série e episódio, retoma do ponto, bloco independente do estado de reprodução — E8, `RF-01`, `CA-04`.

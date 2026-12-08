@@ -17,11 +17,11 @@ const HomeScreen = () => {
             <PageHeader title={t('HOME_PAGE_TITLE')} subtitle={t('HOME_PAGE_DESCRIPTION')} />
 
             <div className={styles.contentGrid}>
-                <HomeRecentFilesBlock />
-                <HomeImagesBlock />
-                <HomeFavoritesBlock />
-                <HomeMusicBlock />
                 <HomeVideoBlock />
+                <HomeMusicBlock />
+                <HomeImagesBlock />
+                <HomeRecentFilesBlock />
+                <HomeFavoritesBlock />
                 <HomeStatusBlock />
             </div>
         </PageContainer>

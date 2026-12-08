@@ -29,6 +29,7 @@ const HomeMusicBlock = () => {
             skeletonCount={1}
             skeletonVariant="rounded"
             skeletonHeight={180}
+            className={styles.musicPanel}
         >
             {resume ? (
                 <div className={styles.mediaCard}>
