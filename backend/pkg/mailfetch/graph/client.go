@@ -108,11 +108,13 @@ func (c *Client) ListNewMessages(ctx context.Context, accessToken string, since 
 	return messages, nil
 }
 
+// attachmentMetadataFieldsOnly keeps contentBytes out of the attachments
+// response: the attachment payload is never transferred.
+const attachmentMetadataFieldsOnly = "name,contentType,size"
+
 func (c *Client) getAttachmentMeta(ctx context.Context, accessToken, messageID string) ([]mailfetch.AttachmentMeta, error) {
 	query := url.Values{}
-	// Selecting only metadata fields keeps contentBytes out of the response —
-	// the attachment payload is never transferred.
-	query.Set("$select", "name,contentType,size")
+	query.Set("$select", attachmentMetadataFieldsOnly)
 
 	var raw attachmentsResponse
 	attachmentsURL := fmt.Sprintf("%s/v1.0/me/messages/%s/attachments?%s", c.baseURL, url.PathEscape(messageID), query.Encode())

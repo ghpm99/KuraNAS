@@ -101,10 +101,7 @@ func (s *Service) syncAccount(account AccountModel) (int, error) {
 		since = *account.LastSyncAt
 	}
 
-	// Capture the cursor before fetching: messages that arrive mid-fetch are
-	// caught next pass, and the UNIQUE(account, provider_message_id) constraint
-	// makes any boundary overlap idempotent.
-	syncStart := time.Now()
+	cursorTakenBeforeFetch := time.Now()
 
 	ctx, cancel := context.WithTimeout(context.Background(), perAccountFetchTTL)
 	defer cancel()
@@ -125,7 +122,7 @@ func (s *Service) syncAccount(account AccountModel) (int, error) {
 		}
 	}
 
-	if err := s.repository.UpdateAccountLastSync(account.ID, syncStart); err != nil {
+	if err := s.repository.UpdateAccountLastSync(account.ID, cursorTakenBeforeFetch); err != nil {
 		return inserted, err
 	}
 	return inserted, nil

@@ -47,22 +47,8 @@ var prefilterRules = []prefilterRule{
 		},
 	},
 	{
-		// Sender domain absent from the link domains is a phishing tell, but only
-		// when paired with another signal (failed/missing SPF or DKIM): a clean
-		// newsletter routinely links elsewhere, so the mismatch alone is not enough.
 		name: "sender_link_mismatch",
-		test: func(m MessageModel) bool {
-			senderDomain := domainOf(m.SenderAddress)
-			if senderDomain == "" || len(m.LinkDomains) == 0 {
-				return false
-			}
-			if linkContainsDomain(m.LinkDomains, senderDomain) {
-				return false
-			}
-			authWeak := !strings.EqualFold(m.AuthResults.SPF, "pass") ||
-				!strings.EqualFold(m.AuthResults.DKIM, "pass")
-			return authWeak
-		},
+		test: isSenderLinkMismatchWithWeakAuth,
 	},
 	{
 		name: "spam_subject",
@@ -107,4 +93,20 @@ func linkContainsDomain(linkDomains []string, senderDomain string) bool {
 		}
 	}
 	return false
+}
+
+// isSenderLinkMismatchWithWeakAuth flags a sender whose domain is absent from
+// the link domains, but only together with a failed or missing SPF or DKIM: a
+// clean newsletter routinely links elsewhere, so the mismatch alone is not enough.
+func isSenderLinkMismatchWithWeakAuth(m MessageModel) bool {
+	senderDomain := domainOf(m.SenderAddress)
+	if senderDomain == "" || len(m.LinkDomains) == 0 {
+		return false
+	}
+	if linkContainsDomain(m.LinkDomains, senderDomain) {
+		return false
+	}
+	hasWeakAuthentication := !strings.EqualFold(m.AuthResults.SPF, "pass") ||
+		!strings.EqualFold(m.AuthResults.DKIM, "pass")
+	return hasWeakAuthentication
 }

@@ -104,19 +104,21 @@ func htmlToText(raw string) string {
 // past the analysis stage (task 16). Standard whitespace is preserved.
 func stripInvisible(s string) string {
 	return strings.Map(func(r rune) rune {
-		if r == '\n' || r == '\t' || r == ' ' {
-			return r
-		}
-		// unicode.Cf (format) covers the zero-width space/joiners (U+200B–200D),
-		// word joiner (U+2060), BOM (U+FEFF), soft hyphen (U+00AD) and every
-		// bidirectional control (U+202A–202E, U+2066–2069). Dropping Cf, all
-		// other control runes and CR removes anything invisible while keeping
-		// the displayable text and the whitespace handled above.
-		if r == '\r' || unicode.Is(unicode.Cf, r) || unicode.IsControl(r) {
+		if isInvisibleRune(r) {
 			return -1
 		}
 		return r
 	}, s)
+}
+
+// isInvisibleRune reports whether r renders as nothing: CR, control runes and
+// the unicode.Cf format class (zero-width space and joiners, word joiner, BOM,
+// soft hyphen and every bidirectional control). Newline, tab and space are kept.
+func isInvisibleRune(r rune) bool {
+	if r == '\n' || r == '\t' || r == ' ' {
+		return false
+	}
+	return r == '\r' || unicode.Is(unicode.Cf, r) || unicode.IsControl(r)
 }
 
 // collapseWhitespace trims runs of spaces/tabs and limits blank lines so the
@@ -152,9 +154,11 @@ func truncateBytes(s string, n int) string {
 	return s[:cut]
 }
 
+// utf8RuneStart reports whether b starts a rune: every byte that is not a
+// 0b10xxxxxx continuation byte does.
 func utf8RuneStart(b byte) bool {
-	// Continuation bytes are 0b10xxxxxx; any other byte starts a rune.
-	return b&0xC0 != 0x80
+	const continuationMask, continuationBits = 0xC0, 0x80
+	return b&continuationMask != continuationBits
 }
 
 func buildSnippet(body string) string {

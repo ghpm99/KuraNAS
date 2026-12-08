@@ -13,7 +13,7 @@ import (
 // maxResponseBytes caps how much of any provider response is read into memory.
 // Bodies are truncated to 16 KB during sanitization anyway; this is the
 // transport-level ceiling against a hostile or runaway response.
-const maxResponseBytes = 4 << 20 // 4 MiB
+const maxResponseBytes = 4 << 20
 
 // GuardedClient issues authenticated GET requests to a single provider,
 // refusing any URL — including a redirect hop — whose host is not in a fixed

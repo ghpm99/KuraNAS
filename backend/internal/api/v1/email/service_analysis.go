@@ -87,9 +87,7 @@ func (s *Service) AnalyzePending() (AnalyzeStats, error) {
 	}
 
 	pref := s.resolveProviderPreference()
-	// A pinned provider that is not currently enabled is treated as unavailable:
-	// we never silently fall back to a different provider (privacy decision).
-	if pref != ProviderPrefAuto && s.aiRouter.Named(pref) == nil {
+	if s.isPinnedProviderDisabled(pref) {
 		return AnalyzeStats{AIUnavailable: true}, nil
 	}
 
@@ -102,9 +100,6 @@ func (s *Service) AnalyzePending() (AnalyzeStats, error) {
 	for _, message := range pending {
 		analysis, analyzeErr := s.analyzeMessage(message, pref)
 		if analyzeErr != nil {
-			// The provider failed or vanished mid-pass: stop here, leave this and
-			// the remaining messages pending, and let the next cycle retry. No
-			// crash, no infinite retry of a single message in one pass.
 			applog.Warn("email analysis aborted: provider unavailable",
 				"id", message.ID, "error", analyzeErr.Error())
 			stats.AIUnavailable = true
@@ -114,7 +109,6 @@ func (s *Service) AnalyzePending() (AnalyzeStats, error) {
 		if err := s.repository.UpsertAnalysis(analysis); err != nil {
 			return stats, err
 		}
-		// Retention rule A7: drop the body now that a verdict exists.
 		if err := s.repository.UpdateMessageAnalyzed(message.ID, MsgStatusAnalyzed); err != nil {
 			return stats, err
 		}
@@ -155,11 +149,16 @@ func (s *Service) analyzeMessage(message MessageModel, pref string) (AnalysisMod
 	analysis.ModelUsed = resp.Model
 
 	if analysis.Verdict == VerdictLegitimate {
-		// The summary is best-effort: its failure must not undo a good
-		// classification, so a summary error only logs and leaves it empty.
 		analysis.Summary = s.summarize(message, pref)
 	}
 	return analysis, nil
+}
+
+// isPinnedProviderDisabled reports whether the operator pinned a provider that
+// is not enabled now. It counts as AI unavailable: e-mail never falls back to a
+// different provider without the operator choosing it (privacy decision).
+func (s *Service) isPinnedProviderDisabled(pref string) bool {
+	return pref != ProviderPrefAuto && s.aiRouter.Named(pref) == nil
 }
 
 // summarize asks the model for a 2-3 sentence summary of a legitimate message,

@@ -18,11 +18,8 @@ import (
 // When the AI is off (no provider enabled, or the chosen one disabled) the step
 // is SKIPPED, not failed: the messages stay pending and the next scheduled
 // email_sync retries — a temporarily unreachable model never breaks the job.
-func executeEmailAnalyzeStep(context *WorkerContext, step jobs.StepModel) error {
-	_ = step
-
-	// The e-mail feature is off (no EMAIL_TOKEN_KEY); nothing to analyze.
-	if context == nil || context.EmailService == nil {
+func executeEmailAnalyzeStep(context *WorkerContext, _ jobs.StepModel) error {
+	if isEmailFeatureOff(context) {
 		return ErrStepSkipped
 	}
 
@@ -38,9 +35,8 @@ func executeEmailAnalyzeStep(context *WorkerContext, step jobs.StepModel) error 
 	emitEmailDetections(context, stats.Important, "info",
 		"EMAIL_IMPORTANT_RECEIVED", "EMAIL_IMPORTANT_RECEIVED_MESSAGE", "email_analysis_important")
 
-	// AI unavailable or no message analyzed: skip so the job stays green and the
-	// pending messages are retried next cycle.
-	if stats.AIUnavailable || stats.Analyzed == 0 {
+	hasPendingLeftForNextCycle := stats.AIUnavailable || stats.Analyzed == 0
+	if hasPendingLeftForNextCycle {
 		return ErrStepSkipped
 	}
 	return nil

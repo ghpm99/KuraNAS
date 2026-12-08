@@ -19,8 +19,7 @@ import (
 // reauth_required (handled in the service) and surfaces a notification, but does
 // NOT fail the step — the other accounts still sync.
 func executeEmailFetchStep(context *WorkerContext, step jobs.StepModel) error {
-	// The e-mail feature is off (no EMAIL_TOKEN_KEY); there is nothing to fetch.
-	if context == nil || context.EmailService == nil {
+	if isEmailFeatureOff(context) {
 		return ErrStepSkipped
 	}
 
@@ -68,13 +67,17 @@ func runEmailFetch(emailService emailapi.WorkerInterface, rawPayload []byte) (em
 	return emailService.SyncAccount(payload.AccountID)
 }
 
+const emailSyncFirstPassDelay = 30 * time.Second
+
+func isEmailFeatureOff(context *WorkerContext) bool {
+	return context == nil || context.EmailService == nil
+}
+
 // executeEmailPrefilterStep runs the deterministic pre-filter over pending
 // messages and then expurges anything past the retention window. Spam flagged
 // here never reaches the LLM (task 16).
-func executeEmailPrefilterStep(context *WorkerContext, step jobs.StepModel) error {
-	_ = step
-
-	if context == nil || context.EmailService == nil {
+func executeEmailPrefilterStep(context *WorkerContext, _ jobs.StepModel) error {
+	if isEmailFeatureOff(context) {
 		return ErrStepSkipped
 	}
 
@@ -107,9 +110,7 @@ func startEmailSyncScheduler(context *WorkerContext) {
 		interval = 10 * time.Minute
 	}
 
-	// A short initial delay lets the worker pool settle, then a first pass so
-	// the kiosk has data without waiting a full interval.
-	time.Sleep(30 * time.Second)
+	time.Sleep(emailSyncFirstPassDelay)
 	maybeEnqueueEmailSync(context)
 
 	ticker := time.NewTicker(interval)

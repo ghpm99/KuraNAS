@@ -185,8 +185,9 @@ func (r *Repository) InsertMessage(message MessageModel) (inserted bool, err err
 			marshalJSONArray(message.PrefilterRules),
 			string(messageStatusOrDefault(message.Status)),
 		).Scan(&id)
-		if scanErr == sql.ErrNoRows {
-			return nil // conflict: already stored
+		isAlreadyStored := scanErr == sql.ErrNoRows
+		if isAlreadyStored {
+			return nil
 		}
 		if scanErr != nil {
 			return scanErr
