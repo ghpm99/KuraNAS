@@ -6,19 +6,18 @@ import {
     getTieringUsage,
     updateTieringSettings,
 } from '@/service/tiering';
-import { extractBackendErrorField } from '@/shared/utils/extractBackendErrorField';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 import type { TieringSettings, TieringStatus, TieringUsage } from '@/types/tiering';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useSnackbar } from 'notistack';
-import { useCallback, useState } from 'react';
+import { useCallback } from 'react';
 import { settingsStaleTimeMs } from '@/components/providers/queryFreshness';
 import {
-    isTieringNumericField,
-    isTieringNumbersValid,
-    type TieringNumericField,
+    bytesToMib,
+    isIntervalHoursValid,
+    isMinAgeDaysValid,
+    isMinSizeMibValid,
 } from './tieringSettingsRanges';
-import { withoutFieldError } from './withoutFieldError';
+import useSectionAutoSave from './useSectionAutoSave';
 import { runStatusRefetchInterval, useRefreshWhenRunFinishes } from './runStatusPolling';
 
 const isFiniteNumber = (candidate: unknown): candidate is number =>
@@ -54,6 +53,21 @@ export const isTieringUsage = (usage: unknown): usage is TieringUsage => {
     );
 };
 
+const tieringSettingsFields: readonly string[] = [
+    'enabled',
+    'cold_dir_path',
+    'min_age_days',
+    'min_size_bytes',
+    'interval_hours',
+];
+
+const isTieringFieldValueValid = (field: string, value: unknown): boolean => {
+    if (field === 'min_age_days') return isMinAgeDaysValid(value as number);
+    if (field === 'min_size_bytes') return isMinSizeMibValid(bytesToMib(value as number));
+    if (field === 'interval_hours') return isIntervalHoursValid(value as number);
+    return true;
+};
+
 const statusKeyByValue: Record<string, string> = {
     queued: 'SETTINGS_TIERING_STATUS_QUEUED',
     running: 'SETTINGS_TIERING_STATUS_RUNNING',
@@ -68,12 +82,7 @@ export const tieringStatusKey = (status: string): string =>
 
 const useTieringSettings = () => {
     const { t } = useI18n();
-    const { enqueueSnackbar } = useSnackbar();
     const queryClient = useQueryClient();
-    const [draft, setDraft] = useState<TieringSettings | null>(null);
-    const [serverFieldErrors, setServerFieldErrors] = useState<
-        Partial<Record<TieringNumericField, string>>
-    >({});
 
     const settingsQuery = useQuery({
         queryKey: ['tiering-settings'],
@@ -109,69 +118,44 @@ const useTieringSettings = () => {
         refreshUsageAndReport
     );
 
-    const persistedSettings = isTieringSettings(settingsQuery.data) ? settingsQuery.data : null;
-    const form = draft ?? persistedSettings;
-    const hasLoadError = settingsQuery.isError || (!settingsQuery.isLoading && form === null);
-
-    const setField = useCallback(
-        <K extends keyof TieringSettings>(field: K, value: TieringSettings[K]) => {
-            if (form === null) return;
-            setDraft({ ...form, [field]: value });
-            setServerFieldErrors((currentErrors) => withoutFieldError(currentErrors, field));
-        },
-        [form]
-    );
+    const storedSettings = isTieringSettings(settingsQuery.data) ? settingsQuery.data : null;
+    const hasLoadError =
+        settingsQuery.isError || (!settingsQuery.isLoading && storedSettings === null);
 
     const saveMutation = useMutation({
         mutationFn: updateTieringSettings,
-        onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: ['tiering-settings'] });
+        onSuccess: async () => {
             void queryClient.invalidateQueries({ queryKey: ['tiering-status'] });
             void queryClient.invalidateQueries({ queryKey: ['tiering-usage'] });
             void queryClient.invalidateQueries({ queryKey: ['tiering-last-run-report'] });
+            await queryClient.invalidateQueries({ queryKey: ['tiering-settings'] });
         },
     });
 
-    const handleSave = useCallback(async () => {
-        if (form === null) return;
-        try {
-            await saveMutation.mutateAsync(form);
-            setDraft(null);
-            setServerFieldErrors({});
-            enqueueSnackbar(t('SETTINGS_TIERING_SAVED'), { variant: 'success' });
-        } catch (error) {
-            const backendMessage = extractBackendErrorMessage(error);
-            const rejectedField = extractBackendErrorField(error);
-            if (
-                backendMessage !== undefined &&
-                rejectedField !== undefined &&
-                isTieringNumericField(rejectedField)
-            ) {
-                setServerFieldErrors({ [rejectedField]: backendMessage });
-                return;
-            }
-            enqueueSnackbar(backendMessage ?? t('SETTINGS_TIERING_SAVE_ERROR'), {
-                variant: 'error',
-            });
-        }
-    }, [enqueueSnackbar, form, saveMutation, t]);
+    const autoSave = useSectionAutoSave<TieringSettings>({
+        storedValues: storedSettings,
+        saveValues: saveMutation.mutateAsync,
+        isFieldValueValid: isTieringFieldValueValid,
+        knownFields: tieringSettingsFields,
+        fallbackErrorMessage: t('SETTINGS_TIERING_SAVE_ERROR'),
+    });
 
     return {
         t,
-        form,
+        form: autoSave.values,
         statusQuery,
         usageQuery,
         lastRunReportQuery,
         isLoading: settingsQuery.isLoading,
-        isSaving: saveMutation.isPending,
         hasLoadError,
         loadErrorMessage: extractBackendErrorMessage(settingsQuery.error),
         refetchSettings: settingsQuery.refetch,
-        hasUnsavedChanges: draft !== null,
-        isFormValid: form !== null && isTieringNumbersValid(form),
-        serverFieldErrors,
-        setField,
-        handleSave,
+        saveStatus: autoSave.saveStatus,
+        sectionError: autoSave.sectionError,
+        getFieldError: autoSave.getFieldError,
+        changeField: autoSave.changeField,
+        changeTextField: autoSave.changeTextField,
+        flushPendingValues: autoSave.flushPendingValues,
     };
 };
 

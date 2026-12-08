@@ -1,4 +1,3 @@
-import type { BackupSettings } from '@/types/backup';
 import { isWholeNumberInRange } from './wholeNumberRange';
 
 export const minRetentionDays = 1;
@@ -18,6 +17,3 @@ export const isRetentionDaysValid = (days: number): boolean =>
 
 export const isIntervalHoursValid = (hours: number): boolean =>
     isWholeNumberInRange(hours, minIntervalHours, maxIntervalHours);
-
-export const isBackupNumbersValid = (settings: BackupSettings): boolean =>
-    isRetentionDaysValid(settings.retention_days) && isIntervalHoursValid(settings.interval_hours);

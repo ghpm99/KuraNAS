@@ -5,9 +5,6 @@ import { SnackbarProvider } from 'notistack';
 import TieringSettingsSection from './TieringSettingsSection';
 import { apiBase } from '@/service';
 
-// Seam test: only apiBase is mocked; the real section + useTieringSettings +
-// service/tiering.ts run, so clicking Save asserts PUT /tiering/settings with
-// the exact payload the backend tiering handler test decodes.
 jest.mock('@/service', () => ({
     apiBase: { get: jest.fn(), put: jest.fn() },
 }));
@@ -68,14 +65,31 @@ describe('components/settings/TieringSettingsSection (seam)', () => {
         mockedApi.put.mockResolvedValue({ data: serverSettings });
     });
 
-    it('clicking Save issues PUT /tiering/settings with the edited payload', async () => {
+    it('changing the switch issues one PUT /tiering/settings with the whole object', async () => {
+        renderSection();
+
+        const enabledSwitch = await screen.findByRole('switch');
+        fireEvent.click(enabledSwitch);
+
+        await waitFor(() => expect(mockedApi.put).toHaveBeenCalledTimes(1));
+        expect(mockedApi.put).toHaveBeenCalledWith('/tiering/settings', {
+            enabled: false,
+            cold_dir_path: '/mnt/cold',
+            min_age_days: 90,
+            min_size_bytes: 1048576,
+            interval_hours: 24,
+        });
+        expect(await screen.findByText('SETTINGS_SAVE_STATUS_SAVED')).toBeInTheDocument();
+    });
+
+    it('blurring the cold directory issues PUT /tiering/settings with the edited payload', async () => {
         renderSection();
 
         const coldDir = await screen.findByRole('textbox');
         await waitFor(() => expect((coldDir as HTMLInputElement).value).toBe('/mnt/cold'));
 
         fireEvent.change(coldDir, { target: { value: '/mnt/frio' } });
-        fireEvent.click(screen.getByText('SETTINGS_TIERING_SAVE'));
+        fireEvent.blur(coldDir);
 
         await waitFor(() => expect(mockedApi.put).toHaveBeenCalledTimes(1));
         expect(mockedApi.put).toHaveBeenCalledWith('/tiering/settings', {
@@ -94,7 +108,7 @@ describe('components/settings/TieringSettingsSection (seam)', () => {
             'SETTINGS_TIERING_MIN_SIZE_MIB'
         )) as HTMLInputElement;
         fireEvent.change(minSize, { target: { value: '512' } });
-        fireEvent.click(screen.getByText('SETTINGS_TIERING_SAVE'));
+        fireEvent.blur(minSize);
 
         await waitFor(() => expect(mockedApi.put).toHaveBeenCalledTimes(1));
         expect(mockedApi.put).toHaveBeenCalledWith('/tiering/settings', {

@@ -5,6 +5,7 @@ import { SnackbarProvider } from 'notistack';
 import { apiBase } from '@/service';
 import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
 import TieringSettingsSection from './TieringSettingsSection';
+import { textInputDebounceMs } from './useSettingsAutoSave';
 
 jest.mock('./TestPathAction', () => ({
 	__esModule: true,
@@ -268,5 +269,92 @@ describe('components/settings/TieringSettingsSection', () => {
 				spy.mock.calls.filter(([url]) => url === '/tiering/last-run-report').length
 			).toBe(reportCallsBefore + 1)
 		);
+	});
+});
+
+describe('components/settings/TieringSettingsSection save on change', () => {
+	afterEach(() => {
+		jest.useRealTimers();
+		jest.restoreAllMocks();
+	});
+
+	it('saves the switch at once and shows saving then saved', async () => {
+		stubGet(okResponses());
+		const putSpy = jest.spyOn(apiBase, 'put').mockResolvedValue({ data: serverSettings });
+		render();
+
+		fireEvent.click(await screen.findByRole('switch'));
+
+		await waitFor(() => expect(putSpy).toHaveBeenCalledTimes(1));
+		expect(putSpy).toHaveBeenCalledWith('/tiering/settings', {
+			...serverSettings,
+			enabled: false,
+		});
+		expect(await screen.findByText('SETTINGS_SAVE_STATUS_SAVED')).toBeInTheDocument();
+		expect(screen.queryByText('SETTINGS_TIERING_SAVE')).not.toBeInTheDocument();
+	});
+
+	it('sends one PUT for a burst of typing after the debounce', async () => {
+		stubGet(okResponses());
+		const putSpy = jest.spyOn(apiBase, 'put').mockResolvedValue({ data: serverSettings });
+		render();
+		const coldDir = await screen.findByRole('textbox');
+		await waitFor(() => expect((coldDir as HTMLInputElement).value).toBe('/mnt/cold'));
+		jest.useFakeTimers();
+
+		fireEvent.change(coldDir, { target: { value: '/mnt/f' } });
+		fireEvent.change(coldDir, { target: { value: '/mnt/frio' } });
+		expect(putSpy).not.toHaveBeenCalled();
+		await act(async () => {
+			jest.advanceTimersByTime(textInputDebounceMs);
+		});
+
+		expect(putSpy).toHaveBeenCalledTimes(1);
+		expect(putSpy).toHaveBeenCalledWith('/tiering/settings', {
+			...serverSettings,
+			cold_dir_path: '/mnt/frio',
+		});
+	});
+
+	it('does not send an out-of-range number and shows the validation message', async () => {
+		stubGet(okResponses());
+		const putSpy = jest.spyOn(apiBase, 'put').mockResolvedValue({ data: serverSettings });
+		render();
+		const minAge = await screen.findByLabelText('SETTINGS_TIERING_MIN_AGE_DAYS');
+
+		fireEvent.change(minAge, { target: { value: '0' } });
+		fireEvent.blur(minAge);
+
+		expect(await screen.findByText(/SETTINGS_NUMBER_OUT_OF_RANGE/)).toBeInTheDocument();
+		expect(putSpy).not.toHaveBeenCalled();
+	});
+
+	it('reverts the field and shows the server message at the rejected field', async () => {
+		stubGet(okResponses());
+		jest.spyOn(apiBase, 'put').mockRejectedValue({
+			response: { data: { error: 'diretório sem permissão', field: 'cold_dir_path' } },
+		});
+		render();
+		const coldDir = (await screen.findByRole('textbox')) as HTMLInputElement;
+		await waitFor(() => expect(coldDir.value).toBe('/mnt/cold'));
+
+		fireEvent.change(coldDir, { target: { value: '/root' } });
+		fireEvent.blur(coldDir);
+
+		expect(await screen.findByText('diretório sem permissão')).toBeInTheDocument();
+		await waitFor(() => expect(coldDir.value).toBe('/mnt/cold'));
+		expect(coldDir).toHaveAttribute('aria-invalid', 'true');
+	});
+
+	it('reverts the switch and shows the generic error at section level without a field', async () => {
+		stubGet(okResponses());
+		jest.spyOn(apiBase, 'put').mockRejectedValue(new Error('network'));
+		render();
+
+		const enabledSwitch = await screen.findByRole('switch');
+		fireEvent.click(enabledSwitch);
+
+		expect(await screen.findByText('SETTINGS_TIERING_SAVE_ERROR')).toBeInTheDocument();
+		await waitFor(() => expect(enabledSwitch).toBeChecked());
 	});
 });

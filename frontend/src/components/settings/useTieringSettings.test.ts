@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { updateTieringSettings } from '@/service/tiering';
 import useTieringSettings, { tieringStatusKey } from './useTieringSettings';
 
-const mockEnqueueSnackbar = jest.fn();
 const mockInvalidateQueries = jest.fn();
 
 jest.mock('@tanstack/react-query', () => ({
@@ -17,10 +16,6 @@ jest.mock('@/components/i18n/provider/i18nContext', () => ({
 	default: () => ({
 		t: (key: string) => key,
 	}),
-}));
-
-jest.mock('notistack', () => ({
-	useSnackbar: () => ({ enqueueSnackbar: mockEnqueueSnackbar }),
 }));
 
 jest.mock('@/service/tiering', () => ({
@@ -97,13 +92,13 @@ describe('components/settings/useTieringSettings', () => {
 		);
 	});
 
-	it('mirrors the persisted settings while there is no draft', () => {
+	it('mirrors the stored settings while nothing is pending', () => {
 		const { result } = renderHook(() => useTieringSettings());
 
 		expect(result.current.form).toEqual(sampleSettings);
 		expect(result.current.statusQuery.data).toEqual(sampleStatus);
 		expect(result.current.usageQuery.data).toEqual(sampleUsage);
-		expect(result.current.hasUnsavedChanges).toBe(false);
+		expect(result.current.saveStatus).toBe('idle');
 	});
 
 	it('has no form and reports a load error when the settings query fails', () => {
@@ -144,57 +139,60 @@ describe('components/settings/useTieringSettings', () => {
 		});
 	});
 
-	it('tracks edits in the draft and saves them', async () => {
+	it('saves a change at once with the whole object and reports it as saved', async () => {
 		mockedUpdateTieringSettings.mockResolvedValue(sampleSettings);
 		const { result } = renderHook(() => useTieringSettings());
 
-		act(() => {
-			result.current.setField('cold_dir_path', '/mnt/frio');
-		});
-		expect(result.current.hasUnsavedChanges).toBe(true);
-		expect(result.current.form?.cold_dir_path).toBe('/mnt/frio');
-
 		await act(async () => {
-			await result.current.handleSave();
+			result.current.changeField('enabled', false);
 		});
 
+		expect(mockedUpdateTieringSettings).toHaveBeenCalledTimes(1);
 		expect(mockedUpdateTieringSettings).toHaveBeenCalledWith({
 			...sampleSettings,
-			cold_dir_path: '/mnt/frio',
+			enabled: false,
 		});
 		expect(mockInvalidateQueries).toHaveBeenCalledWith({ queryKey: ['tiering-settings'] });
-		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('SETTINGS_TIERING_SAVED', {
-			variant: 'success',
-		});
-		expect(result.current.hasUnsavedChanges).toBe(false);
+		expect(result.current.saveStatus).toBe('saved');
 	});
 
-	it('shows the backend message verbatim when the save fails', async () => {
+	it('does not save an out-of-range number', async () => {
+		const { result } = renderHook(() => useTieringSettings());
+
+		await act(async () => {
+			result.current.changeTextField('min_size_bytes', 0);
+			result.current.flushPendingValues();
+		});
+
+		expect(mockedUpdateTieringSettings).not.toHaveBeenCalled();
+	});
+
+	it('reverts to the stored value and shows the backend message at the rejected field', async () => {
 		mockedUpdateTieringSettings.mockRejectedValue({
-			response: { data: { error: 'diretório inválido' } },
+			response: { data: { error: 'diretório inválido', field: 'cold_dir_path' } },
 		});
 		const { result } = renderHook(() => useTieringSettings());
 
 		await act(async () => {
-			await result.current.handleSave();
+			result.current.changeField('cold_dir_path', '/mnt/frio');
 		});
 
-		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('diretório inválido', {
-			variant: 'error',
-		});
+		expect(result.current.form?.cold_dir_path).toBe('/mnt/cold');
+		expect(result.current.getFieldError('cold_dir_path')).toBe('diretório inválido');
+		expect(result.current.sectionError).toBeUndefined();
+		expect(result.current.saveStatus).toBe('idle');
 	});
 
-	it('falls back to the generic save error without a backend message', async () => {
+	it('falls back to the generic save error at section level without a backend message', async () => {
 		mockedUpdateTieringSettings.mockRejectedValue(new Error('network'));
 		const { result } = renderHook(() => useTieringSettings());
 
 		await act(async () => {
-			await result.current.handleSave();
+			result.current.changeField('enabled', false);
 		});
 
-		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('SETTINGS_TIERING_SAVE_ERROR', {
-			variant: 'error',
-		});
+		expect(result.current.sectionError).toBe('SETTINGS_TIERING_SAVE_ERROR');
+		expect(result.current.form?.enabled).toBe(true);
 	});
 
 	it('maps job statuses to i18n keys with a queued fallback', () => {

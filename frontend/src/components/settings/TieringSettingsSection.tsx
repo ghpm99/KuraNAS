@@ -1,5 +1,4 @@
 import Alert from '@mui/material/Alert';
-import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import FormControlLabel from '@mui/material/FormControlLabel';
@@ -33,6 +32,8 @@ import {
     minMinAgeDays,
     minMinSizeMib,
 } from './tieringSettingsRanges';
+import SettingsFieldError from './SettingsFieldError';
+import SettingsSaveStatus from './SettingsSaveStatus';
 import { inputTextFromNumber, numberFromInput } from './wholeNumberRange';
 
 type TieringSettingsSectionProps = {
@@ -46,15 +47,15 @@ const TieringSettingsSection = ({ className = '' }: TieringSettingsSectionProps)
         statusQuery,
         usageQuery,
         isLoading,
-        isSaving,
         hasLoadError,
         loadErrorMessage,
         refetchSettings,
-        hasUnsavedChanges,
-        isFormValid,
-        serverFieldErrors,
-        setField,
-        handleSave,
+        saveStatus,
+        sectionError,
+        getFieldError,
+        changeField,
+        changeTextField,
+        flushPendingValues,
         lastRunReportQuery,
     } = useTieringSettings();
 
@@ -96,8 +97,7 @@ const TieringSettingsSection = ({ className = '' }: TieringSettingsSectionProps)
                     control={
                         <Switch
                             checked={form.enabled}
-                            onChange={(_, checked) => setField('enabled', checked)}
-                            disabled={isSaving}
+                            onChange={(_, checked) => changeField('enabled', checked)}
                         />
                     }
                     label={t('SETTINGS_TIERING_ENABLED')}
@@ -107,10 +107,12 @@ const TieringSettingsSection = ({ className = '' }: TieringSettingsSectionProps)
                     fullWidth
                     label={t('SETTINGS_TIERING_COLD_DIR')}
                     value={form.cold_dir_path}
-                    onChange={(event) => setField('cold_dir_path', event.target.value)}
-                    disabled={isSaving}
+                    onChange={(event) => changeTextField('cold_dir_path', event.target.value)}
+                    onBlur={flushPendingValues}
+                    error={getFieldError('cold_dir_path') !== undefined}
+                    helperText={getFieldError('cold_dir_path')}
                 />
-                <TestPathAction path={form.cold_dir_path} kind="cold_tier" isDisabled={isSaving} />
+                <TestPathAction path={form.cold_dir_path} kind="cold_tier" />
                 <div className={styles.numbers}>
                     <TextField
                         size="small"
@@ -118,12 +120,12 @@ const TieringSettingsSection = ({ className = '' }: TieringSettingsSectionProps)
                         label={t('SETTINGS_TIERING_MIN_AGE_DAYS')}
                         value={inputTextFromNumber(form.min_age_days)}
                         onChange={(event) =>
-                            setField('min_age_days', numberFromInput(event.target.value))
+                            changeTextField('min_age_days', numberFromInput(event.target.value))
                         }
-                        disabled={isSaving}
+                        onBlur={flushPendingValues}
                         {...rangeFieldProps(
                             isMinAgeDaysValid(form.min_age_days),
-                            serverFieldErrors.min_age_days,
+                            getFieldError('min_age_days'),
                             minMinAgeDays,
                             maxMinAgeDays
                         )}
@@ -134,15 +136,15 @@ const TieringSettingsSection = ({ className = '' }: TieringSettingsSectionProps)
                         label={t('SETTINGS_TIERING_MIN_SIZE_MIB')}
                         value={inputTextFromNumber(minSizeMib)}
                         onChange={(event) =>
-                            setField(
+                            changeTextField(
                                 'min_size_bytes',
                                 numberFromInput(event.target.value) * BYTES_PER_MIB
                             )
                         }
-                        disabled={isSaving}
+                        onBlur={flushPendingValues}
                         {...rangeFieldProps(
                             isMinSizeMibValid(minSizeMib),
-                            serverFieldErrors.min_size_bytes,
+                            getFieldError('min_size_bytes'),
                             minMinSizeMib,
                             maxMinSizeMib
                         )}
@@ -153,26 +155,18 @@ const TieringSettingsSection = ({ className = '' }: TieringSettingsSectionProps)
                         label={t('SETTINGS_TIERING_INTERVAL_HOURS')}
                         value={inputTextFromNumber(form.interval_hours)}
                         onChange={(event) =>
-                            setField('interval_hours', numberFromInput(event.target.value))
+                            changeTextField('interval_hours', numberFromInput(event.target.value))
                         }
-                        disabled={isSaving}
+                        onBlur={flushPendingValues}
                         {...rangeFieldProps(
                             isIntervalHoursValid(form.interval_hours),
-                            serverFieldErrors.interval_hours,
+                            getFieldError('interval_hours'),
                             minIntervalHours,
                             maxIntervalHours
                         )}
                     />
                 </div>
-                <div className={styles.actions}>
-                    <Button
-                        variant="contained"
-                        onClick={() => void handleSave()}
-                        disabled={isSaving || !hasUnsavedChanges || !isFormValid}
-                    >
-                        {t('SETTINGS_TIERING_SAVE')}
-                    </Button>
-                </div>
+                <SettingsFieldError message={sectionError} />
             </>
         );
     };
@@ -180,7 +174,10 @@ const TieringSettingsSection = ({ className = '' }: TieringSettingsSectionProps)
     return (
         <section className={sectionClassName}>
             <div className={styles.header}>
-                <h2 className={styles.title}>{t('SETTINGS_TIERING_TITLE')}</h2>
+                <div className={styles.titleRow}>
+                    <h2 className={styles.title}>{t('SETTINGS_TIERING_TITLE')}</h2>
+                    {form === null ? null : <SettingsSaveStatus status={saveStatus} />}
+                </div>
                 <p className={styles.description}>{t('SETTINGS_TIERING_DESCRIPTION')}</p>
             </div>
             <div className={styles.statusBlock}>

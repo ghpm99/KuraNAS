@@ -1847,8 +1847,6 @@
 	"SETTINGS_TIERING_MIN_AGE_DAYS": "Migrar após inatividade (dias)",
 	"SETTINGS_TIERING_MIN_SIZE_MIB": "Tamanho mínimo para migrar (MiB)",
 	"SETTINGS_TIERING_INTERVAL_HOURS": "Intervalo entre execuções (horas)",
-	"SETTINGS_TIERING_SAVE": "Salvar camadas",
-	"SETTINGS_TIERING_SAVED": "Configurações de armazenamento em camadas salvas",
 	"SETTINGS_NUMBER_OUT_OF_RANGE": "Informe um número inteiro entre {{min}} e {{max}}.",
 	"SETTINGS_TIERING_SAVE_ERROR": "Não foi possível salvar as configurações de armazenamento em camadas",
 	"SETTINGS_TIERING_LOAD_ERROR": "Não foi possível carregar as configurações de armazenamento em camadas",
