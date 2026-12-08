@@ -25,6 +25,7 @@ type RepositoryInterface interface {
 	UpsertAnalysis(model AnalysisModel) error
 	UpdateMessageAnalyzed(id int, status MessageStatus) error
 	GetAnalysisByMessage(messageID int) (AnalysisModel, error)
+	GetMessagePrefilter(messageID int) (MessageStatus, []string, error)
 	GetProviderPreference() (string, error)
 	SetProviderPreference(value string) error
 }

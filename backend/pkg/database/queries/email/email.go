@@ -51,3 +51,6 @@ var UpdateMessageAnalyzedQuery string
 
 //go:embed get_analysis_by_message.sql
 var GetAnalysisByMessageQuery string
+
+//go:embed get_message_prefilter.sql
+var GetMessagePrefilterQuery string

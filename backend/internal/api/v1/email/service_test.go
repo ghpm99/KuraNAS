@@ -239,6 +239,17 @@ func (f *fakeRepo) UpdateMessageAnalyzed(id int, status MessageStatus) error {
 	return sql.ErrNoRows
 }
 
+func (f *fakeRepo) GetMessagePrefilter(messageID int) (MessageStatus, []string, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, message := range f.messages {
+		if message.ID == messageID {
+			return message.Status, message.PrefilterRules, nil
+		}
+	}
+	return "", nil, sql.ErrNoRows
+}
+
 func (f *fakeRepo) GetAnalysisByMessage(messageID int) (AnalysisModel, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

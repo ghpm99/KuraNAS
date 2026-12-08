@@ -295,21 +295,62 @@ func TestAnalyzePendingProviderReadErrorFallsBackToDefault(t *testing.T) {
 	}
 }
 
+func seedMessageWithStatus(t *testing.T, repo *fakeRepo, providerMessageID string, status MessageStatus, matchedRules []string) int {
+	t.Helper()
+	if _, err := repo.InsertMessage(MessageModel{AccountID: 1, ProviderMessageID: providerMessageID, Status: status, PrefilterRules: matchedRules}); err != nil {
+		t.Fatalf("seed message: %v", err)
+	}
+	return repo.messages[len(repo.messages)-1].ID
+}
+
 func TestGetMessageAnalysisSuccess(t *testing.T) {
 	repo := newFakeRepo()
+	messageID := seedMessageWithStatus(t, repo, "analyzed-1", MsgStatusAnalyzed, []string{"sender_link_mismatch"})
 	_ = repo.UpsertAnalysis(AnalysisModel{
-		MessageID: 42, Verdict: VerdictLegitimate, RiskScore: 3,
+		MessageID: messageID, Verdict: VerdictLegitimate, RiskScore: 3,
 		Evidence: []string{"ok"}, Summary: "fine", Importance: ImportanceNormal,
 		ProviderUsed: "ollama", ModelUsed: "m",
 	})
 	service := newAnalysisService(t, repo, &stubAIRouter{})
 
-	dto, err := service.GetMessageAnalysis(42)
+	dto, err := service.GetMessageAnalysis(messageID)
 	if err != nil {
 		t.Fatalf("GetMessageAnalysis: %v", err)
 	}
 	if dto.Verdict != "legitimate" || dto.Summary != "fine" || dto.ProviderUsed != "ollama" {
 		t.Fatalf("dto = %+v, want the stored analysis", dto)
+	}
+	if len(dto.PrefilterRules) != 1 || dto.PrefilterRules[0] != "sender_link_mismatch" {
+		t.Fatalf("expected the matched pre-filter rules alongside the analysis, got %v", dto.PrefilterRules)
+	}
+}
+
+func TestGetMessageAnalysisExplainsPrefilteredSpamWithItsRules(t *testing.T) {
+	repo := newFakeRepo()
+	messageID := seedMessageWithStatus(t, repo, "spam-1", MsgStatusPrefilteredSpam, []string{"dmarc_fail", "dangerous_attachment"})
+	service := newAnalysisService(t, repo, &stubAIRouter{})
+
+	dto, err := service.GetMessageAnalysis(messageID)
+	if err != nil {
+		t.Fatalf("spam stopped by the pre-filter must be explained, got %v", err)
+	}
+	if dto.MessageID != messageID || dto.Verdict != "" || dto.Summary != "" {
+		t.Fatalf("spam must not carry an AI verdict or summary: %+v", dto)
+	}
+	if len(dto.PrefilterRules) != 2 || dto.PrefilterRules[0] != "dmarc_fail" || dto.Evidence == nil {
+		t.Fatalf("expected the matched rules and an empty evidence list, got %+v", dto)
+	}
+}
+
+func TestGetMessageAnalysisNotFoundForPendingOrUnknownMessages(t *testing.T) {
+	repo := newFakeRepo()
+	pendingID := seedMessageWithStatus(t, repo, "pending-1", MsgStatusPending, nil)
+	service := newAnalysisService(t, repo, &stubAIRouter{})
+
+	for _, messageID := range []int{pendingID, 9999} {
+		if _, err := service.GetMessageAnalysis(messageID); !errors.Is(err, ErrAnalysisNotFound) {
+			t.Fatalf("message %d: expected ErrAnalysisNotFound, got %v", messageID, err)
+		}
 	}
 }
 

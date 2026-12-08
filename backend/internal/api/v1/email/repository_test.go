@@ -357,3 +357,33 @@ func TestRepositoryListMessagesPassesFilterArguments(t *testing.T) {
 		t.Fatalf("unmet expectations: %v", err)
 	}
 }
+
+func TestGetMessagePrefilterReturnsStatusAndMatchedRules(t *testing.T) {
+	repository, mock, db := newRepoWithMock(t)
+	defer db.Close()
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(queries.GetMessagePrefilterQuery)).
+		WithArgs(5).
+		WillReturnRows(sqlmock.NewRows([]string{"status", "prefilter_rules"}).AddRow("prefiltered_spam", []byte(`["dmarc_fail"]`)))
+	mock.ExpectCommit()
+
+	status, matchedRules, err := repository.GetMessagePrefilter(5)
+	if err != nil {
+		t.Fatalf("GetMessagePrefilter: %v", err)
+	}
+	if status != MsgStatusPrefilteredSpam || len(matchedRules) != 1 || matchedRules[0] != "dmarc_fail" {
+		t.Fatalf("unexpected status=%s rules=%v", status, matchedRules)
+	}
+}
+
+func TestGetMessagePrefilterUnknownMessage(t *testing.T) {
+	repository, mock, db := newRepoWithMock(t)
+	defer db.Close()
+	mock.ExpectBegin()
+	mock.ExpectQuery(regexp.QuoteMeta(queries.GetMessagePrefilterQuery)).WithArgs(6).WillReturnError(sql.ErrNoRows)
+	mock.ExpectRollback()
+
+	if _, _, err := repository.GetMessagePrefilter(6); !errors.Is(err, sql.ErrNoRows) {
+		t.Fatalf("expected sql.ErrNoRows, got %v", err)
+	}
+}

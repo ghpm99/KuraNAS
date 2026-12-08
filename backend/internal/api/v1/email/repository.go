@@ -414,6 +414,24 @@ func (r *Repository) GetAnalysisByMessage(messageID int) (AnalysisModel, error) 
 	return m, nil
 }
 
+// GetMessagePrefilter returns a message's status and the deterministic
+// pre-filter rules it matched, or sql.ErrNoRows when the message does not exist.
+func (r *Repository) GetMessagePrefilter(messageID int) (MessageStatus, []string, error) {
+	var status string
+	var rulesJSON []byte
+	err := r.DbContext.QueryTx(func(tx *sql.Tx) error {
+		return tx.QueryRow(queries.GetMessagePrefilterQuery, messageID).Scan(&status, &rulesJSON)
+	})
+	if err != nil {
+		return "", nil, fmt.Errorf("GetMessagePrefilter: %w", err)
+	}
+	var matchedRules []string
+	if err := unmarshalJSONIfPresent(rulesJSON, &matchedRules); err != nil {
+		return "", nil, fmt.Errorf("GetMessagePrefilter: %w", err)
+	}
+	return MessageStatus(status), matchedRules, nil
+}
+
 // GetProviderPreference reads which AI provider analyzes e-mail. A missing row
 // means the operator never chose one, reported as empty so the service applies
 // its default (local Ollama).

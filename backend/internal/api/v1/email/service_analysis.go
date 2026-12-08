@@ -244,9 +244,22 @@ func (s *Service) SetProviderPreference(provider string) (ProviderPreferenceDto,
 	return ProviderPreferenceDto{Provider: normalized}, nil
 }
 
-// GetMessageAnalysis returns one message's stored verdict for the summary
-// endpoint, or ErrAnalysisNotFound when it has not been analyzed.
+// GetMessageAnalysis returns what explains one message's classification: the
+// stored AI verdict plus the pre-filter rules it matched. Spam stopped by the
+// pre-filter never reaches the AI, so it answers with the rules alone.
+// ErrAnalysisNotFound means the message does not exist or is still pending.
 func (s *Service) GetMessageAnalysis(messageID int) (AnalysisDto, error) {
+	status, matchedRules, err := s.repository.GetMessagePrefilter(messageID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return AnalysisDto{}, ErrAnalysisNotFound
+	}
+	if err != nil {
+		return AnalysisDto{}, err
+	}
+	if status == MsgStatusPrefilteredSpam {
+		return prefilteredSpamExplanation(messageID, matchedRules), nil
+	}
+
 	model, err := s.repository.GetAnalysisByMessage(messageID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return AnalysisDto{}, ErrAnalysisNotFound
@@ -254,7 +267,24 @@ func (s *Service) GetMessageAnalysis(messageID int) (AnalysisDto, error) {
 	if err != nil {
 		return AnalysisDto{}, err
 	}
-	return model.toDto(), nil
+	analysis := model.toDto()
+	analysis.PrefilterRules = nonNilRules(matchedRules)
+	return analysis, nil
+}
+
+func prefilteredSpamExplanation(messageID int, matchedRules []string) AnalysisDto {
+	return AnalysisDto{
+		MessageID:      messageID,
+		Evidence:       []string{},
+		PrefilterRules: nonNilRules(matchedRules),
+	}
+}
+
+func nonNilRules(matchedRules []string) []string {
+	if matchedRules == nil {
+		return []string{}
+	}
+	return matchedRules
 }
 
 func recordDetection(stats *AnalyzeStats, message MessageModel, analysis AnalysisModel) {

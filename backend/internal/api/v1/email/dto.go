@@ -90,14 +90,15 @@ func (m MessageModel) toDto() MessageDto {
 // AnalysisDto is the API representation of one message's AI verdict, returned by
 // GET /email/messages/:id/summary.
 type AnalysisDto struct {
-	MessageID    int      `json:"message_id"`
-	Verdict      string   `json:"verdict"`
-	RiskScore    int      `json:"risk_score"`
-	Evidence     []string `json:"evidence"`
-	Summary      string   `json:"summary"`
-	Importance   string   `json:"importance"`
-	ProviderUsed string   `json:"provider_used"`
-	ModelUsed    string   `json:"model_used"`
+	MessageID      int      `json:"message_id"`
+	Verdict        string   `json:"verdict"`
+	RiskScore      int      `json:"risk_score"`
+	Evidence       []string `json:"evidence"`
+	Summary        string   `json:"summary"`
+	Importance     string   `json:"importance"`
+	ProviderUsed   string   `json:"provider_used"`
+	ModelUsed      string   `json:"model_used"`
+	PrefilterRules []string `json:"prefilter_rules"`
 }
 
 func (m AnalysisModel) toDto() AnalysisDto {
@@ -106,14 +107,15 @@ func (m AnalysisModel) toDto() AnalysisDto {
 		evidence = []string{}
 	}
 	return AnalysisDto{
-		MessageID:    m.MessageID,
-		Verdict:      string(m.Verdict),
-		RiskScore:    m.RiskScore,
-		Evidence:     evidence,
-		Summary:      m.Summary,
-		Importance:   string(m.Importance),
-		ProviderUsed: m.ProviderUsed,
-		ModelUsed:    m.ModelUsed,
+		MessageID:      m.MessageID,
+		Verdict:        string(m.Verdict),
+		RiskScore:      m.RiskScore,
+		Evidence:       evidence,
+		Summary:        m.Summary,
+		Importance:     string(m.Importance),
+		ProviderUsed:   m.ProviderUsed,
+		ModelUsed:      m.ModelUsed,
+		PrefilterRules: []string{},
 	}
 }
 
