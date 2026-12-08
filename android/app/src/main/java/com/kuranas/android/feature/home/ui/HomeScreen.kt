@@ -3,6 +3,7 @@ package com.kuranas.android.feature.home.ui
 import com.kuranas.android.core.ui.ReconnectionRefresh
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
@@ -23,6 +25,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,18 +37,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kuranas.android.R
-import com.kuranas.android.core.ui.components.ErrorView
 import com.kuranas.android.core.ui.components.FileSizeText
 import com.kuranas.android.core.ui.components.GlassLevel
 import com.kuranas.android.core.ui.components.KNHeader
 import com.kuranas.android.core.ui.components.LoadingView
 import com.kuranas.android.core.ui.components.glass
+import com.kuranas.android.feature.home.data.RecentFileDto
+import com.kuranas.android.feature.home.data.StorageSummary
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -64,8 +69,6 @@ fun HomeScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
 
-    // Recarrega ao retomar a tela (voltar de outra tela / do background),
-    // pulando o primeiro ON_RESUME pra não duplicar o load do init.
     var firstResume by rememberSaveable { mutableStateOf(true) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         if (firstResume) firstResume = false else viewModel.refresh()
@@ -80,54 +83,124 @@ fun HomeScreen(
             onRefresh = viewModel::refresh,
             modifier = Modifier.fillMaxSize(),
         ) {
-        when (val s = state) {
-            is HomeUiState.Loading -> LoadingView()
-            is HomeUiState.Error -> ErrorView(s.message, onRetry = viewModel::load)
-            is HomeUiState.Success -> {
-                LazyColumn(
-                    contentPadding = PaddingValues(bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    item {
-                        StatsCard(
-                            spaceUsed = s.stats.totalSpaceUsed,
-                            totalFiles = s.stats.totalFiles,
-                        )
-                    }
-                    item {
-                        Text(stringResource(R.string.home_quick_access), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 4.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            QuickAccessItem(stringResource(R.string.nav_files), Icons.Default.Folder, Modifier.weight(1f), onOpenFiles)
-                            QuickAccessItem(stringResource(R.string.nav_music), Icons.Default.MusicNote, Modifier.weight(1f), onOpenMusic)
-                            QuickAccessItem(stringResource(R.string.nav_videos), Icons.Default.VideoLibrary, Modifier.weight(1f), onOpenVideo)
-                            QuickAccessItem(stringResource(R.string.nav_images), Icons.Default.Photo, Modifier.weight(1f), onOpenImages)
-                        }
-                    }
-                    if (s.recentFiles.isNotEmpty()) {
-                        item {
-                            Spacer(Modifier.height(4.dp))
-                            Text(stringResource(R.string.home_recently_accessed), style = MaterialTheme.typography.titleMedium)
-                        }
-                        items(s.recentFiles.take(10)) { file ->
-                            RecentFileItem(
-                                name = file.name,
-                                size = file.size,
-                                mimeType = file.mimeType,
-                                onClick = {
-                                    when {
-                                        file.mimeType.startsWith("image/") -> onOpenImage(file.id.toString())
-                                        file.mimeType.startsWith("video/") -> onOpenVideoFile(file.id.toString())
-                                        file.mimeType.startsWith("audio/") -> onPlayAudio(file.id.toString())
-                                        else -> onOpenFile(file.id.toString(), file.name)
-                                    }
-                                },
-                            )
-                        }
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                item {
+                    StorageBlock(state.storage, onRetry = viewModel::retryStorage)
+                }
+                item {
+                    Text(stringResource(R.string.home_quick_access), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        QuickAccessItem(stringResource(R.string.nav_files), Icons.Default.Folder, Modifier.weight(1f), onOpenFiles)
+                        QuickAccessItem(stringResource(R.string.nav_music), Icons.Default.MusicNote, Modifier.weight(1f), onOpenMusic)
+                        QuickAccessItem(stringResource(R.string.nav_videos), Icons.Default.VideoLibrary, Modifier.weight(1f), onOpenVideo)
+                        QuickAccessItem(stringResource(R.string.nav_images), Icons.Default.Photo, Modifier.weight(1f), onOpenImages)
                     }
                 }
+                item {
+                    Spacer(Modifier.height(4.dp))
+                    Text(stringResource(R.string.home_recently_accessed), style = MaterialTheme.typography.titleMedium)
+                }
+                recentFilesBlock(
+                    recentFiles = state.recentFiles,
+                    onRetry = viewModel::retryRecentFiles,
+                    onOpenImage = onOpenImage,
+                    onOpenVideoFile = onOpenVideoFile,
+                    onPlayAudio = onPlayAudio,
+                    onOpenFile = onOpenFile,
+                )
             }
         }
+    }
+}
+
+@Composable
+private fun StorageBlock(storage: HomeBlockState<StorageSummary>, onRetry: () -> Unit) {
+    when (storage) {
+        is HomeBlockState.Loading -> BlockPlaceholder(height = StorageCardHeight) { LoadingView() }
+        is HomeBlockState.Failed -> BlockPlaceholder(height = StorageCardHeight) {
+            BlockError(storage.message, onRetry)
         }
+        is HomeBlockState.Loaded -> StatsCard(
+            spaceUsed = storage.content.usedBytes,
+            totalFiles = storage.content.totalFiles,
+        )
+    }
+}
+
+private fun LazyListScope.recentFilesBlock(
+    recentFiles: HomeBlockState<List<RecentFileDto>>,
+    onRetry: () -> Unit,
+    onOpenImage: (String) -> Unit,
+    onOpenVideoFile: (String) -> Unit,
+    onPlayAudio: (String) -> Unit,
+    onOpenFile: (String, String) -> Unit,
+) {
+    when (recentFiles) {
+        is HomeBlockState.Loading -> item {
+            BlockPlaceholder(height = RecentFilesPlaceholderHeight) { LoadingView() }
+        }
+        is HomeBlockState.Failed -> item {
+            BlockPlaceholder(height = RecentFilesPlaceholderHeight) {
+                BlockError(recentFiles.message, onRetry)
+            }
+        }
+        is HomeBlockState.Loaded -> {
+            if (recentFiles.content.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.home_recent_files_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                return
+            }
+            items(recentFiles.content.take(10)) { file ->
+                RecentFileItem(
+                    name = file.name,
+                    size = file.size,
+                    mimeType = file.mimeType,
+                    onClick = {
+                        when {
+                            file.mimeType.startsWith("image/") -> onOpenImage(file.id.toString())
+                            file.mimeType.startsWith("video/") -> onOpenVideoFile(file.id.toString())
+                            file.mimeType.startsWith("audio/") -> onPlayAudio(file.id.toString())
+                            else -> onOpenFile(file.id.toString(), file.name)
+                        }
+                    },
+                )
+            }
+        }
+    }
+}
+
+private val StorageCardHeight = 120.dp
+private val RecentFilesPlaceholderHeight = 160.dp
+
+@Composable
+private fun BlockPlaceholder(height: Dp, content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(height)
+            .glass(GlassLevel.Flat, radius = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun BlockError(message: String, onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(message, style = MaterialTheme.typography.bodyMedium)
+        TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
     }
 }
 

@@ -10,39 +10,23 @@ import retrofit2.Retrofit
 import javax.inject.Inject
 import javax.inject.Singleton
 
-data class HomeStats(
-    val totalSpaceUsed: Long,
+data class StorageSummary(
+    val usedBytes: Long,
     val totalFiles: Long,
-    val totalDirectories: Long,
-    val totalMusic: Long,
-    val totalVideos: Long,
-    val totalImages: Long,
-)
-
-data class HomeData(
-    val stats: HomeStats,
-    val recentFiles: List<RecentFileDto>,
 )
 
 class HomeRepository @Inject constructor(private val api: HomeApi) {
 
-    suspend fun getHomeData(): AppResult<HomeData> = safeApiCall {
-        val space = api.getTotalSpaceUsed()
-        val storage = api.getAnalyticsStorage()
-        val types = api.getAnalyticsTypes()
-        val recentFiles = api.getAnalyticsRecentFiles()
-        val dirs = api.getTotalDirectories()
-        fun typeCount(vararg names: String): Long =
-            types.firstOrNull { it.type in names }?.count ?: 0
-        val stats = HomeStats(
-            totalSpaceUsed = space.totalSpaceUsed,
-            totalFiles = storage.counts.filesTotal,
-            totalDirectories = dirs.total,
-            totalMusic = typeCount("audio", "music"),
-            totalVideos = typeCount("video"),
-            totalImages = typeCount("image", "images"),
+    suspend fun getStorageSummary(): AppResult<StorageSummary> = safeApiCall {
+        val analytics = api.getAnalyticsStorage()
+        StorageSummary(
+            usedBytes = analytics.storage.usedBytes,
+            totalFiles = analytics.counts.filesTotal,
         )
-        HomeData(stats, recentFiles)
+    }
+
+    suspend fun getRecentFiles(): AppResult<List<RecentFileDto>> = safeApiCall {
+        api.getAnalyticsRecentFiles()
     }
 }
 

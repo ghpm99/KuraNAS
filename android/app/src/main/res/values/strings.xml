@@ -154,6 +154,7 @@
     <string name="home_recently_accessed">Recently accessed</string>
     <string name="home_quick_access">Quick access</string>
     <string name="home_storage">Storage</string>
+    <string name="home_recent_files_empty">No files accessed recently</string>
     <plurals name="home_file_count">
         <item quantity="one">%1$d file</item>
         <item quantity="other">%1$d files</item>
