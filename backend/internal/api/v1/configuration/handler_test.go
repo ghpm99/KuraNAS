@@ -162,6 +162,9 @@ func TestGetAboutHandler(t *testing.T) {
 	if !strings.Contains(rec.Body.String(), `"lang":"pt-BR"`) {
 		t.Fatalf("expected response to contain service language, got %s", rec.Body.String())
 	}
+	if !strings.Contains(rec.Body.String(), `"log_dir":`) {
+		t.Fatalf("expected log_dir in the about response, got %s", rec.Body.String())
+	}
 	if !strings.Contains(rec.Body.String(), `"server_language":"en-US"`) {
 		t.Fatalf("expected server_language from the LANGUAGE env, got %s", rec.Body.String())
 	}

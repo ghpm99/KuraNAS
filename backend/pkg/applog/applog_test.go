@@ -201,3 +201,33 @@ func TestRotatingFileKeepsAllRotatedFiles(t *testing.T) {
 		}
 	}
 }
+
+func TestActiveLogDirReportsTheAbsoluteDirectoryOfTheOpenedLog(t *testing.T) {
+	logDir := filepath.Join(t.TempDir(), "log")
+	rotatingFile, err := NewRotatingFile(RotateConfig{Dir: logDir})
+	if err != nil {
+		t.Fatalf("NewRotatingFile: %v", err)
+	}
+	t.Cleanup(func() { rotatingFile.File().Close() })
+
+	if ActiveLogDir() != logDir {
+		t.Fatalf("ActiveLogDir = %q, want %q", ActiveLogDir(), logDir)
+	}
+}
+
+func TestActiveLogDirKeepsPreviousDirectoryWhenOpeningFails(t *testing.T) {
+	logDir := filepath.Join(t.TempDir(), "log")
+	rotatingFile, err := NewRotatingFile(RotateConfig{Dir: logDir})
+	if err != nil {
+		t.Fatalf("NewRotatingFile: %v", err)
+	}
+	t.Cleanup(func() { rotatingFile.File().Close() })
+
+	if _, err := NewRotatingFile(RotateConfig{}); err == nil {
+		t.Fatalf("expected an error without a directory")
+	}
+
+	if ActiveLogDir() != logDir {
+		t.Fatalf("ActiveLogDir = %q, want %q", ActiveLogDir(), logDir)
+	}
+}

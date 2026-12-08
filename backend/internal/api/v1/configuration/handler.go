@@ -73,6 +73,7 @@ func (handler *Handler) GetAboutHandler(c *gin.Context) {
 		"startup_time":    config.AppConfig.StartupTime.Format(time.RFC3339),
 		"build_date":      api.BuildDate,
 		"server_language": i18n.ActiveLocale(),
+		"log_dir":         applog.ActiveLogDir(),
 		"gin_mode":        gin.Mode(),
 		"gin_version":     gin.Version,
 		"go_version":      api.GoVersion,

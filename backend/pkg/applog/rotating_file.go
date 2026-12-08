@@ -5,8 +5,18 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"time"
 )
+
+var activeLogDir atomic.Value
+
+// ActiveLogDir returns the absolute directory of the forensic log files opened
+// by the last successful NewRotatingFile, or "" when no file log is active.
+func ActiveLogDir() string {
+	logDir, _ := activeLogDir.Load().(string)
+	return logDir
+}
 
 // RotateConfig caps the size of the active forensic log file. Rotated files are
 // kept indefinitely — nothing on disk is ever deleted automatically.
@@ -52,7 +62,16 @@ func NewRotatingFile(cfg RotateConfig) (*RotatingFile, error) {
 	if err := rf.openNew(); err != nil {
 		return nil, err
 	}
+	activeLogDir.Store(absolutePathOrOriginal(cfg.Dir))
 	return rf, nil
+}
+
+func absolutePathOrOriginal(path string) string {
+	absolutePath, err := filepath.Abs(path)
+	if err != nil {
+		return path
+	}
+	return absolutePath
 }
 
 // File returns the currently active *os.File, used to redirect the OS stderr
