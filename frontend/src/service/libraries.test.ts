@@ -33,6 +33,18 @@ describe('service/libraries', () => {
 		expect(result).toEqual(response);
 	});
 
+	it('treats a null libraries response as an empty list', async () => {
+		mockedApi.get.mockResolvedValue({ data: null });
+
+		await expect(getLibraries()).resolves.toEqual([]);
+	});
+
+	it('rejects a libraries response that is not a list', async () => {
+		mockedApi.get.mockResolvedValue({ data: {} });
+
+		await expect(getLibraries()).rejects.toThrow('invalid libraries response');
+	});
+
 	it('updates a library path', async () => {
 		const response = { category: 'music', path: '/data/Musicas' };
 		mockedApi.put.mockResolvedValue({ data: response });

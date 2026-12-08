@@ -10,6 +10,12 @@ import type {
 
 export const getEmailAccounts = async (): Promise<EmailAccountDto[]> => {
 	const response = await apiBase.get<EmailAccountDto[]>('/email/accounts');
+	if (response.data === null) {
+		return [];
+	}
+	if (!Array.isArray(response.data)) {
+		throw new Error('invalid email accounts response');
+	}
 	return response.data;
 };
 

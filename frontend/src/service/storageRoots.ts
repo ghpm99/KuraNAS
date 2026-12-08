@@ -10,6 +10,12 @@ import type {
 
 export const getStorageRoots = async (): Promise<StorageRootDto[]> => {
 	const response = await apiBase.get<StorageRootDto[]>('/storage-roots');
+	if (response.data === null) {
+		return [];
+	}
+	if (!Array.isArray(response.data)) {
+		throw new Error('invalid storage roots response');
+	}
 	return response.data;
 };
 

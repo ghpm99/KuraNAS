@@ -53,4 +53,14 @@ describe('SettingsScreen without mocks', () => {
         expect(screen.getByRole('heading', { name: 'SETTINGS_SECTION_LANGUAGE' })).toBeInTheDocument();
         expect(screen.queryByText('undefined')).not.toBeInTheDocument();
     });
+
+    it('survives every endpoint answering an empty object instead of its expected shape', async () => {
+        const getSpy = jest.spyOn(apiBase, 'get').mockResolvedValue({ data: {} });
+
+        renderScreen();
+
+        await waitFor(() => expect(getSpy).toHaveBeenCalledWith('/libraries'));
+        expect(await screen.findByRole('heading', { name: 'SETTINGS_SECTION_PLAYERS' })).toBeInTheDocument();
+        expect(screen.queryByText('undefined')).not.toBeInTheDocument();
+    });
 });

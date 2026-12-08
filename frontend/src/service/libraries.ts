@@ -8,6 +8,12 @@ import type {
 
 export const getLibraries = async (): Promise<LibraryDto[]> => {
 	const response = await apiBase.get<LibraryDto[]>('/libraries');
+	if (response.data === null) {
+		return [];
+	}
+	if (!Array.isArray(response.data)) {
+		throw new Error('invalid libraries response');
+	}
 	return response.data;
 };
 

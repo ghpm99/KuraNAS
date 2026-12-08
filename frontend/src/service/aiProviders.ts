@@ -3,6 +3,12 @@ import type { AIProviderDto, AIProviderName, UpdateAIProviderRequest } from '@/t
 
 export const getAIProviders = async (): Promise<AIProviderDto[]> => {
 	const response = await apiBase.get<AIProviderDto[]>('/ai/providers');
+	if (response.data === null) {
+		return [];
+	}
+	if (!Array.isArray(response.data)) {
+		throw new Error('invalid ai providers response');
+	}
 	return response.data;
 };
 

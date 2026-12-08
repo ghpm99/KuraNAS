@@ -8,6 +8,12 @@ export const getOllamaStatus = async (): Promise<OllamaStatus> => {
 
 export const listOllamaModels = async (): Promise<OllamaModel[]> => {
 	const response = await apiBase.get<OllamaModel[]>('/ai/ollama/models');
+	if (response.data === null) {
+		return [];
+	}
+	if (!Array.isArray(response.data)) {
+		throw new Error('invalid ollama models response');
+	}
 	return response.data;
 };
 

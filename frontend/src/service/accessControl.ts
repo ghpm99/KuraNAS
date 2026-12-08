@@ -9,6 +9,12 @@ import type {
 
 export const getAllowedIPs = async (): Promise<AllowedIPDto[]> => {
 	const response = await apiBase.get<AllowedIPDto[]>('/access-control/ips');
+	if (response.data === null) {
+		return [];
+	}
+	if (!Array.isArray(response.data)) {
+		throw new Error('invalid allowed ips response');
+	}
 	return response.data;
 };
 
