@@ -62,7 +62,8 @@ const EmailSettingsSection = ({ className = '' }: EmailSettingsSectionProps) => 
 		hasStatusError,
 		statusError,
 		retryStatus,
-		isSaving,
+		pendingSyncToggleAccountId,
+		pendingRemovalAccountId,
 		hasError,
 		loadErrorMessage,
 		deviceCode,
@@ -103,6 +104,9 @@ const EmailSettingsSection = ({ className = '' }: EmailSettingsSectionProps) => 
 					time: formatDateTime(account.last_sync_at, appLanguageTag),
 				})
 			: t('SETTINGS_EMAIL_NEVER_SYNCED');
+
+	const isAccountBusy = (account: EmailAccountDto): boolean =>
+		pendingSyncToggleAccountId === account.id || pendingRemovalAccountId === account.id;
 
 	const isSyncNowDisabled = (account: EmailAccountDto): boolean =>
 		!account.sync_enabled ||
@@ -158,7 +162,7 @@ const EmailSettingsSection = ({ className = '' }: EmailSettingsSectionProps) => 
 					<Button
 						variant="contained"
 						onClick={() => void handleLinkGoogle()}
-						disabled={isSaving || !isGoogleConfigured}
+						disabled={!isGoogleConfigured}
 					>
 						{t('SETTINGS_EMAIL_ADD_GOOGLE')}
 					</Button>
@@ -172,7 +176,7 @@ const EmailSettingsSection = ({ className = '' }: EmailSettingsSectionProps) => 
 					<Button
 						variant="contained"
 						onClick={() => void handleLinkMicrosoft()}
-						disabled={isSaving || !isMicrosoftConfigured}
+						disabled={!isMicrosoftConfigured}
 					>
 						{t('SETTINGS_EMAIL_ADD_MICROSOFT')}
 					</Button>
@@ -248,7 +252,7 @@ const EmailSettingsSection = ({ className = '' }: EmailSettingsSectionProps) => 
 						<Switch
 							checked={account.sync_enabled}
 							onChange={(_, checked) => void handleToggleSync(account.id, checked)}
-							disabled={isSaving}
+							disabled={isAccountBusy(account)}
 							slotProps={{
 								input: { 'aria-label': t('SETTINGS_EMAIL_SYNC_ENABLED') },
 							}}
@@ -257,7 +261,10 @@ const EmailSettingsSection = ({ className = '' }: EmailSettingsSectionProps) => 
 							<Button
 								variant="outlined"
 								onClick={() => relinkAccount(account.provider)}
-								disabled={isSaving || !isProviderConfigured(account.provider)}
+								disabled={
+									isAccountBusy(account) ||
+									!isProviderConfigured(account.provider)
+								}
 							>
 								{t('SETTINGS_EMAIL_RELINK')}
 							</Button>
@@ -265,7 +272,7 @@ const EmailSettingsSection = ({ className = '' }: EmailSettingsSectionProps) => 
 						<Button
 							variant="outlined"
 							onClick={() => void handleSyncNow(account.id)}
-							disabled={isSaving || isSyncNowDisabled(account)}
+							disabled={isAccountBusy(account) || isSyncNowDisabled(account)}
 						>
 							{t('SETTINGS_EMAIL_SYNC_NOW')}
 						</Button>
@@ -273,7 +280,7 @@ const EmailSettingsSection = ({ className = '' }: EmailSettingsSectionProps) => 
 							variant="text"
 							color="error"
 							onClick={() => setAccountPendingRemoval(account)}
-							disabled={isSaving}
+							disabled={isAccountBusy(account)}
 						>
 							{t('SETTINGS_EMAIL_REMOVE')}
 						</Button>

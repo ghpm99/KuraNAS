@@ -33,6 +33,10 @@ const useEmailSettings = () => {
 	const { enqueueSnackbar } = useSnackbar();
 	const queryClient = useQueryClient();
 	const [deviceCode, setDeviceCode] = useState<EmailDeviceCodeDto | null>(null);
+	const [pendingSyncToggleAccountId, setPendingSyncToggleAccountId] = useState<number | null>(
+		null
+	);
+	const [pendingRemovalAccountId, setPendingRemovalAccountId] = useState<number | null>(null);
 
 	const statusQuery = useQuery({
 		queryKey: ['email-status'],
@@ -134,15 +138,28 @@ const useEmailSettings = () => {
 		}
 	}, [notifyError]);
 
+	const accounts = accountsQuery.data;
+
 	const handleToggleSync = useCallback(
 		async (id: number, enabled: boolean) => {
+			setPendingSyncToggleAccountId(id);
 			try {
 				await syncMutation.mutateAsync({ id, enabled });
+				const accountAddress =
+					accounts?.find((account) => account.id === id)?.address ?? '';
+				enqueueSnackbar(
+					t(enabled ? 'EMAIL_SYNC_RESUMED' : 'EMAIL_SYNC_PAUSED', {
+						address: accountAddress,
+					}),
+					{ variant: 'success' }
+				);
 			} catch (error) {
-				notifyError(error);
+				notifyError(error, 'EMAIL_ACCOUNT_UPDATE_FAILED');
+			} finally {
+				setPendingSyncToggleAccountId(null);
 			}
 		},
-		[notifyError, syncMutation]
+		[accounts, enqueueSnackbar, notifyError, syncMutation, t]
 	);
 
 	const handleSyncNow = useCallback(
@@ -161,13 +178,16 @@ const useEmailSettings = () => {
 
 	const handleRemove = useCallback(
 		async (id: number) => {
+			setPendingRemovalAccountId(id);
 			try {
 				const removalConfirmationMessage = await deleteMutation.mutateAsync(id);
 				if (removalConfirmationMessage) {
 					enqueueSnackbar(removalConfirmationMessage, { variant: 'success' });
 				}
 			} catch (error) {
-				notifyError(error);
+				notifyError(error, 'EMAIL_ACCOUNT_REMOVE_FAILED');
+			} finally {
+				setPendingRemovalAccountId(null);
 			}
 		},
 		[deleteMutation, enqueueSnackbar, notifyError]
@@ -177,16 +197,17 @@ const useEmailSettings = () => {
 		async (provider: EmailAiProvider) => {
 			try {
 				await providerMutation.mutateAsync(provider);
+				enqueueSnackbar(t('EMAIL_AI_PROVIDER_SAVED'), { variant: 'success' });
 			} catch (error) {
-				notifyError(error);
+				notifyError(error, 'ERROR_EMAIL_AI_PROVIDER_SAVE');
 			}
 		},
-		[notifyError, providerMutation]
+		[enqueueSnackbar, notifyError, providerMutation, t]
 	);
 
 	return {
 		t,
-		accounts: accountsQuery.data ?? [],
+		accounts: accounts ?? [],
 		isLoading: statusQuery.isLoading || (isIntegrationEnabled && accountsQuery.isLoading),
 		isIntegrationEnabled,
 		isGoogleConfigured: featureStatus?.google_configured === true,
@@ -194,7 +215,8 @@ const useEmailSettings = () => {
 		hasStatusError: statusQuery.isError,
 		statusError: statusQuery.error,
 		retryStatus: () => void statusQuery.refetch(),
-		isSaving: syncMutation.isPending || deleteMutation.isPending,
+		pendingSyncToggleAccountId,
+		pendingRemovalAccountId,
 		hasError: accountsQuery.isError,
 		loadErrorMessage:
 			extractBackendErrorMessage(accountsQuery.error) ?? t('ERROR_EMAIL_ACCOUNTS_LOAD'),

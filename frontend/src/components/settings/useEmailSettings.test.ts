@@ -24,7 +24,8 @@ jest.mock('@tanstack/react-query', () => ({
 jest.mock('@/components/i18n/provider/i18nContext', () => ({
 	__esModule: true,
 	default: () => ({
-		t: (key: string) => key,
+		t: (key: string, variables?: Record<string, string>) =>
+			variables?.address ? `${key}:${variables.address}` : key,
 	}),
 }));
 
@@ -309,6 +310,92 @@ describe('components/settings/useEmailSettings', () => {
 		});
 	});
 
+	it('pauses sync and confirms with the account address', async () => {
+		mockedUpdateSyncEnabled.mockResolvedValue(undefined);
+		const { result } = renderHook(() => useEmailSettings());
+
+		await act(async () => {
+			await result.current.handleToggleSync(1, false);
+		});
+
+		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('EMAIL_SYNC_PAUSED:owner@gmail.com', {
+			variant: 'success',
+		});
+	});
+
+	it('resumes sync and confirms with the account address', async () => {
+		mockedUpdateSyncEnabled.mockResolvedValue(undefined);
+		const { result } = renderHook(() => useEmailSettings());
+
+		await act(async () => {
+			await result.current.handleToggleSync(1, true);
+		});
+
+		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('EMAIL_SYNC_RESUMED:owner@gmail.com', {
+			variant: 'success',
+		});
+	});
+
+	it('uses the update failure key when toggling fails without a server message', async () => {
+		mockedUpdateSyncEnabled.mockRejectedValue(new Error('boom'));
+		const { result } = renderHook(() => useEmailSettings());
+
+		await act(async () => {
+			await result.current.handleToggleSync(1, false);
+		});
+
+		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('EMAIL_ACCOUNT_UPDATE_FAILED', {
+			variant: 'error',
+		});
+		expect(mockEnqueueSnackbar).not.toHaveBeenCalledWith(
+			expect.stringContaining('EMAIL_SYNC_'),
+			expect.anything()
+		);
+	});
+
+	it('shows the server error when removing fails with a server message', async () => {
+		mockedDeleteEmailAccount.mockRejectedValue({
+			response: { data: { error: 'conta não encontrada' } },
+		});
+		const { result } = renderHook(() => useEmailSettings());
+
+		await act(async () => {
+			await result.current.handleRemove(1);
+		});
+
+		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('conta não encontrada', {
+			variant: 'error',
+		});
+	});
+
+	it('shows the server error when the provider change fails with a server message', async () => {
+		mockedUpdateProvider.mockRejectedValue({
+			response: { data: { error: 'provedor inválido' } },
+		});
+		const { result } = renderHook(() => useEmailSettings());
+
+		await act(async () => {
+			await result.current.handleChangeProvider('openai');
+		});
+
+		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('provedor inválido', {
+			variant: 'error',
+		});
+	});
+
+	it('confirms the AI provider change', async () => {
+		mockedUpdateProvider.mockResolvedValue({ provider: 'anthropic' });
+		const { result } = renderHook(() => useEmailSettings());
+
+		await act(async () => {
+			await result.current.handleChangeProvider('anthropic');
+		});
+
+		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('EMAIL_AI_PROVIDER_SAVED', {
+			variant: 'success',
+		});
+	});
+
 	it('removes an account and shows the backend confirmation', async () => {
 		mockedDeleteEmailAccount.mockResolvedValue('conta removida');
 		const { result } = renderHook(() => useEmailSettings());
@@ -371,7 +458,7 @@ describe('components/settings/useEmailSettings', () => {
 			await result.current.handleRemove(1);
 		});
 
-		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('EMAIL_ACCOUNT_LINK_FAILED', {
+		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('EMAIL_ACCOUNT_REMOVE_FAILED', {
 			variant: 'error',
 		});
 	});
@@ -403,7 +490,7 @@ describe('components/settings/useEmailSettings', () => {
 			await result.current.handleChangeProvider('openai');
 		});
 
-		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('EMAIL_ACCOUNT_LINK_FAILED', {
+		expect(mockEnqueueSnackbar).toHaveBeenCalledWith('ERROR_EMAIL_AI_PROVIDER_SAVE', {
 			variant: 'error',
 		});
 	});

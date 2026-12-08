@@ -24,6 +24,17 @@ const accounts = [
 	{ id: 1, provider: 'google', address: 'owner@gmail.com', status: 'linked', sync_enabled: true },
 ];
 
+const twoAccounts = [
+	...accounts,
+	{
+		id: 2,
+		provider: 'google',
+		address: 'second@gmail.com',
+		status: 'linked',
+		sync_enabled: true,
+	},
+];
+
 const allConfiguredStatus = {
 	encryption_key_configured: true,
 	google_configured: true,
@@ -96,6 +107,32 @@ describe('components/settings/EmailSettingsSection (seam)', () => {
 				sync_enabled: false,
 			})
 		);
+	});
+
+	it('keeps the other account controls enabled while one account is being paused', async () => {
+		mockedApi.get.mockImplementation((url: string) => {
+			if (url === '/email/status') return Promise.resolve({ data: allConfiguredStatus });
+			if (url === '/email/accounts') return Promise.resolve({ data: twoAccounts });
+			if (url === '/email/settings/provider')
+				return Promise.resolve({ data: { provider: 'ollama' } });
+			return Promise.reject(new Error(`unexpected GET ${url}`));
+		});
+		mockedApi.put.mockReturnValue(new Promise(() => undefined));
+		renderSection();
+		await screen.findByText('second@gmail.com');
+
+		const [pausedAccountSwitch, otherAccountSwitch] = screen.getAllByLabelText(
+			'SETTINGS_EMAIL_SYNC_ENABLED'
+		) as [HTMLElement, HTMLElement];
+		const [, otherAccountRemoveButton] = screen.getAllByRole('button', {
+			name: 'SETTINGS_EMAIL_REMOVE',
+		}) as [HTMLElement, HTMLElement];
+		fireEvent.click(pausedAccountSwitch);
+
+		await waitFor(() => expect(pausedAccountSwitch).toBeDisabled());
+		expect(otherAccountSwitch).toBeEnabled();
+		expect(otherAccountRemoveButton).toBeEnabled();
+		expect(screen.getByText('SETTINGS_EMAIL_ADD_GOOGLE').closest('button')).toBeEnabled();
 	});
 
 	it('removing an account issues DELETE /email/accounts/:id only after confirming', async () => {
