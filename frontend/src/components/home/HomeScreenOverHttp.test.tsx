@@ -221,6 +221,19 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 
+    it('asks the favorites block for the most recently starred files', async () => {
+        installServer(populatedRoutes());
+        renderHome();
+        await screen.findByText('favorite.mp4');
+
+        const favoritesRequest = apiBaseGet.mock.calls.find(
+            (call: unknown[]) => call[0] === '/files/starred'
+        );
+        expect(favoritesRequest?.[1]).toEqual({
+            params: { page: 1, page_size: 6, sort: 'starred_at' },
+        });
+    });
+
     it('shows an error only on the favorites block when /files/starred fails', async () => {
         const routes = populatedRoutes();
         routes['/files/starred'] = serverFailure(500, 'starred down');

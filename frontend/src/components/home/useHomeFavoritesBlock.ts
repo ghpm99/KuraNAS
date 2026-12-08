@@ -8,7 +8,8 @@ const homeFavoritesLimit = 6;
 const useHomeFavoritesBlock = () => {
     const favoritesQuery = useQuery({
         queryKey: homeFavoritesQueryKey,
-        queryFn: () => getStarredFiles({ page: 1, pageSize: homeFavoritesLimit }),
+        queryFn: () =>
+            getStarredFiles({ page: 1, pageSize: homeFavoritesLimit, sort: 'starred_at' }),
         retry: false,
     });
 
