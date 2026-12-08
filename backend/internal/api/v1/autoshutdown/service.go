@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"nas-go/api/pkg/applog"
 )
 
 // ErrInvalidSettingsRequest flags a request with a malformed time or an
@@ -14,10 +16,12 @@ var ErrGracePeriodOutOfRange = errors.New("autoshutdown: grace period out of ran
 
 type Service struct {
 	repository RepositoryInterface
+	nowFn      func() time.Time
+	location   *time.Location
 }
 
 func NewService(repository RepositoryInterface) *Service {
-	return &Service{repository: repository}
+	return &Service{repository: repository, nowFn: time.Now, location: time.Local}
 }
 
 func (s *Service) loadSettings() (settingsState, error) {
@@ -36,7 +40,7 @@ func (s *Service) GetSettings() (SettingsDto, error) {
 	if err != nil {
 		return SettingsDto{}, err
 	}
-	return settings.toDto(), nil
+	return s.dtoWithNextRun(settings), nil
 }
 
 func (s *Service) UpdateSettings(dto SettingsDto) (SettingsDto, error) {
@@ -59,7 +63,7 @@ func (s *Service) UpdateSettings(dto SettingsDto) (SettingsDto, error) {
 	if err := s.repository.UpsertSettingsDocument(document); err != nil {
 		return SettingsDto{}, err
 	}
-	return settings.toDto(), nil
+	return s.dtoWithNextRun(settings), nil
 }
 
 func (s *Service) SuggestedTime() (SuggestedTimeDto, error) {
@@ -108,15 +112,68 @@ func (s *Service) DueNow(now time.Time) (DueShutdown, error) {
 		return DueShutdown{}, err
 	}
 
+	scheduledAt, isDue := dueOccurrenceAt(scheduledClock, now)
+	if !isDue {
+		return DueShutdown{}, nil
+	}
+	return DueShutdown{IsDue: true, Day: scheduledAt.Format(dayLayout), GraceSeconds: settings.GracePeriodSeconds}, nil
+}
+
+func scheduledAtOn(scheduledClock time.Time, day time.Time) time.Time {
+	return time.Date(day.Year(), day.Month(), day.Day(),
+		scheduledClock.Hour(), scheduledClock.Minute(), 0, 0, day.Location())
+}
+
+func dueOccurrenceAt(scheduledClock time.Time, now time.Time) (time.Time, bool) {
 	for _, daysAgo := range []int{0, 1} {
-		occurrenceDate := now.AddDate(0, 0, -daysAgo)
-		scheduledAt := time.Date(occurrenceDate.Year(), occurrenceDate.Month(), occurrenceDate.Day(),
-			scheduledClock.Hour(), scheduledClock.Minute(), 0, 0, now.Location())
+		scheduledAt := scheduledAtOn(scheduledClock, now.AddDate(0, 0, -daysAgo))
 		if !now.Before(scheduledAt) && now.Before(scheduledAt.Add(dueWindow)) {
-			return DueShutdown{IsDue: true, Day: scheduledAt.Format(dayLayout), GraceSeconds: settings.GracePeriodSeconds}, nil
+			return scheduledAt, true
 		}
 	}
-	return DueShutdown{}, nil
+	return time.Time{}, false
+}
+
+func (s *Service) dtoWithNextRun(settings settingsState) SettingsDto {
+	dto := settings.toDto()
+	dto.NextRunAt = s.nextRunAt(settings)
+	return dto
+}
+
+func (s *Service) lastFiredDayOrEmpty() string {
+	day, err := s.LastFiredDay()
+	if err != nil {
+		applog.ErrorWithStack("autoshutdown: failed to read last fired day", err)
+		return ""
+	}
+	return day
+}
+
+func (s *Service) nextRunAt(settings settingsState) *time.Time {
+	if !settings.Enabled {
+		return nil
+	}
+	scheduledClock, err := time.Parse(timeOfDayLayout, settings.Time)
+	if err != nil {
+		return nil
+	}
+	now := s.nowFn().In(s.location)
+	lastFiredDay := s.lastFiredDayOrEmpty()
+
+	nextRunAt := nextScheduledInstant(scheduledClock, now, lastFiredDay)
+	return &nextRunAt
+}
+
+func nextScheduledInstant(scheduledClock time.Time, now time.Time, lastFiredDay string) time.Time {
+	if dueAt, isDue := dueOccurrenceAt(scheduledClock, now); isDue && dueAt.Format(dayLayout) != lastFiredDay {
+		return dueAt
+	}
+	todayAt := scheduledAtOn(scheduledClock, now)
+	isTodayPending := !todayAt.Before(now) && todayAt.Format(dayLayout) != lastFiredDay
+	if isTodayPending {
+		return todayAt
+	}
+	return scheduledAtOn(scheduledClock, now.AddDate(0, 0, 1))
 }
 
 func (s *Service) LastFiredDay() (string, error) {

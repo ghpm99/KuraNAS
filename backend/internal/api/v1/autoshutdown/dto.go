@@ -8,6 +8,9 @@ type SettingsDto struct {
 	Enabled            bool   `json:"enabled"`
 	Time               string `json:"time"`
 	GracePeriodSeconds int    `json:"grace_period_seconds"`
+	// NextRunAt is response-only: the next scheduled shutdown instant with the
+	// server's UTC offset, null when the feature is disabled.
+	NextRunAt *time.Time `json:"next_run_at"`
 }
 
 // SuggestedTimeDto reports a shutdown time derived from the median of recorded
