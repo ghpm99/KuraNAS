@@ -46,7 +46,8 @@ public final class EmailMapper {
                 json.optString("summary", ""),
                 json.optString("importance", ""),
                 json.optString("verdict", ""),
-                json.optString("received_at", "")
+                json.optString("received_at", ""),
+                json.optString("status", "")
         );
     }
 }

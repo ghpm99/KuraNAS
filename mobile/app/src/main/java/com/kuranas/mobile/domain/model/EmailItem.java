@@ -16,9 +16,11 @@ public final class EmailItem {
     private final String importance;
     private final String verdict;
     private final String receivedAt;
+    private final String status;
 
     public EmailItem(String senderName, String senderAddress, String subject, String snippet,
-                     String summary, String importance, String verdict, String receivedAt) {
+                     String summary, String importance, String verdict, String receivedAt,
+                     String status) {
         this.senderName = senderName;
         this.senderAddress = senderAddress;
         this.subject = subject;
@@ -27,6 +29,7 @@ public final class EmailItem {
         this.importance = importance;
         this.verdict = verdict;
         this.receivedAt = receivedAt;
+        this.status = status;
     }
 
     public String getSenderName() {
@@ -61,9 +64,18 @@ public final class EmailItem {
         return receivedAt;
     }
 
-    /** True when the AI flagged this message as malicious or suspicious. */
+    public String getStatus() {
+        return status;
+    }
+
+    /** True when the deterministic pre-filter stopped this message as spam before any AI analysis. */
+    public boolean isPrefilteredSpam() {
+        return "prefiltered_spam".equals(status);
+    }
+
+    /** True when the message was flagged: malicious or suspicious by the AI, or spam by the pre-filter. */
     public boolean isFlagged() {
-        return "malicious".equals(verdict) || "suspicious".equals(verdict);
+        return "malicious".equals(verdict) || "suspicious".equals(verdict) || isPrefilteredSpam();
     }
 
     /** True when the AI marked this message as high importance. */

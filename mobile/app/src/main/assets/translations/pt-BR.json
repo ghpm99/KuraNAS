@@ -16,5 +16,6 @@
   "KIOSK_EMPTY_EMAILS": "Sem e-mails",
   "KIOSK_OFFLINE": "Offline",
   "KIOSK_ACCESS_DENIED": "Acesso negado: este painel nao esta na lista de dispositivos permitidos",
-  "KIOSK_IMPORTANCE_HIGH": "Importante"
+  "KIOSK_IMPORTANCE_HIGH": "Importante",
+  "KIOSK_SPAM": "Spam"
 }

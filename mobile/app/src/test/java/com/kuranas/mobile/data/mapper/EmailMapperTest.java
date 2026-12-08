@@ -15,6 +15,25 @@ import java.util.List;
 public class EmailMapperTest {
 
     @Test
+    public void fromJson_mapsPrefilteredSpamAsFlagged() throws JSONException {
+        EmailItem spam = EmailMapper.fromJson(new JSONObject(
+                "{\"sender_address\":\"promo@x.com\",\"subject\":\"Oferta\",\"status\":\"prefiltered_spam\"}"));
+
+        assertEquals("prefiltered_spam", spam.getStatus());
+        assertTrue(spam.isPrefilteredSpam());
+        assertTrue(spam.isFlagged());
+    }
+
+    @Test
+    public void fromJson_withoutStatusIsNotSpam() throws JSONException {
+        EmailItem pending = EmailMapper.fromJson(new JSONObject("{\"subject\":\"Oi\"}"));
+
+        assertEquals("", pending.getStatus());
+        assertFalse(pending.isPrefilteredSpam());
+        assertFalse(pending.isFlagged());
+    }
+
+    @Test
     public void fromPaginatedJson_mapsAnalyzedAndUnanalyzed() throws JSONException {
         String json = "{\"items\":["
                 + "{\"sender_name\":\"Banco\",\"sender_address\":\"b@x.com\",\"subject\":\"Fatura\","

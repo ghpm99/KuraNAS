@@ -50,7 +50,7 @@ Spec: [`docs/especificacao/19-email.md`](../especificacao/19-email.md) + [`00`](
 - [x] 20. Render sem mock e seam tests (device code, sincronizar, filtros) — `00/RN-30`. Auditoria: todo componente da feature (`EmailSettingsSection`, `EmailLinkGuide`, `EmailScreen`, `EmailFilterBar`, `EmailMessageRow`, `EmailMessageDetails`, `EmailFocusedMessagePanel`) tem teste com render sem mock; seams web com `apiBase` já cobriam auth-url, sync-enabled, sincronizar, remover, provedor e filtros (11–19). Faltavam: seam do device code Microsoft (POST sem corpo, código e mensagem do servidor na tela, status `linked` e lista refeita) e a asserção explícita de decode do `PUT /email/settings/provider` no backend; acrescentados.
 
 ### Kiosk
-- [ ] 21. Painel sinaliza spam barrado no pré-filtro — `RF-09`.
+- [x] 21. Painel sinaliza spam barrado no pré-filtro — `RF-09`. `EmailItem` lê o `status` da lista; `prefiltered_spam` conta como sinalizado (sem resumo, sem selo de importante), com selo "Spam" (`KIOSK_SPAM`) e marcador na cor de aviso; regras de selo e cor extraídas (`badgeKeyOf`, `markerColor`) e testadas; saem os comentários de corpo do adaptador. Validado por testes unitários do `mobile/`; não exercitado no tablet.
 
 ### Decisões do dono
 - 🚫 D1. CA-02 a CA-05 exigem apps OAuth registrados (Google Cloud, Entra), `EMAIL_TOKEN_KEY` e contas reais: não verificáveis no ambiente local; o redirect do Google é fixo em `localhost:8000`.

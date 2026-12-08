@@ -81,7 +81,6 @@ public final class EmailAdapter extends BaseAdapter {
         holder.subject.setText(item.getSubject());
         holder.marker.setBackgroundColor(ContextCompat.getColor(context, markerColor(item)));
 
-        // Summary only for non-flagged messages that actually have one.
         if (!item.isFlagged() && item.getSummary() != null && !item.getSummary().isEmpty()) {
             holder.summary.setText(item.getSummary());
             holder.summary.setVisibility(View.VISIBLE);
@@ -89,9 +88,9 @@ public final class EmailAdapter extends BaseAdapter {
             holder.summary.setVisibility(View.GONE);
         }
 
-        // "Important" badge for high-importance, non-flagged messages.
-        if (item.isHighImportance() && !item.isFlagged()) {
-            holder.badge.setText(t("KIOSK_IMPORTANCE_HIGH"));
+        String badgeKey = badgeKeyOf(item);
+        if (badgeKey != null) {
+            holder.badge.setText(t(badgeKey));
             holder.badge.setVisibility(View.VISIBLE);
         } else {
             holder.badge.setVisibility(View.GONE);
@@ -107,11 +106,21 @@ public final class EmailAdapter extends BaseAdapter {
         return item.getSenderAddress();
     }
 
-    private static int markerColor(EmailItem item) {
+    static String badgeKeyOf(EmailItem item) {
+        if (item.isPrefilteredSpam()) {
+            return "KIOSK_SPAM";
+        }
+        if (item.isHighImportance() && !item.isFlagged()) {
+            return "KIOSK_IMPORTANCE_HIGH";
+        }
+        return null;
+    }
+
+    static int markerColor(EmailItem item) {
         if ("malicious".equals(item.getVerdict())) {
             return R.color.error;
         }
-        if ("suspicious".equals(item.getVerdict())) {
+        if ("suspicious".equals(item.getVerdict()) || item.isPrefilteredSpam()) {
             return R.color.warning;
         }
         if (item.isHighImportance()) {
