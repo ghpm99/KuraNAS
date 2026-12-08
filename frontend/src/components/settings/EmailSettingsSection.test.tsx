@@ -6,6 +6,7 @@ const mockHandleLinkMicrosoft = jest.fn();
 const mockHandleToggleSync = jest.fn();
 const mockHandleRemove = jest.fn();
 const mockHandleChangeProvider = jest.fn();
+const mockRetryStatus = jest.fn();
 const mockUseEmailSettings = jest.fn();
 
 jest.mock('./useEmailSettings', () => ({
@@ -44,6 +45,12 @@ const createState = (overrides: Record<string, unknown> = {}) => ({
 	t: (key: string) => key,
 	accounts: sampleAccounts,
 	isLoading: false,
+	isIntegrationEnabled: true,
+	isGoogleConfigured: true,
+	isMicrosoftConfigured: true,
+	hasStatusError: false,
+	statusError: undefined,
+	retryStatus: mockRetryStatus,
 	isSaving: false,
 	hasError: false,
 	loadErrorMessage: '',
@@ -73,7 +80,6 @@ describe('components/settings/EmailSettingsSection', () => {
 		expect(screen.getByText('owner@hotmail.com')).toBeInTheDocument();
 		expect(screen.getByText('SETTINGS_EMAIL_STATUS_LINKED')).toBeInTheDocument();
 		expect(screen.getByText('SETTINGS_EMAIL_STATUS_REAUTH_REQUIRED')).toBeInTheDocument();
-		// The backend's last_error arrives translated and is shown verbatim.
 		expect(screen.getByText('invalid_grant')).toBeInTheDocument();
 	});
 
@@ -175,5 +181,45 @@ describe('components/settings/EmailSettingsSection', () => {
 		expect(
 			screen.getByText('SETTINGS_EMAIL_AI_PROVIDER_PRIVACY_WARNING')
 		).toBeInTheDocument();
+	});
+
+	it('disables the Google link with the reason when the Google client is missing', () => {
+		mockUseEmailSettings.mockReturnValue(createState({ isGoogleConfigured: false }));
+		render(<EmailSettingsSection />);
+
+		expect(screen.getByRole('button', { name: 'SETTINGS_EMAIL_ADD_GOOGLE' })).toBeDisabled();
+		expect(screen.getByText('SETTINGS_EMAIL_GOOGLE_NOT_CONFIGURED')).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'SETTINGS_EMAIL_ADD_MICROSOFT' })).toBeEnabled();
+		expect(screen.queryByText('SETTINGS_EMAIL_MICROSOFT_NOT_CONFIGURED')).not.toBeInTheDocument();
+	});
+
+	it('disables the Microsoft link with the reason when the Microsoft client is missing', () => {
+		mockUseEmailSettings.mockReturnValue(createState({ isMicrosoftConfigured: false }));
+		render(<EmailSettingsSection />);
+
+		expect(screen.getByRole('button', { name: 'SETTINGS_EMAIL_ADD_MICROSOFT' })).toBeDisabled();
+		expect(screen.getByText('SETTINGS_EMAIL_MICROSOFT_NOT_CONFIGURED')).toBeInTheDocument();
+	});
+
+	it('explains the disabled integration without link buttons, accounts or provider choice', () => {
+		mockUseEmailSettings.mockReturnValue(createState({ isIntegrationEnabled: false }));
+		render(<EmailSettingsSection />);
+
+		expect(screen.getByText('SETTINGS_EMAIL_DISABLED')).toBeInTheDocument();
+		expect(screen.queryByText('SETTINGS_EMAIL_ADD_GOOGLE')).not.toBeInTheDocument();
+		expect(screen.queryByText('SETTINGS_EMAIL_ADD_MICROSOFT')).not.toBeInTheDocument();
+		expect(screen.queryByText('owner@gmail.com')).not.toBeInTheDocument();
+		expect(screen.queryByText('SETTINGS_EMAIL_AI_PROVIDER')).not.toBeInTheDocument();
+	});
+
+	it('shows the status failure with a retry action', () => {
+		mockUseEmailSettings.mockReturnValue(
+			createState({ hasStatusError: true, statusError: { response: { data: { error: 'falhou' } } } })
+		);
+		render(<EmailSettingsSection />);
+
+		expect(screen.getByText('falhou')).toBeInTheDocument();
+		fireEvent.click(screen.getByRole('button', { name: 'SETTINGS_SECTION_RETRY' }));
+		expect(mockRetryStatus).toHaveBeenCalledTimes(1);
 	});
 });

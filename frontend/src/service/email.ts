@@ -4,9 +4,30 @@ import type {
 	EmailAiProvider,
 	EmailDeviceCodeDto,
 	EmailDeviceCodeStatusDto,
+	EmailFeatureStatusDto,
 	EmailProviderPreferenceDto,
 	GoogleAuthUrlDto,
 } from '@/types/email';
+
+const isEmailFeatureStatus = (payload: unknown): payload is EmailFeatureStatusDto => {
+	if (typeof payload !== 'object' || payload === null) {
+		return false;
+	}
+	const candidate = payload as Record<string, unknown>;
+	return (
+		typeof candidate.encryption_key_configured === 'boolean' &&
+		typeof candidate.google_configured === 'boolean' &&
+		typeof candidate.microsoft_configured === 'boolean'
+	);
+};
+
+export const getEmailFeatureStatus = async (): Promise<EmailFeatureStatusDto> => {
+	const response = await apiBase.get<EmailFeatureStatusDto>('/email/status');
+	if (!isEmailFeatureStatus(response.data)) {
+		throw new Error('invalid email status response');
+	}
+	return response.data;
+};
 
 export const getEmailAccounts = async (): Promise<EmailAccountDto[]> => {
 	const response = await apiBase.get<EmailAccountDto[]>('/email/accounts');

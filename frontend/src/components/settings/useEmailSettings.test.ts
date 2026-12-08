@@ -12,6 +12,7 @@ import useEmailSettings from './useEmailSettings';
 const mockEnqueueSnackbar = jest.fn();
 const mockInvalidateQueries = jest.fn();
 const mockSetQueryData = jest.fn();
+const mockRefetchStatus = jest.fn();
 
 jest.mock('@tanstack/react-query', () => ({
 	useQuery: jest.fn(),
@@ -32,6 +33,7 @@ jest.mock('notistack', () => ({
 
 jest.mock('@/service/email', () => ({
 	getEmailAccounts: jest.fn(),
+	getEmailFeatureStatus: jest.fn(),
 	deleteEmailAccount: jest.fn(),
 	updateEmailAccountSyncEnabled: jest.fn(),
 	createGoogleAuthUrl: jest.fn(),
@@ -71,8 +73,21 @@ type QueryState = {
 	error?: unknown;
 };
 
-const setupQueries = (accounts: QueryState, deviceStatus: QueryState = {}) => {
+const allConfiguredStatus = {
+	encryption_key_configured: true,
+	google_configured: true,
+	microsoft_configured: true,
+};
+
+const setupQueries = (
+	accounts: QueryState,
+	deviceStatus: QueryState = {},
+	status: QueryState = { data: allConfiguredStatus }
+) => {
 	mockedUseQuery.mockImplementation(({ queryKey }: { queryKey: string[] }) => {
+		if (queryKey[0] === 'email-status') {
+			return { isLoading: false, isError: false, refetch: mockRefetchStatus, ...status };
+		}
 		if (queryKey[0] === 'email-accounts') {
 			return { isLoading: false, isError: false, ...accounts };
 		}
@@ -104,6 +119,59 @@ describe('components/settings/useEmailSettings', () => {
 				isPending: false,
 			})
 		);
+	});
+
+	it('exposes the feature status and keeps the account queries enabled when the key is configured', () => {
+		const { result } = renderHook(() => useEmailSettings());
+
+		expect(result.current.isIntegrationEnabled).toBe(true);
+		expect(result.current.isGoogleConfigured).toBe(true);
+		expect(result.current.isMicrosoftConfigured).toBe(true);
+		const enabledByKey = Object.fromEntries(
+			mockedUseQuery.mock.calls.map(([options]) => [options.queryKey[0], options.enabled])
+		);
+		expect(enabledByKey['email-accounts']).toBe(true);
+		expect(enabledByKey['email-ai-provider']).toBe(true);
+	});
+
+	it('disables the account and provider queries when the encryption key is missing', () => {
+		setupQueries(
+			{},
+			{},
+			{
+				data: {
+					encryption_key_configured: false,
+					google_configured: true,
+					microsoft_configured: true,
+				},
+			}
+		);
+		const { result } = renderHook(() => useEmailSettings());
+
+		expect(result.current.isIntegrationEnabled).toBe(false);
+		const enabledByKey = Object.fromEntries(
+			mockedUseQuery.mock.calls.map(([options]) => [options.queryKey[0], options.enabled])
+		);
+		expect(enabledByKey['email-accounts']).toBe(false);
+		expect(enabledByKey['email-ai-provider']).toBe(false);
+	});
+
+	it('reports the status failure and retries by refetching the status', () => {
+		const statusError = new Error('network');
+		setupQueries({}, {}, { isError: true, error: statusError });
+		const { result } = renderHook(() => useEmailSettings());
+
+		expect(result.current.hasStatusError).toBe(true);
+		expect(result.current.statusError).toBe(statusError);
+		result.current.retryStatus();
+		expect(mockRefetchStatus).toHaveBeenCalledTimes(1);
+	});
+
+	it('is loading while the status is loading', () => {
+		setupQueries({}, {}, { isLoading: true });
+		const { result } = renderHook(() => useEmailSettings());
+
+		expect(result.current.isLoading).toBe(true);
 	});
 
 	it('exposes the linked accounts', () => {

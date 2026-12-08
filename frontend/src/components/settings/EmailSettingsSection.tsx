@@ -7,6 +7,7 @@ import MenuItem from '@mui/material/MenuItem';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import type { EmailAccountStatus, EmailAiProvider, EmailDeviceCodeStatus } from '@/types/email';
+import SettingsSectionLoadError from './SettingsSectionLoadError';
 import useEmailSettings, { isCloudEmailProvider } from './useEmailSettings';
 import styles from './EmailSettingsSection.module.css';
 
@@ -40,6 +41,12 @@ const EmailSettingsSection = ({ className = '' }: EmailSettingsSectionProps) => 
 		t,
 		accounts,
 		isLoading,
+		isIntegrationEnabled,
+		isGoogleConfigured,
+		isMicrosoftConfigured,
+		hasStatusError,
+		statusError,
+		retryStatus,
 		isSaving,
 		hasError,
 		loadErrorMessage,
@@ -56,42 +63,82 @@ const EmailSettingsSection = ({ className = '' }: EmailSettingsSectionProps) => 
 
 	const sectionClassName = `${className} ${styles.section}`.trim();
 
+	const sectionHeader = (
+		<div className={styles.header}>
+			<h2 className={styles.title}>{t('SETTINGS_EMAIL_TITLE')}</h2>
+			<p className={styles.description}>{t('SETTINGS_EMAIL_HELP')}</p>
+		</div>
+	);
+
 	if (isLoading) {
 		return (
 			<section className={sectionClassName}>
-				<div className={styles.header}>
-					<h2 className={styles.title}>{t('SETTINGS_EMAIL_TITLE')}</h2>
-					<p className={styles.description}>{t('SETTINGS_EMAIL_HELP')}</p>
-				</div>
+				{sectionHeader}
 				<CircularProgress size={20} />
+			</section>
+		);
+	}
+
+	if (hasStatusError) {
+		return (
+			<section className={sectionClassName}>
+				{sectionHeader}
+				<SettingsSectionLoadError
+					error={statusError}
+					fallbackMessageKey="ERROR_EMAIL_STATUS_LOAD"
+					onRetry={retryStatus}
+				/>
+			</section>
+		);
+	}
+
+	if (!isIntegrationEnabled) {
+		return (
+			<section className={sectionClassName}>
+				{sectionHeader}
+				<Alert severity="warning">{t('SETTINGS_EMAIL_DISABLED')}</Alert>
 			</section>
 		);
 	}
 
 	return (
 		<section className={sectionClassName}>
-			<div className={styles.header}>
-				<h2 className={styles.title}>{t('SETTINGS_EMAIL_TITLE')}</h2>
-				<p className={styles.description}>{t('SETTINGS_EMAIL_HELP')}</p>
-			</div>
+			{sectionHeader}
 			{hasError ? <Alert severity="error">{loadErrorMessage}</Alert> : null}
 			<div className={styles.actions}>
-				<Button variant="contained" onClick={() => void handleLinkGoogle()} disabled={isSaving}>
-					{t('SETTINGS_EMAIL_ADD_GOOGLE')}
-				</Button>
-				<Button
-					variant="contained"
-					onClick={() => void handleLinkMicrosoft()}
-					disabled={isSaving}
-				>
-					{t('SETTINGS_EMAIL_ADD_MICROSOFT')}
-				</Button>
+				<div className={styles.linkAction}>
+					<Button
+						variant="contained"
+						onClick={() => void handleLinkGoogle()}
+						disabled={isSaving || !isGoogleConfigured}
+					>
+						{t('SETTINGS_EMAIL_ADD_GOOGLE')}
+					</Button>
+					{isGoogleConfigured ? null : (
+						<span className={styles.notConfiguredReason}>
+							{t('SETTINGS_EMAIL_GOOGLE_NOT_CONFIGURED')}
+						</span>
+					)}
+				</div>
+				<div className={styles.linkAction}>
+					<Button
+						variant="contained"
+						onClick={() => void handleLinkMicrosoft()}
+						disabled={isSaving || !isMicrosoftConfigured}
+					>
+						{t('SETTINGS_EMAIL_ADD_MICROSOFT')}
+					</Button>
+					{isMicrosoftConfigured ? null : (
+						<span className={styles.notConfiguredReason}>
+							{t('SETTINGS_EMAIL_MICROSOFT_NOT_CONFIGURED')}
+						</span>
+					)}
+				</div>
 			</div>
 			<Alert severity="info">{t('SETTINGS_EMAIL_GOOGLE_HINT')}</Alert>
 			{deviceCode && deviceStatus ? (
 				<Alert severity={deviceStatus === 'linked' ? 'success' : 'info'}>
 					<div className={styles.deviceCode}>
-						{/* The prompt arrives already translated from the backend. */}
 						<span>{deviceCode.message}</span>
 						<span className={styles.userCode}>{deviceCode.user_code}</span>
 						<Link href={deviceCode.verification_uri} target="_blank" rel="noopener">

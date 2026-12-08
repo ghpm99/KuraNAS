@@ -13,6 +13,7 @@ import {
 	deleteEmailAccount,
 	getEmailAccounts,
 	getEmailAiProvider,
+	getEmailFeatureStatus,
 	getMicrosoftDeviceCodeStatus,
 	startMicrosoftDeviceCode,
 	updateEmailAccountSyncEnabled,
@@ -122,5 +123,34 @@ describe('service/email', () => {
 			provider: 'anthropic',
 		});
 		expect(result.provider).toBe('anthropic');
+	});
+
+	it('reads the e-mail feature status', async () => {
+		const status = {
+			encryption_key_configured: true,
+			google_configured: false,
+			microsoft_configured: true,
+		};
+		mockedApi.get.mockResolvedValue({ data: status });
+
+		const result = await getEmailFeatureStatus();
+
+		expect(mockedApi.get).toHaveBeenCalledWith('/email/status');
+		expect(result).toEqual(status);
+	});
+
+	it.each([
+		['null', null],
+		['a string', 'ok'],
+		['an empty object', {}],
+		['a missing flag', { encryption_key_configured: true, google_configured: true }],
+		[
+			'a non-boolean flag',
+			{ encryption_key_configured: 'yes', google_configured: true, microsoft_configured: true },
+		],
+	])('rejects a malformed e-mail feature status (%s)', async (_label, payload) => {
+		mockedApi.get.mockResolvedValue({ data: payload });
+
+		await expect(getEmailFeatureStatus()).rejects.toThrow('invalid email status response');
 	});
 });

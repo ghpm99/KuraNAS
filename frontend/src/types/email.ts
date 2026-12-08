@@ -36,3 +36,9 @@ export type EmailAiProvider = 'auto' | 'ollama' | 'openai' | 'anthropic';
 export interface EmailProviderPreferenceDto {
 	provider: EmailAiProvider;
 }
+
+export interface EmailFeatureStatusDto {
+	encryption_key_configured: boolean;
+	google_configured: boolean;
+	microsoft_configured: boolean;
+}

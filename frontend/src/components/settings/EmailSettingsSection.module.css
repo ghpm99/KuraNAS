@@ -80,3 +80,15 @@
 	gap: var(--app-spacing-2);
 	max-width: 420px;
 }
+
+.linkAction {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--app-spacing-1);
+}
+
+.notConfiguredReason {
+	color: var(--app-color-text-secondary);
+	font-size: 0.85rem;
+}

@@ -4,6 +4,7 @@ import {
 	deleteEmailAccount,
 	getEmailAccounts,
 	getEmailAiProvider,
+	getEmailFeatureStatus,
 	getMicrosoftDeviceCodeStatus,
 	startMicrosoftDeviceCode,
 	updateEmailAccountSyncEnabled,
@@ -11,8 +12,6 @@ import {
 } from '@/service/email';
 import type { EmailAiProvider, EmailDeviceCodeDto, EmailDeviceCodeStatus } from '@/types/email';
 
-// Cloud providers send e-mail content off-box, so the UI shows a privacy warning
-// before they are selected. Local Ollama and the default chain do not.
 const CLOUD_PROVIDERS: ReadonlySet<EmailAiProvider> = new Set<EmailAiProvider>([
 	'openai',
 	'anthropic',
@@ -34,8 +33,19 @@ const useEmailSettings = () => {
 	const queryClient = useQueryClient();
 	const [deviceCode, setDeviceCode] = useState<EmailDeviceCodeDto | null>(null);
 
+	const statusQuery = useQuery({
+		queryKey: ['email-status'],
+		staleTime: settingsStaleTimeMs,
+		refetchOnWindowFocus: false,
+		queryFn: getEmailFeatureStatus,
+		retry: false,
+	});
+	const featureStatus = statusQuery.data;
+	const isIntegrationEnabled = featureStatus?.encryption_key_configured === true;
+
 	const accountsQuery = useQuery({
 		queryKey: ['email-accounts'],
+		enabled: isIntegrationEnabled,
 		staleTime: settingsStaleTimeMs,
 		refetchOnWindowFocus: false,
 		queryFn: getEmailAccounts,
@@ -62,6 +72,7 @@ const useEmailSettings = () => {
 		staleTime: settingsStaleTimeMs,
 		refetchOnWindowFocus: false,
 		queryFn: getEmailAiProvider,
+		enabled: isIntegrationEnabled,
 		retry: false,
 	});
 
@@ -157,7 +168,13 @@ const useEmailSettings = () => {
 	return {
 		t,
 		accounts: accountsQuery.data ?? [],
-		isLoading: accountsQuery.isLoading,
+		isLoading: statusQuery.isLoading || (isIntegrationEnabled && accountsQuery.isLoading),
+		isIntegrationEnabled,
+		isGoogleConfigured: featureStatus?.google_configured === true,
+		isMicrosoftConfigured: featureStatus?.microsoft_configured === true,
+		hasStatusError: statusQuery.isError,
+		statusError: statusQuery.error,
+		retryStatus: () => void statusQuery.refetch(),
 		isSaving: syncMutation.isPending || deleteMutation.isPending,
 		hasError: accountsQuery.isError,
 		loadErrorMessage:
