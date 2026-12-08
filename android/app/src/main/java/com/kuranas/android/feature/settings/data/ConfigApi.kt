@@ -28,7 +28,6 @@ data class AboutDto(
     val path: String = "",
     val lang: String = "",
     @SerialName("enable_workers") val enableWorkers: Boolean = false,
-    // O backend expõe o horário de inicialização na chave (com typo) `statup_time`.
     @SerialName("statup_time") val startupTime: String = "",
     @SerialName("go_version") val goVersion: String = "",
     @SerialName("node_version") val nodeVersion: String = "",
@@ -78,6 +77,7 @@ data class PlayerSettingsDto(
 data class AppearanceSettingsDto(
     @SerialName("accent_color") val accentColor: String = "violet",
     @SerialName("reduce_motion") val reduceMotion: Boolean = false,
+    @SerialName("theme_mode") val themeMode: String = "dark",
 )
 
 @Serializable

@@ -3,6 +3,11 @@ package com.kuranas.android.navigation
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -42,6 +47,9 @@ import com.kuranas.android.feature.music.ui.MiniPlayer
 import com.kuranas.android.feature.notifications.ui.NotificationsIndicatorViewModel
 import com.kuranas.android.feature.transfers.ui.TransfersIndicatorViewModel
 import com.kuranas.android.ui.theme.BgCanvas
+import com.kuranas.android.ui.theme.LocalReduceMotion
+
+private const val NAVIGATION_FADE_MILLIS = 700
 
 @Composable
 fun KuranasRoot(
@@ -101,6 +109,7 @@ private fun AuthenticatedApp(
     LaunchedEffect(currentRoute) {
         if (currentRoute == AppRoute.MORE) notificationsIndicatorViewModel.refresh()
     }
+    val isMotionReduced = LocalReduceMotion.current
     val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(lifecycleOwner, notificationsIndicatorViewModel) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) { notificationsIndicatorViewModel.pollUnreadCount() }
@@ -117,6 +126,10 @@ private fun AuthenticatedApp(
                     navController = navController,
                     startDestination = BottomTab.HOME.graphRoute,
                     modifier = Modifier.fillMaxSize(),
+                    enterTransition = { if (isMotionReduced) EnterTransition.None else fadeIn(tween(NAVIGATION_FADE_MILLIS)) },
+                    exitTransition = { if (isMotionReduced) ExitTransition.None else fadeOut(tween(NAVIGATION_FADE_MILLIS)) },
+                    popEnterTransition = { if (isMotionReduced) EnterTransition.None else fadeIn(tween(NAVIGATION_FADE_MILLIS)) },
+                    popExitTransition = { if (isMotionReduced) ExitTransition.None else fadeOut(tween(NAVIGATION_FADE_MILLIS)) },
                 ) {
                     tabGraphs(navController)
                     topLevelRoutes(navController)

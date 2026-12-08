@@ -1,11 +1,12 @@
 package com.kuranas.android.ui.theme
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.graphics.Color
+import com.kuranas.android.feature.settings.data.AppearancePreferences
 
 data class SemanticColors(
     val positive: Color,
@@ -13,6 +14,8 @@ data class SemanticColors(
     val alert: Color,
     val info: Color,
 )
+
+val LocalReduceMotion = staticCompositionLocalOf { false }
 
 private val LocalSemanticColors = staticCompositionLocalOf {
     SemanticColors(
@@ -23,40 +26,22 @@ private val LocalSemanticColors = staticCompositionLocalOf {
     )
 }
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Blue500,
-    onPrimary = BgCanvas,
-    primaryContainer = Blue700,
-    onPrimaryContainer = Blue400,
-    secondary = Teal500,
-    onSecondary = BgCanvas,
-    secondaryContainer = Navy900,
-    onSecondaryContainer = Teal400,
-    background = BgCanvas,
-    onBackground = TextPrimary,
-    surface = SurfaceElevated,
-    onSurface = TextPrimary,
-    surfaceVariant = SurfaceRaised,
-    onSurfaceVariant = TextSecondary,
-    outline = GlassStrongBorder,
-    outlineVariant = DividerColor,
-    error = StatusNegative,
-    onError = TextPrimary,
-    scrim = ScrimDeep,
-)
-
 @Composable
-fun KuranasTheme(content: @Composable () -> Unit) {
+fun KuranasTheme(
+    appearance: AppearancePreferences = AppearancePreferences(),
+    content: @Composable () -> Unit,
+) {
     CompositionLocalProvider(
         LocalSemanticColors provides SemanticColors(
             positive = StatusPositive,
             negative = StatusNegative,
             alert = StatusAlert,
             info = StatusInfo,
-        )
+        ),
+        LocalReduceMotion provides appearance.shouldReduceMotion,
     ) {
         MaterialTheme(
-            colorScheme = DarkColorScheme,
+            colorScheme = colorSchemeFor(appearance, isSystemInDarkTheme()),
             typography = Typography,
             content = content,
         )
