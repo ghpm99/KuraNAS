@@ -148,3 +148,13 @@ func (handler *Handler) RetryJobHandler(c *gin.Context) {
 
 	c.JSON(http.StatusCreated, newJob)
 }
+
+func (handler *Handler) GetActiveJobsCountHandler(c *gin.Context) {
+	activeJobsCount, err := handler.service.CountActiveJobs()
+	if err != nil {
+		applog.ErrorWithStack("jobs: count active failed", err, "ip", c.ClientIP())
+		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_COUNT_ACTIVE_JOBS")})
+		return
+	}
+	c.JSON(http.StatusOK, activeJobsCount)
+}

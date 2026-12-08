@@ -1422,6 +1422,7 @@
 	"ERROR_JOB_INVALID_PRIORITY": "Prioridade de job inválida",
 	"ERROR_JOB_INVALID_SORT": "Campo de ordenação de jobs inválido",
 	"ERROR_JOB_INVALID_ORDER": "Direção de ordenação de jobs inválida",
+	"ERROR_COUNT_ACTIVE_JOBS": "Não foi possível contar as tarefas em andamento",
 	"ERROR_LIST_JOBS": "Falha ao listar jobs",
 	"ERROR_GET_JOB_STEPS": "Falha ao consultar steps do job",
 	"ERROR_UPLOAD_JOB_CREATE": "Falha ao enfileirar job de processamento do upload",

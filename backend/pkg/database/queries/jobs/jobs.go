@@ -66,3 +66,6 @@ var ClaimJobQuery string
 
 //go:embed claim_step.sql
 var ClaimStepQuery string
+
+//go:embed count_active_jobs.sql
+var CountActiveJobsQuery string

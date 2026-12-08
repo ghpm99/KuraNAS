@@ -615,6 +615,7 @@ func RegisterJobsRoutes(router *gin.RouterGroup, context *AppContext) {
 	}
 
 	jobs := router.Group("/jobs")
+	jobs.GET("/active-count", context.Jobs.Handler.GetActiveJobsCountHandler)
 	jobs.GET("/:id", context.Jobs.Handler.GetJobByIDHandler)
 	jobs.GET("", context.Jobs.Handler.ListJobsHandler)
 	jobs.GET("/:id/steps", context.Jobs.Handler.GetStepsByJobIDHandler)

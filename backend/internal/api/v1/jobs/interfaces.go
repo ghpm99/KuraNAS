@@ -27,6 +27,7 @@ type RepositoryInterface interface {
 	DeleteExpiredFinishedJobs() (int64, error)
 	HasPendingJobForPath(path string) (bool, error)
 	FindPendingReindexJobID(reindexKey string) (int, bool, error)
+	CountActiveJobs() (ActiveJobsCountModel, error)
 }
 
 // FolderPathResolver resolves the absolute paths of folders by id in one
@@ -60,6 +61,7 @@ type ServiceInterface interface {
 	GetStepsByJobID(jobID int) ([]StepDto, error)
 	CancelJob(jobID int) error
 	RetryJob(jobID int) (JobDto, error)
+	CountActiveJobs() (ActiveJobsCountDto, error)
 }
 
 type JobFilter struct {

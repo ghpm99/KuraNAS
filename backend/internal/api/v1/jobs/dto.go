@@ -50,3 +50,11 @@ type StepDto struct {
 	StartedAt   *time.Time `json:"started_at,omitempty"`
 	EndedAt     *time.Time `json:"ended_at,omitempty"`
 }
+
+// ActiveJobsCountDto answers GET /jobs/active-count: the jobs still in
+// progress (waiting or running), so a screen can show it without listing jobs.
+type ActiveJobsCountDto struct {
+	Queued  int `json:"queued"`
+	Running int `json:"running"`
+	Total   int `json:"total"`
+}

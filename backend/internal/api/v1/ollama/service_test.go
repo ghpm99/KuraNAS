@@ -147,3 +147,7 @@ func TestPullModelValidations(t *testing.T) {
 }
 
 func (r *fakeJobsRepo) DeleteExpiredFinishedJobs() (int64, error) { return 0, nil }
+
+func (r *fakeJobsRepo) CountActiveJobs() (jobs.ActiveJobsCountModel, error) {
+	return jobs.ActiveJobsCountModel{}, nil
+}

@@ -273,3 +273,7 @@ func TestJobDtoSerializesAbsentResultTargetAsNull(t *testing.T) {
 		}
 	}
 }
+
+func (populatedJobsService) CountActiveJobs() (ActiveJobsCountDto, error) {
+	return ActiveJobsCountDto{}, nil
+}

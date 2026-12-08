@@ -598,3 +598,15 @@ func (r *Repository) entityIDsByJobIDs(query string, jobIDs []int) (map[int]int,
 	}
 	return entityIDsByJobID, nil
 }
+
+// CountActiveJobs counts the jobs still waiting or running in one query.
+func (r *Repository) CountActiveJobs() (ActiveJobsCountModel, error) {
+	var activeJobsCount ActiveJobsCountModel
+	err := r.DbContext.QueryTx(func(tx *sql.Tx) error {
+		return tx.QueryRow(queries.CountActiveJobsQuery).Scan(&activeJobsCount.Queued, &activeJobsCount.Running)
+	})
+	if err != nil {
+		return ActiveJobsCountModel{}, fmt.Errorf("CountActiveJobs: %w", err)
+	}
+	return activeJobsCount, nil
+}

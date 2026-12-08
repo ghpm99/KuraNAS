@@ -32,3 +32,9 @@ type StepModel struct {
 	EndedAt      *time.Time
 	TimeoutCount int
 }
+
+// ActiveJobsCountModel is how many jobs are waiting and how many are running.
+type ActiveJobsCountModel struct {
+	Queued  int
+	Running int
+}

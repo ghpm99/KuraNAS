@@ -1422,6 +1422,7 @@
 	"ERROR_JOB_INVALID_PRIORITY": "Invalid job priority",
 	"ERROR_JOB_INVALID_SORT": "Invalid jobs sort field",
 	"ERROR_JOB_INVALID_ORDER": "Invalid jobs sort direction",
+	"ERROR_COUNT_ACTIVE_JOBS": "Could not count the jobs in progress",
 	"ERROR_LIST_JOBS": "Failed to list jobs",
 	"ERROR_GET_JOB_STEPS": "Failed to fetch job steps",
 	"ERROR_UPLOAD_JOB_CREATE": "Failed to enqueue upload processing job",

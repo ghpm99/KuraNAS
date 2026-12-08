@@ -812,3 +812,7 @@ func TestExecuteStepSkipsExecutorWhenClaimFails(t *testing.T) {
 		}
 	}
 }
+
+func (r *fakeJobsRepository) CountActiveJobs() (jobsapi.ActiveJobsCountModel, error) {
+	return jobsapi.ActiveJobsCountModel{}, nil
+}

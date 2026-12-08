@@ -121,3 +121,7 @@ func TestExecuteOllamaPullStepInvalidPayload(t *testing.T) {
 }
 
 func (r *progressJobsRepo) DeleteExpiredFinishedJobs() (int64, error) { return 0, nil }
+
+func (r *progressJobsRepo) CountActiveJobs() (jobs.ActiveJobsCountModel, error) {
+	return jobs.ActiveJobsCountModel{}, nil
+}

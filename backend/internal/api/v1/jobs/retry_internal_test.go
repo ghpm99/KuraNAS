@@ -173,3 +173,7 @@ type retryServiceStub struct {
 }
 
 func (stub *retryServiceStub) RetryJob(jobID int) (JobDto, error) { return stub.retryJobFn(jobID) }
+
+func (stub *retryServiceStub) CountActiveJobs() (ActiveJobsCountDto, error) {
+	return ActiveJobsCountDto{}, nil
+}

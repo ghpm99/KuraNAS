@@ -303,3 +303,16 @@ func decodeJSONMap(payload []byte) (JobScopeDto, error) {
 
 	return result, nil
 }
+
+// CountActiveJobs reports the jobs still in progress.
+func (s *Service) CountActiveJobs() (ActiveJobsCountDto, error) {
+	activeJobsCount, err := s.Repository.CountActiveJobs()
+	if err != nil {
+		return ActiveJobsCountDto{}, err
+	}
+	return ActiveJobsCountDto{
+		Queued:  activeJobsCount.Queued,
+		Running: activeJobsCount.Running,
+		Total:   activeJobsCount.Queued + activeJobsCount.Running,
+	}, nil
+}
