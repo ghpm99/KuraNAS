@@ -29,6 +29,18 @@ jest.mock('@/service/update', () => ({
     applyUpdate: jest.fn(),
 }));
 
+jest.mock('@/service/dependencies', () => ({
+    getExternalDependencies: jest.fn().mockResolvedValue([
+        {
+            name: 'ffmpeg',
+            installed: true,
+            version: '8.0.1',
+            enables: 'Converte mídia.',
+            unavailable_without: 'Conversão de mídia.',
+        },
+    ]),
+}));
+
 const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
 });
@@ -92,6 +104,16 @@ describe('components/about/AboutScreen', () => {
 
         const wizardLink = screen.getByRole('link', { name: /ENV_WIZARD_OPEN/ });
         expect(wizardLink).toHaveAttribute('href', '/internal/config-wizard');
+    });
+
+    it('renders the external dependencies section', async () => {
+        renderAbout();
+
+        expect(
+            screen.getByRole('heading', { name: 'ABOUT_SECTION_DEPENDENCIES_TITLE' })
+        ).toBeInTheDocument();
+        expect(await screen.findByText('DEPENDENCY_NAME_FFMPEG')).toBeInTheDocument();
+        expect(screen.getByText('Converte mídia.')).toBeInTheDocument();
     });
 
     it('copies the commit hash and shows feedback', async () => {

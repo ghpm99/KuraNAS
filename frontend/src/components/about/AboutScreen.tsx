@@ -4,6 +4,7 @@ import { Copy, ExternalLink, Wand2 } from 'lucide-react';
 import { appRoutes } from '@/app/routes';
 import PageContainer from '@/components/layout/PageContainer';
 import PageHeader from '@/components/layout/PageHeader';
+import ExternalDependenciesPanel from '@/components/dependencies/ExternalDependenciesPanel';
 import UpdatePanel from '@/components/update/UpdatePanel';
 import styles from './AboutScreen.module.css';
 import { useAboutScreen } from './useAboutScreen';
@@ -109,6 +110,19 @@ const AboutScreen = () => {
                     </div>
 
                     <UpdatePanel />
+                </section>
+
+                <section className={`${styles.panel} ${styles.dependenciesPanel}`}>
+                    <div className={styles.sectionHeader}>
+                        <h2 className={styles.sectionTitle}>
+                            {t('ABOUT_SECTION_DEPENDENCIES_TITLE')}
+                        </h2>
+                        <p className={styles.sectionDescription}>
+                            {t('ABOUT_SECTION_DEPENDENCIES_DESCRIPTION')}
+                        </p>
+                    </div>
+
+                    <ExternalDependenciesPanel />
                 </section>
 
                 <section className={`${styles.panel} ${styles.toolsPanel}`}>

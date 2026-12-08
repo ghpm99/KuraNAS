@@ -77,6 +77,10 @@
     grid-column: 1 / -1;
 }
 
+.dependenciesPanel {
+    grid-column: 1 / -1;
+}
+
 .toolsGrid {
     display: grid;
     grid-template-columns: repeat(1, minmax(0, 1fr));

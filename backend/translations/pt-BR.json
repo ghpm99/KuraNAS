@@ -3110,5 +3110,18 @@
 	"UPDATE_PANEL_PROGRESS": "Baixando e aplicando…",
 	"UPDATE_PANEL_CONFIRM_TITLE": "Atualizar o KuraNAS?",
 	"UPDATE_PANEL_CONFIRM_BODY": "O servidor ficará indisponível por até 1 minuto e as reproduções em andamento serão interrompidas. Os clientes reconectam sozinhos depois do reinício.",
-	"UPDATE_PANEL_CONFIRM_ACTION": "Atualizar agora"
+	"UPDATE_PANEL_CONFIRM_ACTION": "Atualizar agora",
+	"ABOUT_SECTION_DEPENDENCIES_TITLE": "Dependências externas",
+	"ABOUT_SECTION_DEPENDENCIES_DESCRIPTION": "Programas externos que o KuraNAS usa, o que cada um habilita e o que fica indisponível sem ele.",
+	"DEPENDENCY_NAME_FFMPEG": "Conversão de mídia (ffmpeg)",
+	"DEPENDENCY_NAME_YTDLP": "Ferramenta de download (yt-dlp)",
+	"DEPENDENCY_NAME_OLLAMA": "IA local (Ollama)",
+	"DEPENDENCY_INSTALLED": "Instalado",
+	"DEPENDENCY_NOT_INSTALLED": "Não instalado",
+	"DEPENDENCY_VERSION": "Versão {{version}}",
+	"DEPENDENCY_UNAVAILABLE_WITHOUT_LABEL": "Indisponível sem ela:",
+	"DEPENDENCY_CONFIGURE_YTDLP": "Configurar o yt-dlp",
+	"DEPENDENCY_CONFIGURE_OLLAMA": "Configurar a IA local",
+	"DEPENDENCY_LIST_EMPTY": "Nenhuma dependência externa para mostrar.",
+	"ERROR_DEPENDENCIES_STATUS": "Falha ao verificar as dependências externas."
 }

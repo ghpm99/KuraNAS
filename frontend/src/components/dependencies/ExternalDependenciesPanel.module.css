@@ -1,0 +1,57 @@
+.loading {
+    display: flex;
+    justify-content: center;
+    padding: 24px 0;
+}
+
+.empty {
+    margin: 0;
+}
+
+.list {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.card {
+    display: grid;
+    gap: 8px;
+    justify-items: start;
+    padding: 14px;
+    border: 1px solid var(--mui-palette-divider);
+    border-radius: 12px;
+}
+
+.cardHeader {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.name {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.version {
+    font-size: 0.85rem;
+    opacity: 0.75;
+}
+
+.enables {
+    margin: 0;
+}
+
+.unavailable {
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--mui-palette-warning-main) 14%, transparent);
+}
+
+.unavailableLabel {
+    font-weight: 600;
+}

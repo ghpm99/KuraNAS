@@ -3110,5 +3110,18 @@
 	"UPDATE_PANEL_PROGRESS": "Downloading and applying…",
 	"UPDATE_PANEL_CONFIRM_TITLE": "Update KuraNAS?",
 	"UPDATE_PANEL_CONFIRM_BODY": "The server will be unavailable for up to 1 minute and ongoing playback will be interrupted. Clients reconnect on their own after the restart.",
-	"UPDATE_PANEL_CONFIRM_ACTION": "Update now"
+	"UPDATE_PANEL_CONFIRM_ACTION": "Update now",
+	"ABOUT_SECTION_DEPENDENCIES_TITLE": "External dependencies",
+	"ABOUT_SECTION_DEPENDENCIES_DESCRIPTION": "External programs KuraNAS uses, what each one enables and what is unavailable without it.",
+	"DEPENDENCY_NAME_FFMPEG": "Media conversion (ffmpeg)",
+	"DEPENDENCY_NAME_YTDLP": "Download tool (yt-dlp)",
+	"DEPENDENCY_NAME_OLLAMA": "Local AI (Ollama)",
+	"DEPENDENCY_INSTALLED": "Installed",
+	"DEPENDENCY_NOT_INSTALLED": "Not installed",
+	"DEPENDENCY_VERSION": "Version {{version}}",
+	"DEPENDENCY_UNAVAILABLE_WITHOUT_LABEL": "Unavailable without it:",
+	"DEPENDENCY_CONFIGURE_YTDLP": "Set up yt-dlp",
+	"DEPENDENCY_CONFIGURE_OLLAMA": "Set up local AI",
+	"DEPENDENCY_LIST_EMPTY": "No external dependencies to show.",
+	"ERROR_DEPENDENCIES_STATUS": "Failed to check the external dependencies."
 }
