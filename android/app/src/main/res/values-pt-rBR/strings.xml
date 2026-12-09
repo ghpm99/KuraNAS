@@ -153,6 +153,8 @@
     <string name="home_quick_access">Acesso rápido</string>
     <string name="home_storage">Armazenamento</string>
     <string name="home_continue_watching_empty">Nada para continuar assistindo</string>
+    <string name="home_continue_listening_title">Continuar ouvindo</string>
+    <string name="home_continue_listening_empty">Nada para continuar ouvindo</string>
     <string name="home_continue_watching_season_episode">T%1$d · E%2$d</string>
     <string name="home_continue_watching_episode">E%1$d</string>
     <string name="home_recent_files_empty">Nenhum arquivo adicionado ou modificado recentemente</string>

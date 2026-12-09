@@ -3,6 +3,7 @@ package com.kuranas.android.feature.home.data
 import com.kuranas.android.core.network.AppResult
 import com.kuranas.android.core.network.safeApiCall
 import com.kuranas.android.core.server.ServerStore
+import com.kuranas.android.feature.music.data.TrackDto
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -50,6 +51,10 @@ class HomeRepository @Inject constructor(
         api.getContinueWatching(CONTINUE_WATCHING_LIMIT).mapNotNull { item -> item.toEntry(serverUrl) }
     }
 
+    suspend fun getRecentlyPlayedTracks(): AppResult<List<TrackDto>> = safeApiCall {
+        api.getRecentPlays(page = 1, pageSize = RECENTLY_PLAYED_LIMIT).items.mapNotNull { play -> play.track }
+    }
+
     private fun ContinueWatchingItemDto.toEntry(serverUrl: String): ContinueWatchingEntry? {
         val watchedVideo = video ?: return null
         return ContinueWatchingEntry(
@@ -71,6 +76,7 @@ class HomeRepository @Inject constructor(
 
     private companion object {
         const val CONTINUE_WATCHING_LIMIT = 4
+        const val RECENTLY_PLAYED_LIMIT = 6
         const val THUMBNAIL_WIDTH = 400
         const val THUMBNAIL_HEIGHT = 225
     }

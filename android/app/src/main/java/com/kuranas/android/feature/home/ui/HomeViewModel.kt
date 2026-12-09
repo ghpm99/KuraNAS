@@ -7,11 +7,16 @@ import com.kuranas.android.feature.home.data.ContinueWatchingEntry
 import com.kuranas.android.feature.home.data.HomeRepository
 import com.kuranas.android.feature.home.data.RecentFileDto
 import com.kuranas.android.feature.home.data.StorageSummary
+import com.kuranas.android.feature.music.data.TrackDto
+import com.kuranas.android.feature.music.playback.NowPlayingState
+import com.kuranas.android.feature.music.playback.PlayerConnection
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
@@ -25,6 +30,7 @@ sealed class HomeBlockState<out T> {
 
 data class HomeUiState(
     val continueWatching: HomeBlockState<List<ContinueWatchingEntry>> = HomeBlockState.Loading,
+    val continueListening: HomeBlockState<List<TrackDto>> = HomeBlockState.Loading,
     val storage: HomeBlockState<StorageSummary> = HomeBlockState.Loading,
     val recentFiles: HomeBlockState<List<RecentFileDto>> = HomeBlockState.Loading,
 )
@@ -39,7 +45,12 @@ private fun <T> HomeBlockState<T>.afterReload(result: AppResult<T>): HomeBlockSt
     }
 
 @HiltViewModel
-class HomeViewModel @Inject constructor(private val repository: HomeRepository) : ViewModel() {
+class HomeViewModel @Inject constructor(
+    private val repository: HomeRepository,
+    private val player: PlayerConnection,
+) : ViewModel() {
+
+    val nowPlaying: StateFlow<NowPlayingState> = player.state
 
     private val _state = MutableStateFlow(HomeUiState())
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
@@ -51,18 +62,31 @@ class HomeViewModel @Inject constructor(private val repository: HomeRepository) 
         loadContinueWatching()
         loadStorage()
         loadRecentFiles()
+        loadContinueListeningWhenQueueIsEmpty()
     }
 
     fun refresh() {
         viewModelScope.launch {
             _isRefreshing.value = true
-            joinAll(loadContinueWatching(), loadStorage(), loadRecentFiles())
+            joinAll(loadContinueWatching(), loadContinueListening(), loadStorage(), loadRecentFiles())
             _isRefreshing.value = false
         }
     }
 
     fun retryContinueWatching() {
         loadContinueWatching()
+    }
+
+    fun retryContinueListening() {
+        loadContinueListening()
+    }
+
+    fun toggleCurrentTrack() {
+        player.togglePlayPause()
+    }
+
+    fun playRecentlyPlayed(tracks: List<TrackDto>, startIndex: Int) {
+        player.playContext(tracks, startIndex)
     }
 
     fun retryStorage() {
@@ -77,6 +101,21 @@ class HomeViewModel @Inject constructor(private val repository: HomeRepository) 
         _state.update { it.copy(continueWatching = it.continueWatching.startingReload()) }
         val result = repository.getContinueWatching()
         _state.update { it.copy(continueWatching = it.continueWatching.afterReload(result)) }
+    }
+
+    private fun loadContinueListeningWhenQueueIsEmpty() {
+        viewModelScope.launch {
+            player.state.map { playing -> playing.hasContent }.distinctUntilChanged().collect { hasCurrentTrack ->
+                if (!hasCurrentTrack) loadContinueListening()
+            }
+        }
+    }
+
+    private fun loadContinueListening(): Job = viewModelScope.launch {
+        if (player.state.value.hasContent) return@launch
+        _state.update { it.copy(continueListening = it.continueListening.startingReload()) }
+        val result = repository.getRecentlyPlayedTracks()
+        _state.update { it.copy(continueListening = it.continueListening.afterReload(result)) }
     }
 
     private fun loadStorage(): Job = viewModelScope.launch {

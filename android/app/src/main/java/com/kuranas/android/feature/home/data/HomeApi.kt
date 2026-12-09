@@ -1,6 +1,8 @@
 package com.kuranas.android.feature.home.data
 
+import com.kuranas.android.core.network.PageDto
 import com.kuranas.android.core.network.mimeTypeForFormat
+import com.kuranas.android.feature.music.data.TrackDto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import com.kuranas.android.feature.video.data.VideoItemDto
@@ -16,7 +18,20 @@ interface HomeApi {
 
     @GET("api/v1/video/continue")
     suspend fun getContinueWatching(@Query("limit") limit: Int): List<ContinueWatchingItemDto>
+
+    @GET("api/v1/music/library/recent-plays")
+    suspend fun getRecentPlays(
+        @Query("page") page: Int,
+        @Query("page_size") pageSize: Int,
+    ): PageDto<RecentPlayDto>
 }
+
+@Serializable
+data class RecentPlayDto(
+    val track: TrackDto? = null,
+    @SerialName("play_count") val playCount: Int = 0,
+    @SerialName("last_played_at") val lastPlayedAt: String = "",
+)
 
 @Serializable
 data class ContinueWatchingItemDto(

@@ -6,7 +6,13 @@ import com.kuranas.android.feature.home.data.HomeRepository
 import com.kuranas.android.feature.home.data.RecentFileDto
 import com.kuranas.android.feature.home.data.StorageSummary
 import io.mockk.coEvery
+import com.kuranas.android.feature.music.data.TrackDto
+import com.kuranas.android.feature.music.playback.NowPlayingState
+import com.kuranas.android.feature.music.playback.PlayerConnection
 import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.verify
+import kotlinx.coroutines.flow.MutableStateFlow
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -23,6 +29,9 @@ import org.junit.Test
 class HomeViewModelTest {
 
     private val repository = mockk<HomeRepository>()
+    private val player = mockk<PlayerConnection>(relaxed = true)
+    private val playerState = MutableStateFlow(NowPlayingState())
+    private val recentlyPlayed = listOf(TrackDto(id = 1, name = "a.mp3"), TrackDto(id = 2, name = "b.mp3"))
     private val storageSummary = StorageSummary(usedBytes = 2048, totalFiles = 12)
     private val recentFiles = listOf(RecentFileDto(id = 1, name = "a.txt"))
 
@@ -42,6 +51,8 @@ class HomeViewModelTest {
     @Before
     fun setUp() {
         coEvery { repository.getContinueWatching() } returns AppResult.Success(continueWatching)
+        every { player.state } returns playerState
+        coEvery { repository.getRecentlyPlayedTracks() } returns AppResult.Success(recentlyPlayed)
         Dispatchers.setMain(UnconfinedTestDispatcher())
     }
 
@@ -50,7 +61,7 @@ class HomeViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun createViewModel() = HomeViewModel(repository)
+    private fun createViewModel() = HomeViewModel(repository, player)
 
     @Test
     fun `storage failure does not affect loaded recent files`() {
@@ -155,5 +166,60 @@ class HomeViewModelTest {
         coVerify(exactly = 2) { repository.getContinueWatching() }
         coVerify(exactly = 1) { repository.getStorageSummary() }
         coVerify(exactly = 1) { repository.getRecentFiles() }
+    }
+
+    @Test
+    fun `recently played failure does not affect other blocks and retry reloads only it`() {
+        coEvery { repository.getRecentlyPlayedTracks() } returnsMany listOf(
+            AppResult.Error("plays down"),
+            AppResult.Success(recentlyPlayed),
+        )
+        coEvery { repository.getStorageSummary() } returns AppResult.Success(storageSummary)
+        coEvery { repository.getRecentFiles() } returns AppResult.Success(recentFiles)
+        val viewModel = createViewModel()
+
+        assertEquals(HomeBlockState.Failed("plays down"), viewModel.state.value.continueListening)
+        assertEquals(HomeBlockState.Loaded(storageSummary), viewModel.state.value.storage)
+        assertEquals(HomeBlockState.Loaded(continueWatching), viewModel.state.value.continueWatching)
+
+        viewModel.retryContinueListening()
+
+        assertEquals(HomeBlockState.Loaded(recentlyPlayed), viewModel.state.value.continueListening)
+        coVerify(exactly = 2) { repository.getRecentlyPlayedTracks() }
+        coVerify(exactly = 1) { repository.getStorageSummary() }
+        coVerify(exactly = 1) { repository.getContinueWatching() }
+    }
+
+    @Test
+    fun `current track skips recently played request`() {
+        playerState.value = NowPlayingState(currentTrack = recentlyPlayed.first(), queue = recentlyPlayed)
+        coEvery { repository.getStorageSummary() } returns AppResult.Success(storageSummary)
+        coEvery { repository.getRecentFiles() } returns AppResult.Success(recentFiles)
+        val viewModel = createViewModel()
+
+        viewModel.refresh()
+
+        coVerify(exactly = 0) { repository.getRecentlyPlayedTracks() }
+    }
+
+    @Test
+    fun `playing a recently played track queues all of them at its index`() {
+        coEvery { repository.getStorageSummary() } returns AppResult.Success(storageSummary)
+        coEvery { repository.getRecentFiles() } returns AppResult.Success(recentFiles)
+        val viewModel = createViewModel()
+
+        viewModel.playRecentlyPlayed(recentlyPlayed, 1)
+
+        verify { player.playContext(recentlyPlayed, 1) }
+    }
+
+    @Test
+    fun `toggling the current track toggles the player`() {
+        coEvery { repository.getStorageSummary() } returns AppResult.Success(storageSummary)
+        coEvery { repository.getRecentFiles() } returns AppResult.Success(recentFiles)
+
+        createViewModel().toggleCurrentTrack()
+
+        verify { player.togglePlayPause() }
     }
 }

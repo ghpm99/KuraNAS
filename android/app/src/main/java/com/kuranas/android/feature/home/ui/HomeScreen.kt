@@ -28,10 +28,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,6 +63,8 @@ import com.kuranas.android.core.ui.components.LoadingView
 import com.kuranas.android.core.ui.components.glass
 import com.kuranas.android.feature.home.data.RecentFileDto
 import com.kuranas.android.feature.home.data.StorageSummary
+import com.kuranas.android.feature.music.data.TrackDto
+import com.kuranas.android.feature.music.playback.NowPlayingState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,6 +81,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val nowPlaying by viewModel.nowPlaying.collectAsStateWithLifecycle()
     val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
 
     var firstResume by rememberSaveable { mutableStateOf(true) }
@@ -102,6 +108,15 @@ fun HomeScreen(
                         continueWatching = state.continueWatching,
                         onRetry = viewModel::retryContinueWatching,
                         onOpenVideoFile = onOpenVideoFile,
+                    )
+                }
+                item {
+                    ContinueListeningBlock(
+                        nowPlaying = nowPlaying,
+                        recentlyPlayed = state.continueListening,
+                        onRetry = viewModel::retryContinueListening,
+                        onToggleCurrentTrack = viewModel::toggleCurrentTrack,
+                        onPlayRecentlyPlayed = viewModel::playRecentlyPlayed,
                     )
                 }
                 item {
@@ -172,6 +187,88 @@ private fun ContinueWatchingBlock(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ContinueListeningBlock(
+    nowPlaying: NowPlayingState,
+    recentlyPlayed: HomeBlockState<List<TrackDto>>,
+    onRetry: () -> Unit,
+    onToggleCurrentTrack: () -> Unit,
+    onPlayRecentlyPlayed: (List<TrackDto>, Int) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.home_continue_listening_title), style = MaterialTheme.typography.titleMedium)
+        val currentTrack = nowPlaying.currentTrack
+        if (currentTrack != null) {
+            CurrentTrackCard(currentTrack, nowPlaying, onToggleCurrentTrack)
+            return@Column
+        }
+        when (recentlyPlayed) {
+            is HomeBlockState.Loading -> BlockPlaceholder(height = ContinueListeningPlaceholderHeight) { LoadingView() }
+            is HomeBlockState.Failed -> BlockPlaceholder(height = ContinueListeningPlaceholderHeight) {
+                BlockError(recentlyPlayed.message, onRetry)
+            }
+            is HomeBlockState.Loaded -> {
+                if (recentlyPlayed.content.isEmpty()) {
+                    Text(stringResource(R.string.home_continue_listening_empty), style = MaterialTheme.typography.bodyMedium)
+                    return@Column
+                }
+                recentlyPlayed.content.forEachIndexed { index, track ->
+                    TrackRow(track, onClick = { onPlayRecentlyPlayed(recentlyPlayed.content, index) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CurrentTrackCard(track: TrackDto, nowPlaying: NowPlayingState, onToggleCurrentTrack: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .glass(GlassLevel.Light, radius = 12.dp)
+            .padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(track.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            track.artist?.let { artist ->
+                Text(artist, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Text(
+                pluralStringResource(R.plurals.music_track_count, nowPlaying.queue.size, nowPlaying.queue.size),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        IconButton(onClick = onToggleCurrentTrack) {
+            Icon(
+                imageVector = if (nowPlaying.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+                contentDescription = stringResource(if (nowPlaying.isPlaying) R.string.cd_pause else R.string.cd_play),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TrackRow(track: TrackDto, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .glass(GlassLevel.Flat, radius = 12.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(track.title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            track.artist?.let { artist ->
+                Text(artist, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Icon(Icons.Default.PlayArrow, contentDescription = stringResource(R.string.cd_play))
     }
 }
 
@@ -270,6 +367,7 @@ private fun LazyListScope.recentFilesBlock(
 
 private val StorageCardHeight = 120.dp
 private val ContinueWatchingPlaceholderHeight = 140.dp
+private val ContinueListeningPlaceholderHeight = 140.dp
 private val ContinueWatchingCardWidth = 200.dp
 private val ContinueWatchingThumbnailHeight = 112.dp
 private val RecentFilesPlaceholderHeight = 160.dp

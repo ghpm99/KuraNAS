@@ -2,6 +2,8 @@ package com.kuranas.android.feature.home.data
 
 import com.kuranas.android.core.network.AppResult
 import com.kuranas.android.core.server.ServerStore
+import com.kuranas.android.core.network.PageDto
+import com.kuranas.android.feature.music.data.TrackDto
 import com.kuranas.android.feature.video.data.VideoItemDto
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -75,5 +77,25 @@ class HomeRepositoryTest {
         coEvery { api.getContinueWatching(4) } throws IOException("offline")
 
         assertTrue(repository.getContinueWatching() is AppResult.Error)
+    }
+
+    @Test
+    fun `recently played drops plays without track and requests first page of six`() = runTest {
+        val track = TrackDto(id = 4, name = "song.mp3")
+        coEvery { api.getRecentPlays(1, 6) } returns PageDto(
+            items = listOf(RecentPlayDto(track = null), RecentPlayDto(track = track, playCount = 2)),
+        )
+
+        val tracks = repository.getRecentlyPlayedTracks()
+
+        coVerify { api.getRecentPlays(1, 6) }
+        assertEquals(AppResult.Success(listOf(track)), tracks)
+    }
+
+    @Test
+    fun `recently played failure is reported as error`() = runTest {
+        coEvery { api.getRecentPlays(1, 6) } throws IOException("offline")
+
+        assertTrue(repository.getRecentlyPlayedTracks() is AppResult.Error)
     }
 }
