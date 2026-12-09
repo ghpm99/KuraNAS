@@ -61,6 +61,7 @@ import com.kuranas.android.core.ui.components.GlassLevel
 import com.kuranas.android.core.ui.components.KNHeader
 import com.kuranas.android.core.ui.components.LoadingView
 import com.kuranas.android.core.ui.components.glass
+import com.kuranas.android.feature.files.data.FileItemDto
 import com.kuranas.android.feature.home.data.RecentFileDto
 import com.kuranas.android.feature.home.data.RecentPhoto
 import com.kuranas.android.feature.home.data.StorageSummary
@@ -146,6 +147,18 @@ fun HomeScreen(
                 recentFilesBlock(
                     recentFiles = state.recentFiles,
                     onRetry = viewModel::retryRecentFiles,
+                    onOpenImage = onOpenImage,
+                    onOpenVideoFile = onOpenVideoFile,
+                    onPlayAudio = onPlayAudio,
+                    onOpenFile = onOpenFile,
+                )
+                item {
+                    Spacer(Modifier.height(4.dp))
+                    Text(stringResource(R.string.nav_favorites), style = MaterialTheme.typography.titleMedium)
+                }
+                favoritesBlock(
+                    favorites = state.favorites,
+                    onRetry = viewModel::retryFavorites,
                     onOpenImage = onOpenImage,
                     onOpenVideoFile = onOpenVideoFile,
                     onPlayAudio = onPlayAudio,
@@ -396,16 +409,85 @@ private fun LazyListScope.recentFilesBlock(
                     size = file.size,
                     mimeType = file.mimeType,
                     onClick = {
-                        when {
-                            file.mimeType.startsWith("image/") -> onOpenImage(file.id.toString())
-                            file.mimeType.startsWith("video/") -> onOpenVideoFile(file.id.toString())
-                            file.mimeType.startsWith("audio/") -> onPlayAudio(file.id.toString())
-                            else -> onOpenFile(file.id.toString(), file.name)
-                        }
+                        openFileByMimeType(
+                            fileId = file.id.toString(),
+                            fileName = file.name,
+                            mimeType = file.mimeType,
+                            onOpenImage = onOpenImage,
+                            onOpenVideoFile = onOpenVideoFile,
+                            onPlayAudio = onPlayAudio,
+                            onOpenFile = onOpenFile,
+                        )
                     },
                 )
             }
         }
+    }
+}
+
+private fun LazyListScope.favoritesBlock(
+    favorites: HomeBlockState<List<FileItemDto>>,
+    onRetry: () -> Unit,
+    onOpenImage: (String) -> Unit,
+    onOpenVideoFile: (String) -> Unit,
+    onPlayAudio: (String) -> Unit,
+    onOpenFile: (String, String) -> Unit,
+) {
+    when (favorites) {
+        is HomeBlockState.Loading -> item {
+            BlockPlaceholder(height = RecentFilesPlaceholderHeight) { LoadingView() }
+        }
+        is HomeBlockState.Failed -> item {
+            BlockPlaceholder(height = RecentFilesPlaceholderHeight) {
+                BlockError(favorites.message, onRetry)
+            }
+        }
+        is HomeBlockState.Loaded -> {
+            if (favorites.content.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.favorites_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                return
+            }
+            items(favorites.content) { file ->
+                RecentFileItem(
+                    name = file.name,
+                    size = file.size,
+                    mimeType = file.mimeType,
+                    onClick = {
+                        openFileByMimeType(
+                            fileId = file.id,
+                            fileName = file.name,
+                            mimeType = file.mimeType,
+                            onOpenImage = onOpenImage,
+                            onOpenVideoFile = onOpenVideoFile,
+                            onPlayAudio = onPlayAudio,
+                            onOpenFile = onOpenFile,
+                        )
+                    },
+                )
+            }
+        }
+    }
+}
+
+private fun openFileByMimeType(
+    fileId: String,
+    fileName: String,
+    mimeType: String,
+    onOpenImage: (String) -> Unit,
+    onOpenVideoFile: (String) -> Unit,
+    onPlayAudio: (String) -> Unit,
+    onOpenFile: (String, String) -> Unit,
+) {
+    when {
+        mimeType.startsWith("image/") -> onOpenImage(fileId)
+        mimeType.startsWith("video/") -> onOpenVideoFile(fileId)
+        mimeType.startsWith("audio/") -> onPlayAudio(fileId)
+        else -> onOpenFile(fileId, fileName)
     }
 }
 

@@ -3,6 +3,7 @@ package com.kuranas.android.feature.home.data
 import com.kuranas.android.core.network.AppResult
 import com.kuranas.android.core.server.ServerStore
 import com.kuranas.android.core.network.PageDto
+import com.kuranas.android.feature.files.data.FileItemDto
 import com.kuranas.android.feature.images.data.ImageLibraryItemDto
 import com.kuranas.android.feature.images.data.ImageLibraryPageDto
 import com.kuranas.android.feature.music.data.TrackDto
@@ -126,5 +127,24 @@ class HomeRepositoryTest {
         coEvery { api.getRecentPhotos("added_at", "desc", 6) } throws IOException("offline")
 
         assertTrue(repository.getRecentPhotos() is AppResult.Error)
+    }
+
+    @Test
+    fun `recently starred requests first page of six sorted by starred at`() = runTest {
+        coEvery { api.getRecentlyStarred(1, 6, "starred_at") } returns PageDto(
+            items = listOf(FileItemDto(rawId = 4, name = "fav.txt")),
+        )
+
+        val favorites = (repository.getRecentlyStarred() as AppResult.Success).data
+
+        coVerify { api.getRecentlyStarred(1, 6, "starred_at") }
+        assertEquals(listOf(4), favorites.map { file -> file.rawId })
+    }
+
+    @Test
+    fun `recently starred failure is reported as error`() = runTest {
+        coEvery { api.getRecentlyStarred(1, 6, "starred_at") } throws IOException("offline")
+
+        assertTrue(repository.getRecentlyStarred() is AppResult.Error)
     }
 }

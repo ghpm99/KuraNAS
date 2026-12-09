@@ -3,6 +3,7 @@ package com.kuranas.android.feature.home.data
 import com.kuranas.android.core.network.AppResult
 import com.kuranas.android.core.network.safeApiCall
 import com.kuranas.android.core.server.ServerStore
+import com.kuranas.android.feature.files.data.FileItemDto
 import com.kuranas.android.feature.music.data.TrackDto
 import dagger.Module
 import dagger.Provides
@@ -75,6 +76,10 @@ class HomeRepository @Inject constructor(
             }
     }
 
+    suspend fun getRecentlyStarred(): AppResult<List<FileItemDto>> = safeApiCall {
+        api.getRecentlyStarred(page = 1, pageSize = FAVORITES_LIMIT, sort = FAVORITES_SORT).items
+    }
+
     private fun ContinueWatchingItemDto.toEntry(serverUrl: String): ContinueWatchingEntry? {
         val watchedVideo = video ?: return null
         return ContinueWatchingEntry(
@@ -98,6 +103,8 @@ class HomeRepository @Inject constructor(
         const val CONTINUE_WATCHING_LIMIT = 4
         const val RECENTLY_PLAYED_LIMIT = 6
         const val RECENT_PHOTOS_LIMIT = 6
+        const val FAVORITES_LIMIT = 6
+        const val FAVORITES_SORT = "starred_at"
         const val RECENT_PHOTOS_SORT = "added_at"
         const val RECENT_PHOTOS_ORDER = "desc"
         const val PHOTO_THUMBNAIL_WIDTH = 480

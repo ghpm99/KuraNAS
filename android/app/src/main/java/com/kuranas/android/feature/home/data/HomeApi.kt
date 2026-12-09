@@ -2,6 +2,7 @@ package com.kuranas.android.feature.home.data
 
 import com.kuranas.android.core.network.PageDto
 import com.kuranas.android.core.network.mimeTypeForFormat
+import com.kuranas.android.feature.files.data.FileItemDto
 import com.kuranas.android.feature.images.data.ImageLibraryPageDto
 import com.kuranas.android.feature.music.data.TrackDto
 import kotlinx.serialization.SerialName
@@ -32,6 +33,13 @@ interface HomeApi {
         @Query("order") order: String,
         @Query("page_size") pageSize: Int,
     ): ImageLibraryPageDto
+
+    @GET("api/v1/files/starred")
+    suspend fun getRecentlyStarred(
+        @Query("page") page: Int,
+        @Query("page_size") pageSize: Int,
+        @Query("sort") sort: String,
+    ): PageDto<FileItemDto>
 }
 
 @Serializable

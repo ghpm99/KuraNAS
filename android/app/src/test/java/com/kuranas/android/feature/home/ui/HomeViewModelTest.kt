@@ -1,6 +1,7 @@
 package com.kuranas.android.feature.home.ui
 
 import com.kuranas.android.core.network.AppResult
+import com.kuranas.android.feature.files.data.FileItemDto
 import com.kuranas.android.feature.home.data.ContinueWatchingEntry
 import com.kuranas.android.feature.home.data.HomeRepository
 import com.kuranas.android.feature.home.data.RecentFileDto
@@ -36,6 +37,8 @@ class HomeViewModelTest {
     private val storageSummary = StorageSummary(usedBytes = 2048, totalFiles = 12)
     private val recentFiles = listOf(RecentFileDto(id = 1, name = "a.txt"))
 
+    private val favorites = listOf(FileItemDto(rawId = 2, name = "fav.txt"))
+
     private val recentPhotos = listOf(RecentPhoto(id = 8, name = "p.jpg", thumbnailUrl = "http://nas/p"))
 
     private val continueWatching = listOf(
@@ -56,6 +59,7 @@ class HomeViewModelTest {
         coEvery { repository.getContinueWatching() } returns AppResult.Success(continueWatching)
         every { player.state } returns playerState
         coEvery { repository.getRecentPhotos() } returns AppResult.Success(recentPhotos)
+        coEvery { repository.getRecentlyStarred() } returns AppResult.Success(favorites)
         coEvery { repository.getRecentlyPlayedTracks() } returns AppResult.Success(recentlyPlayed)
         Dispatchers.setMain(UnconfinedTestDispatcher())
     }
@@ -247,5 +251,27 @@ class HomeViewModelTest {
         coVerify(exactly = 2) { repository.getRecentPhotos() }
         coVerify(exactly = 1) { repository.getStorageSummary() }
         coVerify(exactly = 1) { repository.getContinueWatching() }
+    }
+
+    @Test
+    fun `favorites failure does not affect other blocks and retry reloads only it`() {
+        coEvery { repository.getRecentlyStarred() } returnsMany listOf(
+            AppResult.Error("favorites down"),
+            AppResult.Success(favorites),
+        )
+        coEvery { repository.getStorageSummary() } returns AppResult.Success(storageSummary)
+        coEvery { repository.getRecentFiles() } returns AppResult.Success(recentFiles)
+        val viewModel = createViewModel()
+
+        assertEquals(HomeBlockState.Failed("favorites down"), viewModel.state.value.favorites)
+        assertEquals(HomeBlockState.Loaded(storageSummary), viewModel.state.value.storage)
+        assertEquals(HomeBlockState.Loaded(recentPhotos), viewModel.state.value.recentPhotos)
+
+        viewModel.retryFavorites()
+
+        assertEquals(HomeBlockState.Loaded(favorites), viewModel.state.value.favorites)
+        coVerify(exactly = 2) { repository.getRecentlyStarred() }
+        coVerify(exactly = 1) { repository.getStorageSummary() }
+        coVerify(exactly = 1) { repository.getRecentPhotos() }
     }
 }

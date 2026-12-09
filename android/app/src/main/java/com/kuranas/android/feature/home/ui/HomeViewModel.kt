@@ -3,6 +3,7 @@ package com.kuranas.android.feature.home.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kuranas.android.core.network.AppResult
+import com.kuranas.android.feature.files.data.FileItemDto
 import com.kuranas.android.feature.home.data.ContinueWatchingEntry
 import com.kuranas.android.feature.home.data.HomeRepository
 import com.kuranas.android.feature.home.data.RecentFileDto
@@ -35,6 +36,7 @@ data class HomeUiState(
     val recentPhotos: HomeBlockState<List<RecentPhoto>> = HomeBlockState.Loading,
     val storage: HomeBlockState<StorageSummary> = HomeBlockState.Loading,
     val recentFiles: HomeBlockState<List<RecentFileDto>> = HomeBlockState.Loading,
+    val favorites: HomeBlockState<List<FileItemDto>> = HomeBlockState.Loading,
 )
 
 private fun <T> HomeBlockState<T>.startingReload(): HomeBlockState<T> =
@@ -65,13 +67,14 @@ class HomeViewModel @Inject constructor(
         loadRecentPhotos()
         loadStorage()
         loadRecentFiles()
+        loadFavorites()
         loadContinueListeningWhenQueueIsEmpty()
     }
 
     fun refresh() {
         viewModelScope.launch {
             _isRefreshing.value = true
-            joinAll(loadContinueWatching(), loadContinueListening(), loadRecentPhotos(), loadStorage(), loadRecentFiles())
+            joinAll(loadContinueWatching(), loadContinueListening(), loadRecentPhotos(), loadStorage(), loadRecentFiles(), loadFavorites())
             _isRefreshing.value = false
         }
     }
@@ -102,6 +105,10 @@ class HomeViewModel @Inject constructor(
 
     fun retryRecentFiles() {
         loadRecentFiles()
+    }
+
+    fun retryFavorites() {
+        loadFavorites()
     }
 
     private fun loadContinueWatching(): Job = viewModelScope.launch {
@@ -141,5 +148,11 @@ class HomeViewModel @Inject constructor(
         _state.update { it.copy(recentFiles = it.recentFiles.startingReload()) }
         val result = repository.getRecentFiles()
         _state.update { it.copy(recentFiles = it.recentFiles.afterReload(result)) }
+    }
+
+    private fun loadFavorites(): Job = viewModelScope.launch {
+        _state.update { it.copy(favorites = it.favorites.startingReload()) }
+        val result = repository.getRecentlyStarred()
+        _state.update { it.copy(favorites = it.favorites.afterReload(result)) }
     }
 }
