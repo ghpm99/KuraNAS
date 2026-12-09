@@ -3,7 +3,9 @@ package com.kuranas.android.feature.home.data
 import com.kuranas.android.core.network.mimeTypeForFormat
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import com.kuranas.android.feature.video.data.VideoItemDto
 import retrofit2.http.GET
+import retrofit2.http.Query
 
 interface HomeApi {
     @GET("api/v1/analytics/storage")
@@ -11,7 +13,22 @@ interface HomeApi {
 
     @GET("api/v1/analytics/recent-files")
     suspend fun getAnalyticsRecentFiles(): List<RecentFileDto>
+
+    @GET("api/v1/video/continue")
+    suspend fun getContinueWatching(@Query("limit") limit: Int): List<ContinueWatchingItemDto>
 }
+
+@Serializable
+data class ContinueWatchingItemDto(
+    val video: VideoItemDto? = null,
+    @SerialName("position_seconds") val positionSeconds: Double = 0.0,
+    @SerialName("duration_seconds") val durationSeconds: Double = 0.0,
+    @SerialName("updated_at") val updatedAt: String = "",
+    @SerialName("playlist_id") val playlistId: Int? = null,
+    @SerialName("series_name") val seriesName: String? = null,
+    val season: Int? = null,
+    val episode: Int? = null,
+)
 
 @Serializable
 data class RecentFileDto(

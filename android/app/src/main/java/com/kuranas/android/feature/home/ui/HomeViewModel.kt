@@ -3,6 +3,7 @@ package com.kuranas.android.feature.home.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kuranas.android.core.network.AppResult
+import com.kuranas.android.feature.home.data.ContinueWatchingEntry
 import com.kuranas.android.feature.home.data.HomeRepository
 import com.kuranas.android.feature.home.data.RecentFileDto
 import com.kuranas.android.feature.home.data.StorageSummary
@@ -23,6 +24,7 @@ sealed class HomeBlockState<out T> {
 }
 
 data class HomeUiState(
+    val continueWatching: HomeBlockState<List<ContinueWatchingEntry>> = HomeBlockState.Loading,
     val storage: HomeBlockState<StorageSummary> = HomeBlockState.Loading,
     val recentFiles: HomeBlockState<List<RecentFileDto>> = HomeBlockState.Loading,
 )
@@ -46,6 +48,7 @@ class HomeViewModel @Inject constructor(private val repository: HomeRepository) 
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
     init {
+        loadContinueWatching()
         loadStorage()
         loadRecentFiles()
     }
@@ -53,9 +56,13 @@ class HomeViewModel @Inject constructor(private val repository: HomeRepository) 
     fun refresh() {
         viewModelScope.launch {
             _isRefreshing.value = true
-            joinAll(loadStorage(), loadRecentFiles())
+            joinAll(loadContinueWatching(), loadStorage(), loadRecentFiles())
             _isRefreshing.value = false
         }
+    }
+
+    fun retryContinueWatching() {
+        loadContinueWatching()
     }
 
     fun retryStorage() {
@@ -64,6 +71,12 @@ class HomeViewModel @Inject constructor(private val repository: HomeRepository) 
 
     fun retryRecentFiles() {
         loadRecentFiles()
+    }
+
+    private fun loadContinueWatching(): Job = viewModelScope.launch {
+        _state.update { it.copy(continueWatching = it.continueWatching.startingReload()) }
+        val result = repository.getContinueWatching()
+        _state.update { it.copy(continueWatching = it.continueWatching.afterReload(result)) }
     }
 
     private fun loadStorage(): Job = viewModelScope.launch {

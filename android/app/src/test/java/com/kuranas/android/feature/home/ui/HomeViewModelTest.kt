@@ -1,6 +1,7 @@
 package com.kuranas.android.feature.home.ui
 
 import com.kuranas.android.core.network.AppResult
+import com.kuranas.android.feature.home.data.ContinueWatchingEntry
 import com.kuranas.android.feature.home.data.HomeRepository
 import com.kuranas.android.feature.home.data.RecentFileDto
 import com.kuranas.android.feature.home.data.StorageSummary
@@ -25,8 +26,22 @@ class HomeViewModelTest {
     private val storageSummary = StorageSummary(usedBytes = 2048, totalFiles = 12)
     private val recentFiles = listOf(RecentFileDto(id = 1, name = "a.txt"))
 
+    private val continueWatching = listOf(
+        ContinueWatchingEntry(
+            videoId = 5,
+            fileName = "ep.mkv",
+            parentPath = "/series",
+            seriesName = "Show",
+            season = 1,
+            episode = 2,
+            progressFraction = 0.5f,
+            thumbnailUrl = "http://nas/thumb",
+        ),
+    )
+
     @Before
     fun setUp() {
+        coEvery { repository.getContinueWatching() } returns AppResult.Success(continueWatching)
         Dispatchers.setMain(UnconfinedTestDispatcher())
     }
 
@@ -109,5 +124,36 @@ class HomeViewModelTest {
         assertEquals(HomeBlockState.Loaded(storageSummary), state.storage)
         assertEquals(HomeBlockState.Loaded(recentFiles), state.recentFiles)
         assertFalse(viewModel.isRefreshing.value)
+    }
+
+    @Test
+    fun `continue watching failure does not affect other blocks`() {
+        coEvery { repository.getContinueWatching() } returns AppResult.Error("continue down")
+        coEvery { repository.getStorageSummary() } returns AppResult.Success(storageSummary)
+        coEvery { repository.getRecentFiles() } returns AppResult.Success(recentFiles)
+
+        val state = createViewModel().state.value
+
+        assertEquals(HomeBlockState.Failed("continue down"), state.continueWatching)
+        assertEquals(HomeBlockState.Loaded(storageSummary), state.storage)
+        assertEquals(HomeBlockState.Loaded(recentFiles), state.recentFiles)
+    }
+
+    @Test
+    fun `retrying continue watching reloads only that block`() {
+        coEvery { repository.getContinueWatching() } returnsMany listOf(
+            AppResult.Error("continue down"),
+            AppResult.Success(continueWatching),
+        )
+        coEvery { repository.getStorageSummary() } returns AppResult.Success(storageSummary)
+        coEvery { repository.getRecentFiles() } returns AppResult.Success(recentFiles)
+        val viewModel = createViewModel()
+
+        viewModel.retryContinueWatching()
+
+        assertEquals(HomeBlockState.Loaded(continueWatching), viewModel.state.value.continueWatching)
+        coVerify(exactly = 2) { repository.getContinueWatching() }
+        coVerify(exactly = 1) { repository.getStorageSummary() }
+        coVerify(exactly = 1) { repository.getRecentFiles() }
     }
 }

@@ -7,6 +7,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.style.TextOverflow
+import coil3.compose.AsyncImage
+import com.kuranas.android.feature.home.data.ContinueWatchingEntry
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -89,6 +98,13 @@ fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item {
+                    ContinueWatchingBlock(
+                        continueWatching = state.continueWatching,
+                        onRetry = viewModel::retryContinueWatching,
+                        onOpenVideoFile = onOpenVideoFile,
+                    )
+                }
+                item {
                     StorageBlock(state.storage, onRetry = viewModel::retryStorage)
                 }
                 item {
@@ -128,6 +144,81 @@ private fun StorageBlock(storage: HomeBlockState<StorageSummary>, onRetry: () ->
             spaceUsed = storage.content.usedBytes,
             totalFiles = storage.content.totalFiles,
         )
+    }
+}
+
+@Composable
+private fun ContinueWatchingBlock(
+    continueWatching: HomeBlockState<List<ContinueWatchingEntry>>,
+    onRetry: () -> Unit,
+    onOpenVideoFile: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.video_continue_watching), style = MaterialTheme.typography.titleMedium)
+        when (continueWatching) {
+            is HomeBlockState.Loading -> BlockPlaceholder(height = ContinueWatchingPlaceholderHeight) { LoadingView() }
+            is HomeBlockState.Failed -> BlockPlaceholder(height = ContinueWatchingPlaceholderHeight) {
+                BlockError(continueWatching.message, onRetry)
+            }
+            is HomeBlockState.Loaded -> {
+                if (continueWatching.content.isEmpty()) {
+                    Text(stringResource(R.string.home_continue_watching_empty), style = MaterialTheme.typography.bodyMedium)
+                    return@Column
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(continueWatching.content, key = { entry -> entry.videoId }) { entry ->
+                        ContinueWatchingCard(entry, onClick = { onOpenVideoFile(entry.videoId.toString()) })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContinueWatchingCard(entry: ContinueWatchingEntry, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .width(ContinueWatchingCardWidth)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .glass(GlassLevel.Light, radius = 12.dp)
+            .padding(8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        AsyncImage(
+            model = entry.thumbnailUrl,
+            contentDescription = entry.fileName,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(ContinueWatchingThumbnailHeight)
+                .clip(RoundedCornerShape(8.dp)),
+        )
+        Text(
+            entry.seriesName ?: entry.fileName,
+            style = MaterialTheme.typography.bodyMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            continueWatchingSubtitle(entry),
+            style = MaterialTheme.typography.bodySmall,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        LinearProgressIndicator(progress = { entry.progressFraction }, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun continueWatchingSubtitle(entry: ContinueWatchingEntry): String {
+    val episode = entry.episode
+    return when {
+        entry.seriesName == null -> entry.parentPath
+        episode == null -> entry.fileName
+        entry.season == null -> stringResource(R.string.home_continue_watching_episode, episode)
+        else -> stringResource(R.string.home_continue_watching_season_episode, entry.season, episode)
     }
 }
 
@@ -178,6 +269,9 @@ private fun LazyListScope.recentFilesBlock(
 }
 
 private val StorageCardHeight = 120.dp
+private val ContinueWatchingPlaceholderHeight = 140.dp
+private val ContinueWatchingCardWidth = 200.dp
+private val ContinueWatchingThumbnailHeight = 112.dp
 private val RecentFilesPlaceholderHeight = 160.dp
 
 @Composable

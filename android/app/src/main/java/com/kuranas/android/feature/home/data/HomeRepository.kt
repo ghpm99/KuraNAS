@@ -2,10 +2,12 @@ package com.kuranas.android.feature.home.data
 
 import com.kuranas.android.core.network.AppResult
 import com.kuranas.android.core.network.safeApiCall
+import com.kuranas.android.core.server.ServerStore
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.flow.first
 import retrofit2.Retrofit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -15,7 +17,21 @@ data class StorageSummary(
     val totalFiles: Long,
 )
 
-class HomeRepository @Inject constructor(private val api: HomeApi) {
+data class ContinueWatchingEntry(
+    val videoId: Int,
+    val fileName: String,
+    val parentPath: String,
+    val seriesName: String?,
+    val season: Int?,
+    val episode: Int?,
+    val progressFraction: Float,
+    val thumbnailUrl: String,
+)
+
+class HomeRepository @Inject constructor(
+    private val api: HomeApi,
+    private val serverStore: ServerStore,
+) {
 
     suspend fun getStorageSummary(): AppResult<StorageSummary> = safeApiCall {
         val analytics = api.getAnalyticsStorage()
@@ -27,6 +43,36 @@ class HomeRepository @Inject constructor(private val api: HomeApi) {
 
     suspend fun getRecentFiles(): AppResult<List<RecentFileDto>> = safeApiCall {
         api.getAnalyticsRecentFiles()
+    }
+
+    suspend fun getContinueWatching(): AppResult<List<ContinueWatchingEntry>> = safeApiCall {
+        val serverUrl = serverStore.serverUrl.first().orEmpty()
+        api.getContinueWatching(CONTINUE_WATCHING_LIMIT).mapNotNull { item -> item.toEntry(serverUrl) }
+    }
+
+    private fun ContinueWatchingItemDto.toEntry(serverUrl: String): ContinueWatchingEntry? {
+        val watchedVideo = video ?: return null
+        return ContinueWatchingEntry(
+            videoId = watchedVideo.rawId,
+            fileName = watchedVideo.name,
+            parentPath = watchedVideo.parentPath,
+            seriesName = seriesName?.takeIf { name -> name.isNotBlank() },
+            season = season,
+            episode = episode,
+            progressFraction = progressFraction(),
+            thumbnailUrl = "$serverUrl/api/v1/files/video-thumbnail/${watchedVideo.rawId}?width=$THUMBNAIL_WIDTH&height=$THUMBNAIL_HEIGHT",
+        )
+    }
+
+    private fun ContinueWatchingItemDto.progressFraction(): Float {
+        if (durationSeconds <= 0.0) return 0f
+        return (positionSeconds / durationSeconds).coerceIn(0.0, 1.0).toFloat()
+    }
+
+    private companion object {
+        const val CONTINUE_WATCHING_LIMIT = 4
+        const val THUMBNAIL_WIDTH = 400
+        const val THUMBNAIL_HEIGHT = 225
     }
 }
 

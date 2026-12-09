@@ -154,6 +154,9 @@
     <string name="home_recent_files_title">Recently added or changed</string>
     <string name="home_quick_access">Quick access</string>
     <string name="home_storage">Storage</string>
+    <string name="home_continue_watching_empty">Nothing to continue watching</string>
+    <string name="home_continue_watching_season_episode">S%1$d · E%2$d</string>
+    <string name="home_continue_watching_episode">E%1$d</string>
     <string name="home_recent_files_empty">No files added or changed recently</string>
     <plurals name="home_file_count">
         <item quantity="one">%1$d file</item>
