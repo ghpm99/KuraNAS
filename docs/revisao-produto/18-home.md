@@ -49,6 +49,11 @@ Spec: [`docs/especificacao/14-home.md`](../especificacao/14-home.md) + [`00`](..
 - [x] 17. Blocos independentes: um estado por bloco, falha de um não derruba os outros — `RN-01`, `CA-10`. Repository com uma chamada por bloco (`/analytics/storage` com `used_bytes` = soma das raízes, `/analytics/recent-files`); saem as chamadas e DTOs que não alimentavam nada (`total-space-used`, `total-files`, `total-directory`, `analytics/types`). ViewModel com `HomeBlockState` por bloco (carregando, falhou, carregado), carga paralela, "Tentar novamente" por bloco e refresh que mantém o conteúdo se falhar; atalhos sempre visíveis; recentes vazio com mensagem. Testes JVM de ViewModel e repository com um bloco falhando (7 verdes); `assembleDebug` ok. Não exercitado em aparelho.
 - [x] 18. Recentes com o rótulo certo; saem as chamadas descartadas e os comentários de corpo — `RN-05`. Rótulo vira "Adicionados ou modificados recentemente" (chave `home_recent_files_title`, en + pt-BR), como o critério de `/analytics/recent-files`; vazio idem. Chamadas descartadas e comentários de corpo já saíram com a reescrita da 17. Teste JVM da Home e `assembleDebug` verdes.
 - [ ] 19. Blocos de `RF-09`: continuar assistindo, continuar ouvindo, fotos recentes, favoritos e situação — `RF-09`. Um sub-item por bloco.
+  - [ ] 19.1. Continuar assistindo (`/video/continue`, série e episódio, retoma do ponto).
+  - [ ] 19.2. Continuar ouvindo (fila salva do player; sem fila, tocadas recentemente).
+  - [ ] 19.3. Fotos recentes (`/image/library?sort=added_at`).
+  - [ ] 19.4. Favoritos (`/files/starred?sort=starred_at`).
+  - [ ] 19.5. Situação resumida (indexação, backup, tarefas em andamento, com destaque de problema).
 - [ ] 20. Testes do ViewModel com um bloco falhando — `CA-10`.
 
 ### Decisões do dono
