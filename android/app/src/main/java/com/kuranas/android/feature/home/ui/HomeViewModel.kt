@@ -6,6 +6,7 @@ import com.kuranas.android.core.network.AppResult
 import com.kuranas.android.feature.home.data.ContinueWatchingEntry
 import com.kuranas.android.feature.home.data.HomeRepository
 import com.kuranas.android.feature.home.data.RecentFileDto
+import com.kuranas.android.feature.home.data.RecentPhoto
 import com.kuranas.android.feature.home.data.StorageSummary
 import com.kuranas.android.feature.music.data.TrackDto
 import com.kuranas.android.feature.music.playback.NowPlayingState
@@ -31,6 +32,7 @@ sealed class HomeBlockState<out T> {
 data class HomeUiState(
     val continueWatching: HomeBlockState<List<ContinueWatchingEntry>> = HomeBlockState.Loading,
     val continueListening: HomeBlockState<List<TrackDto>> = HomeBlockState.Loading,
+    val recentPhotos: HomeBlockState<List<RecentPhoto>> = HomeBlockState.Loading,
     val storage: HomeBlockState<StorageSummary> = HomeBlockState.Loading,
     val recentFiles: HomeBlockState<List<RecentFileDto>> = HomeBlockState.Loading,
 )
@@ -60,6 +62,7 @@ class HomeViewModel @Inject constructor(
 
     init {
         loadContinueWatching()
+        loadRecentPhotos()
         loadStorage()
         loadRecentFiles()
         loadContinueListeningWhenQueueIsEmpty()
@@ -68,7 +71,7 @@ class HomeViewModel @Inject constructor(
     fun refresh() {
         viewModelScope.launch {
             _isRefreshing.value = true
-            joinAll(loadContinueWatching(), loadContinueListening(), loadStorage(), loadRecentFiles())
+            joinAll(loadContinueWatching(), loadContinueListening(), loadRecentPhotos(), loadStorage(), loadRecentFiles())
             _isRefreshing.value = false
         }
     }
@@ -79,6 +82,10 @@ class HomeViewModel @Inject constructor(
 
     fun retryContinueListening() {
         loadContinueListening()
+    }
+
+    fun retryRecentPhotos() {
+        loadRecentPhotos()
     }
 
     fun toggleCurrentTrack() {
@@ -116,6 +123,12 @@ class HomeViewModel @Inject constructor(
         _state.update { it.copy(continueListening = it.continueListening.startingReload()) }
         val result = repository.getRecentlyPlayedTracks()
         _state.update { it.copy(continueListening = it.continueListening.afterReload(result)) }
+    }
+
+    private fun loadRecentPhotos(): Job = viewModelScope.launch {
+        _state.update { it.copy(recentPhotos = it.recentPhotos.startingReload()) }
+        val result = repository.getRecentPhotos()
+        _state.update { it.copy(recentPhotos = it.recentPhotos.afterReload(result)) }
     }
 
     private fun loadStorage(): Job = viewModelScope.launch {

@@ -2,6 +2,7 @@ package com.kuranas.android.feature.home.data
 
 import com.kuranas.android.core.network.PageDto
 import com.kuranas.android.core.network.mimeTypeForFormat
+import com.kuranas.android.feature.images.data.ImageLibraryPageDto
 import com.kuranas.android.feature.music.data.TrackDto
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -24,6 +25,13 @@ interface HomeApi {
         @Query("page") page: Int,
         @Query("page_size") pageSize: Int,
     ): PageDto<RecentPlayDto>
+
+    @GET("api/v1/image/library")
+    suspend fun getRecentPhotos(
+        @Query("sort") sort: String,
+        @Query("order") order: String,
+        @Query("page_size") pageSize: Int,
+    ): ImageLibraryPageDto
 }
 
 @Serializable

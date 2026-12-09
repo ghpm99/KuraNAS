@@ -29,6 +29,12 @@ data class ContinueWatchingEntry(
     val thumbnailUrl: String,
 )
 
+data class RecentPhoto(
+    val id: Int,
+    val name: String,
+    val thumbnailUrl: String,
+)
+
 class HomeRepository @Inject constructor(
     private val api: HomeApi,
     private val serverStore: ServerStore,
@@ -55,6 +61,20 @@ class HomeRepository @Inject constructor(
         api.getRecentPlays(page = 1, pageSize = RECENTLY_PLAYED_LIMIT).items.mapNotNull { play -> play.track }
     }
 
+    suspend fun getRecentPhotos(): AppResult<List<RecentPhoto>> = safeApiCall {
+        val serverUrl = serverStore.serverUrl.first().orEmpty()
+        api.getRecentPhotos(sort = RECENT_PHOTOS_SORT, order = RECENT_PHOTOS_ORDER, pageSize = RECENT_PHOTOS_LIMIT)
+            .items
+            .filter { photo -> photo.fileId > 0 }
+            .map { photo ->
+                RecentPhoto(
+                    id = photo.fileId,
+                    name = photo.name,
+                    thumbnailUrl = "$serverUrl/api/v1/files/thumbnail/${photo.fileId}?width=$PHOTO_THUMBNAIL_WIDTH&height=$PHOTO_THUMBNAIL_HEIGHT",
+                )
+            }
+    }
+
     private fun ContinueWatchingItemDto.toEntry(serverUrl: String): ContinueWatchingEntry? {
         val watchedVideo = video ?: return null
         return ContinueWatchingEntry(
@@ -77,6 +97,11 @@ class HomeRepository @Inject constructor(
     private companion object {
         const val CONTINUE_WATCHING_LIMIT = 4
         const val RECENTLY_PLAYED_LIMIT = 6
+        const val RECENT_PHOTOS_LIMIT = 6
+        const val RECENT_PHOTOS_SORT = "added_at"
+        const val RECENT_PHOTOS_ORDER = "desc"
+        const val PHOTO_THUMBNAIL_WIDTH = 480
+        const val PHOTO_THUMBNAIL_HEIGHT = 360
         const val THUMBNAIL_WIDTH = 400
         const val THUMBNAIL_HEIGHT = 225
     }

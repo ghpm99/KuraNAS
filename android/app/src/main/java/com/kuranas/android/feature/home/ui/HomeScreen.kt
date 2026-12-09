@@ -62,6 +62,7 @@ import com.kuranas.android.core.ui.components.KNHeader
 import com.kuranas.android.core.ui.components.LoadingView
 import com.kuranas.android.core.ui.components.glass
 import com.kuranas.android.feature.home.data.RecentFileDto
+import com.kuranas.android.feature.home.data.RecentPhoto
 import com.kuranas.android.feature.home.data.StorageSummary
 import com.kuranas.android.feature.music.data.TrackDto
 import com.kuranas.android.feature.music.playback.NowPlayingState
@@ -117,6 +118,13 @@ fun HomeScreen(
                         onRetry = viewModel::retryContinueListening,
                         onToggleCurrentTrack = viewModel::toggleCurrentTrack,
                         onPlayRecentlyPlayed = viewModel::playRecentlyPlayed,
+                    )
+                }
+                item {
+                    RecentPhotosBlock(
+                        recentPhotos = state.recentPhotos,
+                        onRetry = viewModel::retryRecentPhotos,
+                        onOpenImage = onOpenImage,
                     )
                 }
                 item {
@@ -183,6 +191,42 @@ private fun ContinueWatchingBlock(
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(continueWatching.content, key = { entry -> entry.videoId }) { entry ->
                         ContinueWatchingCard(entry, onClick = { onOpenVideoFile(entry.videoId.toString()) })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecentPhotosBlock(
+    recentPhotos: HomeBlockState<List<RecentPhoto>>,
+    onRetry: () -> Unit,
+    onOpenImage: (String) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.home_recent_photos_title), style = MaterialTheme.typography.titleMedium)
+        when (recentPhotos) {
+            is HomeBlockState.Loading -> BlockPlaceholder(height = RecentPhotosPlaceholderHeight) { LoadingView() }
+            is HomeBlockState.Failed -> BlockPlaceholder(height = RecentPhotosPlaceholderHeight) {
+                BlockError(recentPhotos.message, onRetry)
+            }
+            is HomeBlockState.Loaded -> {
+                if (recentPhotos.content.isEmpty()) {
+                    Text(stringResource(R.string.home_recent_photos_empty), style = MaterialTheme.typography.bodyMedium)
+                    return@Column
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(recentPhotos.content, key = { photo -> photo.id }) { photo ->
+                        AsyncImage(
+                            model = photo.thumbnailUrl,
+                            contentDescription = photo.name,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(RecentPhotoSize)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { onOpenImage(photo.id.toString()) },
+                        )
                     }
                 }
             }
@@ -368,6 +412,8 @@ private fun LazyListScope.recentFilesBlock(
 private val StorageCardHeight = 120.dp
 private val ContinueWatchingPlaceholderHeight = 140.dp
 private val ContinueListeningPlaceholderHeight = 140.dp
+private val RecentPhotosPlaceholderHeight = 120.dp
+private val RecentPhotoSize = 120.dp
 private val ContinueWatchingCardWidth = 200.dp
 private val ContinueWatchingThumbnailHeight = 112.dp
 private val RecentFilesPlaceholderHeight = 160.dp

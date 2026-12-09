@@ -4,6 +4,7 @@ import com.kuranas.android.core.network.AppResult
 import com.kuranas.android.feature.home.data.ContinueWatchingEntry
 import com.kuranas.android.feature.home.data.HomeRepository
 import com.kuranas.android.feature.home.data.RecentFileDto
+import com.kuranas.android.feature.home.data.RecentPhoto
 import com.kuranas.android.feature.home.data.StorageSummary
 import io.mockk.coEvery
 import com.kuranas.android.feature.music.data.TrackDto
@@ -35,6 +36,8 @@ class HomeViewModelTest {
     private val storageSummary = StorageSummary(usedBytes = 2048, totalFiles = 12)
     private val recentFiles = listOf(RecentFileDto(id = 1, name = "a.txt"))
 
+    private val recentPhotos = listOf(RecentPhoto(id = 8, name = "p.jpg", thumbnailUrl = "http://nas/p"))
+
     private val continueWatching = listOf(
         ContinueWatchingEntry(
             videoId = 5,
@@ -52,6 +55,7 @@ class HomeViewModelTest {
     fun setUp() {
         coEvery { repository.getContinueWatching() } returns AppResult.Success(continueWatching)
         every { player.state } returns playerState
+        coEvery { repository.getRecentPhotos() } returns AppResult.Success(recentPhotos)
         coEvery { repository.getRecentlyPlayedTracks() } returns AppResult.Success(recentlyPlayed)
         Dispatchers.setMain(UnconfinedTestDispatcher())
     }
@@ -221,5 +225,27 @@ class HomeViewModelTest {
         createViewModel().toggleCurrentTrack()
 
         verify { player.togglePlayPause() }
+    }
+
+    @Test
+    fun `recent photos failure does not affect other blocks and retry reloads only it`() {
+        coEvery { repository.getRecentPhotos() } returnsMany listOf(
+            AppResult.Error("photos down"),
+            AppResult.Success(recentPhotos),
+        )
+        coEvery { repository.getStorageSummary() } returns AppResult.Success(storageSummary)
+        coEvery { repository.getRecentFiles() } returns AppResult.Success(recentFiles)
+        val viewModel = createViewModel()
+
+        assertEquals(HomeBlockState.Failed("photos down"), viewModel.state.value.recentPhotos)
+        assertEquals(HomeBlockState.Loaded(storageSummary), viewModel.state.value.storage)
+        assertEquals(HomeBlockState.Loaded(continueWatching), viewModel.state.value.continueWatching)
+
+        viewModel.retryRecentPhotos()
+
+        assertEquals(HomeBlockState.Loaded(recentPhotos), viewModel.state.value.recentPhotos)
+        coVerify(exactly = 2) { repository.getRecentPhotos() }
+        coVerify(exactly = 1) { repository.getStorageSummary() }
+        coVerify(exactly = 1) { repository.getContinueWatching() }
     }
 }

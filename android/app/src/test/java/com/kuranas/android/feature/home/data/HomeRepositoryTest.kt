@@ -3,6 +3,8 @@ package com.kuranas.android.feature.home.data
 import com.kuranas.android.core.network.AppResult
 import com.kuranas.android.core.server.ServerStore
 import com.kuranas.android.core.network.PageDto
+import com.kuranas.android.feature.images.data.ImageLibraryItemDto
+import com.kuranas.android.feature.images.data.ImageLibraryPageDto
 import com.kuranas.android.feature.music.data.TrackDto
 import com.kuranas.android.feature.video.data.VideoItemDto
 import io.mockk.coEvery
@@ -97,5 +99,32 @@ class HomeRepositoryTest {
         coEvery { api.getRecentPlays(1, 6) } throws IOException("offline")
 
         assertTrue(repository.getRecentlyPlayedTracks() is AppResult.Error)
+    }
+
+    @Test
+    fun `recent photos request newest six, drop items without id and build thumbnail url`() = runTest {
+        coEvery { api.getRecentPhotos("added_at", "desc", 6) } returns ImageLibraryPageDto(
+            items = listOf(
+                ImageLibraryItemDto(fileId = 0, name = "ghost.jpg"),
+                ImageLibraryItemDto(fileId = 12, name = "beach.jpg"),
+            ),
+        )
+
+        val photos = repository.getRecentPhotos()
+
+        coVerify { api.getRecentPhotos("added_at", "desc", 6) }
+        assertEquals(
+            AppResult.Success(
+                listOf(RecentPhoto(12, "beach.jpg", "http://nas:8000/api/v1/files/thumbnail/12?width=480&height=360")),
+            ),
+            photos,
+        )
+    }
+
+    @Test
+    fun `recent photos failure is reported as error`() = runTest {
+        coEvery { api.getRecentPhotos("added_at", "desc", 6) } throws IOException("offline")
+
+        assertTrue(repository.getRecentPhotos() is AppResult.Error)
     }
 }

@@ -157,6 +157,8 @@
     <string name="home_continue_watching_empty">Nothing to continue watching</string>
     <string name="home_continue_listening_title">Continue listening</string>
     <string name="home_continue_listening_empty">Nothing to continue listening</string>
+    <string name="home_recent_photos_title">Recent photos</string>
+    <string name="home_recent_photos_empty">No recent photos</string>
     <string name="home_continue_watching_season_episode">S%1$d · E%2$d</string>
     <string name="home_continue_watching_episode">E%1$d</string>
     <string name="home_recent_files_empty">No files added or changed recently</string>
