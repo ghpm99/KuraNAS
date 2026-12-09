@@ -34,6 +34,7 @@ data class BackupSummary(
     val status: String,
     val lastError: String?,
     val endedAt: String?,
+    val jobId: Int? = null,
 )
 
 data class ActiveJobs(
@@ -92,6 +93,7 @@ class HomeRepository @Inject constructor(
             status = backup.status,
             lastError = backup.lastError,
             endedAt = backup.endedAt,
+            jobId = backup.jobId,
         )
     }
 

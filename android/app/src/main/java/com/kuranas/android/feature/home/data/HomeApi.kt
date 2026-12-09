@@ -121,6 +121,7 @@ data class BackupStatusDto(
     val status: String = "",
     @SerialName("ended_at") val endedAt: String? = null,
     @SerialName("last_error") val lastError: String? = null,
+    @SerialName("job_id") val jobId: Int? = null,
 )
 
 @Serializable

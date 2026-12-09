@@ -180,13 +180,14 @@ class HomeRepositoryTest {
             status = "failed",
             endedAt = "2026-12-01T10:00:00Z",
             lastError = "disk full",
+            jobId = 42,
         )
 
         val backup = repository.getBackupSummary()
 
         assertEquals(
             AppResult.Success(
-                BackupSummary(isEnabled = true, hasRun = true, status = "failed", lastError = "disk full", endedAt = "2026-12-01T10:00:00Z"),
+                BackupSummary(isEnabled = true, hasRun = true, status = "failed", lastError = "disk full", endedAt = "2026-12-01T10:00:00Z", jobId = 42),
             ),
             backup,
         )

@@ -95,8 +95,8 @@ fun HomeScreen(
     onOpenFile: (String, String) -> Unit,
     onOpenFolder: (String, String) -> Unit,
     onOpenSearch: () -> Unit,
-    onOpenSettings: () -> Unit,
     onOpenJobs: () -> Unit,
+    onOpenJobDetail: (Int) -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -177,8 +177,8 @@ fun HomeScreen(
                         onRetryIndexing = viewModel::retryIndexing,
                         onRetryBackup = viewModel::retryBackup,
                         onRetryActiveJobs = viewModel::retryActiveJobs,
-                        onOpenSettings = onOpenSettings,
                         onOpenJobs = onOpenJobs,
+                        onOpenJobDetail = onOpenJobDetail,
                     )
                 }
                 item {
@@ -202,8 +202,8 @@ private fun StatusBlock(
     onRetryIndexing: () -> Unit,
     onRetryBackup: () -> Unit,
     onRetryActiveJobs: () -> Unit,
-    onOpenSettings: () -> Unit,
     onOpenJobs: () -> Unit,
+    onOpenJobDetail: (Int) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.home_status_title), style = MaterialTheme.typography.titleMedium)
@@ -211,10 +211,10 @@ private fun StatusBlock(
             StatsCard(storage)
         }
         StatusPart(state.indexing, onRetryIndexing) { health ->
-            IndexingStatusCard(health, onClick = onOpenSettings)
+            IndexingStatusCard(health, onClick = onOpenJobs)
         }
         StatusPart(state.backup, onRetryBackup) { backup ->
-            BackupStatusCard(backup, onClick = onOpenSettings)
+            BackupStatusCard(backup, onClick = { openBackupJob(backup, onOpenJobs, onOpenJobDetail) })
         }
         StatusPart(state.activeJobs, onRetryActiveJobs) { activeJobs ->
             ActiveJobsStatusCard(activeJobs, onClick = onOpenJobs)
@@ -729,4 +729,13 @@ private fun RecentFileItem(name: String, size: Long, mimeType: String, onClick: 
         }
         FileSizeText(size)
     }
+}
+
+private fun openBackupJob(backup: BackupSummary, onOpenJobs: () -> Unit, onOpenJobDetail: (Int) -> Unit) {
+    val backupJobId = backup.jobId
+    if (backupJobId == null) {
+        onOpenJobs()
+        return
+    }
+    onOpenJobDetail(backupJobId)
 }

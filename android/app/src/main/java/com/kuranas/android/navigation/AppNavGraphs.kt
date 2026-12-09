@@ -98,8 +98,8 @@ private fun NavGraphBuilder.homeGraph(navController: NavHostController) {
                 onOpenFile = navController::openFile,
                 onOpenFolder = { id, name -> navController.navigate(AppRoute.filesFolder(id, name)) },
                 onOpenSearch = navController::openSearch,
-                onOpenSettings = { navController.navigate(AppRoute.SETTINGS) { launchSingleTop = true } },
                 onOpenJobs = { navController.navigate(AppRoute.JOBS) { launchSingleTop = true } },
+                onOpenJobDetail = { jobId -> navController.navigate(AppRoute.jobDetail(jobId)) },
             )
         }
     }
