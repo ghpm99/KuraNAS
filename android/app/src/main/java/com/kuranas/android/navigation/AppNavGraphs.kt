@@ -96,6 +96,7 @@ private fun NavGraphBuilder.homeGraph(navController: NavHostController) {
                 onOpenVideoFile = navController::openVideo,
                 onPlayAudio = navController::playAudio,
                 onOpenFile = navController::openFile,
+                onOpenFolder = { id, name -> navController.navigate(AppRoute.filesFolder(id, name)) },
                 onOpenSearch = navController::openSearch,
                 onOpenSettings = { navController.navigate(AppRoute.SETTINGS) { launchSingleTop = true } },
                 onOpenJobs = { navController.navigate(AppRoute.JOBS) { launchSingleTop = true } },

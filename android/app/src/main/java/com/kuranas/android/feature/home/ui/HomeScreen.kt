@@ -93,6 +93,7 @@ fun HomeScreen(
     onOpenVideoFile: (String) -> Unit,
     onPlayAudio: (String) -> Unit,
     onOpenFile: (String, String) -> Unit,
+    onOpenFolder: (String, String) -> Unit,
     onOpenSearch: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenJobs: () -> Unit,
@@ -167,6 +168,7 @@ fun HomeScreen(
                     onOpenVideoFile = onOpenVideoFile,
                     onPlayAudio = onPlayAudio,
                     onOpenFile = onOpenFile,
+                    onOpenFolder = onOpenFolder,
                 )
                 item {
                     StatusBlock(
@@ -575,6 +577,7 @@ private fun LazyListScope.favoritesBlock(
     onOpenVideoFile: (String) -> Unit,
     onPlayAudio: (String) -> Unit,
     onOpenFile: (String, String) -> Unit,
+    onOpenFolder: (String, String) -> Unit,
 ) {
     when (favorites) {
         is HomeBlockState.Loading -> item {
@@ -601,15 +604,19 @@ private fun LazyListScope.favoritesBlock(
                     size = file.size,
                     mimeType = file.mimeType,
                     onClick = {
-                        openFileByMimeType(
-                            fileId = file.id,
-                            fileName = file.name,
-                            mimeType = file.mimeType,
-                            onOpenImage = onOpenImage,
-                            onOpenVideoFile = onOpenVideoFile,
-                            onPlayAudio = onPlayAudio,
-                            onOpenFile = onOpenFile,
-                        )
+                        if (file.isDir) {
+                            onOpenFolder(file.id, file.name)
+                        } else {
+                            openFileByMimeType(
+                                fileId = file.id,
+                                fileName = file.name,
+                                mimeType = file.mimeType,
+                                onOpenImage = onOpenImage,
+                                onOpenVideoFile = onOpenVideoFile,
+                                onPlayAudio = onPlayAudio,
+                                onOpenFile = onOpenFile,
+                            )
+                        }
                     },
                 )
             }
