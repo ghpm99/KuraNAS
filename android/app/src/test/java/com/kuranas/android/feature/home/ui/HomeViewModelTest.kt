@@ -2,7 +2,10 @@ package com.kuranas.android.feature.home.ui
 
 import com.kuranas.android.core.network.AppResult
 import com.kuranas.android.feature.files.data.FileItemDto
+import com.kuranas.android.feature.home.data.ActiveJobs
+import com.kuranas.android.feature.home.data.BackupSummary
 import com.kuranas.android.feature.home.data.ContinueWatchingEntry
+import com.kuranas.android.feature.home.data.IndexingHealth
 import com.kuranas.android.feature.home.data.HomeRepository
 import com.kuranas.android.feature.home.data.RecentFileDto
 import com.kuranas.android.feature.home.data.RecentPhoto
@@ -34,7 +37,10 @@ class HomeViewModelTest {
     private val player = mockk<PlayerConnection>(relaxed = true)
     private val playerState = MutableStateFlow(NowPlayingState())
     private val recentlyPlayed = listOf(TrackDto(id = 1, name = "a.mp3"), TrackDto(id = 2, name = "b.mp3"))
-    private val storageSummary = StorageSummary(usedBytes = 2048, totalFiles = 12)
+    private val storageSummary = StorageSummary(usedBytes = 2048, totalBytes = 8192, freeBytes = 6144, totalFiles = 12)
+    private val indexingHealth = IndexingHealth(status = "ok", indexedFiles = 10, errorsLast24h = 0, lastScanAt = null)
+    private val backupSummary = BackupSummary(isEnabled = true, hasRun = true, status = "completed", lastError = null, endedAt = null)
+    private val activeJobs = ActiveJobs(queued = 1, running = 2, total = 3)
     private val recentFiles = listOf(RecentFileDto(id = 1, name = "a.txt"))
 
     private val favorites = listOf(FileItemDto(rawId = 2, name = "fav.txt"))
@@ -58,6 +64,9 @@ class HomeViewModelTest {
     fun setUp() {
         coEvery { repository.getContinueWatching() } returns AppResult.Success(continueWatching)
         every { player.state } returns playerState
+        coEvery { repository.getIndexingHealth() } returns AppResult.Success(indexingHealth)
+        coEvery { repository.getBackupSummary() } returns AppResult.Success(backupSummary)
+        coEvery { repository.getActiveJobs() } returns AppResult.Success(activeJobs)
         coEvery { repository.getRecentPhotos() } returns AppResult.Success(recentPhotos)
         coEvery { repository.getRecentlyStarred() } returns AppResult.Success(favorites)
         coEvery { repository.getRecentlyPlayedTracks() } returns AppResult.Success(recentlyPlayed)
@@ -273,5 +282,62 @@ class HomeViewModelTest {
         coVerify(exactly = 2) { repository.getRecentlyStarred() }
         coVerify(exactly = 1) { repository.getStorageSummary() }
         coVerify(exactly = 1) { repository.getRecentPhotos() }
+    }
+
+    @Test
+    fun `backup failure does not affect storage indexing or active jobs`() {
+        coEvery { repository.getStorageSummary() } returns AppResult.Success(storageSummary)
+        coEvery { repository.getRecentFiles() } returns AppResult.Success(recentFiles)
+        coEvery { repository.getBackupSummary() } returns AppResult.Error("backup down")
+
+        val state = createViewModel().state.value
+
+        assertEquals(HomeBlockState.Failed("backup down"), state.backup)
+        assertEquals(HomeBlockState.Loaded(storageSummary), state.storage)
+        assertEquals(HomeBlockState.Loaded(indexingHealth), state.indexing)
+        assertEquals(HomeBlockState.Loaded(activeJobs), state.activeJobs)
+    }
+
+    @Test
+    fun `retrying backup reloads only the backup part`() {
+        coEvery { repository.getStorageSummary() } returns AppResult.Success(storageSummary)
+        coEvery { repository.getRecentFiles() } returns AppResult.Success(recentFiles)
+        coEvery { repository.getBackupSummary() } returnsMany listOf(
+            AppResult.Error("backup down"),
+            AppResult.Success(backupSummary),
+        )
+        val viewModel = createViewModel()
+
+        viewModel.retryBackup()
+
+        assertEquals(HomeBlockState.Loaded(backupSummary), viewModel.state.value.backup)
+        coVerify(exactly = 2) { repository.getBackupSummary() }
+        coVerify(exactly = 1) { repository.getIndexingHealth() }
+        coVerify(exactly = 1) { repository.getActiveJobs() }
+        coVerify(exactly = 1) { repository.getStorageSummary() }
+    }
+
+    @Test
+    fun `retrying indexing and active jobs reloads only the respective part`() {
+        coEvery { repository.getStorageSummary() } returns AppResult.Success(storageSummary)
+        coEvery { repository.getRecentFiles() } returns AppResult.Success(recentFiles)
+        coEvery { repository.getIndexingHealth() } returnsMany listOf(
+            AppResult.Error("health down"),
+            AppResult.Success(indexingHealth),
+        )
+        coEvery { repository.getActiveJobs() } returnsMany listOf(
+            AppResult.Error("jobs down"),
+            AppResult.Success(activeJobs),
+        )
+        val viewModel = createViewModel()
+
+        viewModel.retryIndexing()
+        viewModel.retryActiveJobs()
+
+        assertEquals(HomeBlockState.Loaded(indexingHealth), viewModel.state.value.indexing)
+        assertEquals(HomeBlockState.Loaded(activeJobs), viewModel.state.value.activeJobs)
+        coVerify(exactly = 2) { repository.getIndexingHealth() }
+        coVerify(exactly = 2) { repository.getActiveJobs() }
+        coVerify(exactly = 1) { repository.getBackupSummary() }
     }
 }

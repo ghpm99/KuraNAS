@@ -1,6 +1,7 @@
 package com.kuranas.android.feature.home.ui
 
 import com.kuranas.android.core.ui.ReconnectionRefresh
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,7 +47,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -57,14 +61,24 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kuranas.android.R
 import com.kuranas.android.core.ui.components.FileSizeText
+import com.kuranas.android.core.ui.components.formatBytes
+import com.kuranas.android.feature.home.data.StorageSummary
 import com.kuranas.android.core.ui.components.GlassLevel
 import com.kuranas.android.core.ui.components.KNHeader
 import com.kuranas.android.core.ui.components.LoadingView
 import com.kuranas.android.core.ui.components.glass
 import com.kuranas.android.feature.files.data.FileItemDto
+import com.kuranas.android.feature.home.data.ActiveJobs
+import com.kuranas.android.feature.home.data.BackupSummary
+import com.kuranas.android.feature.home.data.HomeBackupState
+import com.kuranas.android.feature.home.data.IndexingHealth
+import com.kuranas.android.feature.home.data.IndexingStatus
+import com.kuranas.android.feature.home.data.hasIndexingProblem
+import com.kuranas.android.feature.home.data.resolveBackupState
+import com.kuranas.android.feature.home.data.resolveIndexingStatus
+import com.kuranas.android.feature.jobs.ui.formatJobDate
 import com.kuranas.android.feature.home.data.RecentFileDto
 import com.kuranas.android.feature.home.data.RecentPhoto
-import com.kuranas.android.feature.home.data.StorageSummary
 import com.kuranas.android.feature.music.data.TrackDto
 import com.kuranas.android.feature.music.playback.NowPlayingState
 
@@ -80,6 +94,8 @@ fun HomeScreen(
     onPlayAudio: (String) -> Unit,
     onOpenFile: (String, String) -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenJobs: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -129,18 +145,6 @@ fun HomeScreen(
                     )
                 }
                 item {
-                    StorageBlock(state.storage, onRetry = viewModel::retryStorage)
-                }
-                item {
-                    Text(stringResource(R.string.home_quick_access), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 4.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        QuickAccessItem(stringResource(R.string.nav_files), Icons.Default.Folder, Modifier.weight(1f), onOpenFiles)
-                        QuickAccessItem(stringResource(R.string.nav_music), Icons.Default.MusicNote, Modifier.weight(1f), onOpenMusic)
-                        QuickAccessItem(stringResource(R.string.nav_videos), Icons.Default.VideoLibrary, Modifier.weight(1f), onOpenVideo)
-                        QuickAccessItem(stringResource(R.string.nav_images), Icons.Default.Photo, Modifier.weight(1f), onOpenImages)
-                    }
-                }
-                item {
                     Spacer(Modifier.height(4.dp))
                     Text(stringResource(R.string.home_recent_files_title), style = MaterialTheme.typography.titleMedium)
                 }
@@ -164,22 +168,161 @@ fun HomeScreen(
                     onPlayAudio = onPlayAudio,
                     onOpenFile = onOpenFile,
                 )
+                item {
+                    StatusBlock(
+                        state = state,
+                        onRetryStorage = viewModel::retryStorage,
+                        onRetryIndexing = viewModel::retryIndexing,
+                        onRetryBackup = viewModel::retryBackup,
+                        onRetryActiveJobs = viewModel::retryActiveJobs,
+                        onOpenSettings = onOpenSettings,
+                        onOpenJobs = onOpenJobs,
+                    )
+                }
+                item {
+                    Text(stringResource(R.string.home_quick_access), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 4.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        QuickAccessItem(stringResource(R.string.nav_files), Icons.Default.Folder, Modifier.weight(1f), onOpenFiles)
+                        QuickAccessItem(stringResource(R.string.nav_music), Icons.Default.MusicNote, Modifier.weight(1f), onOpenMusic)
+                        QuickAccessItem(stringResource(R.string.nav_videos), Icons.Default.VideoLibrary, Modifier.weight(1f), onOpenVideo)
+                        QuickAccessItem(stringResource(R.string.nav_images), Icons.Default.Photo, Modifier.weight(1f), onOpenImages)
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun StorageBlock(storage: HomeBlockState<StorageSummary>, onRetry: () -> Unit) {
-    when (storage) {
-        is HomeBlockState.Loading -> BlockPlaceholder(height = StorageCardHeight) { LoadingView() }
-        is HomeBlockState.Failed -> BlockPlaceholder(height = StorageCardHeight) {
-            BlockError(storage.message, onRetry)
+private fun StatusBlock(
+    state: HomeUiState,
+    onRetryStorage: () -> Unit,
+    onRetryIndexing: () -> Unit,
+    onRetryBackup: () -> Unit,
+    onRetryActiveJobs: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenJobs: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.home_status_title), style = MaterialTheme.typography.titleMedium)
+        StatusPart(state.storage, onRetryStorage) { storage ->
+            StatsCard(storage)
         }
-        is HomeBlockState.Loaded -> StatsCard(
-            spaceUsed = storage.content.usedBytes,
-            totalFiles = storage.content.totalFiles,
+        StatusPart(state.indexing, onRetryIndexing) { health ->
+            IndexingStatusCard(health, onClick = onOpenSettings)
+        }
+        StatusPart(state.backup, onRetryBackup) { backup ->
+            BackupStatusCard(backup, onClick = onOpenSettings)
+        }
+        StatusPart(state.activeJobs, onRetryActiveJobs) { activeJobs ->
+            ActiveJobsStatusCard(activeJobs, onClick = onOpenJobs)
+        }
+    }
+}
+
+@Composable
+private fun <T> StatusPart(part: HomeBlockState<T>, onRetry: () -> Unit, content: @Composable (T) -> Unit) {
+    when (part) {
+        is HomeBlockState.Loading -> BlockPlaceholder(height = StatusPartPlaceholderHeight) { LoadingView() }
+        is HomeBlockState.Failed -> BlockPlaceholder(height = StatusPartPlaceholderHeight) {
+            BlockError(part.message, onRetry)
+        }
+        is HomeBlockState.Loaded -> content(part.content)
+    }
+}
+
+@Composable
+private fun IndexingStatusCard(health: IndexingHealth, onClick: () -> Unit) {
+    val statusLabel = when (resolveIndexingStatus(health)) {
+        IndexingStatus.OK -> R.string.home_indexing_ok
+        IndexingStatus.SCANNING -> R.string.home_indexing_scanning
+        IndexingStatus.ERROR -> R.string.home_indexing_error
+    }
+    StatusCard(
+        label = stringResource(R.string.home_indexing_label),
+        value = stringResource(statusLabel),
+        hasProblem = hasIndexingProblem(health),
+        onClick = onClick,
+    ) {
+        Text(
+            pluralStringResource(R.plurals.home_indexed_files, health.indexedFiles.toInt(), health.indexedFiles),
+            style = MaterialTheme.typography.bodySmall,
         )
+        Text(
+            pluralStringResource(R.plurals.home_errors_last_24h, health.errorsLast24h.toInt(), health.errorsLast24h),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
+private fun BackupStatusCard(backup: BackupSummary, onClick: () -> Unit) {
+    val backupState = resolveBackupState(backup)
+    val valueLabel = when (backupState) {
+        HomeBackupState.DISABLED -> R.string.home_backup_disabled
+        HomeBackupState.NEVER_RAN -> R.string.home_backup_never_ran
+        HomeBackupState.RUNNING -> R.string.home_backup_running
+        HomeBackupState.PROBLEM -> R.string.home_backup_problem
+        HomeBackupState.UP_TO_DATE -> R.string.home_backup_up_to_date
+    }
+    val detail = when {
+        backupState == HomeBackupState.PROBLEM && !backup.lastError.isNullOrEmpty() -> backup.lastError
+        backup.endedAt != null -> formatJobDate(backup.endedAt)
+        else -> null
+    }
+    StatusCard(
+        label = stringResource(R.string.home_backup_label),
+        value = stringResource(valueLabel),
+        hasProblem = backupState == HomeBackupState.PROBLEM,
+        onClick = onClick,
+    ) {
+        detail?.let { text -> Text(text, style = MaterialTheme.typography.bodySmall) }
+    }
+}
+
+@Composable
+private fun ActiveJobsStatusCard(activeJobs: ActiveJobs, onClick: () -> Unit) {
+    StatusCard(
+        label = stringResource(R.string.home_jobs_label),
+        value = pluralStringResource(R.plurals.home_jobs_in_progress, activeJobs.total, activeJobs.total),
+        hasProblem = false,
+        onClick = onClick,
+    ) {
+        Text(
+            stringResource(R.string.home_jobs_breakdown, activeJobs.running, activeJobs.queued),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
+private fun StatusCard(
+    label: String,
+    value: String,
+    hasProblem: Boolean,
+    onClick: () -> Unit,
+    details: @Composable () -> Unit,
+) {
+    val problemDescription = stringResource(R.string.home_problem_in, label)
+    val shape = RoundedCornerShape(16.dp)
+    val problemBorder = if (hasProblem) Modifier.border(1.dp, MaterialTheme.colorScheme.error, shape) else Modifier
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .glass(GlassLevel.Light, radius = 16.dp)
+            .then(problemBorder)
+            .clip(shape)
+            .clickable(onClick = onClick)
+            .semantics(mergeDescendants = true) { if (hasProblem) contentDescription = problemDescription }
+            .padding(16.dp),
+    ) {
+        Text(label, style = MaterialTheme.typography.labelMedium)
+        Text(
+            value,
+            style = MaterialTheme.typography.titleLarge,
+            color = if (hasProblem) MaterialTheme.colorScheme.error else Color.Unspecified,
+        )
+        details()
     }
 }
 
@@ -491,7 +634,7 @@ private fun openFileByMimeType(
     }
 }
 
-private val StorageCardHeight = 120.dp
+private val StatusPartPlaceholderHeight = 120.dp
 private val ContinueWatchingPlaceholderHeight = 140.dp
 private val ContinueListeningPlaceholderHeight = 140.dp
 private val RecentPhotosPlaceholderHeight = 120.dp
@@ -525,7 +668,7 @@ private fun BlockError(message: String, onRetry: () -> Unit) {
 }
 
 @Composable
-private fun StatsCard(spaceUsed: Long, totalFiles: Long) {
+private fun StatsCard(storage: StorageSummary) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -534,9 +677,13 @@ private fun StatsCard(spaceUsed: Long, totalFiles: Long) {
     ) {
         Text(stringResource(R.string.home_storage), style = MaterialTheme.typography.labelMedium)
         Spacer(Modifier.height(4.dp))
-        FileSizeText(spaceUsed, style = MaterialTheme.typography.headlineMedium)
         Text(
-            pluralStringResource(R.plurals.home_file_count, totalFiles.toInt(), totalFiles),
+            stringResource(R.string.home_storage_used_of_total, formatBytes(storage.usedBytes), formatBytes(storage.totalBytes)),
+            style = MaterialTheme.typography.headlineMedium,
+        )
+        Text(stringResource(R.string.home_storage_free, formatBytes(storage.freeBytes)), style = MaterialTheme.typography.bodySmall)
+        Text(
+            pluralStringResource(R.plurals.home_file_count, storage.totalFiles.toInt(), storage.totalFiles),
             style = MaterialTheme.typography.bodySmall,
         )
     }

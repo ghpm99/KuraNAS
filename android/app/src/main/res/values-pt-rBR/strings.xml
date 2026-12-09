@@ -151,6 +151,22 @@
     <!-- Home -->
     <string name="home_recent_files_title">Adicionados ou modificados recentemente</string>
     <string name="home_quick_access">Acesso rápido</string>
+    <string name="home_status_title">Situação</string>
+    <string name="home_indexing_label">Indexação</string>
+    <string name="home_indexing_ok">OK</string>
+    <string name="home_indexing_scanning">Varrendo</string>
+    <string name="home_indexing_error">Com erros</string>
+    <string name="home_backup_label">Backup</string>
+    <string name="home_backup_disabled">Desativado</string>
+    <string name="home_backup_never_ran">Ainda não rodou</string>
+    <string name="home_backup_running">Em execução</string>
+    <string name="home_backup_problem">Com problema</string>
+    <string name="home_backup_up_to_date">Em dia</string>
+    <string name="home_jobs_label">Tarefas</string>
+    <string name="home_jobs_breakdown">%1$d em execução, %2$d na fila</string>
+    <string name="home_problem_in">Com problema: %1$s</string>
+    <string name="home_storage_used_of_total">%1$s / %2$s</string>
+    <string name="home_storage_free">%1$s livres</string>
     <string name="home_storage">Armazenamento</string>
     <string name="home_continue_watching_empty">Nada para continuar assistindo</string>
     <string name="home_continue_listening_title">Continuar ouvindo</string>
@@ -160,6 +176,18 @@
     <string name="home_continue_watching_season_episode">T%1$d · E%2$d</string>
     <string name="home_continue_watching_episode">E%1$d</string>
     <string name="home_recent_files_empty">Nenhum arquivo adicionado ou modificado recentemente</string>
+    <plurals name="home_indexed_files">
+        <item quantity="one">%1$d arquivo indexado</item>
+        <item quantity="other">%1$d arquivos indexados</item>
+    </plurals>
+    <plurals name="home_errors_last_24h">
+        <item quantity="one">%1$d erro nas últimas 24h</item>
+        <item quantity="other">%1$d erros nas últimas 24h</item>
+    </plurals>
+    <plurals name="home_jobs_in_progress">
+        <item quantity="one">%1$d em andamento</item>
+        <item quantity="other">%1$d em andamento</item>
+    </plurals>
     <plurals name="home_file_count">
         <item quantity="one">%1$d arquivo</item>
         <item quantity="other">%1$d arquivos</item>

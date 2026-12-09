@@ -4,8 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kuranas.android.core.network.AppResult
 import com.kuranas.android.feature.files.data.FileItemDto
+import com.kuranas.android.feature.home.data.ActiveJobs
+import com.kuranas.android.feature.home.data.BackupSummary
 import com.kuranas.android.feature.home.data.ContinueWatchingEntry
 import com.kuranas.android.feature.home.data.HomeRepository
+import com.kuranas.android.feature.home.data.IndexingHealth
 import com.kuranas.android.feature.home.data.RecentFileDto
 import com.kuranas.android.feature.home.data.RecentPhoto
 import com.kuranas.android.feature.home.data.StorageSummary
@@ -35,6 +38,9 @@ data class HomeUiState(
     val continueListening: HomeBlockState<List<TrackDto>> = HomeBlockState.Loading,
     val recentPhotos: HomeBlockState<List<RecentPhoto>> = HomeBlockState.Loading,
     val storage: HomeBlockState<StorageSummary> = HomeBlockState.Loading,
+    val indexing: HomeBlockState<IndexingHealth> = HomeBlockState.Loading,
+    val backup: HomeBlockState<BackupSummary> = HomeBlockState.Loading,
+    val activeJobs: HomeBlockState<ActiveJobs> = HomeBlockState.Loading,
     val recentFiles: HomeBlockState<List<RecentFileDto>> = HomeBlockState.Loading,
     val favorites: HomeBlockState<List<FileItemDto>> = HomeBlockState.Loading,
 )
@@ -66,6 +72,9 @@ class HomeViewModel @Inject constructor(
         loadContinueWatching()
         loadRecentPhotos()
         loadStorage()
+        loadIndexing()
+        loadBackup()
+        loadActiveJobs()
         loadRecentFiles()
         loadFavorites()
         loadContinueListeningWhenQueueIsEmpty()
@@ -74,7 +83,10 @@ class HomeViewModel @Inject constructor(
     fun refresh() {
         viewModelScope.launch {
             _isRefreshing.value = true
-            joinAll(loadContinueWatching(), loadContinueListening(), loadRecentPhotos(), loadStorage(), loadRecentFiles(), loadFavorites())
+            joinAll(
+                loadContinueWatching(), loadContinueListening(), loadRecentPhotos(),
+                loadStorage(), loadIndexing(), loadBackup(), loadActiveJobs(), loadRecentFiles(), loadFavorites(),
+            )
             _isRefreshing.value = false
         }
     }
@@ -101,6 +113,18 @@ class HomeViewModel @Inject constructor(
 
     fun retryStorage() {
         loadStorage()
+    }
+
+    fun retryIndexing() {
+        loadIndexing()
+    }
+
+    fun retryBackup() {
+        loadBackup()
+    }
+
+    fun retryActiveJobs() {
+        loadActiveJobs()
     }
 
     fun retryRecentFiles() {
@@ -142,6 +166,24 @@ class HomeViewModel @Inject constructor(
         _state.update { it.copy(storage = it.storage.startingReload()) }
         val result = repository.getStorageSummary()
         _state.update { it.copy(storage = it.storage.afterReload(result)) }
+    }
+
+    private fun loadIndexing(): Job = viewModelScope.launch {
+        _state.update { it.copy(indexing = it.indexing.startingReload()) }
+        val result = repository.getIndexingHealth()
+        _state.update { it.copy(indexing = it.indexing.afterReload(result)) }
+    }
+
+    private fun loadBackup(): Job = viewModelScope.launch {
+        _state.update { it.copy(backup = it.backup.startingReload()) }
+        val result = repository.getBackupSummary()
+        _state.update { it.copy(backup = it.backup.afterReload(result)) }
+    }
+
+    private fun loadActiveJobs(): Job = viewModelScope.launch {
+        _state.update { it.copy(activeJobs = it.activeJobs.startingReload()) }
+        val result = repository.getActiveJobs()
+        _state.update { it.copy(activeJobs = it.activeJobs.afterReload(result)) }
     }
 
     private fun loadRecentFiles(): Job = viewModelScope.launch {

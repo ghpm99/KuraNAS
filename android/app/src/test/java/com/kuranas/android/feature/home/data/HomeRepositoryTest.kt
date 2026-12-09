@@ -30,7 +30,7 @@ class HomeRepositoryTest {
     @Test
     fun `recent files failure does not affect storage summary`() = runTest {
         coEvery { api.getAnalyticsStorage() } returns AnalyticsStorageStatsDto(
-            storage = AnalyticsStorageDto(usedBytes = 4096),
+            storage = AnalyticsStorageDto(usedBytes = 4096, totalBytes = 16384, freeBytes = 12288),
             counts = AnalyticsCountsDto(filesTotal = 7),
         )
         coEvery { api.getAnalyticsRecentFiles() } throws IOException("offline")
@@ -38,7 +38,7 @@ class HomeRepositoryTest {
         val storage = repository.getStorageSummary()
         val recentFiles = repository.getRecentFiles()
 
-        assertEquals(AppResult.Success(StorageSummary(usedBytes = 4096, totalFiles = 7)), storage)
+        assertEquals(AppResult.Success(StorageSummary(usedBytes = 4096, totalBytes = 16384, freeBytes = 12288, totalFiles = 7)), storage)
         assertTrue(recentFiles is AppResult.Error)
     }
 
@@ -146,5 +146,70 @@ class HomeRepositoryTest {
         coEvery { api.getRecentlyStarred(1, 6, "starred_at") } throws IOException("offline")
 
         assertTrue(repository.getRecentlyStarred() is AppResult.Error)
+    }
+
+    @Test
+    fun `indexing health maps the health endpoint`() = runTest {
+        coEvery { api.getAnalyticsHealth() } returns AnalyticsHealthDto(
+            status = "scanning",
+            lastScanAt = "2026-12-01T10:00:00Z",
+            indexedFiles = 120,
+            errorsLast24h = 3,
+        )
+
+        val health = repository.getIndexingHealth()
+
+        assertEquals(
+            AppResult.Success(IndexingHealth(status = "scanning", indexedFiles = 120, errorsLast24h = 3, lastScanAt = "2026-12-01T10:00:00Z")),
+            health,
+        )
+    }
+
+    @Test
+    fun `indexing health failure is reported as error`() = runTest {
+        coEvery { api.getAnalyticsHealth() } throws IOException("offline")
+
+        assertTrue(repository.getIndexingHealth() is AppResult.Error)
+    }
+
+    @Test
+    fun `backup summary maps the backup status endpoint`() = runTest {
+        coEvery { api.getBackupStatus() } returns BackupStatusDto(
+            enabled = true,
+            hasRun = true,
+            status = "failed",
+            endedAt = "2026-12-01T10:00:00Z",
+            lastError = "disk full",
+        )
+
+        val backup = repository.getBackupSummary()
+
+        assertEquals(
+            AppResult.Success(
+                BackupSummary(isEnabled = true, hasRun = true, status = "failed", lastError = "disk full", endedAt = "2026-12-01T10:00:00Z"),
+            ),
+            backup,
+        )
+    }
+
+    @Test
+    fun `backup summary failure is reported as error`() = runTest {
+        coEvery { api.getBackupStatus() } throws IOException("offline")
+
+        assertTrue(repository.getBackupSummary() is AppResult.Error)
+    }
+
+    @Test
+    fun `active jobs maps the active count endpoint`() = runTest {
+        coEvery { api.getActiveJobsCount() } returns ActiveJobsCountDto(queued = 1, running = 2, total = 3)
+
+        assertEquals(AppResult.Success(ActiveJobs(queued = 1, running = 2, total = 3)), repository.getActiveJobs())
+    }
+
+    @Test
+    fun `active jobs failure is reported as error`() = runTest {
+        coEvery { api.getActiveJobsCount() } throws IOException("offline")
+
+        assertTrue(repository.getActiveJobs() is AppResult.Error)
     }
 }

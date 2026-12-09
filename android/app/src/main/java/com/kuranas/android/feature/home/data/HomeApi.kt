@@ -15,6 +15,15 @@ interface HomeApi {
     @GET("api/v1/analytics/storage")
     suspend fun getAnalyticsStorage(): AnalyticsStorageStatsDto
 
+    @GET("api/v1/analytics/health")
+    suspend fun getAnalyticsHealth(): AnalyticsHealthDto
+
+    @GET("api/v1/backup/status")
+    suspend fun getBackupStatus(): BackupStatusDto
+
+    @GET("api/v1/jobs/active-count")
+    suspend fun getActiveJobsCount(): ActiveJobsCountDto
+
     @GET("api/v1/analytics/recent-files")
     suspend fun getAnalyticsRecentFiles(): List<RecentFileDto>
 
@@ -95,4 +104,28 @@ data class AnalyticsCountsDto(
     @SerialName("files_total") val filesTotal: Long = 0,
     @SerialName("files_added") val filesAdded: Long = 0,
     val folders: Long = 0,
+)
+
+@Serializable
+data class AnalyticsHealthDto(
+    val status: String = "",
+    @SerialName("last_scan_at") val lastScanAt: String? = null,
+    @SerialName("indexed_files") val indexedFiles: Long = 0,
+    @SerialName("errors_last_24h") val errorsLast24h: Long = 0,
+)
+
+@Serializable
+data class BackupStatusDto(
+    val enabled: Boolean = false,
+    @SerialName("has_run") val hasRun: Boolean = false,
+    val status: String = "",
+    @SerialName("ended_at") val endedAt: String? = null,
+    @SerialName("last_error") val lastError: String? = null,
+)
+
+@Serializable
+data class ActiveJobsCountDto(
+    val queued: Int = 0,
+    val running: Int = 0,
+    val total: Int = 0,
 )

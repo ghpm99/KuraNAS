@@ -153,6 +153,22 @@
     <!-- Home -->
     <string name="home_recent_files_title">Recently added or changed</string>
     <string name="home_quick_access">Quick access</string>
+    <string name="home_status_title">Status</string>
+    <string name="home_indexing_label">Indexing</string>
+    <string name="home_indexing_ok">OK</string>
+    <string name="home_indexing_scanning">Scanning</string>
+    <string name="home_indexing_error">With errors</string>
+    <string name="home_backup_label">Backup</string>
+    <string name="home_backup_disabled">Disabled</string>
+    <string name="home_backup_never_ran">Has not run yet</string>
+    <string name="home_backup_running">Running</string>
+    <string name="home_backup_problem">Has a problem</string>
+    <string name="home_backup_up_to_date">Up to date</string>
+    <string name="home_jobs_label">Tasks</string>
+    <string name="home_jobs_breakdown">%1$d running, %2$d queued</string>
+    <string name="home_problem_in">Has a problem: %1$s</string>
+    <string name="home_storage_used_of_total">%1$s / %2$s</string>
+    <string name="home_storage_free">%1$s free</string>
     <string name="home_storage">Storage</string>
     <string name="home_continue_watching_empty">Nothing to continue watching</string>
     <string name="home_continue_listening_title">Continue listening</string>
@@ -162,6 +178,18 @@
     <string name="home_continue_watching_season_episode">S%1$d · E%2$d</string>
     <string name="home_continue_watching_episode">E%1$d</string>
     <string name="home_recent_files_empty">No files added or changed recently</string>
+    <plurals name="home_indexed_files">
+        <item quantity="one">%1$d indexed file</item>
+        <item quantity="other">%1$d indexed files</item>
+    </plurals>
+    <plurals name="home_errors_last_24h">
+        <item quantity="one">%1$d error in the last 24h</item>
+        <item quantity="other">%1$d errors in the last 24h</item>
+    </plurals>
+    <plurals name="home_jobs_in_progress">
+        <item quantity="one">%1$d in progress</item>
+        <item quantity="other">%1$d in progress</item>
+    </plurals>
     <plurals name="home_file_count">
         <item quantity="one">%1$d file</item>
         <item quantity="other">%1$d files</item>

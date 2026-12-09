@@ -16,7 +16,30 @@ import javax.inject.Singleton
 
 data class StorageSummary(
     val usedBytes: Long,
+    val totalBytes: Long,
+    val freeBytes: Long,
     val totalFiles: Long,
+)
+
+data class IndexingHealth(
+    val status: String,
+    val indexedFiles: Long,
+    val errorsLast24h: Long,
+    val lastScanAt: String?,
+)
+
+data class BackupSummary(
+    val isEnabled: Boolean,
+    val hasRun: Boolean,
+    val status: String,
+    val lastError: String?,
+    val endedAt: String?,
+)
+
+data class ActiveJobs(
+    val queued: Int,
+    val running: Int,
+    val total: Int,
 )
 
 data class ContinueWatchingEntry(
@@ -45,8 +68,36 @@ class HomeRepository @Inject constructor(
         val analytics = api.getAnalyticsStorage()
         StorageSummary(
             usedBytes = analytics.storage.usedBytes,
+            totalBytes = analytics.storage.totalBytes,
+            freeBytes = analytics.storage.freeBytes,
             totalFiles = analytics.counts.filesTotal,
         )
+    }
+
+    suspend fun getIndexingHealth(): AppResult<IndexingHealth> = safeApiCall {
+        val health = api.getAnalyticsHealth()
+        IndexingHealth(
+            status = health.status,
+            indexedFiles = health.indexedFiles,
+            errorsLast24h = health.errorsLast24h,
+            lastScanAt = health.lastScanAt,
+        )
+    }
+
+    suspend fun getBackupSummary(): AppResult<BackupSummary> = safeApiCall {
+        val backup = api.getBackupStatus()
+        BackupSummary(
+            isEnabled = backup.enabled,
+            hasRun = backup.hasRun,
+            status = backup.status,
+            lastError = backup.lastError,
+            endedAt = backup.endedAt,
+        )
+    }
+
+    suspend fun getActiveJobs(): AppResult<ActiveJobs> = safeApiCall {
+        val counts = api.getActiveJobsCount()
+        ActiveJobs(queued = counts.queued, running = counts.running, total = counts.total)
     }
 
     suspend fun getRecentFiles(): AppResult<List<RecentFileDto>> = safeApiCall {
