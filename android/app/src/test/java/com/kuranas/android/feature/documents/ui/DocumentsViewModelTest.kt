@@ -304,7 +304,8 @@ class DocumentsViewModelTest {
         viewModel.loadMore()
 
         val documents = viewModel.state.value.documents
-        assertEquals(listOf("linha um", "linha dois"), documents.map { it.snippet })
+        assertEquals(listOf("…linha um…", "…linha dois…"), documents.map { it.snippet })
+        assertEquals("termo", viewModel.state.value.highlightQuery)
         assertEquals(listOf<Int?>(4, null), documents.map { it.pageNumber })
     }
 
@@ -351,6 +352,7 @@ class DocumentsViewModelTest {
 
         assertEquals(listOf(1), viewModel.listedIds())
         assertFalse(viewModel.state.value.isSearching)
+        assertEquals("", viewModel.state.value.highlightQuery)
         assertEquals("", viewModel.state.value.searchText)
         assertEquals(3, viewModel.state.value.totalDocuments)
     }

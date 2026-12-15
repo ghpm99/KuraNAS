@@ -35,6 +35,6 @@ internal fun DocumentSearchResultDto.toListItem() = DocumentListItem(
     size = size,
     timestamp = updatedAt,
     isStarred = starred,
-    snippet = snippet.takeIf { it.isNotBlank() },
+    snippet = formatDocumentSnippet(snippet),
     pageNumber = page.takeIf { it > 0 },
 )

@@ -50,6 +50,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -126,6 +130,7 @@ fun DocumentsScreen(onNavigateBack: () -> Unit, onOpenInViewer: (Int, String) ->
                     ) {
                         items(state.documents, key = { it.id }) { document -> DocumentRow(
                                 document = document,
+                                highlightQuery = state.highlightQuery,
                                 isPreparing = state.preparingDocumentId == document.id,
                                 onOpen = { viewModel.open(document) },
                                 onDownload = { viewModel.download(document) },
@@ -213,7 +218,8 @@ private fun Context.deliverExternally(delivery: ExternalDelivery) {
 }
 
 @Composable
-private fun DocumentRow(document: DocumentListItem, isPreparing: Boolean, onOpen: () -> Unit, onDownload: () -> Unit) {
+private fun DocumentRow(document: DocumentListItem, highlightQuery: String, isPreparing: Boolean, onOpen: () -> Unit, onDownload: () -> Unit) {
+    val highlightTerms = remember(highlightQuery) { searchTermsOf(highlightQuery) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -230,10 +236,10 @@ private fun DocumentRow(document: DocumentListItem, isPreparing: Boolean, onOpen
             tint = MaterialTheme.colorScheme.secondary,
         )
         Column(modifier = Modifier.weight(1f)) {
-            Text(document.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(highlighted(document.name, highlightTerms), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             document.indexStateNotice?.let { notice -> DocumentIndexStateLabel(notice) }
             document.snippet?.let { snippet ->
-                Text(snippet, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(highlighted(snippet, highlightTerms), style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
             Text(
                 document.parentPath,
@@ -266,6 +272,17 @@ private fun DocumentRow(document: DocumentListItem, isPreparing: Boolean, onOpen
             )
         }
         DocumentActionsMenu(onOpen = onOpen, onDownload = onDownload)
+    }
+}
+
+@Composable
+private fun highlighted(text: String, terms: List<String>): AnnotatedString {
+    val matchStyle = SpanStyle(fontWeight = FontWeight.Bold, background = MaterialTheme.colorScheme.primaryContainer)
+    return remember(text, terms, matchStyle) {
+        buildAnnotatedString {
+            append(text)
+            searchMatchRanges(text, terms).forEach { range -> addStyle(matchStyle, range.first, range.last + 1) }
+        }
     }
 }
 

@@ -41,6 +41,7 @@ data class DocumentsUiState(
     val formatFilter: DocumentFormatFilter = DocumentFormatFilter.ALL,
     val searchText: String = "",
     val isSearching: Boolean = false,
+    val highlightQuery: String = "",
     val preparingDocumentId: Int? = null,
 ) {
     val isListFullyLoaded: Boolean
@@ -74,7 +75,7 @@ class DocumentsViewModel @Inject constructor(
     val events: SharedFlow<DocumentsEvent> = mutableEvents.asSharedFlow()
 
     private val controls = combine(formatFilter, searchText, activeQuery, preparingDocumentId) { filter, text, query, preparingId ->
-        DocumentsControls(filter, text, query.isNotEmpty(), preparingId)
+        DocumentsControls(filter, text, query, preparingId)
     }
 
     val state: StateFlow<DocumentsUiState> = combine(documentsLoader.state, totalDocuments, controls) { documents, total, controls ->
@@ -89,7 +90,8 @@ class DocumentsViewModel @Inject constructor(
             error = documents.error,
             formatFilter = controls.formatFilter,
             searchText = controls.searchText,
-            isSearching = controls.isSearching,
+            isSearching = controls.activeQuery.isNotEmpty(),
+            highlightQuery = controls.activeQuery,
             preparingDocumentId = controls.preparingDocumentId,
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, DocumentsUiState())
@@ -204,7 +206,7 @@ class DocumentsViewModel @Inject constructor(
     private data class DocumentsControls(
         val formatFilter: DocumentFormatFilter,
         val searchText: String,
-        val isSearching: Boolean,
+        val activeQuery: String,
         val preparingDocumentId: Int?,
     )
 }
