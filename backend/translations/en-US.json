@@ -2893,6 +2893,7 @@
 	"DOCUMENTS_VIEWER_SCANNED_PDF": "This PDF is scanned, without text: content search cannot find it.",
 	"DOCUMENTS_VIEWER_SIMPLIFIED": "Simplified version: shows only the extracted text, without the original formatting. Download the original to see everything.",
 	"DOCUMENTS_VIEWER_PARTIAL": "Partially indexed: the text below is only the beginning of the document.",
+	"DOCUMENTS_VIEWER_FAILED": "This document could not be read: the file may be corrupted. Download the original to try opening it in another program.",
 	"DOCUMENTS_VIEWER_TEXT_ERROR": "Could not load the extracted text.",
 	"DOCUMENTS_VIEWER_NO_TEXT": "There is no extracted text for this document.",
 	"DOCUMENTS_VIEWER_CSV_TRUNCATED": "Showing the first {{count}} rows of the spreadsheet.",

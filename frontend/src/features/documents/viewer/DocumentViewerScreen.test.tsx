@@ -246,6 +246,44 @@ describe('DocumentViewerScreen', () => {
         expect(mockGet).not.toHaveBeenCalledWith('/documents/3/text');
     });
 
+    it('explains a corrupted PDF with the server reason and offers the original, keeping the frame', async () => {
+        routeRequests({
+            items: [buildListItem(1, 'a.pdf')],
+            indexState: {
+                ...indexedState,
+                state: 'failed',
+                reason: 'unreadable',
+                error: 'Arquivo ilegível',
+            },
+        });
+
+        renderViewer('/documents/view/1');
+
+        expect(await screen.findByText('DOCUMENTS_VIEWER_FAILED')).toBeInTheDocument();
+        expect(screen.getByText('Arquivo ilegível')).toBeInTheDocument();
+        expect(screen.getByTitle('a.pdf')).toBeInTheDocument();
+        const downloadLinks = screen.getAllByRole('link', { name: 'DOCUMENTS_VIEWER_DOWNLOAD' });
+        expect(downloadLinks.length).toBeGreaterThanOrEqual(2);
+        downloadLinks.forEach((downloadLink) =>
+            expect(downloadLink).toHaveAttribute(
+                'href',
+                expect.stringMatching(/\/files\/download\/1$/)
+            )
+        );
+    });
+
+    it('explains a corrupted non-PDF instead of asking for its text', async () => {
+        routeRequests({
+            items: [buildListItem(3, 'a.docx', '.docx')],
+            indexState: { ...indexedState, state: 'failed', reason: 'unreadable', error: '' },
+        });
+
+        renderViewer('/documents/view/3');
+
+        expect(await screen.findByText('DOCUMENTS_VIEWER_FAILED')).toBeInTheDocument();
+        expect(mockGet).not.toHaveBeenCalledWith('/documents/3/text');
+    });
+
     it('explains a scanned document without text', async () => {
         routeRequests({
             items: [buildListItem(3, 'a.docx', '.docx')],
@@ -588,7 +626,7 @@ describe('DocumentViewerScreen', () => {
 
             expect(await screen.findByText('DOCUMENTS_INDEX_STATE_FAILED')).toBeInTheDocument();
             expect(screen.getByText('DOCUMENTS_INDEX_REASON_TIMEOUT')).toBeInTheDocument();
-            expect(screen.getByText('Falha ao ler o arquivo')).toBeInTheDocument();
+            expect(screen.getAllByText('Falha ao ler o arquivo')).toHaveLength(2);
         });
 
         it('shows an error when the index situation cannot be loaded', async () => {
