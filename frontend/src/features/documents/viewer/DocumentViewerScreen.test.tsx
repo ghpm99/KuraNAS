@@ -647,6 +647,24 @@ describe('DocumentViewerScreen', () => {
             expect(await screen.findByText('Reindexação indisponível')).toBeInTheDocument();
         });
 
+        it('shows the server message verbatim when indexing is turned off (409)', async () => {
+            routeRequests({ items: [buildListItem(1, 'a.pdf')] });
+            const indexingDisabledMessage =
+                'A indexação do texto de documentos está desligada nas preferências de indexação';
+            mockPost.mockRejectedValue({
+                response: { status: 409, data: { error: indexingDisabledMessage } },
+            });
+
+            renderViewer('/documents/view/1');
+
+            await screen.findByTitle('a.pdf');
+            fireEvent.click(screen.getByRole('button', { name: 'DOCUMENTS_VIEWER_DETAILS' }));
+            fireEvent.click(await screen.findByRole('button', { name: 'DOCUMENTS_REINDEX' }));
+
+            expect(await screen.findByText(indexingDisabledMessage)).toBeInTheDocument();
+            expect(screen.queryByText('DOCUMENTS_REINDEX_ERROR')).not.toBeInTheDocument();
+        });
+
         it('falls back to the generic message when the failure has none', async () => {
             routeRequests({ items: [buildListItem(1, 'a.pdf')] });
             mockPost.mockRejectedValue(new Error('boom'));
