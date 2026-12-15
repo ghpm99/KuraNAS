@@ -307,6 +307,9 @@ func (s *Service) writeUploadUnderFreeName(pending pendingUpload, occupiedPath s
 }
 
 func (s *Service) writeUpload(pending pendingUpload, destinationPath string, status string) (UploadFileResult, error) {
+	if err := s.ensureFreeSpaceForPending(pending, destinationPath); err != nil {
+		return UploadFileResult{}, err
+	}
 	if err := pending.store(destinationPath); err != nil {
 		return UploadFileResult{}, newFileOperationError(http.StatusInternalServerError, "ERROR_UPLOAD_FAILED", err)
 	}
@@ -316,6 +319,13 @@ func (s *Service) writeUpload(pending pendingUpload, destinationPath string, sta
 	}
 
 	return UploadFileResult{Name: filepath.Base(destinationPath), Path: destinationPath, Status: status}, nil
+}
+
+func (s *Service) ensureFreeSpaceForPending(pending pendingUpload, destinationPath string) error {
+	if pending.publish != nil || pending.header == nil {
+		return nil
+	}
+	return s.ensureFreeSpaceFor(filepath.Dir(destinationPath), pending.header.Size)
 }
 
 func (pending pendingUpload) store(destinationPath string) error {
@@ -360,18 +370,32 @@ func (s *Service) ensureUploadDirectory(targetPath string, segments []string) (s
 }
 
 func saveUploadedFile(fileHeader *multipart.FileHeader, destinationPath string) error {
+	temporaryPath := uploadTemporaryPathFor(destinationPath)
+	if err := copyUploadedFileTo(fileHeader, temporaryPath); err != nil {
+		os.Remove(temporaryPath)
+		return err
+	}
+	if err := os.Rename(temporaryPath, destinationPath); err != nil {
+		os.Remove(temporaryPath)
+		return err
+	}
+	return nil
+}
+
+func copyUploadedFileTo(fileHeader *multipart.FileHeader, temporaryPath string) error {
 	source, err := fileHeader.Open()
 	if err != nil {
 		return err
 	}
 	defer source.Close()
 
-	destination, err := os.OpenFile(destinationPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
+	temporaryFile, err := os.OpenFile(temporaryPath, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0644)
 	if err != nil {
 		return err
 	}
-	defer destination.Close()
-
-	_, err = io.Copy(destination, source)
-	return err
+	if _, err := io.Copy(temporaryFile, source); err != nil {
+		temporaryFile.Close()
+		return err
+	}
+	return temporaryFile.Close()
 }
