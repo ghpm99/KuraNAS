@@ -131,6 +131,69 @@ describe('DocumentsSearchResults with interaction', () => {
     });
 });
 
+describe('DocumentsSearchResults star and format icon', () => {
+    const interactionWith = (onToggleStar: () => void) => ({
+        isSelected: false,
+        isSelectionActive: false,
+        onToggleSelection: jest.fn(),
+        onToggleStar,
+        onOpenMenu: jest.fn(),
+        onContextMenu: jest.fn(),
+    });
+
+    it('shows the star pressed for a starred result and toggles it outside the link', () => {
+        const onToggleStar = jest.fn();
+        renderInRouter(
+            <DocumentsSearchResults
+                query=""
+                results={[buildResult({ starred: true })]}
+                buildResultHref={buildHref}
+                getInteraction={() => interactionWith(onToggleStar)}
+            />
+        );
+
+        const starButton = screen.getByRole('button', { name: 'FILES_UNFAVORITE_ITEM' });
+        expect(starButton).toHaveAttribute('aria-pressed', 'true');
+        expect(screen.getByRole('link').contains(starButton)).toBe(false);
+        fireEvent.click(starButton);
+        expect(onToggleStar).toHaveBeenCalledTimes(1);
+    });
+
+    it('treats a result without starred as not starred', () => {
+        renderInRouter(
+            <DocumentsSearchResults
+                query=""
+                results={[buildResult()]}
+                buildResultHref={buildHref}
+                getInteraction={() => interactionWith(jest.fn())}
+            />
+        );
+
+        expect(screen.getByRole('button', { name: 'FILES_FAVORITE_ITEM' })).toHaveAttribute(
+            'aria-pressed',
+            'false'
+        );
+    });
+
+    it('uses the icon of each format', () => {
+        const { container } = renderInRouter(
+            <DocumentsSearchResults
+                query=""
+                results={[
+                    buildResult({ file_id: 1, format: '.pdf' }),
+                    buildResult({ file_id: 2, format: '.xlsx' }),
+                    buildResult({ file_id: 3, format: '.pptx' }),
+                ]}
+                buildResultHref={buildHref}
+            />
+        );
+
+        expect(container.querySelector('.lucide-file-text')).not.toBeNull();
+        expect(container.querySelector('.lucide-file-spreadsheet')).not.toBeNull();
+        expect(container.querySelector('.lucide-presentation')).not.toBeNull();
+    });
+});
+
 describe('DocumentsSearchResults modified date', () => {
     beforeEach(() => {
         window.document.documentElement.lang = 'pt-BR';

@@ -201,6 +201,22 @@ describe('DocumentsScreen item menu and batch (seam)', () => {
         });
     });
 
+    it('favorites a search result from its star and asks for the results again', async () => {
+        renderWithoutBackend(<DocumentsScreen />, ['/documents?q=contrato']);
+        const starButton = await screen.findByRole('button', { name: 'FILES_FAVORITE_ITEM' });
+        expect(starButton).toHaveAttribute('aria-pressed', 'false');
+        const searchRequestsBefore = requestsTo('/documents/search').length;
+
+        fireEvent.click(starButton);
+
+        await waitFor(() =>
+            expect(mockPost).toHaveBeenCalledWith('/files/starred', { ids: [9], starred: true })
+        );
+        await waitFor(() =>
+            expect(requestsTo('/documents/search').length).toBeGreaterThan(searchRequestsBefore)
+        );
+    });
+
     it('unfavorites a starred document from the menu', async () => {
         routeRequests([buildListItem(1, 'escritura.pdf', true)]);
         renderWithoutBackend(<DocumentsScreen />);

@@ -1,4 +1,3 @@
-import { FileText } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import HighlightedText from '@/components/search/HighlightedText';
@@ -6,8 +5,10 @@ import { formatDocumentSnippet } from '@/shared/utils/formatDocumentSnippet';
 import { formatSize } from '@/shared/utils/formatSize';
 import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
 import type { DocumentSearchResult } from '@/service/documents';
+import DocumentFormatIcon from './DocumentFormatIcon';
 import DocumentMenuButton from './DocumentMenuButton';
 import DocumentSelectionCheckbox from './DocumentSelectionCheckbox';
+import DocumentStarButton from './DocumentStarButton';
 import type { DocumentItemInteraction } from './documentItemInteraction';
 import styles from './DocumentsSearchResults.module.css';
 
@@ -57,7 +58,9 @@ const DocumentsSearchResults = ({
                             to={buildResultHref(result.file_id, pageNumber)}
                             className={styles.result}
                         >
-                            <FileText size={18} className={styles.icon} aria-hidden="true" />
+                            <span className={styles.icon}>
+                                <DocumentFormatIcon format={result.format ?? ''} size={18} />
+                            </span>
                             <span className={styles.body}>
                                 <span className={styles.name}>
                                     <HighlightedText text={result.name} query={query} />
@@ -76,10 +79,17 @@ const DocumentsSearchResults = ({
                             ) : null}
                         </Link>
                         {interaction ? (
-                            <DocumentMenuButton
-                                documentName={result.name}
-                                onOpen={interaction.onOpenMenu}
-                            />
+                            <>
+                                <DocumentStarButton
+                                    documentName={result.name}
+                                    isStarred={Boolean(result.starred)}
+                                    onToggle={interaction.onToggleStar}
+                                />
+                                <DocumentMenuButton
+                                    documentName={result.name}
+                                    onOpen={interaction.onOpenMenu}
+                                />
+                            </>
                         ) : null}
                     </li>
                 );
