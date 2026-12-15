@@ -8,6 +8,13 @@
     list-style: none;
 }
 
+.nameCell {
+    display: flex;
+    align-items: center;
+    gap: var(--app-space-2, 8px);
+    min-width: 0;
+}
+
 .name,
 .folder {
     overflow: hidden;

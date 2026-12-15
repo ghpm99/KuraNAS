@@ -3,6 +3,7 @@ import { formatSize } from '@/shared/utils/formatSize';
 import { formatDate } from '@/utils';
 import type { DocumentListItem } from '@/service/documents';
 import DocumentName from './DocumentName';
+import DocumentIndexStateBadge from './DocumentIndexStateBadge';
 import DocumentFormatIcon from './DocumentFormatIcon';
 import DocumentMenuButton from './DocumentMenuButton';
 import DocumentSelectionCheckbox from './DocumentSelectionCheckbox';
@@ -36,7 +37,10 @@ const DocumentRow = ({ document, interaction, href }: DocumentRowProps) => {
             <span className={styles.icon}>
                 <DocumentFormatIcon format={document.format} />
             </span>
-            <DocumentName name={document.name} className={styles.name} href={href} />
+            <span className={styles.nameCell}>
+                <DocumentName name={document.name} className={styles.name} href={href} />
+                <DocumentIndexStateBadge indexState={document.index_state} />
+            </span>
             <span className={styles.folder} title={document.parent_path}>
                 {document.parent_path}
             </span>

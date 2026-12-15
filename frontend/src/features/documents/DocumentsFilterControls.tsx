@@ -9,6 +9,7 @@ import {
     emptyDocumentsFilters,
     type DocumentsFilterState,
 } from './documentsFilters';
+import { indexStateLabelKeys } from './documentIndexStateLabelKey';
 import styles from './DocumentsFilters.module.css';
 
 interface DocumentsFilterControlsProps {
@@ -23,14 +24,6 @@ const formatLabelKeys: Record<DocumentFormat, string> = {
     presentation: 'DOCUMENTS_FORMAT_PRESENTATION',
     image: 'DOCUMENTS_FORMAT_IMAGE',
     other: 'DOCUMENTS_FORMAT_OTHER',
-};
-
-const indexStateLabelKeys: Record<DocumentIndexStateName, string> = {
-    indexed: 'DOCUMENTS_INDEX_STATE_INDEXED',
-    partial: 'DOCUMENTS_INDEX_STATE_PARTIAL',
-    name_only: 'DOCUMENTS_INDEX_STATE_NAME_ONLY',
-    queued: 'DOCUMENTS_INDEX_STATE_QUEUED',
-    failed: 'DOCUMENTS_INDEX_STATE_FAILED',
 };
 
 const DocumentsFilterControls = ({

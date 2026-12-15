@@ -97,4 +97,20 @@ describe('DocumentRow with interaction', () => {
         expect(interaction.onOpenMenu).toHaveBeenCalledTimes(1);
         expect(interaction.onContextMenu).toHaveBeenCalledTimes(1);
     });
+
+    it('shows the indexing state only when the document is not fully indexed', () => {
+        const { rerender } = render(
+            <ul>
+                <DocumentRow document={{ ...baseDocument, index_state: 'queued' }} />
+            </ul>
+        );
+        expect(screen.getByText('DOCUMENTS_INDEX_STATE_QUEUED')).toBeInTheDocument();
+
+        rerender(
+            <ul>
+                <DocumentRow document={baseDocument} />
+            </ul>
+        );
+        expect(screen.queryByText('DOCUMENTS_INDEX_STATE_INDEXED')).toBeNull();
+    });
 });

@@ -67,4 +67,24 @@ describe('DocumentCard with interaction', () => {
         expect(interaction.onOpenMenu).toHaveBeenCalledTimes(1);
         expect(interaction.onContextMenu).toHaveBeenCalledTimes(1);
     });
+
+    it('shows the indexing state only when the document is not fully indexed', () => {
+        const { rerender } = renderWithoutBackend(
+            <ul>
+                <DocumentCard
+                    document={{ ...(document as object), index_state: 'queued' } as never}
+                />
+            </ul>
+        );
+        expect(screen.getByText('DOCUMENTS_INDEX_STATE_QUEUED')).toBeInTheDocument();
+
+        rerender(
+            <ul>
+                <DocumentCard
+                    document={{ ...(document as object), index_state: 'indexed' } as never}
+                />
+            </ul>
+        );
+        expect(screen.queryByText('DOCUMENTS_INDEX_STATE_INDEXED')).toBeNull();
+    });
 });

@@ -1,0 +1,16 @@
+.badge {
+    align-self: flex-start;
+    flex-shrink: 0;
+    padding: 0 var(--app-space-2, 8px);
+    border-radius: 999px;
+    border: 1px solid var(--app-color-border-subtle);
+    color: var(--app-color-text-secondary);
+    font-size: 0.75rem;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+.failed {
+    border-color: var(--app-color-error, #d32f2f);
+    color: var(--app-color-error, #d32f2f);
+}
