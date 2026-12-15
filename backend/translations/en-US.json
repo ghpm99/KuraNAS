@@ -2877,6 +2877,7 @@
 	"DOCUMENTS_ACTIONS_NOT_CONFIGURED": "Set the documents folder in settings to upload files and create folders.",
 	"DOCUMENTS_SEARCH_PLACEHOLDER": "Search by name or content",
 	"DOCUMENTS_SEARCH_RESULTS": "Document search results",
+	"DOCUMENTS_SEARCH_TOTAL": "{{count}} results",
 	"DOCUMENTS_SEARCH_PAGE": "Page {{page}}",
 	"DOCUMENTS_SEARCH_EMPTY_TITLE": "No documents found",
 	"DOCUMENTS_SEARCH_EMPTY_DESCRIPTION": "No document has this text in its name or content. Try other words or clear the filters.",

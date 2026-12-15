@@ -12,6 +12,9 @@ export const documentsCountQueryKey = (filters: DocumentFilters) =>
 export const documentsSearchQueryKey = (query: string, filters: DocumentFilters) =>
     [...documentsQueryKeyPrefix, 'search', query, filters] as const;
 
+export const documentsSearchCountQueryKey = (query: string, filters: DocumentFilters) =>
+    [...documentsQueryKeyPrefix, 'search-count', query, filters] as const;
+
 export const documentIndexStateQueryKey = (fileId: number) =>
     [...documentsQueryKeyPrefix, 'index-state', fileId] as const;
 

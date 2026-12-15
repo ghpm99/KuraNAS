@@ -51,6 +51,7 @@ const routeRequests = (searchResponse: () => Promise<unknown> = () =>
             return Promise.resolve({ data: { items: [listItem], pagination } });
         }
         if (url === '/documents/search') return searchResponse();
+        if (url === '/documents/search/count') return Promise.resolve({ data: { total: 1 } });
         return Promise.reject(new Error('no backend'));
     });
 };
@@ -92,6 +93,58 @@ describe('DocumentsScreen search', () => {
         expect(screen.getByText('FILES_SEARCH_SORT_RELEVANCE')).toBeInTheDocument();
         expect(await screen.findByText('DOCUMENTS_SEARCH_PAGE')).toBeInTheDocument();
         expect(screen.getAllByText('contrato', { selector: 'mark' }).length).toBeGreaterThan(0);
+    });
+
+    it('shows the search total from /documents/search/count in the header and at the end', async () => {
+        routeRequests();
+
+        renderWithoutBackend(<DocumentsScreen />, ['/documents?q=contrato&format=pdf&folder_id=5']);
+
+        await waitFor(() => expect(screen.getAllByText('DOCUMENTS_SEARCH_TOTAL')).toHaveLength(2));
+        expect(requestsTo('/documents/search/count')).toEqual([
+            ['/documents/search/count', { params: { q: 'contrato', format: 'pdf', folder_id: 5 } }],
+        ]);
+        expect(requestsTo('/documents/count')).toHaveLength(0);
+        expect(screen.queryByText('DOCUMENTS_TOTAL')).not.toBeInTheDocument();
+    });
+
+    it('keeps the results and the end total when the search count fails', async () => {
+        mockGet.mockImplementation((url: string) => {
+            if (url === '/documents/search') {
+                return Promise.resolve({ data: { items: [searchResult], pagination } });
+            }
+            return Promise.reject(new Error('no backend'));
+        });
+
+        renderWithoutBackend(<DocumentsScreen />, ['/documents?q=contrato']);
+
+        expect(await screen.findByText('DOCUMENTS_SEARCH_PAGE')).toBeInTheDocument();
+        expect(screen.getAllByText('DOCUMENTS_SEARCH_TOTAL')).toHaveLength(1);
+    });
+
+    it('hides the end total while the search has a next page', async () => {
+        routeRequests(() =>
+            Promise.resolve({
+                data: { items: [searchResult], pagination: { ...pagination, has_next: true } },
+            })
+        );
+
+        renderWithoutBackend(<DocumentsScreen />, ['/documents?q=contrato']);
+
+        expect(await screen.findByText('DOCUMENTS_SEARCH_PAGE')).toBeInTheDocument();
+        await waitFor(() => expect(requestsTo('/documents/search/count')).toHaveLength(1));
+        expect(await screen.findAllByText('DOCUMENTS_SEARCH_TOTAL')).toHaveLength(1);
+    });
+
+    it('reload during a search asks again for the results and the total', async () => {
+        routeRequests();
+        renderWithoutBackend(<DocumentsScreen />, ['/documents?q=contrato']);
+        await waitFor(() => expect(requestsTo('/documents/search/count')).toHaveLength(1));
+
+        fireEvent.click(screen.getByRole('button', { name: 'DOCUMENTS_RELOAD' }));
+
+        await waitFor(() => expect(requestsTo('/documents/search/count')).toHaveLength(2));
+        expect(requestsTo('/documents/search')).toHaveLength(2);
     });
 
     it('debounces typing and ignores queries shorter than two characters', async () => {

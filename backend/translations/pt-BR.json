@@ -2877,6 +2877,7 @@
 	"DOCUMENTS_ACTIONS_NOT_CONFIGURED": "Configure a pasta de documentos nas configurações para enviar arquivos e criar pastas.",
 	"DOCUMENTS_SEARCH_PLACEHOLDER": "Buscar por nome ou conteúdo",
 	"DOCUMENTS_SEARCH_RESULTS": "Resultados da busca de documentos",
+	"DOCUMENTS_SEARCH_TOTAL": "{{count}} resultados",
 	"DOCUMENTS_SEARCH_PAGE": "Página {{page}}",
 	"DOCUMENTS_SEARCH_EMPTY_TITLE": "Nenhum documento encontrado",
 	"DOCUMENTS_SEARCH_EMPTY_DESCRIPTION": "Nenhum documento tem esse texto no nome ou no conteúdo. Tente outras palavras ou limpe os filtros.",

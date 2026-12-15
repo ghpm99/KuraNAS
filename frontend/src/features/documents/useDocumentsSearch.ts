@@ -1,11 +1,11 @@
-import { useInfiniteQuery } from '@tanstack/react-query';
-import { searchDocuments } from '@/service/documents';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { countDocumentSearch, searchDocuments } from '@/service/documents';
 import type { DocumentFilters, DocumentSearchResult } from '@/service/documents';
 import { extractBackendErrorMessage } from '@/features/files/fileActions/bulkOutcome';
 import { getNextPageNumber } from '@/shared/pagination/getNextPageNumber';
 import useRetryFailedPage from '@/shared/hooks/useRetryFailedPage';
 import { listingStaleTimeMs } from '@/components/providers/queryFreshness';
-import { documentsSearchQueryKey } from './documentsQueryKeys';
+import { documentsSearchCountQueryKey, documentsSearchQueryKey } from './documentsQueryKeys';
 
 export const documentsSearchPageSize = 20;
 
@@ -34,10 +34,19 @@ const useDocumentsSearch = (query: string, filters: DocumentFilters) => {
         enabled: query !== '',
         staleTime: listingStaleTimeMs,
     });
+    const countQuery = useQuery({
+        queryKey: documentsSearchCountQueryKey(query, filters),
+        queryFn: () => countDocumentSearch(query, filters),
+        enabled: query !== '',
+        staleTime: listingStaleTimeMs,
+    });
     const retry = useRetryFailedPage(searchQuery);
+    const { refetch: refetchSearch } = searchQuery;
+    const { refetch: refetchCount } = countQuery;
 
     return {
         results: dedupeByFileId(searchQuery.data?.pages.flatMap((page) => page?.items ?? []) ?? []),
+        total: countQuery.data?.total,
         isLoading: searchQuery.isPending,
         isError: searchQuery.isError,
         isNextPageError: searchQuery.isFetchNextPageError,
@@ -48,6 +57,10 @@ const useDocumentsSearch = (query: string, filters: DocumentFilters) => {
         },
         errorMessage: extractBackendErrorMessage(searchQuery.error),
         retry,
+        reload: () => {
+            void refetchSearch();
+            void refetchCount();
+        },
     };
 };
 

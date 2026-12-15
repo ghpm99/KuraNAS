@@ -106,11 +106,13 @@ const DocumentsScreenContent = () => {
         setIsFolderDrawerOpen(false);
     };
 
+    const headerTotal = isSearching ? search.total : total;
+    const totalKey = isSearching ? 'DOCUMENTS_SEARCH_TOTAL' : 'DOCUMENTS_TOTAL';
     const subtitle =
-        isSearching || total === undefined
-            ? undefined
-            : t('DOCUMENTS_TOTAL', { count: String(total) });
+        headerTotal === undefined ? undefined : t(totalKey, { count: String(headerTotal) });
     const isListFullyLoaded = documents.length > 0 && !hasNextPage && !isNextPageError;
+    const isSearchFullyLoaded =
+        search.results.length > 0 && !search.hasNextPage && !search.isNextPageError;
 
     return (
         <PageContainer>
@@ -155,7 +157,7 @@ const DocumentsScreenContent = () => {
                             size="small"
                             variant="outlined"
                             startIcon={<RefreshCw size={16} />}
-                            onClick={isSearching ? search.retry : reload}
+                            onClick={isSearching ? search.reload : reload}
                         >
                             {t('DOCUMENTS_RELOAD')}
                         </Button>
@@ -228,6 +230,13 @@ const DocumentsScreenContent = () => {
                                         interactionFor(searchResultToFileData(result))
                                     }
                                 />
+                                {isSearchFullyLoaded ? (
+                                    <p className={styles.listEndTotal}>
+                                        {t('DOCUMENTS_SEARCH_TOTAL', {
+                                            count: String(search.total ?? search.results.length),
+                                        })}
+                                    </p>
+                                ) : null}
                             </ListFeedback>
                         )
                     ) : isLoading && !isError ? (

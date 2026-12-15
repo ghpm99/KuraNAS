@@ -143,6 +143,16 @@ export const searchDocuments = async ({
     return response.data;
 };
 
+export const countDocumentSearch = async (
+    q: string,
+    filters?: DocumentFilters
+): Promise<DocumentCount> => {
+    const response = await apiBase.get<DocumentCount>('/documents/search/count', {
+        params: { q, ...buildFilterParams(filters) },
+    });
+    return response.data;
+};
+
 export const getDocumentIndexState = async (fileId: number): Promise<DocumentIndexState> => {
     const response = await apiBase.get<DocumentIndexState>(`/documents/${fileId}/index-state`);
     return response.data;

@@ -10,6 +10,7 @@ import path from 'path';
 import { apiBase } from '.';
 import { getNextPageNumber } from '@/shared/pagination/getNextPageNumber';
 import {
+    countDocumentSearch,
     countDocuments,
     getDocumentIndexState,
     getDocumentText,
@@ -108,6 +109,17 @@ describe('service/documents', () => {
 
         expect(mockedApiGet).toHaveBeenCalledWith('/documents/count', { params: fullFilterParams });
         expect(result).toEqual({ total: 1234 });
+    });
+
+    it('counts the search results with the same q and filter mapping as the search', async () => {
+        mockedApiGet.mockResolvedValue({ data: { total: 7 } });
+
+        const result = await countDocumentSearch('iptu', fullFilters);
+
+        expect(mockedApiGet).toHaveBeenCalledWith('/documents/search/count', {
+            params: { q: 'iptu', ...fullFilterParams },
+        });
+        expect(result).toEqual({ total: 7 });
     });
 
     it('reads the index state of one document', async () => {
