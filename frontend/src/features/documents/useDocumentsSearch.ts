@@ -7,7 +7,7 @@ import useRetryFailedPage from '@/shared/hooks/useRetryFailedPage';
 import { listingStaleTimeMs } from '@/components/providers/queryFreshness';
 import { documentsSearchCountQueryKey, documentsSearchQueryKey } from './documentsQueryKeys';
 
-export const documentsSearchPageSize = 20;
+export const documentsSearchPageSize = 60;
 
 const dedupeByFileId = (results: DocumentSearchResult[]): DocumentSearchResult[] => {
     const seenFileIds = new Set<number>();

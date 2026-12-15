@@ -7,7 +7,7 @@ import useRetryFailedPage from '@/shared/hooks/useRetryFailedPage';
 import { listingStaleTimeMs } from '@/components/providers/queryFreshness';
 import { documentsCountQueryKey, documentsListQueryKey } from './documentsQueryKeys';
 
-export const documentsPageSize = 50;
+export const documentsPageSize = 60;
 
 const noFilters: DocumentFilters = {};
 const defaultSort: DocumentSort = {};

@@ -58,7 +58,7 @@ describe('DocumentsScreen filters and sort', () => {
             sort: 'modified_at',
             order: 'desc',
             page: 1,
-            page_size: 50,
+            page_size: 60,
         });
         expect(lastParamsOf('/documents/count')).toEqual({});
     });
@@ -82,7 +82,7 @@ describe('DocumentsScreen filters and sort', () => {
             sort: 'name',
             order: 'desc',
             page: 1,
-            page_size: 50,
+            page_size: 60,
         });
         expect(lastParamsOf('/documents/count')).toEqual(filterParams);
     });
@@ -101,6 +101,19 @@ describe('DocumentsScreen filters and sort', () => {
         expect(lastParamsOf('/documents')).toEqual(paramsBeforeReload);
     });
 
+    it('keeps the 60-item page when switching between list and grid, without a new request', async () => {
+        routeRequests();
+        renderWithoutBackend(<DocumentsScreen />);
+        await waitFor(() => expect(requestsTo('/documents')).toHaveLength(1));
+        expect(lastParamsOf('/documents')).toMatchObject({ page: 1, page_size: 60 });
+
+        fireEvent.click(screen.getByRole('button', { name: 'DOCUMENTS_VIEW_LIST' }));
+        fireEvent.click(screen.getByRole('button', { name: 'DOCUMENTS_VIEW_GRID' }));
+
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(requestsTo('/documents')).toHaveLength(1);
+    });
+
     it('falls back to defaults for invalid URL values', async () => {
         routeRequests();
 
@@ -111,7 +124,7 @@ describe('DocumentsScreen filters and sort', () => {
             sort: 'modified_at',
             order: 'desc',
             page: 1,
-            page_size: 50,
+            page_size: 60,
         });
     });
 

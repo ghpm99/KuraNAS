@@ -87,7 +87,7 @@ describe('DocumentsScreen search', () => {
             folder_id: 5,
             favorites_only: 'true',
             page: 1,
-            page_size: 20,
+            page_size: 60,
         });
         expect(requestsTo('/documents')).toHaveLength(0);
         expect(screen.getByText('FILES_SEARCH_SORT_RELEVANCE')).toBeInTheDocument();
