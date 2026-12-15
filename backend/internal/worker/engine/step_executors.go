@@ -580,7 +580,7 @@ func executeMarkDeletedStep(context *WorkerContext, step jobs.StepModel) error {
 				updatedAny = true
 			}
 
-			if !isOutOfIndex && file.DeletedAt.HasValue {
+			if !isOutOfIndex && file.DeletedAt.HasValue && !hasActiveTwinAtSamePath(context, file) {
 				file.DeletedAt = utils.Optional[time.Time]{HasValue: false}
 				updated, updateErr := context.FilesService.UpdateFile(file)
 				if updateErr != nil {
@@ -604,6 +604,14 @@ func executeMarkDeletedStep(context *WorkerContext, step jobs.StepModel) error {
 	}
 
 	return nil
+}
+
+func hasActiveTwinAtSamePath(context *WorkerContext, deletedFile files.FileDto) bool {
+	currentFile, err := context.FilesService.GetFileByNameAndPath(deletedFile.Name, deletedFile.Path)
+	if err != nil {
+		return false
+	}
+	return currentFile.ID != deletedFile.ID && !currentFile.DeletedAt.HasValue
 }
 
 func isOnDisconnectedColdVolume(file files.FileDto) bool {

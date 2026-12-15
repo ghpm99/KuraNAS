@@ -59,3 +59,6 @@ Spec: [`docs/especificacao/03-transferencia-entre-dispositivos.md`](../especific
 - 🚫 D5. Acesso parcial a fotos (`READ_MEDIA_VISUAL_USER_SELECTED`, Android 14+) no envio da câmera.
 - 🚫 D6. Limite de 1000 itens do zip: aviso orientando ou teto maior.
 - 🚫 D7. Limite de tempo do foreground service `dataSync` no Android 15 para backlog grande da câmera (exige aparelho real).
+
+## Achados fora do escopo
+- [x] A1. `mark_deleted` falhava a cada startup desde 2026-12-07 (visto no log local durante a lacuna 03): restaurava uma linha excluída de um caminho que já tinha outra linha ativa (registro velho de `webdav-ca10`), batia em `home_file_active_path_unique` e o passo inteiro falhava — as demais exclusões e restaurações do mesmo passo não aconteciam. Correção: antes de restaurar, `hasActiveTwinAtSamePath` consulta `GetFileByNameAndPath` (que prefere a linha ativa); havendo outra linha ativa no caminho, a excluída fica como está. Teste Postgres com a linha velha + a ativa no mesmo caminho e outro arquivo sumido: o passo não falha, o sumido é marcado e as duas linhas continuam (falha sem a correção com o mesmo erro do log). Verificado no backend local: `startup_scan` passou de `partial_fail` para `completed`.

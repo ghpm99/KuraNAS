@@ -247,6 +247,54 @@ func TestMarkDeletedStep_RestoresReappearedFile_Postgres(t *testing.T) {
 	}
 }
 
+func TestMarkDeletedStep_LeavesStaleTombstoneWhenThePathIsActiveAgain_Postgres(t *testing.T) {
+	dbCtx := testutil.NewPostgresDB(t, "kuranas_worker_it")
+	truncateWorkerAndFiles(t, dbCtx)
+
+	root := t.TempDir()
+	mountStorageRoot(t, root)
+	filesSvc := files.NewService(files.NewRepository(dbCtx), jobs.NewRepository(dbCtx), nil)
+	workerCtx := &WorkerContext{FilesService: filesSvc}
+
+	twinPath := filepath.Join(root, "twin.txt")
+	if err := os.WriteFile(twinPath, []byte("twin"), 0o644); err != nil {
+		t.Fatalf("write twin file: %v", err)
+	}
+	insertHomeFile(t, dbCtx, "twin.txt", twinPath, root)
+	tombstoneErr := dbCtx.ExecTx(func(tx *sql.Tx) error {
+		_, e := tx.Exec("UPDATE home_file SET deleted_at = now() WHERE path = $1", twinPath)
+		return e
+	})
+	if tombstoneErr != nil {
+		t.Fatalf("soft-delete first row: %v", tombstoneErr)
+	}
+	insertHomeFile(t, dbCtx, "twin.txt", twinPath, root)
+	gonePath := filepath.Join(root, "gone.txt")
+	insertHomeFile(t, dbCtx, "gone.txt", gonePath, root)
+
+	payload, _ := marshalPayload(StepFilePayload{Path: root})
+	if err := executeMarkDeletedStep(workerCtx, jobs.StepModel{Payload: payload}); err != nil {
+		t.Fatalf("the stale tombstone must not fail the step: %v", err)
+	}
+
+	if !isMarkedDeleted(t, dbCtx, gonePath) {
+		t.Fatal("the missing file in the same step must still be marked deleted")
+	}
+	var activeTwins, deletedTwins int
+	countErr := dbCtx.QueryTx(func(tx *sql.Tx) error {
+		return tx.QueryRow(
+			"SELECT COUNT(*) FILTER (WHERE deleted_at IS NULL), COUNT(*) FILTER (WHERE deleted_at IS NOT NULL) FROM home_file WHERE path = $1",
+			twinPath,
+		).Scan(&activeTwins, &deletedTwins)
+	})
+	if countErr != nil {
+		t.Fatalf("count twin rows: %v", countErr)
+	}
+	if activeTwins != 1 || deletedTwins != 1 {
+		t.Fatalf("expected one active row and the tombstone untouched, got active=%d deleted=%d", activeTwins, deletedTwins)
+	}
+}
+
 func TestMarkDeletedStep_SkipsUnmountedRootAndKeepsRowsActive_Postgres(t *testing.T) {
 	dbCtx := testutil.NewPostgresDB(t, "kuranas_worker_it")
 	truncateWorkerAndFiles(t, dbCtx)
