@@ -32,17 +32,19 @@ var uploadSessionLocks sync.Map
 // UploadSession is the on-disk state of one resumable upload: where the file
 // will be published, what the client declared, and how much was received.
 type UploadSession struct {
-	UploadID         string               `json:"upload_id"`
-	FileName         string               `json:"file_name"`
-	Size             int64                `json:"size"`
-	Checksum         string               `json:"checksum"`
-	ModifiedAt       *time.Time           `json:"modified_at"`
-	OnConflict       UploadConflictPolicy `json:"on_conflict"`
-	TargetFolderPath string               `json:"target_folder_path"`
-	RelativePath     string               `json:"relative_path"`
-	ReceivedSize     int64                `json:"received_size"`
-	CreatedAt        time.Time            `json:"created_at"`
-	LastActivityAt   time.Time            `json:"last_activity_at"`
+	UploadID          string               `json:"upload_id"`
+	FileName          string               `json:"file_name"`
+	Size              int64                `json:"size"`
+	Checksum          string               `json:"checksum"`
+	ModifiedAt        *time.Time           `json:"modified_at"`
+	OnConflict        UploadConflictPolicy `json:"on_conflict"`
+	TargetFolderPath  string               `json:"target_folder_path"`
+	RelativePath      string               `json:"relative_path"`
+	ReceivedSize      int64                `json:"received_size"`
+	ChecksumState     []byte               `json:"checksum_state,omitempty"`
+	ChecksumStateSize int64                `json:"checksum_state_size,omitempty"`
+	CreatedAt         time.Time            `json:"created_at"`
+	LastActivityAt    time.Time            `json:"last_activity_at"`
 }
 
 func (session UploadSession) destinationDirectory() string {

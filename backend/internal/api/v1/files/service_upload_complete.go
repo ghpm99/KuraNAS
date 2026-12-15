@@ -69,7 +69,7 @@ func verifyReceivedUpload(session UploadSession) error {
 	if session.Checksum == "" {
 		return nil
 	}
-	receivedChecksum, err := sha256HexOfFile(partialPath)
+	receivedChecksum, err := receivedUploadChecksum(session, partialPath)
 	if err != nil {
 		return uploadInternalError("hash upload partial", err)
 	}
@@ -81,6 +81,13 @@ func verifyReceivedUpload(session UploadSession) error {
 		)
 	}
 	return nil
+}
+
+func receivedUploadChecksum(session UploadSession, partialPath string) (string, error) {
+	if trackedChecksum, isComplete := session.completedChecksum(); isComplete {
+		return trackedChecksum, nil
+	}
+	return sha256HexOfFile(partialPath)
 }
 
 func (s *Service) publishUploadSession(session UploadSession) (UploadFileResult, error) {

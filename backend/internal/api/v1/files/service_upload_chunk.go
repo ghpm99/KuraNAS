@@ -2,6 +2,7 @@ package files
 
 import (
 	"fmt"
+	"hash"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -45,20 +46,39 @@ func (s *Service) UploadChunk(uploadID string, offset int64, chunk *multipart.Fi
 		)
 	}
 
-	writtenBytes, err := appendChunkToPartialFile(uploadID, session.ReceivedSize, chunk)
+	checksumHasher, isTrackingChecksum := chunkChecksumHasher(session)
+	writtenBytes, err := appendChunkToPartialFile(uploadID, session.ReceivedSize, chunk, checksumHasher)
 	if err != nil {
 		return 0, uploadInternalError("write upload chunk", err)
 	}
 
 	session.ReceivedSize += writtenBytes
 	session.LastActivityAt = time.Now()
+	if err := recordChunkChecksum(&session, checksumHasher, isTrackingChecksum); err != nil {
+		return 0, uploadInternalError("save upload checksum progress", err)
+	}
 	if err := saveUploadSession(session); err != nil {
 		return 0, uploadInternalError("save upload session", err)
 	}
 	return session.ReceivedSize, nil
 }
 
-func appendChunkToPartialFile(uploadID string, offset int64, chunk *multipart.FileHeader) (int64, error) {
+func chunkChecksumHasher(session UploadSession) (hash.Hash, bool) {
+	if !session.tracksChecksum() {
+		return nil, false
+	}
+	return session.restoreChecksumHasher()
+}
+
+func recordChunkChecksum(session *UploadSession, checksumHasher hash.Hash, isTrackingChecksum bool) error {
+	if !isTrackingChecksum {
+		session.forgetChecksumHasher()
+		return nil
+	}
+	return session.storeChecksumHasher(checksumHasher)
+}
+
+func appendChunkToPartialFile(uploadID string, offset int64, chunk *multipart.FileHeader, checksumHasher hash.Hash) (int64, error) {
 	source, err := chunk.Open()
 	if err != nil {
 		return 0, err
@@ -77,9 +97,16 @@ func appendChunkToPartialFile(uploadID string, offset int64, chunk *multipart.Fi
 	if _, err := partialFile.Seek(offset, io.SeekStart); err != nil {
 		return 0, err
 	}
-	writtenBytes, err := io.Copy(partialFile, source)
+	writtenBytes, err := io.Copy(chunkDestination(partialFile, checksumHasher), source)
 	if err != nil {
 		return 0, err
 	}
 	return writtenBytes, partialFile.Close()
+}
+
+func chunkDestination(partialFile io.Writer, checksumHasher hash.Hash) io.Writer {
+	if checksumHasher == nil {
+		return partialFile
+	}
+	return io.MultiWriter(partialFile, checksumHasher)
 }
