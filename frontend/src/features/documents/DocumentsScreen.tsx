@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Button, Drawer, ToggleButton, ToggleButtonGroup, useMediaQuery } from '@mui/material';
 import { FileText, Folder, LayoutGrid, List, RefreshCw } from 'lucide-react';
+import { useSnackbar } from 'notistack';
+import { extractBackendErrorMessage } from '@/features/files/fileActions/bulkOutcome';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import PageContainer from '@/components/layout/PageContainer';
 import PageHeader from '@/components/layout/PageHeader';
@@ -40,6 +42,8 @@ import styles from './DocumentsScreen.module.css';
 
 const DocumentsScreenContent = () => {
     const { t } = useI18n();
+    const { enqueueSnackbar } = useSnackbar();
+    const screenTopRef = useRef<HTMLDivElement>(null);
     const {
         filters,
         sortState,
@@ -95,6 +99,15 @@ const DocumentsScreenContent = () => {
     const buildViewerHref = (fileId: number, pageNumber?: number) =>
         buildDocumentViewerUrl(fileId, location.search, pageNumber);
 
+    const reloadFromTop = async () => {
+        screenTopRef.current?.scrollIntoView?.({ block: 'start' });
+        const { isReloadFailed, reloadError } = await (isSearching ? search.reload() : reload());
+        if (!isReloadFailed) return;
+        enqueueSnackbar(extractBackendErrorMessage(reloadError) ?? t('DOCUMENTS_RELOAD_ERROR'), {
+            variant: 'error',
+        });
+    };
+
     const changeViewMode = (nextViewMode: DocumentsViewMode | null) => {
         if (!nextViewMode) return;
         setViewMode(nextViewMode);
@@ -116,6 +129,7 @@ const DocumentsScreenContent = () => {
 
     return (
         <PageContainer>
+            <div ref={screenTopRef} />
             <PageHeader
                 title={t('NAV_DOCUMENTS')}
                 subtitle={subtitle}
@@ -157,7 +171,7 @@ const DocumentsScreenContent = () => {
                             size="small"
                             variant="outlined"
                             startIcon={<RefreshCw size={16} />}
-                            onClick={isSearching ? search.reload : reload}
+                            onClick={() => void reloadFromTop()}
                         >
                             {t('DOCUMENTS_RELOAD')}
                         </Button>

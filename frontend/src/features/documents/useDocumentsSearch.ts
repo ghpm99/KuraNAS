@@ -4,6 +4,7 @@ import type { DocumentFilters, DocumentSearchResult } from '@/service/documents'
 import { extractBackendErrorMessage } from '@/features/files/fileActions/bulkOutcome';
 import { getNextPageNumber } from '@/shared/pagination/getNextPageNumber';
 import useRetryFailedPage from '@/shared/hooks/useRetryFailedPage';
+import useReloadInfiniteListFromStart from '@/shared/hooks/useReloadInfiniteListFromStart';
 import { listingStaleTimeMs } from '@/components/providers/queryFreshness';
 import { documentsSearchCountQueryKey, documentsSearchQueryKey } from './documentsQueryKeys';
 
@@ -19,8 +20,9 @@ const dedupeByFileId = (results: DocumentSearchResult[]): DocumentSearchResult[]
 };
 
 const useDocumentsSearch = (query: string, filters: DocumentFilters) => {
+    const searchQueryKey = documentsSearchQueryKey(query, filters);
     const searchQuery = useInfiniteQuery({
-        queryKey: documentsSearchQueryKey(query, filters),
+        queryKey: searchQueryKey,
         queryFn: ({ pageParam = 1, signal }) =>
             searchDocuments({
                 q: query,
@@ -41,7 +43,7 @@ const useDocumentsSearch = (query: string, filters: DocumentFilters) => {
         staleTime: listingStaleTimeMs,
     });
     const retry = useRetryFailedPage(searchQuery);
-    const { refetch: refetchSearch } = searchQuery;
+    const reloadSearchFromStart = useReloadInfiniteListFromStart(searchQueryKey, searchQuery);
     const { refetch: refetchCount } = countQuery;
 
     return {
@@ -57,9 +59,9 @@ const useDocumentsSearch = (query: string, filters: DocumentFilters) => {
         },
         errorMessage: extractBackendErrorMessage(searchQuery.error),
         retry,
-        reload: () => {
-            void refetchSearch();
-            void refetchCount();
+        reload: async () => {
+            const [searchOutcome] = await Promise.all([reloadSearchFromStart(), refetchCount()]);
+            return searchOutcome;
         },
     };
 };

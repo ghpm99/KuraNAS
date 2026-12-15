@@ -4,6 +4,7 @@ import type { DocumentFilters, DocumentListItem, DocumentSort } from '@/service/
 import { extractBackendErrorMessage } from '@/features/files/fileActions/bulkOutcome';
 import { getNextPageNumber } from '@/shared/pagination/getNextPageNumber';
 import useRetryFailedPage from '@/shared/hooks/useRetryFailedPage';
+import useReloadInfiniteListFromStart from '@/shared/hooks/useReloadInfiniteListFromStart';
 import { listingStaleTimeMs } from '@/components/providers/queryFreshness';
 import { documentsCountQueryKey, documentsListQueryKey } from './documentsQueryKeys';
 
@@ -26,8 +27,9 @@ const useDocumentsList = (
     sort: DocumentSort = defaultSort,
     isEnabled = true
 ) => {
+    const listQueryKey = documentsListQueryKey(filters, sort);
     const listQuery = useInfiniteQuery({
-        queryKey: documentsListQueryKey(filters, sort),
+        queryKey: listQueryKey,
         queryFn: ({ pageParam = 1, signal }) =>
             listDocuments({ filters, sort, page: pageParam, pageSize: documentsPageSize, signal }),
         initialPageParam: 1,
@@ -42,7 +44,7 @@ const useDocumentsList = (
         staleTime: listingStaleTimeMs,
     });
     const retry = useRetryFailedPage(listQuery);
-    const { refetch: refetchList } = listQuery;
+    const reloadListFromStart = useReloadInfiniteListFromStart(listQueryKey, listQuery);
     const { refetch: refetchCount } = countQuery;
 
     const documents = dedupeById(listQuery.data?.pages.flatMap((page) => page?.items ?? []) ?? []);
@@ -60,9 +62,9 @@ const useDocumentsList = (
         },
         errorMessage: extractBackendErrorMessage(listQuery.error),
         retry,
-        reload: () => {
-            void refetchList();
-            void refetchCount();
+        reload: async () => {
+            const [listOutcome] = await Promise.all([reloadListFromStart(), refetchCount()]);
+            return listOutcome;
         },
     };
 };
