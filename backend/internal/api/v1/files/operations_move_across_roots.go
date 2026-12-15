@@ -54,6 +54,11 @@ func (s *Service) moveAcrossRoots(sourceFile FileDto, resolvedSourcePath string,
 		return "", newFileOperationError(http.StatusInternalServerError, "ERROR_MOVE_VERIFY_FAILED", err)
 	}
 
+	if err := preserveModTimes(sourceContentPath(sourceFile, resolvedSourcePath), resolvedSourcePath, copiedPath, coldDescendants); err != nil {
+		s.discardCopiedDestinationWhenSourceIsIntact(sourceFile, resolvedSourcePath, copiedPath, coldDescendants)
+		return "", newFileOperationError(http.StatusInternalServerError, "ERROR_MOVE_FAILED", err)
+	}
+
 	if err := os.RemoveAll(sourceContentPath(sourceFile, resolvedSourcePath)); err != nil {
 		s.discardCopiedDestinationWhenSourceIsIntact(sourceFile, resolvedSourcePath, copiedPath, coldDescendants)
 		return "", newFileOperationError(http.StatusInternalServerError, "ERROR_DELETE_FAILED", err)
@@ -115,6 +120,39 @@ func (s *Service) removeColdDescendantBytes(coldDescendants []FileModel) {
 			s.logSyncFailure("MoveAcrossRoots", coldDescendant.PhysicalPath.String, err)
 		}
 	}
+}
+
+func preserveModTimes(sourceBytesPath string, resolvedSourcePath string, destinationPath string, coldDescendants []FileModel) error {
+	err := filepath.WalkDir(sourceBytesPath, func(path string, entry fs.DirEntry, walkErr error) error {
+		if walkErr != nil || entry.IsDir() {
+			return walkErr
+		}
+		relativePath, err := filepath.Rel(sourceBytesPath, path)
+		if err != nil {
+			return err
+		}
+		return copyModTime(path, filepath.Join(destinationPath, relativePath))
+	})
+	if err != nil {
+		return err
+	}
+
+	directoryPrefix := resolvedSourcePath + string(filepath.Separator)
+	for _, coldDescendant := range coldDescendants {
+		relativePath := strings.TrimPrefix(coldDescendant.Path, directoryPrefix)
+		if err := copyModTime(coldDescendant.PhysicalPath.String, filepath.Join(destinationPath, relativePath)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func copyModTime(sourcePath string, destinationPath string) error {
+	sourceInfo, err := os.Stat(sourcePath)
+	if err != nil {
+		return err
+	}
+	return os.Chtimes(destinationPath, sourceInfo.ModTime(), sourceInfo.ModTime())
 }
 
 func (s *Service) verifyCopiedContent(sourceFile FileDto, resolvedSourcePath string, destinationPath string, coldDescendants []FileModel) error {
