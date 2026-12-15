@@ -89,9 +89,9 @@ func TestConfigurationServiceUpdateSettingsPersistsNormalizedState(t *testing.T)
 
 	settings, err := service.UpdateSettings(UpdateSettingsRequest{
 		Indexing: &IndexingSettingsRequest{
-			ScanOnStartup:    false,
-			ExtractMetadata:  true,
-			GeneratePreviews: false,
+			ScanOnStartup:    boolPtr(false),
+			ExtractMetadata:  boolPtr(true),
+			GeneratePreviews: boolPtr(false),
 		},
 		Players: &PlayerSettingsRequest{
 			RememberMusicQueue:    true,

@@ -120,10 +120,9 @@ type CapturesSettingsRequest struct {
 }
 
 type IndexingSettingsRequest struct {
-	ScanOnStartup    bool `json:"scan_on_startup"`
-	ExtractMetadata  bool `json:"extract_metadata"`
-	GeneratePreviews bool `json:"generate_previews"`
-
+	ScanOnStartup     *bool `json:"scan_on_startup"`
+	ExtractMetadata   *bool `json:"extract_metadata"`
+	GeneratePreviews  *bool `json:"generate_previews"`
 	IndexDocumentText *bool `json:"index_document_text"`
 	ScanIntervalHours *int  `json:"scan_interval_hours"`
 }

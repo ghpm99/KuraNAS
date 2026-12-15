@@ -54,4 +54,4 @@ Spec: [`docs/especificacao/07-documentos.md`](../especificacao/07-documentos.md)
 
 ## Achados fora do escopo
 - `PUT /configuration/settings` parcial (`{"indexing":{"index_document_text":false}}`) zerou `scan_on_startup`, `extract_metadata` e `generate_previews`, que estavam ligados (visto na verificação da 04, 2026-12-15). Atualização parcial não pode desligar o que não foi enviado — vira sub-item 04.1.
-  - [ ] 04.1. `PUT /configuration/settings` preserva os campos de indexação não enviados — `00/RN-52`, spec 21.
+  - [x] 04.1. `PUT /configuration/settings` preserva os campos de indexação não enviados — `00/RN-52`, spec 21. `scan_on_startup`, `extract_metadata` e `generate_previews` passam a ser opcionais no pedido (como `index_document_text` e `scan_interval_hours` já eram): ausentes mantêm o valor salvo. Contrato só cresce — o web manda o grupo inteiro e continua igual; o Android não grava preferências. Teste decodifica `{"indexing":{"index_document_text":true}}` sobre um documento salvo com valores não padrão e confere que nada mais muda. Verificado no backend local: PUT parcial → 200 e as preferências de indexação idênticas antes e depois.

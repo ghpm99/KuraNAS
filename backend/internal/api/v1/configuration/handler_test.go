@@ -299,7 +299,7 @@ func TestUpdateSettingsHandlerDecodesNestedPayload(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("expected 200, got %d: %s", rec.Code, rec.Body.String())
 	}
-	if !captured.Indexing.ScanOnStartup || captured.Indexing.ExtractMetadata || !captured.Indexing.GeneratePreviews {
+	if !derefBool(captured.Indexing.ScanOnStartup, false) || derefBool(captured.Indexing.ExtractMetadata, true) || !derefBool(captured.Indexing.GeneratePreviews, false) {
 		t.Fatalf("indexing group did not decode: %+v", captured.Indexing)
 	}
 	if captured.Captures.SavePath != "/data/Capturas" {

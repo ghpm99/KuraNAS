@@ -156,7 +156,7 @@ func TestUpdateSettingsFullPayloadReplacesEveryGroup(t *testing.T) {
 	service := newServiceWithStoredDocument(t, storedNonDefaultDocument)
 
 	settings, err := service.UpdateSettings(UpdateSettingsRequest{
-		Indexing:   &IndexingSettingsRequest{ScanOnStartup: false, ExtractMetadata: true, GeneratePreviews: false, IndexDocumentText: boolPtr(true), ScanIntervalHours: intPtr(6)},
+		Indexing:   &IndexingSettingsRequest{ScanOnStartup: boolPtr(false), ExtractMetadata: boolPtr(true), GeneratePreviews: boolPtr(false), IndexDocumentText: boolPtr(true), ScanIntervalHours: intPtr(6)},
 		Captures:   &CapturesSettingsRequest{SavePath: "/data/new-captures"},
 		AI:         &AISettingsRequest{ImageClassification: true},
 		Players:    &PlayerSettingsRequest{ImageSlideshowSeconds: 4},
@@ -201,5 +201,23 @@ func TestUpdateSettingsHandlerDecodesEmptyBodyAsNoGroups(t *testing.T) {
 	}
 	if request.Indexing != nil || request.Appearance != nil || request.Players != nil {
 		t.Fatalf("empty body must carry no groups: %s", encoded)
+	}
+}
+
+func TestUpdateSettingsIndexingKeyAloneKeepsOtherIndexingKeys(t *testing.T) {
+	service := newServiceWithStoredDocument(t, storedNonDefaultDocument)
+	request := decodeUpdateRequest(t, `{"indexing":{"index_document_text":true}}`)
+
+	settings, err := service.UpdateSettings(request)
+	if err != nil {
+		t.Fatalf("UpdateSettings returned error: %v", err)
+	}
+
+	indexing := settings.Indexing
+	if !indexing.IndexDocumentText {
+		t.Fatalf("index_document_text not applied: %+v", indexing)
+	}
+	if !indexing.ScanOnStartup || indexing.ExtractMetadata || !indexing.GeneratePreviews || indexing.ScanIntervalHours != 48 {
+		t.Fatalf("indexing keys not sent were changed: %+v", indexing)
 	}
 }

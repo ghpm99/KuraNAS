@@ -116,9 +116,9 @@ func (request UpdateSettingsRequest) applyTo(current settingsState) settingsStat
 
 func (request IndexingSettingsRequest) toState(current indexingSettingsState) indexingSettingsState {
 	state := indexingSettingsState{
-		ScanOnStartup:     request.ScanOnStartup,
-		ExtractMetadata:   request.ExtractMetadata,
-		GeneratePreviews:  request.GeneratePreviews,
+		ScanOnStartup:     derefBool(request.ScanOnStartup, current.ScanOnStartup),
+		ExtractMetadata:   derefBool(request.ExtractMetadata, current.ExtractMetadata),
+		GeneratePreviews:  derefBool(request.GeneratePreviews, current.GeneratePreviews),
 		IndexDocumentText: request.IndexDocumentText,
 		ScanIntervalHours: current.ScanIntervalHours,
 	}

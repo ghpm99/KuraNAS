@@ -70,8 +70,8 @@ func TestUpdateSettingsPersistsNewIndexingKeys(t *testing.T) {
 	disabled := false
 
 	updated, err := service.UpdateSettings(validUpdateRequest(IndexingSettingsRequest{
-		ExtractMetadata:   true,
-		GeneratePreviews:  true,
+		ExtractMetadata:   boolPtr(true),
+		GeneratePreviews:  boolPtr(true),
 		IndexDocumentText: &disabled,
 		ScanIntervalHours: intPtr(12),
 	}))
@@ -101,7 +101,7 @@ func TestUpdateSettingsWithoutNewIndexingKeysKeepsSavedValues(t *testing.T) {
 		t.Fatalf("first UpdateSettings returned error: %v", err)
 	}
 
-	updated, err := service.UpdateSettings(validUpdateRequest(IndexingSettingsRequest{ExtractMetadata: true}))
+	updated, err := service.UpdateSettings(validUpdateRequest(IndexingSettingsRequest{ExtractMetadata: boolPtr(true)}))
 	if err != nil {
 		t.Fatalf("second UpdateSettings returned error: %v", err)
 	}
@@ -193,8 +193,8 @@ func TestIndexingPreferencesReflectUpdateImmediately(t *testing.T) {
 
 	disabled := false
 	if _, err := service.UpdateSettings(validUpdateRequest(IndexingSettingsRequest{
-		ExtractMetadata:   true,
-		GeneratePreviews:  false,
+		ExtractMetadata:   boolPtr(true),
+		GeneratePreviews:  boolPtr(false),
 		IndexDocumentText: &disabled,
 		ScanIntervalHours: intPtr(6),
 	})); err != nil {
