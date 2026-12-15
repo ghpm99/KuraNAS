@@ -104,7 +104,7 @@ Upload e download estão em [03](03-transferencia-entre-dispositivos.md); favori
 
 ### Recentes
 
-- **RF-22** — Lista global dos arquivos abertos ou adicionados recentemente, paginada, ordenada do mais recente para o mais antigo.
+- **RF-22** — Duas listas globais, paginadas, do mais recente para o mais antigo, cada uma em sua aba e com o critério no nome: **Abertos recentemente** (pelo último acesso do dono) e **Adicionados ou modificados** (pela maior entre a data de adição e a de modificação, desempate por id, sem caminhos temporários de envio — o mesmo critério do bloco "Arquivos recentes" da [Home](14-home.md), RN-05). O "Ver todos" da Home e o link de recentes do Analytics abrem a segunda.
 
 ### Android
 

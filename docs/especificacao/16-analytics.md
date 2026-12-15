@@ -88,7 +88,7 @@ Um endpoint por informação (regra do projeto — não existe endpoint agregado
 - **Item de `/analytics/processing/failures`**: `file_id`, `name`, `stage` (`checksum`, `metadata`, `thumbnail`, `document_text`, `ai`), `error` (traduzido), `failed_at`. Filtro `stage`.
 - **`/analytics/processing/retry-failed`**: corpo opcional `{"stage": "thumbnail"}`; sem corpo, todas as etapas. Sem nenhuma falha → `200` com `{"job_id": null}`.
 - **"Reindexar" (RF-11)** usa `POST /indexing/reindex` ([21 §8](21-indexacao.md)).
-- **Links de RN-06**: maiores arquivos → `/analytics/largest` (tela desta spec, RF-07: lista paginada de `/files/top-files-by-size`); recentes → a tela Recentes de [02/RF-22](02-arquivos.md); pasta → a pasta em Arquivos ([02/RF-01](02-arquivos.md)); duplicados → `/analytics/duplicates` (RF-09); falhas → `/analytics/library` (RF-10), no bloco de falhas.
+- **Links de RN-06**: maiores arquivos → `/analytics/largest` (tela desta spec, RF-07: lista paginada de `/files/top-files-by-size`); recentes → a aba Adicionados ou modificados de [02/RF-22](02-arquivos.md); pasta → a pasta em Arquivos ([02/RF-01](02-arquivos.md)); duplicados → `/analytics/duplicates` (RF-09); falhas → `/analytics/library` (RF-10), no bloco de falhas.
 
 ## 8. Situação em 2026-11-25
 
