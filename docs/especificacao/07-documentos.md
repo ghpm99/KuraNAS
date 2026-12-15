@@ -84,7 +84,7 @@ Biblioteca de documentos (lista, filtros, ordenação), busca por nome e por con
 | GET | `/documents` | biblioteca paginada (RF-01, RF-03, RF-04) |
 | GET | `/documents/count` | total do filtro |
 | GET | `/documents/:file_id/index-state` | situação da indexação do texto (RN-07) |
-| POST | `/documents/:file_id/reindex` | reindexar o texto (RF-11) → `202` com `job_id` |
+| POST | `/documents/:file_id/reindex` | reindexar o texto (RF-11) → `202` com `job_id`; `409` com mensagem traduzida quando a indexação de texto de documentos está desligada nas preferências de indexação ([21](21-indexacao.md)) — nunca `202` com o job descartado em silêncio ([00/RN-33](00-padroes-transversais.md)) |
 | GET | `/documents/:file_id/text` | texto extraído para o leitor dos demais formatos (RF-10) |
 
 - **Parâmetros de `/documents` e `/documents/count`**: `format` (`pdf`, `text`, `spreadsheet`, `presentation`, `image`, `other`), `folder_id` (inclui subpastas — RF-05), `modified_from` e `modified_to` (data ISO), `favorites_only` (`true`), `index_state` (`indexed`, `partial`, `name_only`, `queued`, `failed`). `/documents` aceita ainda `page`, `page_size`, `sort` (`modified_at` — padrão —, `name`, `size`, `created_at`) e `order`. Valor inválido → `400` ([00/RN-52](00-padroes-transversais.md)).
