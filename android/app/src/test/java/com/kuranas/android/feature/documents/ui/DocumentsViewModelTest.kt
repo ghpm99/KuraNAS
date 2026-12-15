@@ -20,6 +20,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.slot
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -161,6 +162,39 @@ class DocumentsViewModelTest {
 
     private fun emptyFirstPage() {
         coEvery { repository.getDocuments(1, any(), any()) } returns AppResult.Success(ListPage(emptyList(), hasNext = false))
+    }
+
+    @Test
+    fun `a late count of the previous filter does not overwrite the total of the new one`() {
+        emptyFirstPage()
+        val allFormatsCount = CompletableDeferred<AppResult<Int>>()
+        coEvery { repository.getDocumentsCount(null, any()) } coAnswers { allFormatsCount.await() }
+        coEvery { repository.getDocumentsCount("pdf", any()) } returns AppResult.Success(5)
+        val viewModel = newViewModel().also { it.startIfNeeded() }
+
+        viewModel.selectFormat(DocumentFormatFilter.PDF)
+        allFormatsCount.complete(AppResult.Success(99))
+        scheduler.runCurrent()
+
+        assertEquals(5, viewModel.state.value.totalDocuments)
+    }
+
+    @Test
+    fun `a late list count does not overwrite the total of the search that replaced it`() {
+        emptyFirstPage()
+        val listCount = CompletableDeferred<AppResult<Int>>()
+        coEvery { repository.getDocumentsCount(any(), any()) } coAnswers { listCount.await() }
+        coEvery { repository.searchDocuments("termo", 1, any()) } returns AppResult.Success(ListPage(listOf(searchResult(1)), hasNext = false))
+        coEvery { repository.getSearchCount("termo", any()) } returns AppResult.Success(7)
+        val viewModel = newViewModel().also { it.startIfNeeded() }
+
+        viewModel.changeSearchText("termo")
+        scheduler.advanceTimeBy(SEARCH_DEBOUNCE_MILLIS)
+        scheduler.runCurrent()
+        listCount.complete(AppResult.Success(99))
+        scheduler.runCurrent()
+
+        assertEquals(7, viewModel.state.value.totalDocuments)
     }
 
     @Test

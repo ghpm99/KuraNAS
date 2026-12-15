@@ -67,6 +67,7 @@ class DocumentsViewModel @Inject constructor(
     private val activeQuery = MutableStateFlow("")
     private val preparingDocumentId = MutableStateFlow<Int?>(null)
     private var searchDebounceJob: Job? = null
+    private var totalJob: Job? = null
     private var hasStarted = false
 
     private val mutableEvents = MutableSharedFlow<DocumentsEvent>(extraBufferCapacity = 1)
@@ -189,8 +190,9 @@ class DocumentsViewModel @Inject constructor(
     }
 
     private fun loadTotal(query: String, format: String?) {
+        totalJob?.cancel()
         totalDocuments.value = null
-        viewModelScope.launch {
+        totalJob = viewModelScope.launch {
             val answer = if (query.isEmpty()) repository.getDocumentsCount(format) else repository.getSearchCount(query, format)
             totalDocuments.value = (answer as? AppResult.Success)?.data
         }
