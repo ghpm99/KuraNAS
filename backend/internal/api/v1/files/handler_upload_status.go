@@ -18,7 +18,7 @@ func (handler *Handler) GetUploadStatusHandler(c *gin.Context) {
 
 	status, err := handler.service.GetUploadSessionStatus(c.Param("upload_id"))
 	if err != nil {
-		handler.respondFileOperationError(c, loggerModel, err, "ERROR_UPLOAD_FAILED")
+		handler.respondTransferOperationError(c, loggerModel, err, "ERROR_UPLOAD_FAILED")
 		return
 	}
 

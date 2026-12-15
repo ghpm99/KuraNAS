@@ -26,7 +26,7 @@ Spec: [`docs/especificacao/03-transferencia-entre-dispositivos.md`](../especific
 ## Lacunas
 
 ### Backend
-- [ ] 01. Logs de erro de `files` com método, rota e status; 4xx esperados sem stack; sem log de banco por parte — E1, `00/RN-42`.
+- [x] 01. Logs de erro de `files` com método, rota e status; 4xx esperados sem stack; sem log de banco por parte — E1, `00/RN-42`. Rotas de transferência (`POST /files/upload`, `init`, `chunk`, `GET :upload_id`, `complete`, `DELETE`, download/blob, zip): `handler_transfer_error.go` loga 5xx com método, rota (`FullPath`), status, IP e stack e recusas esperadas (`FileOperationError` < 500, validação 400, offset 409) como `WARN` sem stack; o registro de banco é finalizado por `logger.FailedLog` + `UpdateLog`, sem passar por `CompleteWithErrorLog` (que duplicaria no arquivo). O chunk não grava mais no banco. Contrato HTTP igual. Os demais handlers do pacote seguem com `respondFileOperationError`. Testes capturam o log: 500 nas seis rotas com campos e stack e sem erro cru na resposta; recusas sem stack com o corpo de antes (inclusive `received_size`); chunk sem nenhuma chamada ao logger; lookup/abertura com erro genérico logam e 404 não. Verificado no backend local: chunk com sessão inválida e com offset -1 → 400 e `WARN transfer request refused method=POST path=/api/v1/files/upload/chunk status=400` sem stack; envio em partes completo (`init` → `chunk` → `complete`) sem nenhuma linha `UploadChunk` nova na tabela `log`; arquivo de teste removido.
 - [ ] 02. Download fora do gzip global — E2, `RN-19`, `CA-10`, `CA-12`.
 - [ ] 03. Zip: nome com minuto, falha no meio abortada, pasta vazia incluída — E3, `RN-20`, `CA-11`, `00/RN-27`.
 - [ ] 04. Resumo de quantidade e tamanho antes do zip — E4, `RF-10`.

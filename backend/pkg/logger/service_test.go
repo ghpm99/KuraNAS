@@ -150,3 +150,22 @@ func TestLoggerServiceCompleteHelpers(t *testing.T) {
 		t.Fatalf("unmet sql expectations: %v", err)
 	}
 }
+
+func TestFailedLogMarksLogFailedWithErrorAndEndTime(t *testing.T) {
+	pendingLog := LoggerModel{Name: "UploadChunk", Status: LogStatusPending}
+
+	failedLog := FailedLog(pendingLog, errors.New("disk full"))
+
+	if failedLog.Status != LogStatusFailed {
+		t.Fatalf("expected status failed, got %v", failedLog.Status)
+	}
+	if !failedLog.EndTime.Valid || failedLog.EndTime.Time.IsZero() {
+		t.Fatalf("expected valid EndTime, got %+v", failedLog.EndTime)
+	}
+	if !failedLog.ExtraData.Valid || !strings.Contains(failedLog.ExtraData.String, "disk full") {
+		t.Fatalf("expected error in extra data, got %+v", failedLog.ExtraData)
+	}
+	if pendingLog.Status != LogStatusPending {
+		t.Fatalf("input log must not be mutated")
+	}
+}

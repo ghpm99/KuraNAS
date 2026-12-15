@@ -38,8 +38,7 @@ func (handler *Handler) InitUploadHandler(c *gin.Context) {
 
 	var request initUploadRequest
 	if err := c.ShouldBindJSON(&request); err != nil || request.Size == nil {
-		handler.Logger.CompleteWithErrorLog(loggerModel, err)
-		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_INVALID_REQUEST")})
+		handler.refuseTransferRequest(c, loggerModel, http.StatusBadRequest, err, gin.H{"error": i18n.GetMessage("ERROR_INVALID_REQUEST")})
 		return
 	}
 
@@ -53,7 +52,7 @@ func (handler *Handler) InitUploadHandler(c *gin.Context) {
 		OnConflict:     UploadConflictPolicy(request.OnConflict),
 	})
 	if err != nil {
-		handler.respondFileOperationError(c, loggerModel, err, "ERROR_UPLOAD_FAILED")
+		handler.respondTransferOperationError(c, loggerModel, err, "ERROR_UPLOAD_FAILED")
 		return
 	}
 

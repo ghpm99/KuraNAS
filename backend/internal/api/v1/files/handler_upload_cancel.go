@@ -17,7 +17,7 @@ func (handler *Handler) CancelUploadHandler(c *gin.Context) {
 	}, nil)
 
 	if err := handler.service.CancelUpload(c.Param("upload_id")); err != nil {
-		handler.respondFileOperationError(c, loggerModel, err, "ERROR_UPLOAD_FAILED")
+		handler.respondTransferOperationError(c, loggerModel, err, "ERROR_UPLOAD_FAILED")
 		return
 	}
 

@@ -55,7 +55,7 @@ func (handler *Handler) DownloadZipHandler(c *gin.Context) {
 
 	for _, file := range selectedFiles {
 		if file.Type == Directory {
-			handler.addFolderToZip(writer, file, file.Name+"/")
+			handler.addFolderToZip(c, writer, file, file.Name+"/")
 			continue
 		}
 		handler.addFileToZip(writer, file, file.Name)
@@ -66,7 +66,7 @@ func (handler *Handler) streamFolderAsZip(c *gin.Context, folder FileDto) {
 	writer := beginZipResponse(c, folder.Name+".zip")
 	defer writer.archive.Close()
 
-	handler.addFolderToZip(writer, folder, "")
+	handler.addFolderToZip(c, writer, folder, "")
 }
 
 func beginZipResponse(c *gin.Context, archiveName string) *zipArchiveWriter {
@@ -115,13 +115,13 @@ func parseDownloadIds(c *gin.Context) ([]int, bool) {
 	return fileIds, true
 }
 
-func (handler *Handler) addFolderToZip(writer *zipArchiveWriter, folder FileDto, entryPrefix string) {
+func (handler *Handler) addFolderToZip(c *gin.Context, writer *zipArchiveWriter, folder FileDto, entryPrefix string) {
 	folderPrefix := folder.Path + string(filepath.Separator)
 
 	for page := 1; ; page++ {
 		descendants, err := handler.service.GetFilesByPathPrefix(folderPrefix, page, zipDescendantsPageSize)
 		if err != nil {
-			applog.ErrorWithStack("files: zip folder listing failed", err, "folder", folder.Path)
+			logTransferServerError(c, "files: zip folder listing failed", err, "folder", folder.Path)
 			return
 		}
 

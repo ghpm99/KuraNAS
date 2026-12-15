@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"errors"
 	"mime"
-	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/i18n"
 	"nas-go/api/pkg/logger"
 	"nas-go/api/pkg/utils"
@@ -103,7 +102,7 @@ func (handler *Handler) serveFileById(c *gin.Context, logName string, logDescrip
 
 	file, err := handler.service.GetFileById(id)
 	if err != nil {
-		handler.Logger.CompleteWithErrorLog(loggerModel, err)
+		handler.Logger.UpdateLog(logger.FailedLog(loggerModel, err))
 		respondFileLookupError(c, err)
 		return
 	}
@@ -122,7 +121,7 @@ func (handler *Handler) serveFileById(c *gin.Context, logName string, logDescrip
 
 	content, err := os.Open(file.ResolveContentPath())
 	if err != nil {
-		handler.Logger.CompleteWithErrorLog(loggerModel, err)
+		handler.Logger.UpdateLog(logger.FailedLog(loggerModel, err))
 		respondContentOpenError(c, err)
 		return
 	}
@@ -160,7 +159,7 @@ func respondFileLookupError(c *gin.Context, err error) {
 		c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("ERROR_FILE_NOT_FOUND")})
 		return
 	}
-	applog.ErrorWithStack("files: lookup failed", err, "ip", c.ClientIP())
+	logTransferServerError(c, "files: lookup failed", err)
 	c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_INTERNAL")})
 }
 
@@ -169,7 +168,7 @@ func respondContentOpenError(c *gin.Context, err error) {
 		c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("ERROR_FILE_NOT_FOUND")})
 		return
 	}
-	applog.ErrorWithStack("files: open content failed", err, "ip", c.ClientIP())
+	logTransferServerError(c, "files: open content failed", err)
 	c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_INTERNAL")})
 }
 

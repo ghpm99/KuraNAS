@@ -66,8 +66,7 @@ func (handler *Handler) UploadFilesHandler(c *gin.Context) {
 
 	form, err := c.MultipartForm()
 	if err != nil {
-		handler.Logger.CompleteWithErrorLog(loggerModel, err)
-		c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_NO_FILES_UPLOADED")})
+		handler.refuseTransferRequest(c, loggerModel, http.StatusBadRequest, err, gin.H{"error": i18n.GetMessage("ERROR_NO_FILES_UPLOADED")})
 		return
 	}
 
@@ -75,8 +74,7 @@ func (handler *Handler) UploadFilesHandler(c *gin.Context) {
 	if raw := c.PostForm("target_folder_id"); raw != "" {
 		parsed, parseErr := strconv.Atoi(raw)
 		if parseErr != nil {
-			handler.Logger.CompleteWithErrorLog(loggerModel, parseErr)
-			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_INVALID_ID")})
+			handler.refuseTransferRequest(c, loggerModel, http.StatusBadRequest, parseErr, gin.H{"error": i18n.GetMessage("ERROR_INVALID_ID")})
 			return
 		}
 		targetFolderID = parsed
@@ -87,7 +85,7 @@ func (handler *Handler) UploadFilesHandler(c *gin.Context) {
 		RelativePaths: form.Value["relative_paths"],
 	})
 	if err != nil {
-		handler.respondFileOperationError(c, loggerModel, err, "ERROR_UPLOAD_FAILED")
+		handler.respondTransferOperationError(c, loggerModel, err, "ERROR_UPLOAD_FAILED")
 		return
 	}
 
