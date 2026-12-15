@@ -2,6 +2,7 @@ package files
 
 import (
 	"archive/zip"
+	"errors"
 	"fmt"
 	"io"
 	"nas-go/api/pkg/applog"
@@ -21,12 +22,15 @@ const (
 	zipDescendantsPageSize  = 500
 	zipArchiveContentType   = "application/zip"
 	zipDownloadNameTemplate = "kuranas-%s.zip"
-	zipDownloadTimeLayout   = "20060102-150405"
+	zipDownloadTimeLayout   = "20060102-1504"
 )
 
+var errZipEntryNotRegularFile = errors.New("not a readable regular file")
+
 type zipArchiveWriter struct {
-	archive       *zip.Writer
-	usedEntryName map[string]bool
+	archive        *zip.Writer
+	usedEntryName  map[string]bool
+	skippedEntries []string
 }
 
 func (handler *Handler) DownloadZipHandler(c *gin.Context) {
@@ -51,22 +55,71 @@ func (handler *Handler) DownloadZipHandler(c *gin.Context) {
 
 	archiveName := fmt.Sprintf(zipDownloadNameTemplate, time.Now().Format(zipDownloadTimeLayout))
 	writer := beginZipResponse(c, archiveName)
-	defer writer.archive.Close()
-
-	for _, file := range selectedFiles {
-		if file.Type == Directory {
-			handler.addFolderToZip(c, writer, file, file.Name+"/")
-			continue
-		}
-		handler.addFileToZip(writer, file, file.Name)
+	if err := handler.addSelectionToZip(writer, selectedFiles); err != nil {
+		abortZipStream(c, err)
+		return
 	}
+	finishZipStream(c, writer)
+}
+
+func (handler *Handler) addSelectionToZip(writer *zipArchiveWriter, selectedFiles []FileDto) error {
+	for _, file := range selectedFiles {
+		if err := handler.addSelectedItemToZip(writer, file); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (handler *Handler) addSelectedItemToZip(writer *zipArchiveWriter, file FileDto) error {
+	if file.Type != Directory {
+		return writer.addFile(file, file.Name)
+	}
+	folderEntryPrefix := file.Name + "/"
+	if err := writer.addFolderEntry(folderEntryPrefix); err != nil {
+		return err
+	}
+	return handler.addFolderToZip(writer, file, folderEntryPrefix)
 }
 
 func (handler *Handler) streamFolderAsZip(c *gin.Context, folder FileDto) {
 	writer := beginZipResponse(c, folder.Name+".zip")
-	defer writer.archive.Close()
+	if err := handler.addFolderToZip(writer, folder, ""); err != nil {
+		abortZipStream(c, err)
+		return
+	}
+	finishZipStream(c, writer)
+}
 
-	handler.addFolderToZip(c, writer, folder, "")
+func finishZipStream(c *gin.Context, writer *zipArchiveWriter) {
+	if err := writer.addSkippedEntriesReport(); err != nil {
+		abortZipStream(c, err)
+		return
+	}
+	if err := writer.archive.Close(); err != nil {
+		logTransferServerError(c, "files: zip close failed", err)
+	}
+}
+
+func abortZipStream(c *gin.Context, err error) {
+	logTransferServerError(c, "files: zip stream aborted", err)
+	closeConnectionWithoutFinishingResponse(c)
+}
+
+func closeConnectionWithoutFinishingResponse(c *gin.Context) {
+	unwrapper, canUnwrap := c.Writer.(interface{ Unwrap() http.ResponseWriter })
+	if !canUnwrap {
+		return
+	}
+	hijacker, canHijack := unwrapper.Unwrap().(http.Hijacker)
+	if !canHijack {
+		return
+	}
+	connection, _, err := hijacker.Hijack()
+	if err != nil {
+		return
+	}
+	connection.Close()
 }
 
 func beginZipResponse(c *gin.Context, archiveName string) *zipArchiveWriter {
@@ -115,42 +168,65 @@ func parseDownloadIds(c *gin.Context) ([]int, bool) {
 	return fileIds, true
 }
 
-func (handler *Handler) addFolderToZip(c *gin.Context, writer *zipArchiveWriter, folder FileDto, entryPrefix string) {
+func (handler *Handler) addFolderToZip(writer *zipArchiveWriter, folder FileDto, entryPrefix string) error {
 	folderPrefix := folder.Path + string(filepath.Separator)
 
 	for page := 1; ; page++ {
 		descendants, err := handler.service.GetFilesByPathPrefix(folderPrefix, page, zipDescendantsPageSize)
 		if err != nil {
-			logTransferServerError(c, "files: zip folder listing failed", err, "folder", folder.Path)
-			return
+			return fmt.Errorf("list folder %s: %w", folder.Path, err)
 		}
 
 		for _, descendant := range descendants.Items {
-			if descendant.Type != File || descendant.DeletedAt.HasValue || !strings.HasPrefix(descendant.Path, folderPrefix) {
-				continue
+			if err := writer.addDescendant(descendant, folderPrefix, entryPrefix); err != nil {
+				return err
 			}
-			relativePath := filepath.ToSlash(strings.TrimPrefix(descendant.Path, folderPrefix))
-			handler.addFileToZip(writer, descendant, entryPrefix+relativePath)
 		}
 
 		if !descendants.Pagination.HasNext {
-			return
+			return nil
 		}
 	}
 }
 
-func (handler *Handler) addFileToZip(writer *zipArchiveWriter, file FileDto, entryName string) {
+func (writer *zipArchiveWriter) addDescendant(descendant FileDto, folderPrefix string, entryPrefix string) error {
+	if descendant.DeletedAt.HasValue || !strings.HasPrefix(descendant.Path, folderPrefix) {
+		return nil
+	}
+	relativePath := filepath.ToSlash(strings.TrimPrefix(descendant.Path, folderPrefix))
+	if descendant.Type == Directory {
+		return writer.addFolderEntry(entryPrefix + relativePath + "/")
+	}
+	if descendant.Type != File {
+		return nil
+	}
+	return writer.addFile(descendant, entryPrefix+relativePath)
+}
+
+func (writer *zipArchiveWriter) addFolderEntry(entryName string) error {
+	if writer.usedEntryName[entryName] {
+		return nil
+	}
+	writer.usedEntryName[entryName] = true
+	_, err := writer.archive.CreateHeader(&zip.FileHeader{Name: entryName, Method: zip.Store})
+	if err != nil {
+		return fmt.Errorf("create folder entry %s: %w", entryName, err)
+	}
+	return nil
+}
+
+func (writer *zipArchiveWriter) addFile(file FileDto, entryName string) error {
 	content, err := os.Open(file.ResolveContentPath())
 	if err != nil {
-		applog.Warn("files: zip entry skipped, cannot open content", "path", file.Path, "error", err.Error())
-		return
+		writer.skipEntry(file, err)
+		return nil
 	}
 	defer content.Close()
 
 	contentInfo, err := content.Stat()
 	if err != nil || !contentInfo.Mode().IsRegular() {
-		applog.Warn("files: zip entry skipped, not a readable regular file", "path", file.Path)
-		return
+		writer.skipEntry(file, errZipEntryNotRegularFile)
+		return nil
 	}
 
 	entryWriter, err := writer.archive.CreateHeader(&zip.FileHeader{
@@ -159,13 +235,34 @@ func (handler *Handler) addFileToZip(writer *zipArchiveWriter, file FileDto, ent
 		Modified: contentInfo.ModTime(),
 	})
 	if err != nil {
-		applog.Warn("files: zip entry skipped, cannot create header", "path", file.Path, "error", err.Error())
-		return
+		return fmt.Errorf("create entry %s: %w", file.Path, err)
 	}
-
 	if _, err := io.Copy(entryWriter, content); err != nil {
-		applog.Warn("files: zip entry truncated, read failed", "path", file.Path, "error", err.Error())
+		return fmt.Errorf("copy entry %s: %w", file.Path, err)
 	}
+	return nil
+}
+
+func (writer *zipArchiveWriter) skipEntry(file FileDto, cause error) {
+	applog.Warn("files: zip entry skipped, content unreadable", "path", file.Path, "error", cause.Error())
+	writer.skippedEntries = append(writer.skippedEntries, file.Path)
+}
+
+func (writer *zipArchiveWriter) addSkippedEntriesReport() error {
+	if len(writer.skippedEntries) == 0 {
+		return nil
+	}
+	reportLines := append([]string{i18n.GetMessage("ZIP_SKIPPED_ENTRIES_HEADER"), ""}, writer.skippedEntries...)
+	entryWriter, err := writer.archive.CreateHeader(&zip.FileHeader{
+		Name:     writer.uniqueEntryName(i18n.GetMessage("ZIP_SKIPPED_ENTRIES_FILE_NAME")),
+		Method:   zip.Deflate,
+		Modified: time.Now(),
+	})
+	if err != nil {
+		return fmt.Errorf("create skipped entries report: %w", err)
+	}
+	_, err = io.WriteString(entryWriter, strings.Join(reportLines, "\n")+"\n")
+	return err
 }
 
 func (writer *zipArchiveWriter) uniqueEntryName(entryName string) string {

@@ -196,6 +196,7 @@ func TestDownloadFolderStreamsZipWithRelativeEntries(t *testing.T) {
 	}
 	entries := readZipEntries(t, recorder.Body.Bytes())
 	expected := map[string]string{"a.txt": "hot", "sub/b.txt": "nested", "c.txt": "cold"}
+	delete(entries, "ZIP_SKIPPED_ENTRIES_FILE_NAME")
 	if len(entries) != len(expected) {
 		t.Fatalf("unexpected entries %v", entries)
 	}
@@ -231,7 +232,7 @@ func TestDownloadZipCombinesFilesAndFolders(t *testing.T) {
 		t.Fatalf("unexpected archive name %q", params["filename"])
 	}
 	entries := readZipEntries(t, recorder.Body.Bytes())
-	expected := map[string]string{"loose.txt": "loose", "folder/inside.txt": "inside", "loose (2).txt": "other"}
+	expected := map[string]string{"loose.txt": "loose", "folder/": "", "folder/inside.txt": "inside", "loose (2).txt": "other"}
 	if len(entries) != len(expected) {
 		t.Fatalf("unexpected entries %v", entries)
 	}
