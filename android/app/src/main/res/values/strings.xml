@@ -465,4 +465,19 @@
     <string name="ingest_state_completed">Completed</string>
     <string name="ingest_state_failed">Failed</string>
     <string name="ingest_state_canceled">Canceled</string>
+    <string name="moment_just_now">just now</string>
+    <string name="moment_yesterday">yesterday</string>
+    <plurals name="moment_minutes_ago">
+        <item quantity="one">%d minute ago</item>
+        <item quantity="other">%d minutes ago</item>
+    </plurals>
+    <plurals name="moment_hours_ago">
+        <item quantity="one">%d hour ago</item>
+        <item quantity="other">%d hours ago</item>
+    </plurals>
+    <plurals name="moment_days_ago">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+
 </resources>

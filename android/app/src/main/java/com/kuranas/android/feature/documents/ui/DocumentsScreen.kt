@@ -64,6 +64,7 @@ import com.kuranas.android.core.ui.components.KNHeader
 import com.kuranas.android.core.ui.components.LoadingView
 import com.kuranas.android.core.ui.components.PagedListFooter
 import com.kuranas.android.core.ui.components.formatBytes
+import com.kuranas.android.core.ui.components.relativeMomentText
 import com.kuranas.android.core.ui.components.glass
 import com.kuranas.android.feature.files.data.download.toMessage
 import com.kuranas.android.feature.files.ui.ExternalDelivery
@@ -240,8 +241,9 @@ private fun DocumentRow(document: DocumentListItem, isPreparing: Boolean, onOpen
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            val modifiedText = relativeMomentText(document.timestamp)
             Text(
-                stringResource(R.string.documents_size_and_date, formatBytes(document.size), formatDocumentDate(document.timestamp)),
+                if (modifiedText.isEmpty()) formatBytes(document.size) else stringResource(R.string.documents_size_and_date, formatBytes(document.size), modifiedText),
                 style = MaterialTheme.typography.bodySmall,
             )
             document.pageNumber?.let { pageNumber ->
