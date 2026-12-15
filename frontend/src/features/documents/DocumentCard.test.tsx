@@ -88,3 +88,31 @@ describe('DocumentCard with interaction', () => {
         expect(screen.queryByText('DOCUMENTS_INDEX_STATE_INDEXED')).toBeNull();
     });
 });
+
+describe('DocumentCard modified date', () => {
+    beforeEach(() => {
+        window.document.documentElement.lang = 'pt-BR';
+    });
+
+    afterEach(() => {
+        window.document.documentElement.lang = '';
+    });
+
+    it('is relative within seven days and absolute after', () => {
+        const oldDocument = { ...(document as object), modified_at: '2024-01-15T12:00:00Z' };
+        const recentDocument = {
+            ...(document as object),
+            id: 2,
+            modified_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+        };
+        renderWithoutBackend(
+            <ul>
+                <DocumentCard document={oldDocument as never} />
+                <DocumentCard document={recentDocument as never} />
+            </ul>
+        );
+
+        expect(screen.getByText('15 de jan. de 2024')).toBeInTheDocument();
+        expect(screen.getByText('há 2 horas')).toBeInTheDocument();
+    });
+});

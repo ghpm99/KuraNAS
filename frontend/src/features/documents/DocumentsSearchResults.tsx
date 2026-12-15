@@ -4,7 +4,7 @@ import useI18n from '@/components/i18n/provider/i18nContext';
 import HighlightedText from '@/components/search/HighlightedText';
 import { formatDocumentSnippet } from '@/shared/utils/formatDocumentSnippet';
 import { formatSize } from '@/shared/utils/formatSize';
-import { formatDate } from '@/utils';
+import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
 import type { DocumentSearchResult } from '@/service/documents';
 import DocumentMenuButton from './DocumentMenuButton';
 import DocumentSelectionCheckbox from './DocumentSelectionCheckbox';
@@ -34,7 +34,7 @@ const DocumentsSearchResults = ({
                 const detailsText = [
                     result.parent_path,
                     formatSize(result.size ?? 0),
-                    result.updated_at ? formatDate(result.updated_at) : '',
+                    formatRelativeDate(result.updated_at),
                 ]
                     .filter(Boolean)
                     .join(' · ');

@@ -114,3 +114,38 @@ describe('DocumentRow with interaction', () => {
         expect(screen.queryByText('DOCUMENTS_INDEX_STATE_INDEXED')).toBeNull();
     });
 });
+
+describe('DocumentRow modified date', () => {
+    beforeEach(() => {
+        window.document.documentElement.lang = 'pt-BR';
+    });
+
+    afterEach(() => {
+        window.document.documentElement.lang = '';
+    });
+
+    it('is relative within seven days, in the app language', () => {
+        render(
+            <ul>
+                <DocumentRow
+                    document={{
+                        ...baseDocument,
+                        modified_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+                    }}
+                />
+            </ul>
+        );
+
+        expect(screen.getByText('há 2 horas')).toBeInTheDocument();
+    });
+
+    it('is absolute after seven days', () => {
+        render(
+            <ul>
+                <DocumentRow document={baseDocument} />
+            </ul>
+        );
+
+        expect(screen.getByText('5 de mar. de 2024')).toBeInTheDocument();
+    });
+});

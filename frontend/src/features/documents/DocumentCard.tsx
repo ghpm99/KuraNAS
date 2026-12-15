@@ -1,6 +1,6 @@
 import { Star } from 'lucide-react';
 import useI18n from '@/components/i18n/provider/i18nContext';
-import { formatDate } from '@/utils';
+import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
 import type { DocumentListItem } from '@/service/documents';
 import DocumentName from './DocumentName';
 import DocumentIndexStateBadge from './DocumentIndexStateBadge';
@@ -45,7 +45,7 @@ const DocumentCard = ({ document, interaction, href }: DocumentCardProps) => {
             </span>
             <DocumentIndexStateBadge indexState={document.index_state} />
             <span className={styles.footer}>
-                <span className={styles.modified}>{formatDate(document.modified_at)}</span>
+                <span className={styles.modified}>{formatRelativeDate(document.modified_at)}</span>
                 {interaction ? (
                     <span className={styles.actions}>
                         <DocumentStarButton

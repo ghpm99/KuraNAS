@@ -1,6 +1,6 @@
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { formatSize } from '@/shared/utils/formatSize';
-import { formatDate } from '@/utils';
+import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
 import type { DocumentListItem } from '@/service/documents';
 import DocumentName from './DocumentName';
 import DocumentIndexStateBadge from './DocumentIndexStateBadge';
@@ -45,7 +45,7 @@ const DocumentRow = ({ document, interaction, href }: DocumentRowProps) => {
                 {document.parent_path}
             </span>
             <span className={styles.size}>{formatSize(document.size)}</span>
-            <span className={styles.modified}>{formatDate(document.modified_at)}</span>
+            <span className={styles.modified}>{formatRelativeDate(document.modified_at)}</span>
             <span className={styles.actions}>
                 {interaction ? (
                     <>

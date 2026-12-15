@@ -130,3 +130,44 @@ describe('DocumentsSearchResults with interaction', () => {
         expect(screen.getByRole('link').contains(menuButton)).toBe(false);
     });
 });
+
+describe('DocumentsSearchResults modified date', () => {
+    beforeEach(() => {
+        window.document.documentElement.lang = 'pt-BR';
+    });
+
+    afterEach(() => {
+        window.document.documentElement.lang = '';
+    });
+
+    it('shows the update date relative within seven days and absolute after', () => {
+        renderInRouter(
+            <DocumentsSearchResults
+                query=""
+                results={[
+                    buildResult(),
+                    buildResult({
+                        file_id: 8,
+                        updated_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+                    }),
+                ]}
+                buildResultHref={buildHref}
+            />
+        );
+
+        expect(screen.getByText(/1 de mar\. de 2026/)).toBeInTheDocument();
+        expect(screen.getByText(/há 2 horas/)).toBeInTheDocument();
+    });
+
+    it('omits the date when the result has none', () => {
+        renderInRouter(
+            <DocumentsSearchResults
+                query=""
+                results={[buildResult({ updated_at: '' })]}
+                buildResultHref={buildHref}
+            />
+        );
+
+        expect(screen.getByText('/docs · 2.00 KB')).toBeInTheDocument();
+    });
+});
