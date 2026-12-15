@@ -102,10 +102,13 @@ Envio pela web (arquivos e pastas), envio pelo Android (manual, por "Compartilha
 | POST | `/files/upload` | envio de um arquivo (multipart) |
 | GET | `/files/download/:id` | download com retomada |
 | GET | `/files/download-zip` | vários itens ou pasta |
+| GET | `/files/download-zip/summary` | quantidade e tamanho do que o zip vai conter (RF-10) |
 | GET | `/files/blob/:id` | conteúdo para visualização |
 | GET | `/ingest/targets` ou `/storage-roots` | destinos possíveis |
 
 **Já existe em `POST /files/upload`** (multipart, vários arquivos por requisição): parte `files`; campos `target_folder_id` (vazio ou 0 = raiz principal), `on_conflict` (`fail` — padrão —, `skip`, `replace`, `rename`) e `relative_paths` (lista paralela a `files`, para recriar subpastas). Resposta `202`: `{"message", "uploaded": [...], "job_id", "files": [{"name", "path", "status", "error"}]}` (`path` e `uploaded` com o caminho lógico, relativo à raiz, como no resto da API — nunca o caminho do disco), com `status` em `uploaded`, `skipped`, `replaced`, `renamed`, `conflict`, `failed`. `conflict` = nome já existe no destino com `on_conflict=fail`: nada é gravado e `error` traz o motivo; é o sinal para a web abrir o diálogo de conflito (RF-06) e reenviar com a política escolhida. O servidor não impõe limite de tamanho nesta rota e ela não muda; depois que o envio em partes existir, os clientes a usam só para arquivos de até 64 MB.
+
+**`GET /files/download-zip/summary`** — mesmos `ids` de `/files/download-zip` (lista separada por vírgula ou repetida; as mesmas validações: vazio ou inválido → `400`, acima de 1 000 → `400`, id inexistente ou excluído → `404`). Resposta `200`: `{"file_count", "total_size_bytes"}` com os arquivos que o zip vai conter — os selecionados e os descendentes das pastas selecionadas, cada arquivo contado uma vez. É o que a web consulta antes do zip para RF-10.
 
 **A criar** — envio em partes com retomada, para arquivos acima de 64 MB e para todo envio do Android em segundo plano. Segue o desenho de `/captures/upload/*`:
 
