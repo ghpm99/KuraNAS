@@ -307,6 +307,7 @@ func RegisterFilesRoutes(router *gin.RouterGroup, context *AppContext) {
 	files.GET("/blob/:id", context.Files.Handler.GetBlobFileHandler)
 	files.GET("/download/:id", context.Files.Handler.DownloadFileHandler)
 	files.GET("/download-zip", context.Files.Handler.DownloadZipHandler)
+	files.GET("/download-zip/summary", context.Files.Handler.GetDownloadZipSummaryHandler)
 	files.POST("/upload", context.Files.Handler.UploadFilesHandler)
 	files.POST("/upload/init", context.Files.Handler.InitUploadHandler)
 	files.POST("/upload/chunk", context.Files.Handler.UploadChunkHandler)

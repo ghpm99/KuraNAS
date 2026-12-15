@@ -67,6 +67,8 @@ func ensureTestIcons(t *testing.T) {
 type filesRepoMock struct {
 	db *database.DbContext
 
+	getDownloadSelectionSummaryFn func(fileIds []int) (DownloadSelectionSummary, error)
+
 	createFileFn                func(transaction *sql.Tx, file FileModel) (FileModel, error)
 	deleteFileByIDFn            func(transaction *sql.Tx, id int) error
 	getFileByIDFn               func(id int) (FileModel, bool, error)
@@ -226,6 +228,13 @@ func (m *filesRepoMock) GetDirectoryContentCounts(parentPaths []string) (map[str
 	}
 	return map[string]int{}, nil
 }
+func (m *filesRepoMock) GetDownloadSelectionSummary(fileIds []int) (DownloadSelectionSummary, error) {
+	if m.getDownloadSelectionSummaryFn != nil {
+		return m.getDownloadSelectionSummaryFn(fileIds)
+	}
+	return DownloadSelectionSummary{}, nil
+}
+
 func (m *filesRepoMock) GetFolderStats(descendantPathPrefix string) (FolderStatsDto, error) {
 	if m.getFolderStatsFn != nil {
 		return m.getFolderStatsFn(descendantPathPrefix)

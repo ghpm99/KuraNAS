@@ -82,6 +82,10 @@ func (m *filesHandlerServiceMock) GetFileStatByPath(path string) (FileStat, bool
 func (m *filesHandlerServiceMock) GetFileLocation(id int) (FileLocationDto, error) {
 	return FileLocationDto{FileID: id}, nil
 }
+func (m *filesHandlerServiceMock) GetDownloadZipSummary(fileIds []int) (DownloadZipSummaryDto, error) {
+	return DownloadZipSummaryDto{}, nil
+}
+
 func (m *filesHandlerServiceMock) GetFolderStats(id int) (FolderStatsDto, error) {
 	return FolderStatsDto{}, nil
 }
