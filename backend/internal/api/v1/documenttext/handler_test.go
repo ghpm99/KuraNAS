@@ -146,7 +146,7 @@ func TestSearchDocumentsHandlerUnknownFolderIsNotFound(t *testing.T) {
 	}
 }
 
-func TestSearchDocumentsHandlerAppliesDefaultsAndCapsPageSize(t *testing.T) {
+func TestSearchDocumentsHandlerAppliesDefaultsAndGeneralPageSizeCeiling(t *testing.T) {
 	service := &stubService{}
 
 	performSearchRequest(NewHandler(service), "q=contrato")
@@ -155,8 +155,18 @@ func TestSearchDocumentsHandlerAppliesDefaultsAndCapsPageSize(t *testing.T) {
 	}
 
 	performSearchRequest(NewHandler(service), "q=contrato&page_size=400")
-	if service.gotSearch.PageSize != maxSearchPageSize {
-		t.Fatalf("page size not capped: %d", service.gotSearch.PageSize)
+	if service.gotSearch.PageSize != 400 {
+		t.Fatalf("page size within the general ceiling was changed: %d", service.gotSearch.PageSize)
+	}
+
+	performSearchRequest(NewHandler(service), "q=contrato&page_size=9000")
+	if service.gotSearch.PageSize != utils.MaxPageSize {
+		t.Fatalf("page size not capped at the general ceiling: %d", service.gotSearch.PageSize)
+	}
+
+	performSearchRequest(NewHandler(service), "q=contrato&sort=relevance&order=desc")
+	if service.gotSearch.Query != "contrato" {
+		t.Fatalf("explicit relevance order rejected: %+v", service.gotSearch)
 	}
 }
 
@@ -174,6 +184,8 @@ func TestSearchDocumentsHandlerRejectsInvalidRequests(t *testing.T) {
 		"inverted range":   "q=contrato&modified_from=2026-02-01&modified_to=2026-01-01",
 		"invalid favorite": "q=contrato&favorites_only=talvez",
 		"invalid state":    "q=contrato&index_state=lento",
+		"unsupported sort": "q=contrato&sort=name",
+		"invalid order":    "q=contrato&order=asc",
 	}
 
 	for name, rawQuery := range testCases {

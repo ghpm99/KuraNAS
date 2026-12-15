@@ -15,7 +15,6 @@ import (
 
 const (
 	defaultSearchPageSize = 20
-	maxSearchPageSize     = 50
 	minQueryLength        = 2
 	maxQueryLength        = 200
 )
@@ -46,6 +45,14 @@ func (handler *Handler) SearchDocumentsHandler(c *gin.Context) {
 		respondDocumentBadRequest(c, filterErrorKey)
 		return
 	}
+	if !isSearchSortValid(c.Query("sort")) {
+		respondDocumentBadRequest(c, "ERROR_DOCUMENT_INVALID_SORT")
+		return
+	}
+	if !isSearchOrderValid(c.Query("order")) {
+		respondDocumentBadRequest(c, "ERROR_DOCUMENT_INVALID_ORDER")
+		return
+	}
 	page, pageSize, isPaginationValid := utils.ParsePagination(c, defaultSearchPageSize)
 	if !isPaginationValid {
 		return
@@ -56,7 +63,7 @@ func (handler *Handler) SearchDocumentsHandler(c *gin.Context) {
 		Filter:   filter,
 		FolderID: folderID,
 		Page:     page,
-		PageSize: min(pageSize, maxSearchPageSize),
+		PageSize: pageSize,
 	})
 	if errors.Is(err, ErrFolderNotFound) {
 		c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("ERROR_FILE_NOT_FOUND")})

@@ -21,7 +21,7 @@ Spec: [`docs/especificacao/07-documentos.md`](../especificacao/07-documentos.md)
 
 ### Backend
 - [x] 01. Logs de erro de `documenttext` com método, rota e status — `00/RN-42`. Os seis 500 do pacote (lista, busca, serviço ausente, estado, texto, reindexar) passam por `respondDocumentServerError`: log de arquivo com método, rota (`FullPath`), status, IP, erro e stack; o cliente segue com a mensagem traduzida. Teste captura o log de cada rota e confere os campos e que o erro cru não vaza na resposta.
-- [ ] 02. Busca valida `sort`/`order` com 400 e usa o teto geral de `page_size` — `00/RN-52`, `00/RN-08`.
+- [x] 02. Busca valida `sort`/`order` com 400 e usa o teto geral de `page_size` — `00/RN-52`, `00/RN-08`. A busca só ordena por relevância: aceita `sort` vazio ou `relevance` e `order` vazio ou `desc`; outro valor responde 400 traduzido (`ERROR_DOCUMENT_INVALID_SORT`/`_ORDER`) sem chamar o serviço. Sai o teto próprio de 50; vale o teto geral de 500 do `ParsePagination`. Nenhum cliente mandava `sort` na busca (web e Android conferidos).
 - [ ] 03. Contagem da busca `GET /documents/search/count` — E1, `07/RF-01`, `00/RN-06`.
 - [ ] 04. Reindexar com a preferência desligada responde erro traduzido em vez de 202 — E2, `07/RF-11`, `00/RN-33`.
 - [ ] 05. Teste Postgres: mover (na raiz e entre raízes) mantém o texto e o documento continua achado — `07/RN-08`, `CA-10`.
