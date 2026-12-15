@@ -21,6 +21,7 @@ import { documentToFileData, searchResultToFileData } from './documentFileAdapte
 import useDocumentItemInteractions from './useDocumentItemInteractions';
 import DocumentRow from './DocumentRow';
 import { viewportMediaQueries } from '@/theme/visualTokens';
+import DocumentsLibraryEmptyState from './DocumentsLibraryEmptyState';
 import DocumentsUploadActions from './DocumentsUploadActions';
 import DocumentsFolderPanel from './DocumentsFolderPanel';
 import DocumentsFilterBar from './DocumentsFilterBar';
@@ -259,11 +260,7 @@ const DocumentsScreenContent = () => {
                                         }
                                     />
                                 ) : (
-                                    <EmptyState
-                                        icon={<FileText size={32} aria-hidden="true" />}
-                                        title={t('DOCUMENTS_EMPTY_TITLE')}
-                                        description={t('DOCUMENTS_EMPTY_DESCRIPTION')}
-                                    />
+                                    <DocumentsLibraryEmptyState selectedFolderId={folderId} />
                                 )
                             }
                         >
