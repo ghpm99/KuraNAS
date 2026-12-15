@@ -72,7 +72,11 @@ describe('DocumentsScreen reload', () => {
             if (isReloadFailing) {
                 return Promise.reject({ response: { data: { error: 'banco indisponível' } } });
             }
-            return pageOf([documentNamed(3, 'nova.pdf'), documentNamed(1, 'primeira.pdf')], 1, true);
+            return pageOf(
+                [documentNamed(3, 'nova.pdf'), documentNamed(1, 'primeira.pdf')],
+                1,
+                true
+            );
         });
     };
 
