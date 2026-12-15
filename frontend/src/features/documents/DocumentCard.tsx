@@ -13,12 +13,12 @@ import styles from './DocumentCard.module.css';
 type DocumentCardProps = {
     document: DocumentListItem;
     interaction?: DocumentItemInteraction;
-    onOpen?: () => void;
+    href?: string;
 };
 
 const cardIconSize = 56;
 
-const DocumentCard = ({ document, interaction, onOpen }: DocumentCardProps) => {
+const DocumentCard = ({ document, interaction, href }: DocumentCardProps) => {
     const { t } = useI18n();
     const cardClassName = interaction?.isSelected
         ? `${styles.card} ${styles.cardSelected}`
@@ -38,7 +38,7 @@ const DocumentCard = ({ document, interaction, onOpen }: DocumentCardProps) => {
             <span className={styles.icon}>
                 <DocumentFormatIcon format={document.format} size={cardIconSize} />
             </span>
-            <DocumentName name={document.name} className={styles.name} onOpen={onOpen} />
+            <DocumentName name={document.name} className={styles.name} href={href} />
             <span className={styles.folder} title={document.parent_path}>
                 {document.parent_path}
             </span>

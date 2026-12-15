@@ -1,4 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { expectRendersWithoutBackend } from '@/shared/test/renderWithoutBackend';
 import type { DocumentSearchResult } from '@/service/documents';
 import DocumentsSearchResults from './DocumentsSearchResults';
@@ -16,19 +18,26 @@ const buildResult = (overrides: Partial<DocumentSearchResult> = {}): DocumentSea
     ...overrides,
 });
 
+const renderInRouter = (ui: ReactNode) => render(<MemoryRouter>{ui}</MemoryRouter>);
+
+const buildHref = (fileId: number, pageNumber?: number) =>
+    pageNumber === undefined
+        ? `/documents/view/${fileId}`
+        : `/documents/view/${fileId}?page=${pageNumber}`;
+
 describe('DocumentsSearchResults', () => {
     it('renders without props and without a backend', () => {
         expectRendersWithoutBackend(
-            <DocumentsSearchResults query="" results={[]} onOpenDocument={jest.fn()} />
+            <DocumentsSearchResults query="" results={[]} buildResultHref={buildHref} />
         );
     });
 
     it('highlights the name and the snippet and labels the page', () => {
-        render(
+        renderInRouter(
             <DocumentsSearchResults
                 query="contrato"
                 results={[buildResult()]}
-                onOpenDocument={jest.fn()}
+                buildResultHref={buildHref}
             />
         );
 
@@ -40,11 +49,11 @@ describe('DocumentsSearchResults', () => {
     });
 
     it('omits snippet and page label when the hit came from the name', () => {
-        render(
+        renderInRouter(
             <DocumentsSearchResults
                 query="contrato"
                 results={[buildResult({ snippet: '', page: null })]}
-                onOpenDocument={jest.fn()}
+                buildResultHref={buildHref}
             />
         );
 
@@ -52,21 +61,42 @@ describe('DocumentsSearchResults', () => {
         expect(screen.queryByText(/rescisão/)).toBeNull();
     });
 
-    it('opens the document with its page, or without one', () => {
-        const onOpenDocument = jest.fn();
-        render(
+    it('links each result to the viewer, with its page when it has one', () => {
+        renderInRouter(
             <DocumentsSearchResults
                 query="contrato"
                 results={[buildResult(), buildResult({ file_id: 8, name: 'b.txt', page: null })]}
-                onOpenDocument={onOpenDocument}
+                buildResultHref={buildHref}
             />
         );
 
-        const resultButtons = screen.getAllByRole('button');
-        resultButtons.forEach((resultButton) => fireEvent.click(resultButton));
+        const [pagedLink, plainLink] = screen.getAllByRole('link');
+        expect(pagedLink).toHaveAttribute('href', '/documents/view/7?page=3');
+        expect(plainLink).toHaveAttribute('href', '/documents/view/8');
+    });
 
-        expect(onOpenDocument).toHaveBeenNthCalledWith(1, 7, 3);
-        expect(onOpenDocument).toHaveBeenNthCalledWith(2, 8, undefined);
+    it('navigates to the viewer on a plain click', () => {
+        render(
+            <MemoryRouter initialEntries={['/documents']}>
+                <Routes>
+                    <Route
+                        path="/documents"
+                        element={
+                            <DocumentsSearchResults
+                                query="contrato"
+                                results={[buildResult()]}
+                                buildResultHref={buildHref}
+                            />
+                        }
+                    />
+                    <Route path="/documents/view/:fileId" element={<p>viewer screen</p>} />
+                </Routes>
+            </MemoryRouter>
+        );
+
+        fireEvent.click(screen.getByRole('link'));
+
+        expect(screen.getByText('viewer screen')).toBeInTheDocument();
     });
 });
 
@@ -80,23 +110,23 @@ describe('DocumentsSearchResults with interaction', () => {
             onOpenMenu: jest.fn(),
             onContextMenu: jest.fn(),
         };
-        const onOpenDocument = jest.fn();
-        render(
+        renderInRouter(
             <DocumentsSearchResults
                 query="contrato"
                 results={[buildResult()]}
-                onOpenDocument={onOpenDocument}
+                buildResultHref={buildHref}
                 getInteraction={() => interaction}
             />
         );
 
         fireEvent.click(screen.getByRole('checkbox'));
-        fireEvent.click(screen.getByRole('button', { name: 'FILES_ITEM_MENU' }));
+        const menuButton = screen.getByRole('button', { name: 'FILES_ITEM_MENU' });
+        fireEvent.click(menuButton);
         fireEvent.contextMenu(screen.getByRole('listitem'));
 
         expect(interaction.onToggleSelection).toHaveBeenCalledTimes(1);
         expect(interaction.onOpenMenu).toHaveBeenCalledTimes(1);
         expect(interaction.onContextMenu).toHaveBeenCalledTimes(1);
-        expect(onOpenDocument).not.toHaveBeenCalled();
+        expect(screen.getByRole('link').contains(menuButton)).toBe(false);
     });
 });

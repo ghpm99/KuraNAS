@@ -1,4 +1,5 @@
 import { FileText } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import HighlightedText from '@/components/search/HighlightedText';
 import { formatDocumentSnippet } from '@/shared/utils/formatDocumentSnippet';
@@ -13,14 +14,14 @@ import styles from './DocumentsSearchResults.module.css';
 type DocumentsSearchResultsProps = {
     query: string;
     results: DocumentSearchResult[];
-    onOpenDocument: (fileId: number, page?: number) => void;
+    buildResultHref: (fileId: number, page?: number) => string;
     getInteraction?: (result: DocumentSearchResult) => DocumentItemInteraction;
 };
 
 const DocumentsSearchResults = ({
     query,
     results,
-    onOpenDocument,
+    buildResultHref,
     getInteraction,
 }: DocumentsSearchResultsProps) => {
     const { t } = useI18n();
@@ -52,10 +53,9 @@ const DocumentsSearchResults = ({
                                 onToggle={interaction.onToggleSelection}
                             />
                         ) : null}
-                        <button
-                            type="button"
+                        <Link
+                            to={buildResultHref(result.file_id, pageNumber)}
                             className={styles.result}
-                            onClick={() => onOpenDocument(result.file_id, pageNumber)}
                         >
                             <FileText size={18} className={styles.icon} aria-hidden="true" />
                             <span className={styles.body}>
@@ -74,7 +74,7 @@ const DocumentsSearchResults = ({
                                     {t('DOCUMENTS_SEARCH_PAGE', { page: String(pageNumber) })}
                                 </span>
                             ) : null}
-                        </button>
+                        </Link>
                         {interaction ? (
                             <DocumentMenuButton
                                 documentName={result.name}

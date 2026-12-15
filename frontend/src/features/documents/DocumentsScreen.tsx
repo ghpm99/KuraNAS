@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { Button, Drawer, ToggleButton, ToggleButtonGroup, useMediaQuery } from '@mui/material';
 import { FileText, Folder, LayoutGrid, List, RefreshCw } from 'lucide-react';
 import useI18n from '@/components/i18n/provider/i18nContext';
@@ -51,7 +51,6 @@ const DocumentsScreenContent = () => {
         setFolderId,
         resetFilters,
     } = useDocumentsFilters();
-    const navigate = useNavigate();
     const location = useLocation();
     const { inputValue, setInputValue, activeQuery, clearQuery } = useFileSearchQuery({
         shouldAlwaysReplaceHistory: true,
@@ -92,9 +91,8 @@ const DocumentsScreenContent = () => {
         [isSearching, search.results, documents]
     );
 
-    const openDocument = (fileId: number, pageNumber?: number) => {
-        navigate(buildDocumentViewerUrl(fileId, location.search, pageNumber));
-    };
+    const buildViewerHref = (fileId: number, pageNumber?: number) =>
+        buildDocumentViewerUrl(fileId, location.search, pageNumber);
 
     const changeViewMode = (nextViewMode: DocumentsViewMode | null) => {
         if (!nextViewMode) return;
@@ -224,7 +222,7 @@ const DocumentsScreenContent = () => {
                                 <DocumentsSearchResults
                                     query={activeQuery}
                                     results={search.results}
-                                    onOpenDocument={openDocument}
+                                    buildResultHref={buildViewerHref}
                                     getInteraction={(result) =>
                                         interactionFor(searchResultToFileData(result))
                                     }
@@ -278,7 +276,7 @@ const DocumentsScreenContent = () => {
                                             interaction={interactionFor(
                                                 documentToFileData(document)
                                             )}
-                                            onOpen={() => openDocument(document.id)}
+                                            href={buildViewerHref(document.id)}
                                         />
                                     ))}
                                 </ul>
@@ -291,7 +289,7 @@ const DocumentsScreenContent = () => {
                                             interaction={interactionFor(
                                                 documentToFileData(document)
                                             )}
-                                            onOpen={() => openDocument(document.id)}
+                                            href={buildViewerHref(document.id)}
                                         />
                                     ))}
                                 </ul>

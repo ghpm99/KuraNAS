@@ -39,23 +39,24 @@ describe('DocumentRow', () => {
         expect(screen.queryByLabelText('DOCUMENTS_STARRED')).toBeNull();
     });
 
-    it('opens the document from its name only when an open handler is given', () => {
-        const onOpen = jest.fn();
+    it('links the name to the viewer only when an href is given', () => {
         const { rerender } = renderWithoutBackend(
             <ul>
-                <DocumentRow document={baseDocument} onOpen={onOpen} />
+                <DocumentRow document={baseDocument} href="/documents/view/1?from=format%3Dpdf" />
             </ul>
         );
 
-        fireEvent.click(screen.getByRole('button', { name: 'escritura.pdf' }));
-        expect(onOpen).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('link', { name: 'escritura.pdf' })).toHaveAttribute(
+            'href',
+            '/documents/view/1?from=format%3Dpdf'
+        );
 
         rerender(
             <ul>
                 <DocumentRow document={baseDocument} />
             </ul>
         );
-        expect(screen.queryByRole('button', { name: 'escritura.pdf' })).toBeNull();
+        expect(screen.queryByRole('link', { name: 'escritura.pdf' })).toBeNull();
     });
 
     it('shows the star only for starred documents', () => {

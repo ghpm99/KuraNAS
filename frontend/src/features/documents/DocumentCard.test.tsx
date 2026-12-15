@@ -21,13 +21,15 @@ describe('DocumentCard', () => {
         expect(screen.getByLabelText('DOCUMENTS_STARRED')).toBeInTheDocument();
     });
 
-    it('opens the document from its name when an open handler is given', () => {
-        const onOpen = jest.fn();
-        renderWithoutBackend(<DocumentCard document={document} onOpen={onOpen} />);
+    it('links the name to the viewer when an href is given', () => {
+        renderWithoutBackend(
+            <DocumentCard document={document} href="/documents/view/1?from=format%3Dpdf" />
+        );
 
-        fireEvent.click(screen.getByRole('button', { name: 'relatorio.pdf' }));
-
-        expect(onOpen).toHaveBeenCalledTimes(1);
+        expect(screen.getByRole('link', { name: 'relatorio.pdf' })).toHaveAttribute(
+            'href',
+            '/documents/view/1?from=format%3Dpdf'
+        );
     });
 
     it('omits the star when not starred', () => {

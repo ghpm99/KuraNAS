@@ -1,14 +1,12 @@
-.openButton {
-    padding: 0;
-    border: 0;
-    background: none;
+.openLink {
     color: inherit;
     font: inherit;
     text-align: left;
+    text-decoration: none;
     cursor: pointer;
 }
 
-.openButton:hover,
-.openButton:focus-visible {
+.openLink:hover,
+.openLink:focus-visible {
     text-decoration: underline;
 }

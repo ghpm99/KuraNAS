@@ -9,13 +9,6 @@ jest.mock('@/service', () => ({
     apiBase: { get: (...args: unknown[]) => mockGet(...args) },
 }));
 
-const mockNavigate = jest.fn();
-
-jest.mock('react-router-dom', () => ({
-    ...jest.requireActual('react-router-dom'),
-    useNavigate: () => mockNavigate,
-}));
-
 const pagination = { page: 1, page_size: 20, has_next: false, has_prev: false };
 
 const listItem = {
@@ -186,22 +179,25 @@ describe('DocumentsScreen search', () => {
         expect(screen.getByText('DOCUMENTS_SEARCH_PAGE')).toBeInTheDocument();
     });
 
-    it('opens the result in the viewer keeping the list URL and the page', async () => {
+    it('links the result to the viewer keeping the list URL and the page', async () => {
         routeRequests();
         renderWithoutBackend(<DocumentsScreen />, ['/documents?q=contrato']);
 
         await screen.findByText('DOCUMENTS_SEARCH_PAGE');
-        fireEvent.click(screen.getByRole('button', { name: /DOCUMENTS_SEARCH_PAGE/ }));
 
-        expect(mockNavigate).toHaveBeenCalledWith('/documents/view/9?from=q%3Dcontrato&page=4');
+        expect(screen.getByRole('link', { name: /DOCUMENTS_SEARCH_PAGE/ })).toHaveAttribute(
+            'href',
+            '/documents/view/9?from=q%3Dcontrato&page=4'
+        );
     });
 
-    it('opens a listed document in the viewer carrying the list URL', async () => {
+    it('links a listed document to the viewer carrying the list URL', async () => {
         routeRequests();
         renderWithoutBackend(<DocumentsScreen />, ['/documents?format=pdf']);
 
-        fireEvent.click(await screen.findByRole('button', { name: 'lista.pdf' }));
-
-        expect(mockNavigate).toHaveBeenCalledWith('/documents/view/1?from=format%3Dpdf');
+        expect(await screen.findByRole('link', { name: 'lista.pdf' })).toHaveAttribute(
+            'href',
+            '/documents/view/1?from=format%3Dpdf'
+        );
     });
 });

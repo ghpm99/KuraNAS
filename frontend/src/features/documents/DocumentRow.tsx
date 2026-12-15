@@ -13,10 +13,10 @@ import styles from './DocumentRow.module.css';
 type DocumentRowProps = {
     document: DocumentListItem;
     interaction?: DocumentItemInteraction;
-    onOpen?: () => void;
+    href?: string;
 };
 
-const DocumentRow = ({ document, interaction, onOpen }: DocumentRowProps) => {
+const DocumentRow = ({ document, interaction, href }: DocumentRowProps) => {
     const { t } = useI18n();
     const rowClassName = interaction?.isSelected
         ? `${styles.row} ${styles.rowSelected}`
@@ -36,7 +36,7 @@ const DocumentRow = ({ document, interaction, onOpen }: DocumentRowProps) => {
             <span className={styles.icon}>
                 <DocumentFormatIcon format={document.format} />
             </span>
-            <DocumentName name={document.name} className={styles.name} onOpen={onOpen} />
+            <DocumentName name={document.name} className={styles.name} href={href} />
             <span className={styles.folder} title={document.parent_path}>
                 {document.parent_path}
             </span>

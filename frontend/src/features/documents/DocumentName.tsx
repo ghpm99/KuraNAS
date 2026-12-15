@@ -1,13 +1,14 @@
+import { Link } from 'react-router-dom';
 import styles from './DocumentName.module.css';
 
 type DocumentNameProps = {
     name: string;
     className?: string;
-    onOpen?: () => void;
+    href?: string;
 };
 
-const DocumentName = ({ name, className, onOpen }: DocumentNameProps) => {
-    if (!onOpen) {
+const DocumentName = ({ name, className, href }: DocumentNameProps) => {
+    if (!href) {
         return (
             <span className={className} title={name}>
                 {name}
@@ -16,14 +17,9 @@ const DocumentName = ({ name, className, onOpen }: DocumentNameProps) => {
     }
 
     return (
-        <button
-            type="button"
-            className={`${className ?? ''} ${styles.openButton}`}
-            title={name}
-            onClick={onOpen}
-        >
+        <Link to={href} className={`${className ?? ''} ${styles.openLink}`} title={name}>
             {name}
-        </button>
+        </Link>
     );
 };
 
