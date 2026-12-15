@@ -223,7 +223,7 @@ describe('components/home/HomeScreen over the HTTP layer', () => {
         expect(viewAllHrefOfBlock('VIDEO_CONTINUE_WATCHING')).toBe('/videos/continue');
         expect(viewAllHrefOfBlock('HOME_CONTINUE_LISTENING')).toBe('/music');
         expect(viewAllHrefOfBlock('HOME_RECENT_PHOTOS')).toBe('/images');
-        expect(viewAllHrefOfBlock('RECENT_FILES')).toBe('/files?filter=recent');
+        expect(viewAllHrefOfBlock('RECENT_FILES')).toBe('/files?filter=changed');
         expect(viewAllHrefOfBlock('STARRED_FILES')).toBe('/favorites');
     });
 

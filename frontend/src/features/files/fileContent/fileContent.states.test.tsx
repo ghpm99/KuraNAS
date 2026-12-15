@@ -159,6 +159,12 @@ describe('FileContent states', () => {
         expect(screen.getByText('FILES_EMPTY_RECENT_TITLE')).toBeInTheDocument();
     });
 
+    it('shows the empty added or changed state', () => {
+        renderContent({ fileListFilter: 'changed' });
+
+        expect(screen.getByText('FILES_EMPTY_CHANGED_TITLE')).toBeInTheDocument();
+    });
+
     it('shows the generic empty state at the root', () => {
         renderContent();
 

@@ -77,7 +77,7 @@ export type FileContextType = {
 
 export type PaginationResponse = Pagination<FileData>;
 
-export type FileListCategoryType = 'all' | 'recent' | 'starred';
+export type FileListCategoryType = 'all' | 'changed' | 'recent' | 'starred';
 
 const FileContext = createContext<FileContextType | undefined>(undefined);
 

@@ -1,6 +1,6 @@
 import type { FileListCategoryType } from '@/features/files/providers/fileProvider/fileContext';
 
-const filtersSelectableByUrl: FileListCategoryType[] = ['recent', 'starred'];
+const filtersSelectableByUrl: FileListCategoryType[] = ['changed', 'recent', 'starred'];
 
 export const fileListFilterSearchParam = 'filter';
 

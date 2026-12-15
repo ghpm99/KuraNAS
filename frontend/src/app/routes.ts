@@ -102,7 +102,7 @@ export const getAnalyticsRoute = (section: AnalyticsSection) => {
     return `${appRoutes.analytics}/${section}`;
 };
 
-export const getFilesRecentRoute = () => `${appRoutes.files}?filter=recent`;
+export const getFilesRecentlyChangedRoute = () => `${appRoutes.files}?filter=changed`;
 
 export const getAnalyticsImageDuplicatesRoute = () => `${appRoutes.analytics}?type=image`;
 

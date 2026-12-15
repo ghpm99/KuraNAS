@@ -138,6 +138,16 @@ export const getRecentlyAccessedFiles = async ({
     return response.data;
 };
 
+export const getRecentlyChangedFiles = async ({
+    page,
+    pageSize,
+}: FilesPageParams): Promise<FilePaginationResponse> => {
+    const response = await apiBase.get<FilePaginationResponse>('/files/recently-changed', {
+        params: { page, page_size: pageSize },
+    });
+    return response.data;
+};
+
 export const getRecentAccessByFileId = async (fileId: number): Promise<RecentAccessFile[]> => {
     const response = await apiBase.get<RecentAccessFile[]>(`/files/recent/${fileId}`);
     return response.data;

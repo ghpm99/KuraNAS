@@ -24,6 +24,7 @@ import useFileOperations from '@/features/files/fileActions/useFileOperations';
 import useCreateFolderFlow from '@/features/files/fileActions/useCreateFolderFlow';
 import ActionBarButton from './actionBarButton';
 import ActionBarMoreMenu, { type ActionBarMenuEntry } from './actionBarMoreMenu';
+import { getFileListTitleKey } from '@/features/files/files/fileListFilterTitleKey';
 import useActionBarLayout from './useActionBarLayout';
 
 export const ActionBar = () => {
@@ -43,12 +44,7 @@ export const ActionBar = () => {
     const { downloadFiles } = useFileOperations();
     const { isAvailable: isDetailsAvailable, openDetails } = useFileDetails();
     const { isIconOnly, isSecondaryCollapsed } = useActionBarLayout();
-    const currentListTitle =
-        fileListFilter === 'starred'
-            ? t('STARRED_FILES')
-            : fileListFilter === 'recent'
-              ? t('RECENT_FILES')
-              : t('FILES');
+    const currentListTitle = t(getFileListTitleKey(fileListFilter));
 
     const startActionOnOpenedItem = (action: 'move' | 'copy' | 'rename' | 'delete') => {
         if (!selectedItem) return;

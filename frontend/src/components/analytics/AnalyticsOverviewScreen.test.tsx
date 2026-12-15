@@ -135,7 +135,7 @@ describe('AnalyticsOverviewScreen', () => {
         renderScreen();
 
         fireEvent.click(screen.getByText('ANALYTICS_ACTION_VIEW_RECENT'));
-        expect(mockNavigate).toHaveBeenLastCalledWith('/files?filter=recent');
+        expect(mockNavigate).toHaveBeenLastCalledWith('/files?filter=changed');
 
         expect(mockNavigate).toHaveBeenCalledTimes(1);
     });

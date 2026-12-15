@@ -2,6 +2,7 @@ import { parseFileListFilter } from './fileListFilterFromSearch';
 
 describe('parseFileListFilter', () => {
     it.each([
+        ['?filter=changed', 'changed'],
         ['?filter=recent', 'recent'],
         ['?filter=starred', 'starred'],
     ])('reads %p as %p', (search, expectedFilter) => {

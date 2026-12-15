@@ -67,7 +67,7 @@ jest.mock('../i18n/provider/i18nContext', () => ({
             }
             const map: Record<string, string> = {
                 FILES: 'FILES',
-                RECENT_FILES: 'RECENT_FILES',
+                FILES_RECENTLY_OPENED: 'FILES_RECENTLY_OPENED',
                 STARRED_FILES: 'STARRED_FILES',
                 FILES_REINDEX_FOLDER: 'FILES_REINDEX_FOLDER',
                 FILES_MORE_ACTIONS: 'FILES_MORE_ACTIONS',
@@ -129,7 +129,7 @@ describe('components/actionBar', () => {
 
         render(<ActionBar />);
 
-        expect(screen.getByText('RECENT_FILES')).toBeInTheDocument();
+        expect(screen.getByText('FILES_RECENTLY_OPENED')).toBeInTheDocument();
         expect(screen.queryByRole('button', { name: 'MOVE' })).not.toBeInTheDocument();
 
         fireEvent.click(screen.getByRole('button', { name: 'NEW_FOLDER' }));

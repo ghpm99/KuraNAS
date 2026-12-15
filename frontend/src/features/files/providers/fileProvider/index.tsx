@@ -10,6 +10,7 @@ import {
     getFilesTree,
     getRecentAccessByFileId,
     getRecentlyAccessedFiles,
+    getRecentlyChangedFiles,
     getStarredFiles,
     moveFile as moveFileService,
     renameFile as renameFileService,
@@ -76,9 +77,9 @@ const fetchGlobalListing = (
     starredListing: StarredListingParams | null
 ): Promise<PaginationResponse> => {
     const params = { page, pageSize };
-    return filter === 'starred'
-        ? getStarredFiles({ ...params, ...starredListing })
-        : getRecentlyAccessedFiles(params);
+    if (filter === 'starred') return getStarredFiles({ ...params, ...starredListing });
+    if (filter === 'changed') return getRecentlyChangedFiles(params);
+    return getRecentlyAccessedFiles(params);
 };
 
 const FileProvider = ({ children }: { children: React.ReactNode }) => {

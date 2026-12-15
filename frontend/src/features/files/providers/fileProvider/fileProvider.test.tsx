@@ -32,6 +32,7 @@ const mockGetFileByPath = jest.fn<Promise<FileData | null>, [string]>();
 const mockGetFilesTree = jest.fn<Promise<PaginationResponse>, [any]>();
 const mockGetStarredFiles = jest.fn<Promise<PaginationResponse>, [any]>();
 const mockGetRecentlyAccessedFiles = jest.fn<Promise<PaginationResponse>, [any]>();
+const mockGetRecentlyChangedFiles = jest.fn<Promise<PaginationResponse>, [any]>();
 const mockGetRecentAccessByFileId = jest.fn<Promise<any[]>, [number]>();
 const mockSetFileStarred = jest.fn<
     Promise<{ id: number; starred: boolean }>,
@@ -55,6 +56,7 @@ jest.mock('@/service/files', () => ({
     getFilesTree: mockGetFilesTree,
     getStarredFiles: mockGetStarredFiles,
     getRecentlyAccessedFiles: mockGetRecentlyAccessedFiles,
+    getRecentlyChangedFiles: mockGetRecentlyChangedFiles,
     getRecentAccessByFileId: mockGetRecentAccessByFileId,
     setFileStarred: mockSetFileStarred,
     setFilesStarred: mockSetFilesStarred,
@@ -260,6 +262,7 @@ describe('FileProvider', () => {
         mockGetFilesTree.mockResolvedValue(makePaginationResponse([]));
         mockGetStarredFiles.mockResolvedValue(makePaginationResponse([]));
         mockGetRecentlyAccessedFiles.mockResolvedValue(makePaginationResponse([]));
+        mockGetRecentlyChangedFiles.mockResolvedValue(makePaginationResponse([]));
         mockGetRecentAccessByFileId.mockResolvedValue([]);
         mockGetFileByPath.mockResolvedValue(null);
         mockCreateFolder.mockResolvedValue(undefined);
@@ -920,6 +923,19 @@ describe('FileProvider', () => {
 
         await waitFor(() => expect(capturedContext!.files.map((file) => file.id)).toEqual([9]));
         expect(mockGetRecentlyAccessedFiles).toHaveBeenCalledWith({ page: 1, pageSize: 60 });
+    });
+
+    it('lists recently changed files globally in the changed view', async () => {
+        mockGetRecentlyChangedFiles.mockResolvedValue(makePaginationResponse([createNode(11)]));
+        renderProvider();
+        await waitFor(() => expect(capturedContext).not.toBeNull());
+
+        act(() => {
+            capturedContext!.setFileListFilter('changed');
+        });
+
+        await waitFor(() => expect(capturedContext!.files.map((file) => file.id)).toEqual([11]));
+        expect(mockGetRecentlyChangedFiles).toHaveBeenCalledWith({ page: 1, pageSize: 60 });
     });
 
     it('resolves the opened folder from a favorites deep link and keeps navigation inside favorites', async () => {

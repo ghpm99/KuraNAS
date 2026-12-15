@@ -4,6 +4,7 @@ import { FileType } from '@/utils';
 import { useCallback, useMemo, useState } from 'react';
 import useFileAncestors from '@/features/files/providers/fileProvider/useFileAncestors';
 import { findTrailById } from './fileNavigation';
+import { getFileListTitleKey } from './fileListFilterTitleKey';
 import { loadFilesViewMode, saveFilesViewMode, type FilesViewMode } from './filesViewModePreference';
 
 const primaryRootPath = '/';
@@ -30,15 +31,7 @@ const useFilesExplorerScreen = () => {
     }, []);
 
     const currentListTitle = useMemo(() => {
-        if (fileListFilter === 'starred') {
-            return t('STARRED_FILES');
-        }
-
-        if (fileListFilter === 'recent') {
-            return t('RECENT_FILES');
-        }
-
-        return t('FILES');
+        return t(getFileListTitleKey(fileListFilter));
     }, [fileListFilter, t]);
 
     const currentItems = useMemo(() => {

@@ -84,7 +84,7 @@ describe('useFilesExplorerScreen', () => {
         expect(result.current.currentListTitle).toBe('STARRED_FILES');
     });
 
-    it('returns RECENT_FILES title when filter is recent', () => {
+    it('returns FILES_RECENTLY_OPENED title when filter is recent', () => {
         mockUseFile.mockReturnValue({
             files: [rootDir],
             selectedItem: null,
@@ -92,7 +92,18 @@ describe('useFilesExplorerScreen', () => {
         });
 
         const { result } = renderHook(() => useFilesExplorerScreen());
-        expect(result.current.currentListTitle).toBe('RECENT_FILES');
+        expect(result.current.currentListTitle).toBe('FILES_RECENTLY_OPENED');
+    });
+
+    it('returns FILES_RECENTLY_CHANGED title when filter is changed', () => {
+        mockUseFile.mockReturnValue({
+            files: [rootDir],
+            selectedItem: null,
+            fileListFilter: 'changed',
+        });
+
+        const { result } = renderHook(() => useFilesExplorerScreen());
+        expect(result.current.currentListTitle).toBe('FILES_RECENTLY_CHANGED');
     });
 
     it('returns files as currentItems when no selectedItem', () => {

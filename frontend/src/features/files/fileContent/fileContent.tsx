@@ -24,6 +24,7 @@ import { countRenderedGridColumns } from '../shortcuts/fileItemFocus';
 import useFileBrowserShortcuts from '../shortcuts/useFileBrowserShortcuts';
 import FileCollectionEmptyState from './fileCollectionEmptyState';
 import FileListingSkeleton from './fileListingSkeleton';
+import { getFileListTitleKey } from '@/features/files/files/fileListFilterTitleKey';
 import styles from './fileContent.module.css';
 
 type ContextMenuState = { file: FileData; anchorPosition: FileContextMenuAnchor };
@@ -86,12 +87,7 @@ const FileContent = ({
     const [contextMenuState, setContextMenuState] = useState<ContextMenuState | null>(null);
     const listingStatus = searchListing?.status ?? status;
     const pagination = searchListing ?? { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage };
-    const currentListTitle =
-        fileListFilter === 'starred'
-            ? t('STARRED_FILES')
-            : fileListFilter === 'recent'
-              ? t('RECENT_FILES')
-              : t('FILES');
+    const currentListTitle = t(getFileListTitleKey(fileListFilter));
 
     const { startAction, dialogs: actionDialogs } = useFileActionFlow();
     const isViewingFile = selectedItem?.type === FileType.File;

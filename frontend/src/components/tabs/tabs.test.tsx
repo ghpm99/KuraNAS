@@ -58,9 +58,9 @@ describe('components/tabs', () => {
     it('switches to the clicked tab and keeps it selected', () => {
         renderFilesPage();
 
-        fireEvent.click(screen.getByRole('tab', { name: 'RECENT_FILES' }));
+        fireEvent.click(screen.getByRole('tab', { name: 'FILES_RECENTLY_OPENED' }));
 
-        expect(selectedTabName()).toBe('RECENT_FILES');
+        expect(selectedTabName()).toBe('FILES_RECENTLY_OPENED');
         expect(screen.getByLabelText('current-search')).toHaveTextContent('?filter=recent');
 
         fireEvent.click(screen.getByRole('tab', { name: 'STARRED_FILES' }));
@@ -69,9 +69,18 @@ describe('components/tabs', () => {
         expect(screen.getByLabelText('current-search')).toHaveTextContent('?filter=starred');
     });
 
+    it('switches to the added or changed tab and writes it to the url', () => {
+        renderFilesPage();
+
+        fireEvent.click(screen.getByRole('tab', { name: 'FILES_RECENTLY_CHANGED' }));
+
+        expect(selectedTabName()).toBe('FILES_RECENTLY_CHANGED');
+        expect(screen.getByLabelText('current-search')).toHaveTextContent('?filter=changed');
+    });
+
     it('going back to all removes the filter from the url', () => {
         renderFilesPage('/files?filter=recent');
-        expect(selectedTabName()).toBe('RECENT_FILES');
+        expect(selectedTabName()).toBe('FILES_RECENTLY_OPENED');
 
         fireEvent.click(screen.getByRole('tab', { name: 'ALL_FILES' }));
 
@@ -82,7 +91,7 @@ describe('components/tabs', () => {
     it('keeps other query parameters when switching tabs', () => {
         renderFilesPage('/files?sort=name');
 
-        fireEvent.click(screen.getByRole('tab', { name: 'RECENT_FILES' }));
+        fireEvent.click(screen.getByRole('tab', { name: 'FILES_RECENTLY_OPENED' }));
 
         expect(screen.getByLabelText('current-search')).toHaveTextContent(
             '?sort=name&filter=recent'

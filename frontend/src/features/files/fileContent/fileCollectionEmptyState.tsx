@@ -65,6 +65,14 @@ const FileCollectionEmptyState = ({
             />
         );
     }
+    if (fileListFilter === 'changed') {
+        return (
+            <EmptyState
+                title={t('FILES_EMPTY_CHANGED_TITLE')}
+                description={t('FILES_EMPTY_CHANGED_DESCRIPTION')}
+            />
+        );
+    }
     if (fileListFilter === 'recent') {
         return (
             <EmptyState

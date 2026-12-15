@@ -14,6 +14,7 @@ import {
     getStarredFiles,
     getStarredCounts,
     getRecentlyAccessedFiles,
+    getRecentlyChangedFiles,
     getLargestFilesPage,
     getRecentAccessByFileId,
     getFileByPath,
@@ -183,6 +184,18 @@ describe('service/files', () => {
 
         expect(mockedApi.get).toHaveBeenCalledWith('/files/recent-files', {
             params: { page: 1, page_size: 30 },
+        });
+        expect(result).toEqual(payload);
+    });
+
+    it('gets recently changed files from the global endpoint with pagination params', async () => {
+        const payload = { items: [], pagination: { page: 1 } };
+        mockedApi.get.mockResolvedValue({ data: payload });
+
+        const result = await getRecentlyChangedFiles({ page: 2, pageSize: 30 });
+
+        expect(mockedApi.get).toHaveBeenCalledWith('/files/recently-changed', {
+            params: { page: 2, page_size: 30 },
         });
         expect(result).toEqual(payload);
     });

@@ -1,4 +1,4 @@
-import { getFilesRecentRoute } from '@/app/routes';
+import { getFilesRecentlyChangedRoute } from '@/app/routes';
 import Button from '@/components/ui/Button/Button';
 import AnalyticsAIUsage from '@/components/analytics/AnalyticsAIUsage';
 import AnalyticsDuplicatesPreview from '@/components/analytics/AnalyticsDuplicatesPreview';
@@ -29,7 +29,7 @@ const AnalyticsOverviewScreen = () => {
             </div>
 
             <div className={styles.actions}>
-                <Button variant="secondary" onClick={() => navigate(getFilesRecentRoute())}>
+                <Button variant="secondary" onClick={() => navigate(getFilesRecentlyChangedRoute())}>
                     {t('ANALYTICS_ACTION_VIEW_RECENT')}
                 </Button>
             </div>

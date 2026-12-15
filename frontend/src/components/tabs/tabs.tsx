@@ -27,7 +27,8 @@ const Tabs = () => {
     return (
         <MuiTabs value={fileListFilter} onChange={(_, filter) => selectFilter(filter)}>
             <Tab label={t('ALL_FILES')} value="all" />
-            <Tab label={t('RECENT_FILES')} value="recent" />
+            <Tab label={t('FILES_RECENTLY_CHANGED')} value="changed" />
+            <Tab label={t('FILES_RECENTLY_OPENED')} value="recent" />
             <Tab label={t('STARRED_FILES')} value="starred" />
         </MuiTabs>
     );
