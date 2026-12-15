@@ -29,3 +29,11 @@ func (s *Service) GetRecentlyAccessedFiles(page int, pageSize int) (utils.Pagina
 	}
 	return s.toDtoPageWithCounts(models)
 }
+
+func (s *Service) GetRecentlyChangedFiles(page int, pageSize int) (utils.PaginationResponse[FileDto], error) {
+	models, err := s.Repository.GetRecentlyChangedFiles(page, pageSize)
+	if err != nil {
+		return utils.PaginationResponse[FileDto]{}, err
+	}
+	return s.toDtoPageWithCounts(models)
+}

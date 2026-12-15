@@ -26,6 +26,10 @@ func (handler *Handler) GetRecentlyAccessedFilesHandler(c *gin.Context) {
 	handler.serveFilesPage(c, "GetRecentlyAccessedFiles", "Fetching recently accessed files", handler.service.GetRecentlyAccessedFiles)
 }
 
+func (handler *Handler) GetRecentlyChangedFilesHandler(c *gin.Context) {
+	handler.serveFilesPage(c, "GetRecentlyChangedFiles", "Fetching recently added or modified files", handler.service.GetRecentlyChangedFiles)
+}
+
 func (handler *Handler) serveFilesPage(
 	c *gin.Context,
 	logName string,

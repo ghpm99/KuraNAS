@@ -163,6 +163,9 @@ func (m *filesRepoMock) GetRecentlyAccessedFiles(page int, pageSize int) (utils.
 	}
 	return utils.PaginationResponse[FileModel]{Items: []FileModel{}}, nil
 }
+func (m *filesRepoMock) GetRecentlyChangedFiles(page int, pageSize int) (utils.PaginationResponse[FileModel], error) {
+	return utils.PaginationResponse[FileModel]{Items: []FileModel{}}, nil
+}
 func (m *filesRepoMock) GetFilesByPathPrefix(prefix string, page int, pageSize int) (utils.PaginationResponse[FileModel], error) {
 	if m.getFilesByPathPrefixFn != nil {
 		return m.getFilesByPathPrefixFn(prefix, page, pageSize)

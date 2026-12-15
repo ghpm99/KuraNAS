@@ -22,6 +22,8 @@ type starredRecentServiceMock struct {
 	requestedListings []StarredListing
 	requestedRecent   [][2]int
 	starredPage       utils.PaginationResponse[FileDto]
+	changedPage       utils.PaginationResponse[FileDto]
+	requestedChanged  [][2]int
 	recentPage        utils.PaginationResponse[FileDto]
 	listingError      error
 }
@@ -37,12 +39,18 @@ func (m *starredRecentServiceMock) GetRecentlyAccessedFiles(page int, pageSize i
 	return m.recentPage, m.listingError
 }
 
+func (m *starredRecentServiceMock) GetRecentlyChangedFiles(page int, pageSize int) (utils.PaginationResponse[FileDto], error) {
+	m.requestedChanged = append(m.requestedChanged, [2]int{page, pageSize})
+	return m.changedPage, m.listingError
+}
+
 func newStarredRecentRouter(service *starredRecentServiceMock) *gin.Engine {
 	gin.SetMode(gin.TestMode)
 	handler := NewHandler(service, &filesRecentServiceMock{}, &filesLoggerMock{})
 	router := gin.New()
 	router.GET("/files/starred", handler.GetStarredFilesHandler)
 	router.GET("/files/recent-files", handler.GetRecentlyAccessedFilesHandler)
+	router.GET("/files/recently-changed", handler.GetRecentlyChangedFilesHandler)
 	return router
 }
 
@@ -193,5 +201,43 @@ func TestGetStarredFilesHandlerRejectsInvalidKindAndSort(t *testing.T) {
 		if recorder.Code != http.StatusBadRequest || len(service.requestedListings) != 0 {
 			t.Fatalf("%q: expected 400 without service call, got %d", query, recorder.Code)
 		}
+	}
+}
+
+func TestRecentlyChangedHandlerPassesPaginationAndReturnsPage(t *testing.T) {
+	service := &starredRecentServiceMock{
+		changedPage: utils.PaginationResponse[FileDto]{Items: []FileDto{{ID: 9, Name: "edited", Path: "/tmp/edited"}}},
+	}
+	router := newStarredRecentRouter(service)
+
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/files/recently-changed?page=2&page_size=4", nil))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d body=%s", recorder.Code, recorder.Body.String())
+	}
+	var body utils.PaginationResponse[FileDto]
+	if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil || len(body.Items) != 1 || body.Items[0].ID != 9 {
+		t.Fatalf("unexpected body %s err=%v", recorder.Body.String(), err)
+	}
+	if len(service.requestedChanged) != 1 || service.requestedChanged[0] != [2]int{2, 4} {
+		t.Fatalf("received %v", service.requestedChanged)
+	}
+}
+
+func TestRecentlyChangedHandlerRejectsInvalidPageAndMapsServiceError(t *testing.T) {
+	service := &starredRecentServiceMock{}
+	router := newStarredRecentRouter(service)
+
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/files/recently-changed?page=abc", nil))
+	if recorder.Code != http.StatusBadRequest || len(service.requestedChanged) != 0 {
+		t.Fatalf("expected 400 without service call, got %d", recorder.Code)
+	}
+
+	failing := newStarredRecentRouter(&starredRecentServiceMock{listingError: errors.New("db down")})
+	recorder = httptest.NewRecorder()
+	failing.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/files/recently-changed", nil))
+	if recorder.Code != http.StatusInternalServerError {
+		t.Fatalf("expected 500, got %d", recorder.Code)
 	}
 }

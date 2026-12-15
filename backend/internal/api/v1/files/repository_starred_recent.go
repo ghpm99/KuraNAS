@@ -17,6 +17,10 @@ func (r *Repository) GetRecentlyAccessedFiles(page int, pageSize int) (utils.Pag
 	return r.queryFilesPage(queries.GetRecentlyAccessedFilesQuery, page, pageSize)
 }
 
+func (r *Repository) GetRecentlyChangedFiles(page int, pageSize int) (utils.PaginationResponse[FileModel], error) {
+	return r.queryFilesPage(queries.GetRecentlyChangedFilesQuery, page, pageSize)
+}
+
 // ToggleFileStarred flips the starred flag of an active file in a single
 // statement and returns the new value. It returns sql.ErrNoRows when no
 // active file has the given id.

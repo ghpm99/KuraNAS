@@ -70,6 +70,9 @@ func (m *filesHandlerServiceMock) GetStarredFiles(page int, pageSize int, listin
 func (m *filesHandlerServiceMock) GetRecentlyAccessedFiles(page int, pageSize int) (utils.PaginationResponse[FileDto], error) {
 	return m.listingPage(page, pageSize)
 }
+func (m *filesHandlerServiceMock) GetRecentlyChangedFiles(page int, pageSize int) (utils.PaginationResponse[FileDto], error) {
+	return m.listingPage(page, pageSize)
+}
 func (m *filesHandlerServiceMock) SearchFilesByName(params FileSearchParams) (utils.PaginationResponse[FileDto], error) {
 	return m.listingPage(params.Page, params.PageSize)
 }
