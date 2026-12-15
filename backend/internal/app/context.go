@@ -340,7 +340,7 @@ func NewContext(db *sql.DB) *AppContext {
 	musicContext := newMusicContext(dbContext, loggerService, aiService, fileContext.Service, fileContext.RecentFileService)
 	videoContext := newVideoContext(dbContext, loggerService, fileContext.Service, fileContext.RecentFileService)
 	configurationContext := newConfigurationContext(dbContext, loggerService)
-	documentTextContext := newDocumentTextContext(dbContext, jobsContext.Repository)
+	documentTextContext := newDocumentTextContext(dbContext, jobsContext.Repository, configurationContext.Service)
 	searchContext := newSearchContext(dbContext, aiService, documentTextContext.Service)
 	notificationContext := newNotificationContext(dbContext)
 	librariesContext := newLibrariesContext(dbContext, loggerService)
@@ -656,9 +656,9 @@ func newNotificationContext(dbContext *database.DbContext) *NotificationContext 
 	}
 }
 
-func newDocumentTextContext(dbContext *database.DbContext, jobsRepository jobs.RepositoryInterface) *DocumentTextContext {
+func newDocumentTextContext(dbContext *database.DbContext, jobsRepository jobs.RepositoryInterface, indexingPreferences indexingPreferencesReader) *DocumentTextContext {
 	repository := documenttext.NewRepository(dbContext)
-	service := documenttext.NewServiceWithReindexer(repository, engine.NewDocumentReindexLauncher(jobsRepository))
+	service := documenttext.NewServiceWithIndexingSwitch(repository, engine.NewDocumentReindexLauncher(jobsRepository), newConfigurationDocumentTextIndexingSwitch(indexingPreferences))
 	handler := documenttext.NewHandler(service)
 
 	return &DocumentTextContext{

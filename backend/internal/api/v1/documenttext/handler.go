@@ -162,6 +162,10 @@ func (handler *Handler) ReindexDocumentHandler(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("ERROR_DOCUMENT_NOT_FOUND")})
 		return
 	}
+	if errors.Is(err, ErrDocumentTextIndexingDisabled) {
+		c.JSON(http.StatusConflict, gin.H{"error": i18n.GetMessage("ERROR_DOCUMENT_TEXT_INDEXING_DISABLED")})
+		return
+	}
 	if err != nil {
 		respondDocumentServerError(c, "documenttext: reindex failed", err, "ERROR_DOCUMENT_REINDEX_FAILED", "file_id", fileID)
 		return

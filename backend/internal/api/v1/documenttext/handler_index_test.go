@@ -7,6 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"nas-go/api/pkg/i18n"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -91,5 +93,20 @@ func TestReindexDocumentHandlerStatusMapping(t *testing.T) {
 				t.Fatalf("status %d, want %d", recorder.Code, testCase.wantStatus)
 			}
 		})
+	}
+}
+
+func TestReindexDocumentHandlerAnswersConflictWithTranslatedMessageWhenIndexingDisabled(t *testing.T) {
+	recorder := performDocumentRequest(NewHandler(&stubService{err: ErrDocumentTextIndexingDisabled}), http.MethodPost, "/documents/5/reindex")
+
+	if recorder.Code != http.StatusConflict {
+		t.Fatalf("status %d body %s", recorder.Code, recorder.Body.String())
+	}
+	var payload map[string]string
+	if err := json.Unmarshal(recorder.Body.Bytes(), &payload); err != nil {
+		t.Fatal(err)
+	}
+	if payload["error"] != i18n.GetMessage("ERROR_DOCUMENT_TEXT_INDEXING_DISABLED") || payload["error"] == "" {
+		t.Fatalf("unexpected payload %v", payload)
 	}
 }

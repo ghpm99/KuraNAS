@@ -19,6 +19,10 @@ type ReindexLauncher interface {
 	LaunchDocumentReindex(fileID int) (jobID int, err error)
 }
 
+type DocumentTextIndexingSwitch interface {
+	IsDocumentTextIndexingEnabled() bool
+}
+
 type ServiceInterface interface {
 	SearchDocuments(params DocumentSearchParams) (utils.PaginationResponse[DocumentSearchResultDto], error)
 	CountSearchDocuments(params DocumentSearchCountParams) (DocumentCountDto, error)

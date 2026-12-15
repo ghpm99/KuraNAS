@@ -517,6 +517,7 @@
 	"ERROR_DOCUMENT_INVALID_SORT": "Invalid sort option",
 	"ERROR_DOCUMENT_INVALID_ORDER": "Invalid sort direction",
 	"ERROR_DOCUMENT_REINDEX_FAILED": "Failed to reindex the document.",
+	"ERROR_DOCUMENT_TEXT_INDEXING_DISABLED": "Document text indexing is turned off in the indexing preferences",
 	"ERROR_DOCUMENT_INDEX_BINARY": "The document content is not readable text.",
 	"ERROR_DOCUMENT_INDEX_TIMEOUT": "Reading the document took too long.",
 	"ERROR_DOCUMENT_INDEX_UNREADABLE": "The document file could not be opened.",

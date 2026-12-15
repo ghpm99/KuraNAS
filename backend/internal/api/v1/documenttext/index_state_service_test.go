@@ -98,3 +98,45 @@ func TestGetIndexStateOfNameOnlyDocumentCarriesReasonWithoutError(t *testing.T) 
 		t.Fatalf("unexpected state %+v err=%v", indexState, err)
 	}
 }
+
+type fixedIndexingSwitch struct{ isEnabled bool }
+
+func (indexingSwitch fixedIndexingSwitch) IsDocumentTextIndexingEnabled() bool {
+	return indexingSwitch.isEnabled
+}
+
+func TestReindexDocumentWithIndexingDisabledDoesNotLaunch(t *testing.T) {
+	reindexer := &recordingReindexer{jobID: 42}
+	service := NewServiceWithIndexingSwitch(&recordingRepository{isFound: true}, reindexer, fixedIndexingSwitch{isEnabled: false})
+
+	if _, err := service.ReindexDocument(9); !errors.Is(err, ErrDocumentTextIndexingDisabled) || reindexer.gotFileID != 0 {
+		t.Fatalf("err %v launched %d", err, reindexer.gotFileID)
+	}
+}
+
+func TestReindexDocumentWithIndexingEnabledLaunches(t *testing.T) {
+	reindexer := &recordingReindexer{jobID: 42}
+	service := NewServiceWithIndexingSwitch(&recordingRepository{isFound: true}, reindexer, fixedIndexingSwitch{isEnabled: true})
+
+	jobID, err := service.ReindexDocument(9)
+	if err != nil || jobID != 42 || reindexer.gotFileID != 9 {
+		t.Fatalf("jobID %d err %v launched %d", jobID, err, reindexer.gotFileID)
+	}
+}
+
+func TestReindexDocumentNotFoundWinsOverIndexingDisabled(t *testing.T) {
+	service := NewServiceWithIndexingSwitch(&recordingRepository{}, &recordingReindexer{}, fixedIndexingSwitch{isEnabled: false})
+
+	if _, err := service.ReindexDocument(9); !errors.Is(err, ErrDocumentNotFound) {
+		t.Fatalf("err %v", err)
+	}
+}
+
+func TestReindexDocumentWithNilIndexingSwitchBehavesAsEnabled(t *testing.T) {
+	reindexer := &recordingReindexer{jobID: 5}
+	service := NewServiceWithIndexingSwitch(&recordingRepository{isFound: true}, reindexer, nil)
+
+	if _, err := service.ReindexDocument(9); err != nil || reindexer.gotFileID != 9 {
+		t.Fatalf("err %v launched %d", err, reindexer.gotFileID)
+	}
+}

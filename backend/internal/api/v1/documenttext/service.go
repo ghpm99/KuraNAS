@@ -10,8 +10,9 @@ import (
 )
 
 var (
-	ErrDocumentNotFound     = errors.New("document not found")
-	errReindexerUnavailable = errors.New("document reindexer unavailable")
+	ErrDocumentNotFound             = errors.New("document not found")
+	ErrDocumentTextIndexingDisabled = errors.New("document text indexing is disabled")
+	errReindexerUnavailable         = errors.New("document reindexer unavailable")
 )
 
 var failureMessageKeyByReason = map[string]string{
@@ -22,8 +23,9 @@ var failureMessageKeyByReason = map[string]string{
 }
 
 type Service struct {
-	Repository RepositoryInterface
-	Reindexer  ReindexLauncher
+	Repository     RepositoryInterface
+	Reindexer      ReindexLauncher
+	IndexingSwitch DocumentTextIndexingSwitch
 }
 
 func NewService(repository RepositoryInterface) ServiceInterface {
@@ -32,6 +34,10 @@ func NewService(repository RepositoryInterface) ServiceInterface {
 
 func NewServiceWithReindexer(repository RepositoryInterface, reindexer ReindexLauncher) ServiceInterface {
 	return &Service{Repository: repository, Reindexer: reindexer}
+}
+
+func NewServiceWithIndexingSwitch(repository RepositoryInterface, reindexer ReindexLauncher, indexingSwitch DocumentTextIndexingSwitch) ServiceInterface {
+	return &Service{Repository: repository, Reindexer: reindexer, IndexingSwitch: indexingSwitch}
 }
 
 // GetIndexState returns the text indexing state of a document, or
@@ -77,7 +83,8 @@ func failureMessageKeyFor(failureReason string) string {
 }
 
 // ReindexDocument queues the text indexing of one document and returns the job
-// id, or ErrDocumentNotFound when the file is not an active document.
+// id, ErrDocumentNotFound when the file is not an active document, or
+// ErrDocumentTextIndexingDisabled when the indexing preference is off.
 func (service *Service) ReindexDocument(fileID int) (int, error) {
 	_, isFound, err := service.Repository.FindDocumentForIndexing(fileID)
 	if err != nil {
@@ -85,6 +92,9 @@ func (service *Service) ReindexDocument(fileID int) (int, error) {
 	}
 	if !isFound {
 		return 0, ErrDocumentNotFound
+	}
+	if service.IndexingSwitch != nil && !service.IndexingSwitch.IsDocumentTextIndexingEnabled() {
+		return 0, ErrDocumentTextIndexingDisabled
 	}
 	if service.Reindexer == nil {
 		return 0, errReindexerUnavailable
