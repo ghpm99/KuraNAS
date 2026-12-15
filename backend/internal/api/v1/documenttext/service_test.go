@@ -10,14 +10,16 @@ import (
 )
 
 type recordingRepository struct {
-	document     PendingDocument
-	isFound      bool
-	indexState   IndexStateModel
-	findErr      error
-	matches      []DocumentMatchModel
-	err          error
-	gotSearch    DocumentSearchQuery
-	searchCalled bool
+	document          PendingDocument
+	isFound           bool
+	indexState        IndexStateModel
+	findErr           error
+	matches           []DocumentMatchModel
+	err               error
+	gotSearch         DocumentSearchQuery
+	searchCalled      bool
+	countSearchCalled bool
+	gotCountSearch    DocumentSearchCountQuery
 
 	folderPath    string
 	isFolderFound bool
@@ -34,6 +36,12 @@ func (repository *recordingRepository) ListDocuments(query DocumentListQuery) (u
 
 func (repository *recordingRepository) CountDocuments(_ DocumentFilter, folderPathPrefix string) (int, error) {
 	repository.gotCountPath = folderPathPrefix
+	return repository.total, repository.err
+}
+
+func (repository *recordingRepository) CountSearchDocuments(query DocumentSearchCountQuery) (int, error) {
+	repository.countSearchCalled = true
+	repository.gotCountSearch = query
 	return repository.total, repository.err
 }
 

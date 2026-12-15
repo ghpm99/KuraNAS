@@ -81,6 +81,18 @@ type DocumentSearchQuery struct {
 	Offset       int
 }
 
+type DocumentSearchCountQuery struct {
+	TermPatterns utils.SearchTermPatterns
+	Filter       DocumentFilter
+	FolderPath   string
+}
+
+type DocumentSearchCountParams struct {
+	Query    string
+	Filter   DocumentFilter
+	FolderID int
+}
+
 type DocumentSearchParams struct {
 	Query    string
 	Filter   DocumentFilter

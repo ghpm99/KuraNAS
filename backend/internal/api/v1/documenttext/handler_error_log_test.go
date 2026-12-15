@@ -26,6 +26,7 @@ func newDocumentErrorRouter(handler *Handler) *gin.Engine {
 	router := gin.New()
 	router.GET("/documents", handler.ListDocumentsHandler)
 	router.GET("/documents/search", handler.SearchDocumentsHandler)
+	router.GET("/documents/search/count", handler.CountSearchDocumentsHandler)
 	router.GET("/documents/:file_id/index-state", handler.GetIndexStateHandler)
 	router.GET("/documents/:file_id/text", handler.GetDocumentTextHandler)
 	router.POST("/documents/:file_id/reindex", handler.ReindexDocumentHandler)
@@ -40,6 +41,7 @@ func TestDocumentServerErrorsReachForensicLogWithRequestContext(t *testing.T) {
 	}{
 		{http.MethodGet, "/documents", "/documents"},
 		{http.MethodGet, "/documents/search?q=contrato", "/documents/search"},
+		{http.MethodGet, "/documents/search/count?q=contrato", "/documents/search/count"},
 		{http.MethodGet, "/documents/7/index-state", "/documents/:file_id/index-state"},
 		{http.MethodGet, "/documents/7/text", "/documents/:file_id/text"},
 		{http.MethodPost, "/documents/7/reindex", "/documents/:file_id/reindex"},

@@ -15,10 +15,11 @@ import (
 )
 
 type stubService struct {
-	page      utils.PaginationResponse[DocumentSearchResultDto]
-	err       error
-	gotSearch DocumentSearchParams
-	wasCalled bool
+	page           utils.PaginationResponse[DocumentSearchResultDto]
+	err            error
+	gotSearch      DocumentSearchParams
+	gotSearchCount DocumentSearchCountParams
+	wasCalled      bool
 
 	indexState      IndexStateDto
 	documentText    DocumentTextDto
@@ -57,6 +58,12 @@ func (service *stubService) ListDocuments(params DocumentListParams) (utils.Pagi
 
 func (service *stubService) CountDocuments(filter DocumentFilter, folderID int) (DocumentCountDto, error) {
 	service.gotCountFilter, service.gotCountFolder = filter, folderID
+	return service.documentCount, service.err
+}
+
+func (service *stubService) CountSearchDocuments(params DocumentSearchCountParams) (DocumentCountDto, error) {
+	service.gotSearchCount = params
+	service.wasCalled = true
 	return service.documentCount, service.err
 }
 

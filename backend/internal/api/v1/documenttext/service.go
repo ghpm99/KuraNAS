@@ -132,6 +132,29 @@ func (service *Service) SearchDocuments(params DocumentSearchParams) (utils.Pagi
 	return emptyPage, nil
 }
 
+// CountSearchDocuments returns how many documents SearchDocuments matches
+// across all pages, or ErrFolderNotFound when params.FolderID is not an
+// active folder.
+func (service *Service) CountSearchDocuments(params DocumentSearchCountParams) (DocumentCountDto, error) {
+	termPatterns, hasTerms := utils.BuildSearchTermPatterns(params.Query)
+	if !hasTerms {
+		return DocumentCountDto{}, nil
+	}
+	folderPrefix, err := service.resolveFolderPrefix(params.FolderID)
+	if err != nil {
+		return DocumentCountDto{}, err
+	}
+	total, err := service.Repository.CountSearchDocuments(DocumentSearchCountQuery{
+		TermPatterns: termPatterns,
+		Filter:       params.Filter,
+		FolderPath:   folderPrefix,
+	})
+	if err != nil {
+		return DocumentCountDto{}, err
+	}
+	return DocumentCountDto{Total: total}, nil
+}
+
 func (service *Service) SearchTopDocuments(query string, limit int) ([]DocumentSearchResultDto, error) {
 	termPatterns, hasTerms := utils.BuildSearchTermPatterns(query)
 	if !hasTerms || limit <= 0 {

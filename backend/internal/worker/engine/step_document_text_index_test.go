@@ -37,6 +37,10 @@ func (repository *fakeDocumentTextRepository) CountDocuments(documenttext.Docume
 	return 0, nil
 }
 
+func (repository *fakeDocumentTextRepository) CountSearchDocuments(documenttext.DocumentSearchCountQuery) (int, error) {
+	return 0, nil
+}
+
 func (repository *fakeDocumentTextRepository) FindActiveFolderPath(int) (string, bool, error) {
 	return "", false, nil
 }

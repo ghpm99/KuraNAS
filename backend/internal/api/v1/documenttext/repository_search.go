@@ -27,6 +27,27 @@ func buildSearchDocumentsQuery(query DocumentSearchQuery) (string, []any) {
 	return statement, builder.arguments
 }
 
+func buildCountSearchDocumentsQuery(query DocumentSearchCountQuery) (string, []any) {
+	builder := &documentQueryBuilder{}
+	builder.addClause(queries.SearchDocumentsFilterMatchQuery, query.TermPatterns.DrivingPattern, pq.Array(query.TermPatterns.AllPatterns))
+	statement := builder.assemble(queries.CountDocumentsColumnsQuery, query.Filter, query.FolderPath)
+	return statement, builder.arguments
+}
+
+// CountSearchDocuments returns how many documents SearchDocuments would match
+// across all pages for the same term patterns, filter and folder.
+func (repository *Repository) CountSearchDocuments(query DocumentSearchCountQuery) (int, error) {
+	statement, arguments := buildCountSearchDocumentsQuery(query)
+	var total int
+	err := repository.DbContext.QueryTx(func(tx *sql.Tx) error {
+		return tx.QueryRow(statement, arguments...).Scan(&total)
+	})
+	if err != nil {
+		return 0, fmt.Errorf("documenttext: count search documents: %w", err)
+	}
+	return total, nil
+}
+
 // SearchDocuments returns documents whose name or text contains every term,
 // name matches first, then most recently updated. Only a bounded window of the
 // stored text around the first match leaves the database.
