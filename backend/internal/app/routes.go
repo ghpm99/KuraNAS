@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/gin-contrib/cors"
-	"github.com/gin-contrib/gzip"
 	"github.com/gin-gonic/gin"
 )
 
@@ -22,7 +21,7 @@ func RegisterRoutes(router *gin.Engine, context *AppContext) {
 	registerAccessControlMiddleware(router, context)
 	registerCorsRoutes(router, context)
 	registerWebDAVRoutesBeforeGzip(router, context)
-	router.Use(gzip.Gzip(gzip.DefaultCompression))
+	router.Use(newResponseCompressionMiddleware())
 	registerSwaggerRoutes(router)
 	routesV1 := router.Group("/api/v1")
 	RegisterFilesRoutes(routesV1, context)
