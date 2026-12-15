@@ -7,7 +7,6 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/i18n"
 	"nas-go/api/pkg/utils"
 
@@ -31,8 +30,7 @@ func NewHandler(service ServiceInterface) *Handler {
 
 func (handler *Handler) SearchDocumentsHandler(c *gin.Context) {
 	if handler.service == nil {
-		applog.Error("documenttext: service unavailable", "ip", c.ClientIP())
-		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_DOCUMENT_SEARCH_FAILED")})
+		respondDocumentServerError(c, "documenttext: service unavailable", errDocumentServiceUnavailable, "ERROR_DOCUMENT_SEARCH_FAILED")
 		return
 	}
 
@@ -65,8 +63,7 @@ func (handler *Handler) SearchDocumentsHandler(c *gin.Context) {
 		return
 	}
 	if err != nil {
-		applog.ErrorWithStack("documenttext: search failed", err, "ip", c.ClientIP())
-		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_DOCUMENT_SEARCH_FAILED")})
+		respondDocumentServerError(c, "documenttext: search failed", err, "ERROR_DOCUMENT_SEARCH_FAILED")
 		return
 	}
 
@@ -85,8 +82,7 @@ func (handler *Handler) GetIndexStateHandler(c *gin.Context) {
 		return
 	}
 	if err != nil {
-		applog.ErrorWithStack("documenttext: index state failed", err, "file_id", fileID, "ip", c.ClientIP())
-		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_DOCUMENT_INDEX_STATE_FAILED")})
+		respondDocumentServerError(c, "documenttext: index state failed", err, "ERROR_DOCUMENT_INDEX_STATE_FAILED", "file_id", fileID)
 		return
 	}
 
@@ -105,8 +101,7 @@ func (handler *Handler) GetDocumentTextHandler(c *gin.Context) {
 		return
 	}
 	if err != nil {
-		applog.ErrorWithStack("documenttext: document text failed", err, "file_id", fileID, "ip", c.ClientIP())
-		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_DOCUMENT_TEXT_FAILED")})
+		respondDocumentServerError(c, "documenttext: document text failed", err, "ERROR_DOCUMENT_TEXT_FAILED", "file_id", fileID)
 		return
 	}
 
@@ -125,8 +120,7 @@ func (handler *Handler) ReindexDocumentHandler(c *gin.Context) {
 		return
 	}
 	if err != nil {
-		applog.ErrorWithStack("documenttext: reindex failed", err, "file_id", fileID, "ip", c.ClientIP())
-		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_DOCUMENT_REINDEX_FAILED")})
+		respondDocumentServerError(c, "documenttext: reindex failed", err, "ERROR_DOCUMENT_REINDEX_FAILED", "file_id", fileID)
 		return
 	}
 

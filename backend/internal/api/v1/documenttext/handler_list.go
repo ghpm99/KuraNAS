@@ -4,7 +4,6 @@ import (
 	"errors"
 	"net/http"
 
-	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/i18n"
 	"nas-go/api/pkg/utils"
 
@@ -22,8 +21,7 @@ func (handler *Handler) respondDocumentListFailure(c *gin.Context, err error) {
 		c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("ERROR_FILE_NOT_FOUND")})
 		return
 	}
-	applog.ErrorWithStack("documenttext: document list failed", err, "ip", c.ClientIP())
-	c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_DOCUMENT_LIST_FAILED")})
+	respondDocumentServerError(c, "documenttext: document list failed", err, "ERROR_DOCUMENT_LIST_FAILED")
 }
 
 func (handler *Handler) ListDocumentsHandler(c *gin.Context) {

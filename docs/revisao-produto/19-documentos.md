@@ -20,7 +20,7 @@ Spec: [`docs/especificacao/07-documentos.md`](../especificacao/07-documentos.md)
 ## Lacunas
 
 ### Backend
-- [ ] 01. Logs de erro de `documenttext` com método, rota e status — `00/RN-42`.
+- [x] 01. Logs de erro de `documenttext` com método, rota e status — `00/RN-42`. Os seis 500 do pacote (lista, busca, serviço ausente, estado, texto, reindexar) passam por `respondDocumentServerError`: log de arquivo com método, rota (`FullPath`), status, IP, erro e stack; o cliente segue com a mensagem traduzida. Teste captura o log de cada rota e confere os campos e que o erro cru não vaza na resposta.
 - [ ] 02. Busca valida `sort`/`order` com 400 e usa o teto geral de `page_size` — `00/RN-52`, `00/RN-08`.
 - [ ] 03. Contagem da busca `GET /documents/search/count` — E1, `07/RF-01`, `00/RN-06`.
 - [ ] 04. Reindexar com a preferência desligada responde erro traduzido em vez de 202 — E2, `07/RF-11`, `00/RN-33`.
