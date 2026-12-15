@@ -103,6 +103,16 @@ class DocumentsRepositoryTest {
     }
 
     @Test
+    fun `getSearchCount sends the query and the format and reads the total`() = runTest {
+        server.enqueue(MockResponse().setBody("""{"total":12}"""))
+
+        val result = repository.getSearchCount("quinta", "pdf")
+
+        assertEquals("/api/v1/documents/search/count?q=quinta&format=pdf", server.takeRequest().path)
+        assertEquals(12, (result as AppResult.Success).data)
+    }
+
+    @Test
     fun `searchDocuments reads the contract fields of a result`() = runTest {
         server.enqueue(
             MockResponse().setBody(

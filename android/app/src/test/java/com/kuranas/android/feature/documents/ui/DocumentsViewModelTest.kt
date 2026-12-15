@@ -50,6 +50,7 @@ class DocumentsViewModelTest {
         Dispatchers.setMain(UnconfinedTestDispatcher(scheduler))
         coEvery { downloadQueue.enqueue(capture(enqueuedRequests)) } returns listOf(1L)
         coEvery { repository.getDocumentsCount(any(), any()) } returns AppResult.Success(3)
+        coEvery { repository.getSearchCount(any(), any()) } returns AppResult.Success(1)
     }
 
     @After
@@ -193,7 +194,64 @@ class DocumentsViewModelTest {
         coVerify(exactly = 1) { repository.searchDocuments("contrato", 1, any()) }
         assertEquals(listOf(7), viewModel.listedIds())
         assertTrue(viewModel.state.value.isSearching)
+        assertEquals(1, viewModel.state.value.totalDocuments)
+    }
+
+    @Test
+    fun `a search shows the total of the search count with the same query and format`() {
+        emptyFirstPage()
+        coEvery { repository.searchDocuments("termo", 1, "pdf") } returns AppResult.Success(ListPage(listOf(searchResult(1)), hasNext = true))
+        coEvery { repository.getSearchCount("termo", "pdf") } returns AppResult.Success(42)
+        val viewModel = newViewModel().also { it.startIfNeeded() }
+        viewModel.selectFormat(DocumentFormatFilter.PDF)
+
+        viewModel.changeSearchText("termo")
+        scheduler.advanceTimeBy(SEARCH_DEBOUNCE_MILLIS)
+        scheduler.runCurrent()
+
+        coVerify(exactly = 1) { repository.getSearchCount("termo", "pdf") }
+        assertEquals(42, viewModel.state.value.totalDocuments)
+        assertFalse(viewModel.state.value.isListFullyLoaded)
+    }
+
+    @Test
+    fun `a failed search count hides the total and keeps the results`() {
+        emptyFirstPage()
+        coEvery { repository.searchDocuments("termo", 1, any()) } returns AppResult.Success(ListPage(listOf(searchResult(1)), hasNext = false))
+        coEvery { repository.getSearchCount("termo", any()) } returns AppResult.Error("sem total")
+        val viewModel = newViewModel().also { it.startIfNeeded() }
+
+        viewModel.changeSearchText("termo")
+        scheduler.advanceTimeBy(SEARCH_DEBOUNCE_MILLIS)
+        scheduler.runCurrent()
+
         assertNull(viewModel.state.value.totalDocuments)
+        assertEquals(listOf(1), viewModel.listedIds())
+        assertTrue(viewModel.state.value.isListFullyLoaded)
+    }
+
+    @Test
+    fun `refresh during a search asks the search count again`() {
+        emptyFirstPage()
+        coEvery { repository.searchDocuments("termo", 1, any()) } returns AppResult.Success(ListPage(listOf(searchResult(1)), hasNext = false))
+        val viewModel = newViewModel().also { it.startIfNeeded() }
+        viewModel.changeSearchText("termo")
+        scheduler.advanceTimeBy(SEARCH_DEBOUNCE_MILLIS)
+        scheduler.runCurrent()
+
+        viewModel.refresh()
+
+        coVerify(exactly = 2) { repository.getSearchCount("termo", any()) }
+    }
+
+    @Test
+    fun `the list is fully loaded only with items, no next page, no next page error and not loading more`() {
+        val loaded = DocumentsUiState(documents = listOf(listItem(1, ".pdf")))
+        assertTrue(loaded.isListFullyLoaded)
+        assertFalse(loaded.copy(documents = emptyList()).isListFullyLoaded)
+        assertFalse(loaded.copy(hasMore = true).isListFullyLoaded)
+        assertFalse(loaded.copy(loadMoreError = "falha").isListFullyLoaded)
+        assertFalse(loaded.copy(isLoadingMore = true).isListFullyLoaded)
     }
 
     @Test

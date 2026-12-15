@@ -434,6 +434,10 @@
     <string name="documents_action_open">Open</string>
     <string name="documents_action_download">Download</string>
     <string name="documents_download_started">Download started</string>
+    <plurals name="documents_search_total">
+        <item quantity="one">%d result</item>
+        <item quantity="other">%d results</item>
+    </plurals>
     <plurals name="documents_total">
         <item quantity="one">%d document</item>
         <item quantity="other">%d documents</item>

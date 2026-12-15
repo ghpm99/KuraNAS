@@ -23,6 +23,9 @@ class DocumentsRepository @Inject constructor(private val api: DocumentsApi) {
     suspend fun searchDocuments(query: String, page: Int, format: String? = null): AppResult<ListPage<DocumentSearchResultDto>> =
         safeApiCall { api.searchDocuments(query, page, DOCUMENTS_PAGE_SIZE, format).toListPage() }
 
+    suspend fun getSearchCount(query: String, format: String? = null): AppResult<Int> =
+        safeApiCall { api.getSearchCount(query, format).total }
+
     private companion object {
         const val DOCUMENTS_PAGE_SIZE = 50
     }

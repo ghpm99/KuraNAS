@@ -28,6 +28,12 @@ interface DocumentsApi {
         @Query("page_size") pageSize: Int,
         @Query("format") format: String? = null,
     ): PageDto<DocumentSearchResultDto>
+
+    @GET("api/v1/documents/search/count")
+    suspend fun getSearchCount(
+        @Query("q") query: String,
+        @Query("format") format: String? = null,
+    ): DocumentsCountDto
 }
 
 @Serializable

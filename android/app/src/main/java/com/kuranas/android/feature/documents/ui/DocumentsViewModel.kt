@@ -42,7 +42,10 @@ data class DocumentsUiState(
     val searchText: String = "",
     val isSearching: Boolean = false,
     val preparingDocumentId: Int? = null,
-)
+) {
+    val isListFullyLoaded: Boolean
+        get() = documents.isNotEmpty() && !hasMore && loadMoreError == null && !isLoadingMore
+}
 
 sealed interface DocumentsEvent {
     data class OpenInViewer(val documentId: Int, val documentName: String) : DocumentsEvent
@@ -78,7 +81,7 @@ class DocumentsViewModel @Inject constructor(
             isLoading = documents.isLoading,
             isRefreshing = documents.isRefreshing,
             documents = documents.items,
-            totalDocuments = total.takeUnless { controls.isSearching },
+            totalDocuments = total,
             isLoadingMore = documents.isLoadingMore,
             hasMore = documents.hasMore,
             loadMoreError = documents.loadMoreError,
@@ -100,12 +103,12 @@ class DocumentsViewModel @Inject constructor(
         val format = formatFilter.value.apiValue
         val query = activeQuery.value
         documentsLoader.load { page -> fetchPage(query, page, format) }
-        loadTotal(format)
+        loadTotal(query, format)
     }
 
     fun refresh() {
         documentsLoader.refresh()
-        loadTotal(formatFilter.value.apiValue)
+        loadTotal(activeQuery.value, formatFilter.value.apiValue)
     }
 
     fun loadMore() = documentsLoader.loadMore()
@@ -185,9 +188,10 @@ class DocumentsViewModel @Inject constructor(
         }
     }
 
-    private fun loadTotal(format: String?) {
+    private fun loadTotal(query: String, format: String?) {
+        totalDocuments.value = null
         viewModelScope.launch {
-            val answer = repository.getDocumentsCount(format)
+            val answer = if (query.isEmpty()) repository.getDocumentsCount(format) else repository.getSearchCount(query, format)
             totalDocuments.value = (answer as? AppResult.Success)?.data
         }
     }

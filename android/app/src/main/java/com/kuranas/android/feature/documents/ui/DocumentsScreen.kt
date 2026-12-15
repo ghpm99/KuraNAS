@@ -104,11 +104,7 @@ fun DocumentsScreen(onNavigateBack: () -> Unit, onOpenInViewer: (Int, String) ->
             DocumentSearchField(text = state.searchText, onTextChange = viewModel::changeSearchText, onClear = viewModel::clearSearch)
             DocumentFormatChips(selected = state.formatFilter, onSelect = viewModel::selectFormat)
             state.totalDocuments?.let { total ->
-                Text(
-                    pluralStringResource(R.plurals.documents_total, total, total),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-                )
+                DocumentsTotalText(total = total, isSearching = state.isSearching, modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp))
             }
             PullToRefreshBox(
                 isRefreshing = state.isRefreshing,
@@ -141,11 +137,30 @@ fun DocumentsScreen(onNavigateBack: () -> Unit, onOpenInViewer: (Int, String) ->
                                 onRetry = viewModel::retryLoadMore,
                             )
                         }
+                        if (state.isListFullyLoaded) {
+                            item {
+                                DocumentsTotalText(
+                                    total = state.totalDocuments ?: state.documents.size,
+                                    isSearching = state.isSearching,
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                                )
+                            }
+                        }
                     }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun DocumentsTotalText(total: Int, isSearching: Boolean, modifier: Modifier = Modifier) {
+    val totalPlurals = if (isSearching) R.plurals.documents_search_total else R.plurals.documents_total
+    Text(
+        pluralStringResource(totalPlurals, total, total),
+        style = MaterialTheme.typography.bodySmall,
+        modifier = modifier,
+    )
 }
 
 @Composable

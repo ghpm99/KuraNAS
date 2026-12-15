@@ -432,6 +432,10 @@
     <string name="documents_action_open">Abrir</string>
     <string name="documents_action_download">Baixar</string>
     <string name="documents_download_started">Download iniciado</string>
+    <plurals name="documents_search_total">
+        <item quantity="one">%d resultado</item>
+        <item quantity="other">%d resultados</item>
+    </plurals>
     <plurals name="documents_total">
         <item quantity="one">%d documento</item>
         <item quantity="other">%d documentos</item>
