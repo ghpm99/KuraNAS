@@ -230,6 +230,7 @@ private fun DocumentRow(document: DocumentListItem, isPreparing: Boolean, onOpen
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(document.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            document.indexStateNotice?.let { notice -> DocumentIndexStateLabel(notice) }
             document.snippet?.let { snippet ->
                 Text(snippet, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
@@ -264,6 +265,15 @@ private fun DocumentRow(document: DocumentListItem, isPreparing: Boolean, onOpen
         }
         DocumentActionsMenu(onOpen = onOpen, onDownload = onDownload)
     }
+}
+
+@Composable
+private fun DocumentIndexStateLabel(notice: DocumentIndexState) {
+    Text(
+        stringResource(notice.labelRes),
+        style = MaterialTheme.typography.labelSmall,
+        color = if (notice == DocumentIndexState.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

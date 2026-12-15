@@ -430,6 +430,10 @@
     <string name="documents_clear_search">Clear search</string>
     <string name="documents_search_empty">No documents match your search</string>
     <string name="documents_page_number">Page %1$d</string>
+    <string name="documents_index_state_partial">Partial</string>
+    <string name="documents_index_state_name_only">Name only</string>
+    <string name="documents_index_state_queued">Queued</string>
+    <string name="documents_index_state_failed">Failed</string>
     <string name="documents_more_actions">More actions</string>
     <string name="documents_action_open">Open</string>
     <string name="documents_action_download">Download</string>

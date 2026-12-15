@@ -13,6 +13,7 @@ data class DocumentListItem(
     val isStarred: Boolean,
     val snippet: String? = null,
     val pageNumber: Int? = null,
+    val indexStateNotice: DocumentIndexState? = null,
 )
 
 internal fun DocumentDto.toListItem() = DocumentListItem(
@@ -23,6 +24,7 @@ internal fun DocumentDto.toListItem() = DocumentListItem(
     size = size,
     timestamp = modifiedAt,
     isStarred = starred,
+    indexStateNotice = DocumentIndexState.noticeFor(indexState),
 )
 
 internal fun DocumentSearchResultDto.toListItem() = DocumentListItem(
