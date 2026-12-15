@@ -9,6 +9,7 @@ import (
 	"nas-go/api/pkg/i18n"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"unicode"
@@ -188,9 +189,9 @@ func buildPendingUploads(files []*multipart.FileHeader, relativePaths []string) 
 
 	pendingUploads := make([]pendingUpload, 0, len(files))
 	for index, header := range files {
-		fileName := filepath.Base(normalizePathSeparators(header.Filename))
-		if fileName == "." || fileName == string(filepath.Separator) || strings.TrimSpace(fileName) == "" {
-			return nil, newFileOperationError(http.StatusBadRequest, "ERROR_FILE_NAME_INVALID", fmt.Errorf("invalid file name"))
+		fileName, err := adjustItemName(path.Base(normalizePathSeparators(header.Filename)))
+		if err != nil {
+			return nil, err
 		}
 
 		var directorySegmentss []string
@@ -225,7 +226,11 @@ func parseUploadDirectorySegments(relativePath string) ([]string, error) {
 		if part == "" || part == "." {
 			continue
 		}
-		segments = append(segments, part)
+		adjustedPart, err := adjustItemName(part)
+		if err != nil {
+			return nil, invalidRelativePathError(relativePath)
+		}
+		segments = append(segments, adjustedPart)
 	}
 	return segments, nil
 }

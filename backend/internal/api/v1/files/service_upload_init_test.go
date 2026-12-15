@@ -104,7 +104,6 @@ func TestInitUploadHandlerRejectsInvalidRequests(t *testing.T) {
 		"missing size":       `{"file_name":"a.txt"}`,
 		"malformed json":     `{`,
 		"empty name":         `{"file_name":"  ","size":1}`,
-		"slash in name":      `{"file_name":"a/b.txt","size":1}`,
 		"dotdot in name":     `{"file_name":"..","size":1}`,
 		"name too long":      `{"file_name":"` + string(bytes.Repeat([]byte("a"), 256)) + `","size":1}`,
 		"negative size":      `{"file_name":"a.txt","size":-1}`,
@@ -114,8 +113,6 @@ func TestInitUploadHandlerRejectsInvalidRequests(t *testing.T) {
 		"bad conflict":       `{"file_name":"a.txt","size":1,"on_conflict":"overwrite"}`,
 		"bad modified_at":    `{"file_name":"a.txt","size":1,"modified_at":"ontem"}`,
 		"drive letter":       `{"file_name":"a.txt","size":1,"relative_path":"C:/x"}`,
-		"nul in name":        `{"file_name":"a\u0000b","size":1}`,
-		"control char name":  `{"file_name":"a\nb","size":1}`,
 		"backslash relative": `{"file_name":"a.txt","size":1,"relative_path":"..\\x"}`,
 	}
 	for name, body := range cases {
@@ -294,8 +291,8 @@ func TestInitUploadFreeSpaceMeasuredAtExistingAncestor(t *testing.T) {
 	}
 }
 
-func TestValidateItemNameTrimsSpaces(t *testing.T) {
-	name, err := validateItemName("  report.pdf ")
+func TestAdjustItemNameTrimsSpaces(t *testing.T) {
+	name, err := adjustItemName("  report.pdf ")
 	if err != nil || name != "report.pdf" {
 		t.Fatalf("expected trimmed name, got %q (%v)", name, err)
 	}

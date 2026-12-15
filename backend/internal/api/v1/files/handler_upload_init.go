@@ -25,6 +25,7 @@ type initUploadResponse struct {
 	ReceivedSize  int64  `json:"received_size"`
 	Resumed       bool   `json:"resumed"`
 	AlreadyExists bool   `json:"already_exists"`
+	FileName      string `json:"file_name"`
 }
 
 func (handler *Handler) InitUploadHandler(c *gin.Context) {
@@ -63,5 +64,6 @@ func (handler *Handler) InitUploadHandler(c *gin.Context) {
 		ReceivedSize:  initResult.ReceivedSize,
 		Resumed:       initResult.Resumed,
 		AlreadyExists: initResult.AlreadyExists,
+		FileName:      initResult.FileName,
 	})
 }

@@ -31,6 +31,7 @@ type UploadInitResult struct {
 	ReceivedSize  int64
 	Resumed       bool
 	AlreadyExists bool
+	FileName      string
 }
 
 type validatedUploadInit struct {
@@ -47,6 +48,12 @@ func (s *Service) InitUpload(request UploadInitRequest) (UploadInitResult, error
 		return UploadInitResult{}, err
 	}
 
+	initResult, err := s.initValidatedUpload(validated)
+	initResult.FileName = validated.session.FileName
+	return initResult, err
+}
+
+func (s *Service) initValidatedUpload(validated validatedUploadInit) (UploadInitResult, error) {
 	existing := s.findExistingEntry(validated.destinationPath, true)
 	if s.holdsDeclaredContent(validated, existing) {
 		return UploadInitResult{ChunkSize: uploadChunkSize, ReceivedSize: validated.session.Size, AlreadyExists: true}, nil
@@ -66,7 +73,7 @@ func (s *Service) InitUpload(request UploadInitRequest) (UploadInitResult, error
 }
 
 func (s *Service) validateUploadInit(request UploadInitRequest) (validatedUploadInit, error) {
-	fileName, err := validateItemName(request.FileName)
+	fileName, err := adjustItemName(request.FileName)
 	if err != nil {
 		return validatedUploadInit{}, err
 	}
@@ -144,7 +151,11 @@ func parseRelativeDirectorySegments(relativePath string) ([]string, error) {
 		if segment == "" || segment == "." {
 			continue
 		}
-		segments = append(segments, segment)
+		adjustedSegment, err := adjustItemName(segment)
+		if err != nil {
+			return nil, invalidRelativePathError(relativePath)
+		}
+		segments = append(segments, adjustedSegment)
 	}
 	return segments, nil
 }
