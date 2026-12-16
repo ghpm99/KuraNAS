@@ -64,6 +64,9 @@ interface VideoApi {
     @POST("api/v1/video/playback/start")
     suspend fun startPlayback(@Body body: StartPlaybackRequest): PlaybackSessionDto
 
+    @GET("api/v1/video/metadata/{id}")
+    suspend fun getVideoSummary(@Path("id") id: Int): VideoSummaryDto
+
     @GET("api/v1/video/playback/state")
     suspend fun getPlaybackState(): PlaybackSessionDto
 
@@ -86,6 +89,10 @@ data class PlaybackSessionDto(
     val playlist: VideoPlaylistDto = VideoPlaylistDto(),
     @SerialName("playback_state") val playbackState: PlaybackStateDto = PlaybackStateDto(),
 )
+
+/** Espelha video.VideoSummaryDto; só a duração (segundos, como texto) interessa ao player. */
+@Serializable
+data class VideoSummaryDto(val duration: String = "")
 
 /** Espelha video.VideoFileDto. Props computadas preservam a API da UI. */
 @Serializable

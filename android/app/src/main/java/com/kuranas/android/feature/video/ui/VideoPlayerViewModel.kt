@@ -50,6 +50,12 @@ class VideoPlayerViewModel @Inject constructor(
     var streamOffsetMs: Long = 0L
         private set
 
+    var videoDurationMs: Long? = null
+        private set
+
+    val convertedTimeline: ConvertedStreamTimeline?
+        get() = if (isStreamSeekable) null else ConvertedStreamTimeline(streamOffsetMs, videoDurationMs)
+
     private val navigationAvailabilityState = MutableStateFlow(VideoNavigationAvailability())
     val navigationAvailability: StateFlow<VideoNavigationAvailability> = navigationAvailabilityState.asStateFlow()
 
@@ -93,6 +99,7 @@ class VideoPlayerViewModel @Inject constructor(
     suspend fun fallbackStart(errorCode: Int, positionInStreamMs: Long): VideoPlayerStart? {
         val videoId = currentVideoIdState.value ?: return null
         val nextKind = streamFallback.advanceAfterFailure(errorCode) ?: return null
+        if (videoDurationMs == null) videoDurationMs = repository.getVideoDurationMs(videoId)
         val absolutePositionMs = streamOffsetMs + positionInStreamMs.coerceAtLeast(0L)
         streamOffsetMs = absolutePositionMs
         val streamUrl = repository.reencodedStreamUrl(videoId, nextKind, millisToSeconds(absolutePositionMs))
@@ -127,6 +134,7 @@ class VideoPlayerViewModel @Inject constructor(
     private fun resetStreamFallback() {
         streamFallback.reset()
         streamOffsetMs = 0L
+        videoDurationMs = null
     }
 
     private suspend fun startPlaybackSession(videoId: String, playlistId: Int?): PlaybackSessionDto? {

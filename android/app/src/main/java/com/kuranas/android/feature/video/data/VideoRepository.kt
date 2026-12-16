@@ -68,6 +68,12 @@ class VideoRepository @Inject constructor(
         return safeApiCall { api.getSubtitles(videoId.toIntOrNull() ?: 0).toSubtitleTracks(videoId, base) }
     }
 
+    suspend fun getVideoDurationMs(videoId: String): Long? {
+        val summary = (safeApiCall { api.getVideoSummary(videoId.toIntOrNull() ?: 0) } as? AppResult.Success)?.data
+        val durationSeconds = summary?.duration?.toDoubleOrNull() ?: return null
+        return durationSeconds.takeIf { it > 0 }?.let { (it * 1000).toLong() }
+    }
+
     suspend fun reencodedStreamUrl(videoId: String, kind: VideoStreamKind, startSeconds: Double): String {
         val routeSegment = kind.routeSegment ?: return streamUrl(videoId)
         val base = serverStore.serverUrl.first() ?: ""

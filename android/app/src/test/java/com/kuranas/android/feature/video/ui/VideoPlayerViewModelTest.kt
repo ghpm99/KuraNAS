@@ -50,6 +50,7 @@ class VideoPlayerViewModelTest {
         coEvery { repository.streamUrl(videoId) } returns "http://nas/stream/42"
         coEvery { repository.updatePlaybackState(any(), any(), any(), any(), any()) } returns AppResult.Success(Unit)
         coEvery { repository.getSubtitleTracks(any()) } returns AppResult.Success(emptyList())
+        coEvery { repository.getVideoDurationMs(any()) } returns null
     }
 
     @After
@@ -409,6 +410,20 @@ class VideoPlayerViewModelTest {
         assertEquals("http://nas/transcode/42?start=15.000", transcode?.streamUrl)
         assertNull(exhausted)
         assertEquals(15_000L, viewModel.streamOffsetMs)
+    }
+
+    @Test
+    fun `converted stream exposes a timeline with offset and the duration of the original video`() = runTest {
+        givenStartSucceeds(currentTimeSeconds = 0.0)
+        coEvery { repository.reencodedStreamUrl(any(), any(), any()) } returns "http://nas/remux/42"
+        coEvery { repository.getVideoDurationMs(videoId) } returns 3_600_000L
+        val viewModel = openedViewModel()
+        assertNull(viewModel.convertedTimeline)
+
+        viewModel.fallbackStart(PlaybackException.ERROR_CODE_DECODING_FAILED, positionInStreamMs = 10_000)
+        viewModel.reopenStreamAt(900_000)
+
+        assertEquals(ConvertedStreamTimeline(offsetMs = 900_000, videoDurationMs = 3_600_000L), viewModel.convertedTimeline)
     }
 
     @Test

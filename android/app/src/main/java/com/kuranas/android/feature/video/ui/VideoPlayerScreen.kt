@@ -58,6 +58,19 @@ fun VideoPlayerScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val player = remember { playerFallingBackToSoftwareDecoder(context) }
+    val absoluteTimePlayer = remember(player) {
+        AbsoluteTimePlayer(
+            player = player,
+            timelineProvider = { viewModel.convertedTimeline },
+            onAbsoluteSeek = { targetMs ->
+                scope.launch {
+                    viewModel.reopenStreamAt(targetMs)?.let { reopened ->
+                        player.startPlaying(reopened, viewModel.subtitleTracks.value)
+                    }
+                }
+            },
+        )
+    }
     var playbackError by remember { mutableStateOf<VideoPlaybackErrorMessage?>(null) }
     var isPlaying by remember { mutableStateOf(false) }
     var playerView by remember { mutableStateOf<PlayerView?>(null) }
@@ -140,7 +153,7 @@ fun VideoPlayerScreen(
                 factory = { ctx ->
                     PlayerView(ctx).apply {
                         playerView = this
-                        this.player = player
+                        this.player = absoluteTimePlayer
                         layoutParams = ViewGroup.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -202,7 +215,7 @@ fun VideoPlayerScreen(
 
 private suspend fun seekPlayer(player: Player, viewModel: VideoPlayerViewModel, deltaMs: Long) {
     val currentAbsoluteMs = viewModel.streamOffsetMs + player.currentPosition
-    val durationMs = if (viewModel.isStreamSeekable) player.duration else C.TIME_UNSET
+    val durationMs = if (viewModel.isStreamSeekable) player.duration else viewModel.videoDurationMs ?: C.TIME_UNSET
     val targetMs = clampSeekPositionMs(currentAbsoluteMs, deltaMs, durationMs)
     val reopened = viewModel.reopenStreamAt(targetMs)
     if (reopened == null) player.seekTo(targetMs) else player.startPlaying(reopened, viewModel.subtitleTracks.value)
