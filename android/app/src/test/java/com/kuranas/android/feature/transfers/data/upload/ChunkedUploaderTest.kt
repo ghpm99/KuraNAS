@@ -2,7 +2,9 @@ package com.kuranas.android.feature.transfers.data.upload
 
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 import kotlinx.coroutines.test.runTest
+import com.kuranas.android.core.network.NetworkModule
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -10,6 +12,8 @@ import okhttp3.mockwebserver.RecordedRequest
 import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -41,7 +45,7 @@ class ChunkedUploaderTest {
     @Before
     fun setUp() {
         server.start()
-        val json = Json { ignoreUnknownKeys = true }
+        val json = NetworkModule.provideJson()
         val retrofit = Retrofit.Builder()
             .baseUrl(server.url("/"))
             .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
@@ -57,12 +61,13 @@ class ChunkedUploaderTest {
     private fun json(code: Int, body: String) =
         MockResponse().setResponseCode(code).setHeader("Content-Type", "application/json").setBody(body)
 
-    private fun initResponse(chunkSize: Int = 4, receivedSize: Int = 0) =
-        json(201, """{"upload_id":"up-1","chunk_size":$chunkSize,"received_size":$receivedSize,"resumed":false,"already_exists":false}""")
+    private fun initResponse(chunkSize: Int = 4) =
+        json(201, GoldenTransferFixtures.initNewSessionWithChunkSize(chunkSize))
 
-    private fun chunkResponse(receivedSize: Int) = json(200, """{"received_size":$receivedSize}""")
+    private fun chunkResponse(receivedSize: Int) =
+        json(200, GoldenTransferFixtures.chunkAcceptedWithReceivedSize(receivedSize))
 
-    private fun completeResponse() = json(201, """{"file":{"name":"photo.jpg","path":"/p","status":"uploaded"},"job_id":1}""")
+    private fun completeResponse() = json(201, GoldenTransferFixtures.load("upload_complete_created"))
 
     private fun chunkOffsets(requests: List<RecordedRequest>): List<String> =
         requests.filter { it.path == "/api/v1/files/upload/chunk" }.map { request ->
@@ -91,7 +96,7 @@ class ChunkedUploaderTest {
         assertTrue(initBody, initBody.contains("\"target_folder_id\":7"))
         assertTrue(initBody, initBody.contains("\"modified_at\":\"2023-11-14T22:13:20Z\""))
         assertEquals("/api/v1/files/upload/complete", requests[4].path)
-        assertEquals("up-1" to 10L, progressEvents.last())
+        assertEquals(GOLDEN_UPLOAD_ID to 10L, progressEvents.last())
     }
 
     @Test
@@ -125,28 +130,28 @@ class ChunkedUploaderTest {
 
     @Test
     fun resumeWithSavedUploadIdContinuesFromServerReceivedSize() = runTest {
-        server.enqueue(json(200, """{"upload_id":"up-1","size":10,"received_size":4}"""))
+        server.enqueue(json(200, GoldenTransferFixtures.statusSessionWithSize(10)))
         server.enqueue(chunkResponse(10))
         server.enqueue(completeResponse())
 
         val outcome = uploader.upload(
             InMemoryUploadSource(content),
-            freshRequest.copy(uploadId = "up-1"),
+            freshRequest.copy(uploadId = GOLDEN_UPLOAD_ID),
             progressListener,
             openGate,
         )
 
         assertEquals(UploadOutcome.Completed, outcome)
         val requests = drain(3)
-        assertEquals("/api/v1/files/upload/up-1", requests[0].path)
+        assertEquals("/api/v1/files/upload/$GOLDEN_UPLOAD_ID", requests[0].path)
         assertEquals(listOf("4"), chunkOffsets(requests))
-        assertEquals("up-1" to 4L, progressEvents.first())
+        assertEquals(GOLDEN_UPLOAD_ID to 4L, progressEvents.first())
     }
 
     @Test
     fun offsetConflictRealignsToReceivedSizeFromBody() = runTest {
         server.enqueue(initResponse(chunkSize = 5))
-        server.enqueue(json(409, """{"error":"offset","received_size":2}"""))
+        server.enqueue(json(409, GoldenTransferFixtures.load("upload_chunk_offset_mismatch")))
         server.enqueue(chunkResponse(7))
         server.enqueue(chunkResponse(10))
         server.enqueue(completeResponse())
@@ -159,7 +164,7 @@ class ChunkedUploaderTest {
 
     @Test
     fun alreadyExistsShortCircuitsWithoutSendingChunks() = runTest {
-        server.enqueue(json(201, """{"chunk_size":4,"received_size":10,"already_exists":true}"""))
+        server.enqueue(json(201, GoldenTransferFixtures.initAlreadyExistsWithChunkSize(4)))
 
         val outcome = uploader.upload(InMemoryUploadSource(content), freshRequest, progressListener, openGate)
 
@@ -169,7 +174,7 @@ class ChunkedUploaderTest {
 
     @Test
     fun missingSessionOnResumeReinitializesFromZero() = runTest {
-        server.enqueue(json(404, """{"error":"gone"}"""))
+        server.enqueue(json(404, GoldenTransferFixtures.load("upload_session_not_found")))
         server.enqueue(initResponse(chunkSize = 10))
         server.enqueue(chunkResponse(10))
         server.enqueue(completeResponse())
@@ -190,7 +195,7 @@ class ChunkedUploaderTest {
     @Test
     fun missingSessionOnChunkReinitializesOnce() = runTest {
         server.enqueue(initResponse(chunkSize = 10))
-        server.enqueue(json(404, """{"error":"gone"}"""))
+        server.enqueue(json(404, GoldenTransferFixtures.load("upload_session_not_found")))
         server.enqueue(initResponse(chunkSize = 10))
         server.enqueue(chunkResponse(10))
         server.enqueue(completeResponse())
@@ -212,7 +217,7 @@ class ChunkedUploaderTest {
 
     @Test
     fun serverErrorIsConnectionLost() = runTest {
-        server.enqueue(json(503, """{"error":"busy"}"""))
+        server.enqueue(json(503, GoldenTransferFixtures.load("upload_chunk_failed")))
 
         val outcome = uploader.upload(InMemoryUploadSource(content), freshRequest, progressListener, openGate)
 
@@ -221,11 +226,11 @@ class ChunkedUploaderTest {
 
     @Test
     fun insufficientStorageOnInitIsRejectedWithServerMessage() = runTest {
-        server.enqueue(json(507, """{"error":"Sem espaço em disco"}"""))
+        server.enqueue(json(507, GoldenTransferFixtures.load("upload_init_insufficient_space")))
 
         val outcome = uploader.upload(InMemoryUploadSource(content), freshRequest, progressListener, openGate)
 
-        assertEquals(UploadOutcome.Rejected("Sem espaço em disco"), outcome)
+        assertEquals(UploadOutcome.Rejected("Espaço livre insuficiente no destino para este arquivo"), outcome)
     }
 
     @Test
@@ -239,5 +244,44 @@ class ChunkedUploaderTest {
 
         assertEquals(UploadOutcome.SourceMissing, outcome)
         assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun goldenFixturesDecodeWithProductionJsonConfig() {
+        val productionJson = NetworkModule.provideJson()
+        val newSession = productionJson.decodeFromString<UploadInitResponse>(GoldenTransferFixtures.load("upload_init_new_session"))
+        val existing = productionJson.decodeFromString<UploadInitResponse>(GoldenTransferFixtures.load("upload_init_already_exists"))
+        val chunk = productionJson.decodeFromString<UploadChunkResponse>(GoldenTransferFixtures.load("upload_chunk_accepted"))
+        val mismatch = productionJson.decodeFromString<UploadOffsetMismatchBody>(GoldenTransferFixtures.load("upload_chunk_offset_mismatch"))
+        val status = productionJson.decodeFromString<UploadStatusResponse>(GoldenTransferFixtures.load("upload_status_session"))
+        val completed = productionJson.decodeFromString<UploadCompleteResponse>(GoldenTransferFixtures.load("upload_complete_created"))
+
+        assertEquals(GOLDEN_UPLOAD_ID, newSession.uploadId)
+        assertEquals(2097152L, newSession.chunkSize)
+        assertEquals(0L, newSession.receivedSize)
+        assertFalse(newSession.resumed)
+        assertFalse(newSession.alreadyExists)
+        assertTrue(existing.alreadyExists)
+        assertNull(existing.uploadId)
+        assertEquals(14L, chunk.receivedSize)
+        assertEquals(2L, mismatch.receivedSize)
+        assertEquals("A posição da parte difere do que o servidor já recebeu", mismatch.error)
+        assertEquals(GOLDEN_UPLOAD_ID, status.uploadId)
+        assertEquals(4L, status.receivedSize)
+        assertEquals("/Imagens/teste-lacuna16.txt", completed.file?.path)
+        assertEquals("uploaded", completed.file?.status)
+        assertEquals(7334, completed.jobId)
+    }
+
+    @Test
+    fun everyGoldenFixtureIsWellFormedJson() {
+        GoldenTransferFixtures.allFixtureNames.forEach { fixtureName ->
+            val parsed = Json.parseToJsonElement(GoldenTransferFixtures.load(fixtureName))
+            assertTrue(fixtureName, parsed is JsonObject)
+        }
+    }
+
+    private companion object {
+        const val GOLDEN_UPLOAD_ID = "85a340a15871c473d33ce46db01f4231"
     }
 }
