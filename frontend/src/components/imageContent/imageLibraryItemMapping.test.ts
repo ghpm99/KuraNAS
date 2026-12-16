@@ -1,3 +1,4 @@
+import { emptyOptionalDate } from '@/shared/utils/readOptionalDate';
 import { mapFileDataToLibraryItem, readImageLibraryItemId } from './imageLibraryItemMapping';
 
 describe('imageLibraryItemMapping', () => {
@@ -12,9 +13,9 @@ describe('imageLibraryItemMapping', () => {
             size: 10,
             updated_at: 'u',
             created_at: 'c',
-            deleted_at: '',
-            last_interaction: '',
-            last_backup: '',
+            deleted_at: emptyOptionalDate,
+            last_interaction: emptyOptionalDate,
+            last_backup: emptyOptionalDate,
             check_sum: '',
             directory_content_count: 0,
             starred: true,

@@ -1,4 +1,4 @@
-import { readOptionalDate } from './optionalDate';
+import { readOptionalDate } from './readOptionalDate';
 
 describe('readOptionalDate', () => {
     it('reads the backend optional wrapper', () => {

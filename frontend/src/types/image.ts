@@ -1,3 +1,4 @@
+import type { OptionalDate } from '@/shared/utils/readOptionalDate';
 export type PersistedImageCategory = 'capture' | 'photo' | 'other';
 
 export interface IImageClassification {
@@ -69,9 +70,9 @@ export interface IImageData {
     size: number;
     updated_at: string;
     created_at: string;
-    deleted_at: string;
-    last_interaction: string;
-    last_backup: string;
+    deleted_at: OptionalDate;
+    last_interaction: OptionalDate;
+    last_backup: OptionalDate;
     check_sum: string;
     directory_content_count: number;
     starred: boolean;

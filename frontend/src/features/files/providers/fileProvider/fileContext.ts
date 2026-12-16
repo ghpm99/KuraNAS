@@ -1,3 +1,4 @@
+import type { OptionalDate } from '@/shared/utils/readOptionalDate';
 import { createContext, useContext } from 'react';
 import type { Pagination } from '@/types/pagination';
 import type { StarredKind, StarredSort } from '@/service/files';
@@ -12,9 +13,9 @@ export type FileData = {
     size: number;
     updated_at: string;
     created_at: string;
-    deleted_at: string;
-    last_interaction: string;
-    last_backup: string;
+    deleted_at: OptionalDate;
+    last_interaction: OptionalDate;
+    last_backup: OptionalDate;
     check_sum: string;
     directory_content_count: number;
     starred: boolean;
@@ -51,8 +52,17 @@ export type FileContextType = {
     handleStarredItem: (itemId: number) => void;
     setFilesStarred: (fileIds: number[], isStarred: boolean) => Promise<number[]>;
     createFolder: (name: string, parentId?: number) => Promise<void>;
-    moveFile: (sourceId: number, destinationFolderId?: number, destinationPath?: string) => Promise<void>;
-    copyFile: (sourceId: number, destinationFolderId?: number, destinationPath?: string, newName?: string) => Promise<void>;
+    moveFile: (
+        sourceId: number,
+        destinationFolderId?: number,
+        destinationPath?: string
+    ) => Promise<void>;
+    copyFile: (
+        sourceId: number,
+        destinationFolderId?: number,
+        destinationPath?: string,
+        newName?: string
+    ) => Promise<void>;
     renameFile: (id: number, newName: string) => Promise<void>;
     deleteFile: (id: number, permanent?: boolean) => Promise<void>;
     promoteFileToHot: (id: number) => Promise<void>;

@@ -129,6 +129,28 @@ describe('components/hooks/useMediaOpener', () => {
         ).toBe(false);
     });
 
+    it('keeps the backend optional dates as objects when queueing an audio file', () => {
+        const { result } = renderHook(() => useMediaOpener());
+        const deletedAt = { Value: '0001-01-01T00:00:00Z', HasValue: false };
+        const lastInteraction = { Value: '2026-02-01T10:00:00Z', HasValue: true };
+
+        result.current.openMediaItem({
+            id: 7,
+            name: 'song.mp3',
+            format: '.mp3',
+            deleted_at: deletedAt,
+            last_interaction: lastInteraction,
+        });
+
+        const [queuedTracks] = mockReplaceQueue.mock.calls[0];
+        expect(queuedTracks[0].deleted_at).toEqual(deletedAt);
+        expect(queuedTracks[0].last_interaction).toEqual(lastInteraction);
+        expect(queuedTracks[0].last_backup).toEqual({
+            Value: '0001-01-01T00:00:00Z',
+            HasValue: false,
+        });
+    });
+
     it('enqueues the listed audio files starting at the clicked one', () => {
         const { result } = renderHook(() => useMediaOpener());
         const listedFiles = [
@@ -171,13 +193,18 @@ describe('components/hooks/useMediaOpener', () => {
         );
     });
 
-    it.each(['.m4v', '.mpg', '.mpeg', '.m2ts', '.3gp', '.vob'])('opens %s on the video screen', (format) => {
-        const { result } = renderHook(() => useMediaOpener());
+    it.each(['.m4v', '.mpg', '.mpeg', '.m2ts', '.3gp', '.vob'])(
+        'opens %s on the video screen',
+        (format) => {
+            const { result } = renderHook(() => useMediaOpener());
 
-        expect(result.current.openMediaItem({ id: 7, name: `clip${format}`, format })).toBe(true);
+            expect(result.current.openMediaItem({ id: 7, name: `clip${format}`, format })).toBe(
+                true
+            );
 
-        expect(mockNavigate).toHaveBeenCalledWith('/video/7', expect.anything());
-    });
+            expect(mockNavigate).toHaveBeenCalledWith('/video/7', expect.anything());
+        }
+    );
 
     it('leaves formats without a dedicated screen to the in-place viewer', () => {
         const { result } = renderHook(() => useMediaOpener());

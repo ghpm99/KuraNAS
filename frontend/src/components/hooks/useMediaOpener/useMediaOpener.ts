@@ -1,3 +1,4 @@
+import { emptyOptionalDate, type OptionalDate } from '@/shared/utils/readOptionalDate';
 import { appRoutes } from '@/app/routes';
 import { createRouteMusicPlaybackContext } from '@/features/music/components/playbackContext';
 import { useGlobalMusic } from '@/features/music/providers/GlobalMusicProvider';
@@ -17,9 +18,9 @@ type OpenableMediaFile = {
     size?: number;
     updated_at?: string;
     created_at?: string;
-    deleted_at?: string;
-    last_interaction?: string;
-    last_backup?: string;
+    deleted_at?: OptionalDate;
+    last_interaction?: OptionalDate;
+    last_backup?: OptionalDate;
     check_sum?: string;
     directory_content_count?: number;
     starred?: boolean;
@@ -37,9 +38,9 @@ const toMusicTrack = (file: OpenableMediaFile): IMusicData => ({
     size: file.size ?? 0,
     updated_at: file.updated_at ?? '',
     created_at: file.created_at ?? '',
-    deleted_at: file.deleted_at ?? '',
-    last_interaction: file.last_interaction ?? '',
-    last_backup: file.last_backup ?? '',
+    deleted_at: file.deleted_at ?? emptyOptionalDate,
+    last_interaction: file.last_interaction ?? emptyOptionalDate,
+    last_backup: file.last_backup ?? emptyOptionalDate,
     check_sum: file.check_sum ?? '',
     directory_content_count: file.directory_content_count ?? 0,
     starred: file.starred ?? false,

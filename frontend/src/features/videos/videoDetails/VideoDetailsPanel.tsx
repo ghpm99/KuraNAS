@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { buildFilesUrl } from '@/app/routes';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import DetailRow from '@/features/files/fileDetails/detailRow';
-import { readOptionalDate } from '@/features/files/fileDetails/optionalDate';
+import { readOptionalDate } from '@/shared/utils/readOptionalDate';
 import { getFileDownloadUrl } from '@/service/files';
 import type { VideoFileDto, VideoLibraryResolution } from '@/service/videoPlayback';
 import { formatSize } from '@/shared/utils/formatSize';

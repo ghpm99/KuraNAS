@@ -1,3 +1,4 @@
+import { emptyOptionalDate } from '@/shared/utils/readOptionalDate';
 import { renderHook, act } from '@testing-library/react';
 import { FileType } from '@/utils';
 import type { FileData } from '@/features/files/providers/fileProvider/fileContext';
@@ -32,9 +33,9 @@ const makeFile = (overrides: Partial<FileData> & { id: number; name: string }): 
     size: 0,
     updated_at: '',
     created_at: '',
-    deleted_at: '',
-    last_interaction: '',
-    last_backup: '',
+    deleted_at: emptyOptionalDate,
+    last_interaction: emptyOptionalDate,
+    last_backup: emptyOptionalDate,
     check_sum: '',
     directory_content_count: 0,
     starred: false,

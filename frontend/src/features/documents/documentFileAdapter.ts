@@ -1,3 +1,4 @@
+import { emptyOptionalDate } from '@/shared/utils/readOptionalDate';
 import type { FileData } from '@/features/files/providers/fileProvider/fileContext';
 import type { DocumentListItem, DocumentSearchResult } from '@/service/documents';
 import { FileType } from '@/utils';
@@ -9,9 +10,9 @@ const joinLogicalPath = (parentPath: string | undefined, name: string | undefine
 
 const emptyFileFields = {
     type: FileType.File,
-    deleted_at: '',
-    last_interaction: '',
-    last_backup: '',
+    deleted_at: emptyOptionalDate,
+    last_interaction: emptyOptionalDate,
+    last_backup: emptyOptionalDate,
     check_sum: '',
     directory_content_count: 0,
 };

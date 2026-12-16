@@ -1,3 +1,4 @@
+import { emptyOptionalDate } from '@/shared/utils/readOptionalDate';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
@@ -44,9 +45,9 @@ const buildEntry = (id: number, name: string, path: string, overrides = {}): Fil
     size: 1,
     updated_at: '',
     created_at: '',
-    deleted_at: '',
-    last_interaction: '',
-    last_backup: '',
+    deleted_at: emptyOptionalDate,
+    last_interaction: emptyOptionalDate,
+    last_backup: emptyOptionalDate,
     check_sum: '',
     directory_content_count: 0,
     starred: false,

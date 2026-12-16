@@ -1,5 +1,9 @@
 const zeroDatePrefix = '0001-';
 
+export type OptionalDate = { Value: string; HasValue: boolean };
+
+export const emptyOptionalDate: OptionalDate = { Value: '0001-01-01T00:00:00Z', HasValue: false };
+
 type OptionalDateWrapper = { Value?: unknown; HasValue?: unknown };
 
 const isOptionalDateWrapper = (value: unknown): value is OptionalDateWrapper =>

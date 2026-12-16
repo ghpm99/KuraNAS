@@ -1,3 +1,4 @@
+import { emptyOptionalDate } from '@/shared/utils/readOptionalDate';
 import type { FileData } from '@/features/files/providers/fileProvider/fileContext';
 
 export const createTestFile = (id: number, overrides: Partial<FileData> = {}): FileData => ({
@@ -10,9 +11,9 @@ export const createTestFile = (id: number, overrides: Partial<FileData> = {}): F
     size: 1024,
     updated_at: '2026-03-10T10:00:00Z',
     created_at: '2026-03-10T10:00:00Z',
-    deleted_at: '',
-    last_interaction: '',
-    last_backup: '',
+    deleted_at: emptyOptionalDate,
+    last_interaction: emptyOptionalDate,
+    last_backup: emptyOptionalDate,
     check_sum: '',
     directory_content_count: 0,
     starred: false,

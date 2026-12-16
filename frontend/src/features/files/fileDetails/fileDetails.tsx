@@ -19,7 +19,7 @@ import DetailRow from './detailRow';
 import DiskLocationRow from './diskLocationRow';
 import FileTypeMetadataSection from './fileTypeMetadataSection';
 import FolderStatsSection from './folderStatsSection';
-import { readOptionalDate } from './optionalDate';
+import { readOptionalDate } from '@/shared/utils/readOptionalDate';
 
 type FileDetailsProps = {
     file: FileData;

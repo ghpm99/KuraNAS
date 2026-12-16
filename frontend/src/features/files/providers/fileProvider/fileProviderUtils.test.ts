@@ -1,3 +1,4 @@
+import { emptyOptionalDate } from '@/shared/utils/readOptionalDate';
 import type { FileData } from './fileContext';
 import { mergeChildrenIntoTree } from './fileProviderUtils';
 
@@ -11,9 +12,9 @@ const makeNode = (id: number, name: string, fileChildren?: FileData[]): FileData
     size: 0,
     updated_at: '',
     created_at: '',
-    deleted_at: '',
-    last_interaction: '',
-    last_backup: '',
+    deleted_at: emptyOptionalDate,
+    last_interaction: emptyOptionalDate,
+    last_backup: emptyOptionalDate,
     check_sum: '',
     directory_content_count: 0,
     starred: false,
