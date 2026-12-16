@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 @Serializable
-private data class UdpDiscoveryResponse(val service: String? = null, val port: Int? = null)
+private data class UdpDiscoveryResponse(val service: String? = null, val port: Int? = null, val name: String? = null)
 
 /** Interpreta a resposta UDP do servidor KuraNAS e monta o servidor descoberto. */
 object UdpDiscoveryResponseParser {
@@ -14,7 +14,7 @@ object UdpDiscoveryResponseParser {
     private val lenientJson = Json { ignoreUnknownKeys = true }
 
     /**
-     * Devolve o servidor descrito por [payload], usando [sourceAddress] como host,
+     * Devolve o servidor descrito por [payload], usando [sourceAddress] como host e o `name` da resposta (se não vazio) como nome,
      * ou null se o JSON for inválido, o serviço não for "kuranas" ou a porta faltar.
      */
     fun parse(payload: String, sourceAddress: String): DiscoveredServer? {
@@ -22,7 +22,7 @@ object UdpDiscoveryResponseParser {
         if (response.service != EXPECTED_SERVICE) return null
         val port = response.port ?: return null
         if (port !in 1..65535) return null
-        return DiscoveredServer(name = sourceAddress, host = sourceAddress, port = port)
+        return DiscoveredServer(name = response.name?.takeIf { it.isNotBlank() } ?: sourceAddress, host = sourceAddress, port = port)
     }
 
     private fun decode(payload: String): UdpDiscoveryResponse? =

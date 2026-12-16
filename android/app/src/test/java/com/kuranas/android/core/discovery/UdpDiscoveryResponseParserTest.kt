@@ -29,4 +29,32 @@ class UdpDiscoveryResponseParserTest {
     fun `missing port is ignored`() {
         assertNull(UdpDiscoveryResponseParser.parse("""{"service":"kuranas"}""", "192.168.0.10"))
     }
+
+    @Test
+    fun `name from response is used when present`() {
+        val server = UdpDiscoveryResponseParser.parse(
+            """{"service":"kuranas","port":8000,"api":"/api/v1","name":"meu-nas"}""",
+            "192.168.0.10",
+        )
+        assertEquals("meu-nas", server?.name)
+        assertEquals("192.168.0.10", server?.host)
+    }
+
+    @Test
+    fun `blank name falls back to source address`() {
+        val server = UdpDiscoveryResponseParser.parse(
+            """{"service":"kuranas","port":8000,"name":"   "}""",
+            "192.168.0.10",
+        )
+        assertEquals("192.168.0.10", server?.name)
+    }
+
+    @Test
+    fun `old response shape without name falls back to source address`() {
+        val server = UdpDiscoveryResponseParser.parse(
+            """{"service":"kuranas","port":8000,"api":"/api/v1"}""",
+            "192.168.0.10",
+        )
+        assertEquals("192.168.0.10", server?.name)
+    }
 }
