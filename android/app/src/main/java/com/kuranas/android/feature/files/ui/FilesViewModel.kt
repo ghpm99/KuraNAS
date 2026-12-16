@@ -139,8 +139,18 @@ class FilesViewModel @Inject constructor(
         val selectedIds = navigationState.value.selectedFileIds
         val selectedFiles = state.value.files.filter { it.id in selectedIds && !it.isDir }
         if (selectedFiles.isEmpty()) return
-        viewModelScope.launch { downloadQueue.enqueue(selectedFiles.map { it.toDownloadRequest() }) }
-        navigationState.update { it.copy(selectedFileIds = emptySet(), queuedDownloadsCount = selectedFiles.size) }
+        enqueueDownloads(selectedFiles)
+        navigationState.update { it.copy(selectedFileIds = emptySet()) }
+    }
+
+    fun downloadFile(file: FileItemDto) {
+        if (file.isDir) return
+        enqueueDownloads(listOf(file))
+    }
+
+    private fun enqueueDownloads(files: List<FileItemDto>) {
+        viewModelScope.launch { downloadQueue.enqueue(files.map { it.toDownloadRequest() }) }
+        navigationState.update { it.copy(queuedDownloadsCount = files.size) }
     }
 
     fun dismissQueuedDownloadsNotice() {

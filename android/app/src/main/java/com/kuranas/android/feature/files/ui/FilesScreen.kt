@@ -31,7 +31,6 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AudioFile
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Folder
@@ -213,6 +212,7 @@ fun FilesScreen(
                             },
                             onStar = { viewModel.toggleFileStarred(file) },
                             onDelete = { viewModel.requestDelete(file) },
+                            onDownload = { viewModel.downloadFile(file) },
                             selection = FileSelection(
                                 isSelecting = state.isSelecting,
                                 isSelected = file.id in state.selectedFileIds,
@@ -322,6 +322,7 @@ internal fun FileListItem(
     onClick: () -> Unit,
     onStar: () -> Unit,
     onDelete: (() -> Unit)? = null,
+    onDownload: (() -> Unit)? = null,
     selection: FileSelection? = null,
 ) {
     Row(
@@ -359,16 +360,7 @@ internal fun FileListItem(
                 modifier = Modifier.size(18.dp),
             )
         }
-        if (onDelete != null) {
-            IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
-                Icon(
-                    imageVector = Icons.Default.Delete,
-                    contentDescription = stringResource(R.string.files_delete_action),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(18.dp),
-                )
-            }
-        }
+        FileItemActionsMenu(isDirectory = file.isDir, onDownload = onDownload, onDelete = onDelete)
     }
 }
 

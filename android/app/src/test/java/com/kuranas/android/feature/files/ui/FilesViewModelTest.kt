@@ -266,6 +266,32 @@ class FilesViewModelTest {
     }
 
     @Test
+    fun `downloading a single file queues exactly that file and raises the notice`() {
+        val queue = mockk<DownloadQueue>(relaxed = true)
+        val file = FileItemDto(rawId = 2, name = "a.pdf", format = ".pdf", size = 10)
+        coEvery { repository.getRootFiles(any()) } returns AppResult.Success(ListPage(listOf(file), false))
+        val viewModel = FilesViewModel(repository, queue, FakeUploadCompletionSource(), SavedStateHandle())
+
+        viewModel.downloadFile(file)
+
+        coVerify(exactly = 1) { queue.enqueue(listOf(DownloadRequest("2", "a.pdf", 10))) }
+        assertEquals(1, viewModel.state.value.queuedDownloadsCount)
+    }
+
+    @Test
+    fun `downloading a directory queues nothing`() {
+        val queue = mockk<DownloadQueue>(relaxed = true)
+        val folder = FileItemDto(rawId = 1, name = "pasta", type = FileItemDto.TYPE_DIRECTORY)
+        coEvery { repository.getRootFiles(any()) } returns AppResult.Success(ListPage(listOf(folder), false))
+        val viewModel = FilesViewModel(repository, queue, FakeUploadCompletionSource(), SavedStateHandle())
+
+        viewModel.downloadFile(folder)
+
+        coVerify(exactly = 0) { queue.enqueue(any()) }
+        assertEquals(0, viewModel.state.value.queuedDownloadsCount)
+    }
+
+    @Test
     fun `toggling a selected file again unselects it and an empty selection queues nothing`() {
         val queue = mockk<DownloadQueue>(relaxed = true)
         val file = FileItemDto(rawId = 2, name = "a.txt")
