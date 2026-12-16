@@ -31,6 +31,7 @@ type AppConfigStruct struct {
 	LogLevel                   string
 	LogMaxSizeMB               int
 	EmailTokenKey              string
+	VaultKey                   string
 	EmailGoogleClientID        string
 	EmailGoogleClientSecret    string
 	EmailMSClientID            string
@@ -69,6 +70,7 @@ func InitializeConfig() {
 		LogLevel:                   os.Getenv("LOG_LEVEL"),
 		LogMaxSizeMB:               parseEnvInt("LOG_MAX_SIZE_MB", 50),
 		EmailTokenKey:              os.Getenv("EMAIL_TOKEN_KEY"),
+		VaultKey:                   os.Getenv("VAULT_KEY"),
 		EmailGoogleClientID:        os.Getenv("EMAIL_GOOGLE_CLIENT_ID"),
 		EmailGoogleClientSecret:    os.Getenv("EMAIL_GOOGLE_CLIENT_SECRET"),
 		EmailMSClientID:            os.Getenv("EMAIL_MS_CLIENT_ID"),

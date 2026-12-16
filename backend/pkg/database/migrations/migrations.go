@@ -284,6 +284,9 @@ var ExtendSystemEventTypeCheckMachineShutdownQuery string
 //go:embed queries/0091_create_home_file_recently_changed_index.sql
 var CreateHomeFileRecentlyChangedIndexQuery string
 
+//go:embed queries/0092_create_vault_tables.sql
+var CreateVaultTablesQuery string
+
 func defaultMigrationFunc(query string) func(tx *sql.Tx) error {
 	return func(tx *sql.Tx) error {
 		_, err := tx.Exec(query)
@@ -685,4 +688,9 @@ func ingestMigrationList() {
 func aiUsageMigrationList() {
 	addMigration("0081_create_ai_usage_call_table",
 		defaultMigrationFunc(CreateAIUsageCallTableQuery))
+}
+
+func vaultMigrationList() {
+	addMigration("0092_create_vault_tables",
+		defaultMigrationFunc(CreateVaultTablesQuery))
 }

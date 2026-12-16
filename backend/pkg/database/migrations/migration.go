@@ -107,6 +107,7 @@ func initMigrationList() {
 	takeoutMigrationList()
 	ingestMigrationList()
 	aiUsageMigrationList()
+	vaultMigrationList()
 }
 
 // migrationRunLockKey identifies the advisory lock that serializes migration

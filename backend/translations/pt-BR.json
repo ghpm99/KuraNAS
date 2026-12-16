@@ -3421,5 +3421,6 @@
 	"FILES_ZIP_CONFIRM_MESSAGE_ONE": "Será compactado {{count}} arquivo ({{size}}). O download pode demorar.",
 	"FILES_ZIP_CONFIRM_MESSAGE_OTHER": "Serão compactados {{count}} arquivos ({{size}}). O download pode demorar.",
 	"FILES_ZIP_CONFIRM_ACTION": "Baixar",
-	"ERROR_DOWNLOAD_FAILED": "Não foi possível baixar."
+	"ERROR_DOWNLOAD_FAILED": "Não foi possível baixar.",
+	"VAULT_FEATURE_DISABLED_NO_KEY": "Cofre de senhas desligado: VAULT_KEY não está configurada no servidor"
 }

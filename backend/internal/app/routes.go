@@ -5,6 +5,7 @@ import (
 	"nas-go/api/internal/api/v1/clientidentity"
 	"nas-go/api/internal/api/v1/email"
 	"nas-go/api/internal/api/v1/health"
+	"nas-go/api/internal/api/v1/vault"
 	"nas-go/api/internal/config"
 	"nas-go/api/internal/dav"
 	"nas-go/api/pkg/i18n"
@@ -55,6 +56,7 @@ func RegisterRoutes(router *gin.Engine, context *AppContext) {
 	RegisterStoragePathsRoutes(routesV1, context)
 	RegisterIndexingRoutes(routesV1, context)
 	RegisterEmailRoutes(routesV1, context)
+	RegisterVaultRoutes(routesV1, context)
 	registerReactRoutes(router)
 }
 
@@ -154,6 +156,16 @@ func RegisterEmailRoutes(router *gin.RouterGroup, context *AppContext) {
 	group.GET("/messages/:id/summary", handler.GetMessageSummaryHandler)
 	group.GET("/settings/provider", handler.GetProviderHandler)
 	group.PUT("/settings/provider", handler.SetProviderHandler)
+}
+
+func RegisterVaultRoutes(router *gin.RouterGroup, context *AppContext) {
+	group := router.Group("/vault")
+
+	if context == nil || context.Vault == nil {
+		group.Any("", vault.DisabledHandler)
+		group.Any("/*rest", vault.DisabledHandler)
+		return
+	}
 }
 
 func resolveEmailFeatureStatus(context *AppContext) email.FeatureStatusDto {

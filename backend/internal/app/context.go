@@ -41,6 +41,7 @@ import (
 	"nas-go/api/internal/api/v1/trash"
 	"nas-go/api/internal/api/v1/updater"
 	"nas-go/api/internal/api/v1/vacuum"
+	"nas-go/api/internal/api/v1/vault"
 	"nas-go/api/internal/api/v1/video"
 	"nas-go/api/internal/api/v1/watchfolders"
 	"nas-go/api/internal/config"
@@ -93,6 +94,7 @@ type AppContext struct {
 	StoragePaths  *StoragePathsContext
 	Indexing      *IndexingContext
 	Email         *EmailContext
+	Vault         *VaultContext
 	Takeout       *TakeoutContext
 	Trash         *TrashContext
 	Backup        *BackupContext
@@ -165,6 +167,11 @@ type EmailContext struct {
 	Handler    *email.Handler
 	Service    email.ServiceInterface
 	Repository email.RepositoryInterface
+}
+
+type VaultContext struct {
+	Repository vault.RepositoryInterface
+	Cipher     *crypto.AESGCM
 }
 
 type DistributionContext struct {
@@ -371,6 +378,7 @@ func NewContext(db *sql.DB) *AppContext {
 	autoShutdownContext := newAutoShutdownContext(dbContext)
 	vacuumContext := newVacuumContext(dbContext)
 	emailContext := newEmailContext(dbContext, jobsContext.Repository, aiService)
+	vaultContext := newVaultContext(dbContext)
 	takeoutContext := newTakeoutContext(dbContext, loggerService, librariesContext.Service, jobsContext.Repository, notificationContext.Service)
 	distributionContext := newDistributionContext()
 	ingestContext := newIngestContext(jobsContext.Repository, ingest.NewDownloadRepository(dbContext), notificationContext.Service)
@@ -408,6 +416,7 @@ func NewContext(db *sql.DB) *AppContext {
 		StoragePaths:  newStoragePathsContext(deferredStorageAreas),
 		Indexing:      indexingContext,
 		Email:         emailContext,
+		Vault:         vaultContext,
 		Takeout:       takeoutContext,
 		Trash:         trashContext,
 		Backup:        backupContext,
@@ -856,6 +865,25 @@ func newEmailContext(dbContext *database.DbContext, jobsRepository jobs.Reposito
 		Handler:    handler,
 		Service:    service,
 		Repository: repository,
+	}
+}
+
+func newVaultContext(dbContext *database.DbContext) *VaultContext {
+	key := config.AppConfig.VaultKey
+	if key == "" {
+		log.Println("vault: VAULT_KEY not configured; password vault is off")
+		return nil
+	}
+
+	cipher, err := crypto.NewAESGCM(key)
+	if err != nil {
+		log.Println("vault: invalid VAULT_KEY (must be 32 bytes base64); password vault is off")
+		return nil
+	}
+
+	return &VaultContext{
+		Repository: vault.NewRepository(dbContext),
+		Cipher:     cipher,
 	}
 }
 

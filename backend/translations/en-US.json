@@ -3421,5 +3421,6 @@
 	"FILES_ZIP_CONFIRM_MESSAGE_ONE": "{{count}} file ({{size}}) will be zipped. The download may take a while.",
 	"FILES_ZIP_CONFIRM_MESSAGE_OTHER": "{{count}} files ({{size}}) will be zipped. The download may take a while.",
 	"FILES_ZIP_CONFIRM_ACTION": "Download",
-	"ERROR_DOWNLOAD_FAILED": "Download failed."
+	"ERROR_DOWNLOAD_FAILED": "Download failed.",
+	"VAULT_FEATURE_DISABLED_NO_KEY": "Password vault is off: VAULT_KEY is not configured on the server"
 }
