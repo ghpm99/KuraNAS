@@ -39,6 +39,8 @@
 .badge {
 	width: 24px;
 	height: 24px;
+	flex: 0 0 auto;
+	aspect-ratio: 1;
 	font-size: 0.75rem;
 	background: rgba(var(--app-color-ink-rgb), 0.08);
 	color: var(--app-color-text-secondary);

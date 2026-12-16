@@ -54,6 +54,8 @@
 .swatch {
     width: 20px;
     height: 20px;
+    flex: 0 0 auto;
+    aspect-ratio: 1;
     border-radius: 50%;
     border: 1px solid rgba(var(--app-color-ink-rgb), 0.15);
     box-shadow: 0 0 0 3px rgba(var(--app-color-ink-rgb), 0.03);

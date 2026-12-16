@@ -22,6 +22,8 @@
 .brandMark {
     width: 14px;
     height: 14px;
+    flex: 0 0 auto;
+    aspect-ratio: 1;
     border-radius: 999px;
     background:
         radial-gradient(circle at 35% 35%, rgba(var(--app-color-ink-rgb), 0.78), transparent 32%),

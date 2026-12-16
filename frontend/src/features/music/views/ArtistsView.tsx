@@ -176,6 +176,8 @@ function ArtistListView({
                                                     width: 100,
                                                     height: 100,
                                                     borderRadius: '50%',
+                                                    flexShrink: 0,
+                                                    aspectRatio: '1',
                                                     display: 'flex',
                                                     alignItems: 'center',
                                                     justifyContent: 'center',

@@ -653,8 +653,10 @@
 
 .iconBtn,
 .iconBtnDanger {
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 auto;
+    aspect-ratio: 1;
     border-radius: 999px;
     border: 1px solid rgba(226, 232, 240, 0.32);
     display: inline-flex;
@@ -717,6 +719,8 @@
 .detailPlay {
     width: 34px;
     height: 34px;
+    flex: 0 0 auto;
+    aspect-ratio: 1;
     display: flex;
     align-items: center;
     justify-content: center;

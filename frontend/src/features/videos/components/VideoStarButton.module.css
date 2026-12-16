@@ -1,7 +1,8 @@
 .inlineStar,
 .overlayStar {
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
+    aspect-ratio: 1;
     flex: 0 0 auto;
     border-radius: 999px;
     border: 1px solid rgba(226, 232, 240, 0.32);
