@@ -241,10 +241,18 @@ describe('shell components and pages', () => {
         expect(mockUseFile().setFileListFilter).toHaveBeenCalledWith('starred');
         expect(screen.getByText('FavoritesScreenMock')).toBeInTheDocument();
 
-        render(<ImagesPage />);
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <ImagesPage />
+            </QueryClientProvider>
+        );
         expect(screen.getByTestId('images-layout')).toBeInTheDocument();
 
-        render(<MusicPage />);
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <MusicPage />
+            </QueryClientProvider>
+        );
         expect(screen.getByText('MusicContentMock')).toBeInTheDocument();
 
         render(<VideosPage />);
