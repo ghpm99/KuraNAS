@@ -9,8 +9,9 @@ import (
 )
 
 const (
-	probeTimeout  = 3 * time.Second
-	detectionsTTL = 30 * time.Second
+	probeTimeout      = 3 * time.Second
+	retryProbeTimeout = 10 * time.Second
+	detectionsTTL     = 30 * time.Second
 )
 
 type textKeys struct {
@@ -28,14 +29,15 @@ type Service struct {
 	probes []Probe
 	now    func() time.Time
 
-	mutex         sync.Mutex
-	cachedAt      time.Time
-	cachedDtos    []DependencyDto
-	hasCachedDtos bool
+	mutex          sync.Mutex
+	cachedAt       time.Time
+	cachedDtos     []DependencyDto
+	hasCachedDtos  bool
+	lastConclusive map[string]Detection
 }
 
 func NewService(probes ...Probe) *Service {
-	return &Service{probes: probes, now: time.Now}
+	return &Service{probes: probes, now: time.Now, lastConclusive: map[string]Detection{}}
 }
 
 func (service *Service) SetClock(now func() time.Time) {
@@ -52,25 +54,51 @@ func (service *Service) List(ctx context.Context) []DependencyDto {
 		return cloneDtos(service.cachedDtos)
 	}
 
-	service.cachedDtos = service.detectAll(ctx)
+	dtos, isComplete := service.detectAll(ctx)
+	if !isComplete {
+		service.hasCachedDtos = false
+		return dtos
+	}
+	service.cachedDtos = dtos
 	service.cachedAt = service.now()
 	service.hasCachedDtos = true
 	return cloneDtos(service.cachedDtos)
 }
 
-func (service *Service) detectAll(ctx context.Context) []DependencyDto {
+func (service *Service) detectAll(ctx context.Context) ([]DependencyDto, bool) {
 	dtos := make([]DependencyDto, 0, len(service.probes))
+	isComplete := true
 	for _, probe := range service.probes {
-		dtos = append(dtos, buildDto(probe.Name(), detectWithTimeout(ctx, probe)))
+		detection, isConclusive := service.detectConclusively(ctx, probe)
+		isComplete = isComplete && isConclusive
+		dtos = append(dtos, buildDto(probe.Name(), detection))
 	}
-	return dtos
+	return dtos, isComplete
 }
 
-func detectWithTimeout(ctx context.Context, probe Probe) Detection {
-	probeContext, cancel := context.WithTimeout(ctx, probeTimeout)
+func (service *Service) detectConclusively(ctx context.Context, probe Probe) (Detection, bool) {
+	detection := detectWithTimeout(ctx, probe, probeTimeout)
+	if detection.IsInconclusive {
+		if lastDetection, hasLast := service.lastConclusive[probe.Name()]; hasLast {
+			return lastDetection, true
+		}
+		detection = detectWithTimeout(ctx, probe, retryProbeTimeout)
+	}
+	if detection.IsInconclusive {
+		return Detection{}, false
+	}
+	service.lastConclusive[probe.Name()] = detection
+	return detection, true
+}
+
+func detectWithTimeout(ctx context.Context, probe Probe, timeout time.Duration) Detection {
+	probeContext, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
 	detection := probe.Detect(probeContext)
+	if detection.IsInconclusive {
+		return Detection{IsInconclusive: true}
+	}
 	if !detection.IsInstalled {
 		return Detection{}
 	}

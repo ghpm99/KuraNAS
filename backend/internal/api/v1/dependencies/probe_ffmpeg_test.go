@@ -46,3 +46,31 @@ func TestFfmpegProbeName(t *testing.T) {
 		t.Error("unexpected name")
 	}
 }
+
+func TestFfmpegProbeDetectTimeoutIsInconclusive(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	probe := NewFfmpegProbeWith(
+		func(string) (string, error) { return "/usr/bin/ffmpeg", nil },
+		func(context.Context, string, ...string) ([]byte, error) { return nil, ctx.Err() },
+	)
+
+	detection := probe.Detect(ctx)
+
+	if detection.IsInstalled || !detection.IsInconclusive {
+		t.Fatalf("expected inconclusive, got %+v", detection)
+	}
+}
+
+func TestFfmpegProbeDetectMissingBinaryIsConclusive(t *testing.T) {
+	probe := NewFfmpegProbeWith(
+		func(string) (string, error) { return "", errors.New("not found") },
+		nil,
+	)
+
+	detection := probe.Detect(context.Background())
+
+	if detection.IsInstalled || detection.IsInconclusive {
+		t.Fatalf("expected conclusive not installed, got %+v", detection)
+	}
+}

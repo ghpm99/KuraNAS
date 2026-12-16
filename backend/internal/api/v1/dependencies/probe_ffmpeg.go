@@ -34,7 +34,7 @@ func (probe *FfmpegProbe) Detect(ctx context.Context) Detection {
 	}
 	versionOutput, err := probe.run(ctx, binaryPath, "-version")
 	if err != nil {
-		return Detection{}
+		return Detection{IsInconclusive: ctx.Err() != nil}
 	}
 	return Detection{IsInstalled: true, Version: ParseFfmpegVersion(string(versionOutput))}
 }

@@ -9,6 +9,7 @@ type DependencyDto struct {
 }
 
 type Detection struct {
-	IsInstalled bool
-	Version     string
+	IsInstalled    bool
+	Version        string
+	IsInconclusive bool
 }
