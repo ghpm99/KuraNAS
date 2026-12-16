@@ -33,6 +33,7 @@
     display: flex;
     align-items: center;
     gap: var(--app-spacing-2);
+    flex-wrap: wrap;
     flex-shrink: 0;
 }
 
@@ -45,4 +46,8 @@
         flex-shrink: 1;
         width: 100%;
     }
+}
+
+.actions :global(.MuiButton-root) {
+    white-space: nowrap;
 }

@@ -8,6 +8,7 @@ import { getFileByDiskPath } from '@/service/files';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 import type { LibraryCategory } from '@/types/libraries';
 import useLibraryFilePicker from './useLibraryFilePicker';
+import styles from './LibraryUploadActions.module.css';
 
 interface LibraryUploadActionsProps {
     category: LibraryCategory;
@@ -45,6 +46,7 @@ const LibraryUploadActions = ({ category }: LibraryUploadActionsProps) => {
                 <span>
                     <Button
                         size="small"
+                        className={styles.actionButton}
                         variant="outlined"
                         startIcon={<Upload size={16} />}
                         disabled={!isReady}
@@ -56,6 +58,7 @@ const LibraryUploadActions = ({ category }: LibraryUploadActionsProps) => {
             </Tooltip>
             <Button
                 size="small"
+                className={styles.actionButton}
                 variant="outlined"
                 startIcon={<FolderOpen size={16} />}
                 onClick={() => setIsFolderPickerOpen(true)}

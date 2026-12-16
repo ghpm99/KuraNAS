@@ -139,6 +139,7 @@ const FilesExplorerScreenContent = () => {
                                 <Tooltip title={t('FILES_FIND_BY_DISK_PATH')}>
                                     <IconButton
                                         size="small"
+                                        className={styles.findByPathButton}
                                         aria-label={t('FILES_FIND_BY_DISK_PATH')}
                                         onClick={() => setIsFindByDiskPathOpen(true)}
                                     >
