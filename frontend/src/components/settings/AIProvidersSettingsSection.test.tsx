@@ -3,6 +3,10 @@ import AIProvidersSettingsSection from './AIProvidersSettingsSection';
 import useAIProvidersSettings from './useAIProvidersSettings';
 
 jest.mock('./useAIProvidersSettings');
+jest.mock('./ClaudeCLIProviderSettingsCard', () => ({
+	__esModule: true,
+	default: ({ provider }: { provider: { name: string } }) => <span>claude-card-{provider.name}</span>,
+}));
 jest.mock('./AIProviderSettingsCard', () => ({
 	__esModule: true,
 	default: ({ provider }: { provider: { name: string } }) => <span>{provider.name}</span>,
@@ -80,6 +84,21 @@ describe('components/settings/AIProvidersSettingsSection', () => {
 		expect(screen.getByText('ollama')).toBeInTheDocument();
 		expect(screen.getByText('openai')).toBeInTheDocument();
 		expect(screen.getByText('llama3.1:latest')).toBeInTheDocument();
+	});
+
+	it('renders claude_cli with its own card and the others with the current card, even without params', () => {
+		mockedUseHook.mockReturnValue({
+			...baseHook,
+			providers: [
+				...baseHook.providers,
+				{ name: 'claude_cli', enabled: false, model: '', base_url: '', priority: 4 },
+			],
+		});
+		render(<AIProvidersSettingsSection />);
+
+		expect(screen.getByText('claude-card-claude_cli')).toBeInTheDocument();
+		expect(screen.getByText('ollama')).toBeInTheDocument();
+		expect(screen.queryByText('claude_cli')).not.toBeInTheDocument();
 	});
 
 	it('triggers a model pull', () => {

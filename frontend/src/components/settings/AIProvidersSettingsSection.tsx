@@ -8,6 +8,7 @@ import { useAppLanguageTag } from '@/components/layout/documentMetadata/document
 import { formatDecimalNumber } from '@/shared/utils/formatDecimalNumber';
 import JobDetailLink from '@/components/jobs/JobDetailLink';
 import AIProviderSettingsCard from './AIProviderSettingsCard';
+import ClaudeCLIProviderSettingsCard from './ClaudeCLIProviderSettingsCard';
 import useAIProvidersSettings from './useAIProvidersSettings';
 import styles from './AIProvidersSettingsSection.module.css';
 
@@ -74,9 +75,13 @@ const AIProvidersSettingsSection = ({ className = '' }: AIProvidersSettingsSecti
 			{hasError ? <Alert severity="error">{t('AI_PROVIDERS_LOAD_ERROR')}</Alert> : null}
 			<Alert severity="info">{t('AI_PROVIDERS_FALLBACK_HINT')}</Alert>
 
-			{providers.map((provider) => (
-				<AIProviderSettingsCard key={provider.name} provider={provider} />
-			))}
+			{providers.map((provider) =>
+				provider.name === 'claude_cli' ? (
+					<ClaudeCLIProviderSettingsCard key={provider.name} provider={provider} />
+				) : (
+					<AIProviderSettingsCard key={provider.name} provider={provider} />
+				)
+			)}
 
 			{ollamaEnabled ? (
 				<div className={styles.ollamaPanel}>
