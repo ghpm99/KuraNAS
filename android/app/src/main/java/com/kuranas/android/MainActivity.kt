@@ -10,8 +10,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
@@ -19,13 +21,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kuranas.android.core.server.ServerConnectionMonitor
 import com.kuranas.android.feature.ingest.ui.IngestIntents
 import com.kuranas.android.feature.transfers.ui.TransfersIntents
-import com.kuranas.android.feature.settings.data.AppearanceRepository
+import com.kuranas.android.feature.settings.data.AppearancePreferences
+import com.kuranas.android.feature.settings.data.STARTUP_APPEARANCE_TIMEOUT_MILLIS
+import com.kuranas.android.feature.settings.data.resolveStartupAppearance
 import com.kuranas.android.feature.settings.ui.AppearanceViewModel
 import com.kuranas.android.navigation.KuranasRoot
 import com.kuranas.android.ui.theme.KuranasTheme
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.delay
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -33,9 +36,6 @@ class MainActivity : ComponentActivity() {
 
     private val requestNotifications =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> }
-
-    @Inject
-    lateinit var appearanceRepository: AppearanceRepository
 
     @Inject
     lateinit var serverConnectionMonitor: ServerConnectionMonitor
@@ -66,12 +66,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val initialAppearance = runBlocking { appearanceRepository.appearance.first() }
         ensureNotificationPermission()
         if (savedInstanceState == null) shouldOpenTransfers = TransfersIntents.requestsOpenTransfers(intent)
         if (savedInstanceState == null) requestedIngestUrl = IngestIntents.requestedIngestUrl(intent)
         setContent {
-            val appearance by appearanceViewModel.appearance.collectAsStateWithLifecycle(initialAppearance)
+            val loadedAppearance by appearanceViewModel.appearance
+                .collectAsStateWithLifecycle<AppearancePreferences?>(initialValue = null)
+            var hasTimedOut by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) {
+                delay(STARTUP_APPEARANCE_TIMEOUT_MILLIS)
+                hasTimedOut = true
+            }
+            val appearance = resolveStartupAppearance(loadedAppearance, hasTimedOut) ?: return@setContent
             KuranasTheme(appearance) {
                 KuranasRoot(
                     modifier = Modifier.fillMaxSize(),
