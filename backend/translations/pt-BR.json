@@ -3422,5 +3422,15 @@
 	"FILES_ZIP_CONFIRM_MESSAGE_OTHER": "Serão compactados {{count}} arquivos ({{size}}). O download pode demorar.",
 	"FILES_ZIP_CONFIRM_ACTION": "Baixar",
 	"ERROR_DOWNLOAD_FAILED": "Não foi possível baixar.",
-	"VAULT_FEATURE_DISABLED_NO_KEY": "Cofre de senhas desligado: VAULT_KEY não está configurada no servidor"
+	"VAULT_FEATURE_DISABLED_NO_KEY": "Cofre de senhas desligado: VAULT_KEY não está configurada no servidor",
+	"VAULT_INVALID_REQUEST": "Requisição inválida para o cofre",
+	"VAULT_INVALID_CODE": "Código inválido",
+	"VAULT_LOCKED_OUT": "Muitas tentativas inválidas. O cofre está bloqueado por alguns minutos",
+	"VAULT_SESSION_LOCKED": "O cofre está trancado",
+	"VAULT_ITEM_NOT_FOUND": "Item do cofre não encontrado",
+	"VAULT_ITEM_TITLE_REQUIRED": "O título do item é obrigatório",
+	"VAULT_ALREADY_CONFIGURED": "O cofre já está configurado. Abra o cofre para reconfigurar o autenticador",
+	"VAULT_NOT_CONFIGURED": "O cofre ainda não está configurado",
+	"VAULT_SETUP_NOT_PENDING": "Nenhuma configuração pendente ou ela expirou. Gere um novo QR code",
+	"VAULT_OPERATION_FAILED": "Não foi possível concluir a operação do cofre"
 }

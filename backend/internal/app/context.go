@@ -170,8 +170,9 @@ type EmailContext struct {
 }
 
 type VaultContext struct {
+	Handler    *vault.Handler
+	Service    vault.ServiceInterface
 	Repository vault.RepositoryInterface
-	Cipher     *crypto.AESGCM
 }
 
 type DistributionContext struct {
@@ -881,9 +882,13 @@ func newVaultContext(dbContext *database.DbContext) *VaultContext {
 		return nil
 	}
 
+	repository := vault.NewRepository(dbContext)
+	service := vault.NewService(repository, cipher)
+
 	return &VaultContext{
-		Repository: vault.NewRepository(dbContext),
-		Cipher:     cipher,
+		Handler:    vault.NewHandler(service),
+		Service:    service,
+		Repository: repository,
 	}
 }
 

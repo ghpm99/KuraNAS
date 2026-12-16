@@ -21,3 +21,13 @@ type RepositoryInterface interface {
 	UpdateItem(id int, contentCiphertext []byte, updatedAt time.Time) (ItemModel, error)
 	DeleteItem(id int) (isDeleted bool, err error)
 }
+
+type Sealer interface {
+	Seal(plaintext []byte) ([]byte, error)
+	Open(sealed []byte) ([]byte, error)
+}
+
+type ServiceInterface interface {
+	StartSetup(sessionToken string) (SetupDto, error)
+	ConfirmSetup(sessionToken string, code string) (ConfirmSetupDto, error)
+}

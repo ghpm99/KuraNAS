@@ -3422,5 +3422,15 @@
 	"FILES_ZIP_CONFIRM_MESSAGE_OTHER": "{{count}} files ({{size}}) will be zipped. The download may take a while.",
 	"FILES_ZIP_CONFIRM_ACTION": "Download",
 	"ERROR_DOWNLOAD_FAILED": "Download failed.",
-	"VAULT_FEATURE_DISABLED_NO_KEY": "Password vault is off: VAULT_KEY is not configured on the server"
+	"VAULT_FEATURE_DISABLED_NO_KEY": "Password vault is off: VAULT_KEY is not configured on the server",
+	"VAULT_INVALID_REQUEST": "Invalid vault request",
+	"VAULT_INVALID_CODE": "Invalid code",
+	"VAULT_LOCKED_OUT": "Too many invalid attempts. The vault is locked for a few minutes",
+	"VAULT_SESSION_LOCKED": "The vault is locked",
+	"VAULT_ITEM_NOT_FOUND": "Vault item not found",
+	"VAULT_ITEM_TITLE_REQUIRED": "The item title is required",
+	"VAULT_ALREADY_CONFIGURED": "The vault is already configured. Unlock it to reconfigure the authenticator",
+	"VAULT_NOT_CONFIGURED": "The vault is not configured yet",
+	"VAULT_SETUP_NOT_PENDING": "No pending setup or it expired. Generate a new QR code",
+	"VAULT_OPERATION_FAILED": "The vault operation could not be completed"
 }

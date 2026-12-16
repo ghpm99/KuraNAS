@@ -166,6 +166,8 @@ func RegisterVaultRoutes(router *gin.RouterGroup, context *AppContext) {
 		group.Any("/*rest", vault.DisabledHandler)
 		return
 	}
+
+	context.Vault.Handler.RegisterRoutes(group)
 }
 
 func resolveEmailFeatureStatus(context *AppContext) email.FeatureStatusDto {
