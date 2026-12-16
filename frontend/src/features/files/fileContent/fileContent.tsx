@@ -13,7 +13,7 @@ import { resolveListedFiles } from '../selection/listedFiles';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import useFile, { FileData } from '@/features/files/providers/fileProvider/fileContext';
 import FileViewer from './components/fileViewer/fileViewer';
-import FileViewerNavigation from './components/fileViewer/fileViewerNavigation';
+import FileViewerToolbar from './components/fileViewer/fileViewerToolbar';
 import { getApiV1BaseUrl } from '@/service/apiUrl';
 import useMediaOpener from '@/components/hooks/useMediaOpener/useMediaOpener';
 import ListFeedback from '@/components/listFeedback/ListFeedback';
@@ -316,7 +316,7 @@ const FileContent = ({
 
     return (
         <div className={styles.previewContainer}>
-            <FileViewerNavigation file={selectedItem} />
+            <FileViewerToolbar file={selectedItem} />
             <FileViewer file={selectedItem} />
         </div>
     );

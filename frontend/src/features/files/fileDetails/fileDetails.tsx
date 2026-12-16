@@ -13,6 +13,7 @@ import {
     Typography,
 } from '@mui/material';
 import { Flame, Snowflake, Star, X } from 'lucide-react';
+import FileDownloadButton from '../fileActions/FileDownloadButton';
 import ChecksumRow from './checksumRow';
 import DetailRow from './detailRow';
 import DiskLocationRow from './diskLocationRow';
@@ -57,6 +58,7 @@ const FileDetails = ({ file, onClose }: FileDetailsProps) => {
                     {t('FILE_DETAILS_TITLE')}
                 </Typography>
                 <Box sx={{ display: 'flex' }}>
+                    <FileDownloadButton file={file} />
                     <IconButton
                         size="small"
                         onClick={() => handleStarredItem?.(file.id)}

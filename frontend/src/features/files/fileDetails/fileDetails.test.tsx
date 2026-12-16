@@ -52,6 +52,17 @@ describe('fileDetails', () => {
         mockUseFile.mockReturnValue(baseContext);
     });
 
+    it('offers download for a file and for a folder', () => {
+        const { unmount } = render(<FileDetails file={baseFile} onClose={jest.fn()} />);
+        expect(screen.getByRole('button', { name: 'DOWNLOAD' })).toBeInTheDocument();
+        unmount();
+
+        render(
+            <FileDetails file={{ ...baseFile, id: 3, type: 1, format: '' }} onClose={jest.fn()} />
+        );
+        expect(screen.getByRole('button', { name: 'DOWNLOAD' })).toBeInTheDocument();
+    });
+
     it('mounts for a partial payload without any service mock', () => {
         mockUseFile.mockReturnValue({});
 
