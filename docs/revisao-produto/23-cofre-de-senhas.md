@@ -18,12 +18,12 @@ Spec: [`docs/especificacao/27-cofre-de-senhas.md`](../especificacao/27-cofre-de-
 - [x] 05. Nenhum segredo em log: teste que percorre o fluxo inteiro e varre o log de arquivo e a tabela de log — `RN-10`, `CA-09`. Teste pela cadeia real (applog em arquivo, saída do gin, tabela `log`, notificações) com marcadores; teste Postgres das colunas (CA-03). Verificado no backend local com `VAULT_KEY` de teste e códigos calculados a partir do segredo devolvido: 197 arquivos de log, tabela `log`, notificações e colunas do cofre sem nenhum dos 16 segredos do fluxo (CA-09).
 
 ### Web
-- [ ] 06. Rota `/vault`, entrada na navegação, estados não configurado / configuração com QR e códigos de recuperação / trancado / aberto — `RF-01` a `RF-03`.
-- [ ] 07. Lista, busca, detalhe, revelar por 15 s, copiar, criar, editar, excluir com confirmação, gerador de senha — `RF-04` a `RF-07`, `RN-12`, `CA-10`.
-- [ ] 08. Sessão expirada no meio do uso volta ao trancado sem perder o formulário; indicador de tempo até trancar; reconfigurar autenticador e novos códigos — `RF-08`, `RF-09`.
+- [x] 06. Rota `/vault`, entrada na navegação, estados não configurado / configuração com QR e códigos de recuperação / trancado / aberto — `RF-01` a `RF-03`. Rota `/vault`, entrada "Cofre" na navegação, estados 503/não configurado/configuração com QR e códigos/trancado/aberto; token só em memória do React. Verificado no Chromium headless contra o backend local com `VAULT_KEY` de teste: cofre trancado não mostra itens, código TOTP abre (CA-10).
+- [x] 07. Lista, busca, detalhe, revelar por 15 s, copiar, criar, editar, excluir com confirmação, gerador de senha — `RF-04` a `RF-07`, `RN-12`, `CA-10`. Lista paginada com busca no servidor, detalhe, revelar por 15 s, copiar, CRUD com confirmação, gerador com `crypto.getRandomValues`. Verificado no Chromium headless contra o backend local com `VAULT_KEY` de teste: item criado pela tela aparece na lista sem a senha; "Copiar senha" põe a senha na área de transferência e ela não aparece na tela (CA-10); nada do cofre em Web Storage, cookie ou URL.
+- [x] 08. Sessão expirada no meio do uso volta ao trancado sem perder o formulário; indicador de tempo até trancar; reconfigurar autenticador e novos códigos — `RF-08`, `RF-09`. `401 locked` volta ao trancado preservando o rascunho do formulário; contador "Tranca em 4:59"; reconfigurar autenticador e gerar novos códigos. Coberto por testes (rascunho restaurado após desbloquear).
 
 ### Verificação
-- [ ] 09. Fluxo completo no backend local com `VAULT_KEY` de teste e códigos calculados a partir do segredo devolvido (CA-01 a CA-09), e no navegador headless (CA-10).
+- [x] 09. Fluxo completo no backend local com `VAULT_KEY` de teste e códigos calculados a partir do segredo devolvido (CA-01 a CA-09), e no navegador headless (CA-10). Fluxo completo da API (CA-01 a CA-09) e da tela (CA-10) verificados localmente; detalhes nas lacunas acima.
 
 ## Decisões do dono
 - 🚫 27-D1, 27-D2, 27-D3 — na spec.
