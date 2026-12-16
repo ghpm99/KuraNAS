@@ -66,4 +66,11 @@ describe('navigationItems', () => {
         expect(navigationItems[diaryPosition]?.labelKey).toBe('NAV_ACTIVITY_DIARY');
         expect(navigationItems[diaryPosition]?.descriptionKey).toBe('ACTIVITY_DIARY_SUBTITLE');
     });
+
+    it('lists the vault with its own translation keys', () => {
+        const vaultItem = navigationItems.find((item) => item.href === appRoutes.vault);
+
+        expect(vaultItem?.labelKey).toBe('NAV_VAULT');
+        expect(vaultItem?.descriptionKey).toBe('VAULT_PAGE_DESCRIPTION');
+    });
 });

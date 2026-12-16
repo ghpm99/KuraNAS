@@ -103,6 +103,7 @@ jest.mock('@/pages/documents', () => () => <div>DocumentsPage</div>);
 jest.mock('@/pages/documentViewer', () => () => <div>DocumentViewerPage</div>);
 jest.mock('@/pages/assistant', () => () => <div>AssistantPage</div>);
 jest.mock('@/pages/email', () => () => <div>EmailPage</div>);
+jest.mock('@/pages/vault', () => () => <div>VaultPage</div>);
 
 describe('App', () => {
     it('shows global player when route is not video', async () => {
@@ -134,5 +135,12 @@ describe('App', () => {
         render(<App />);
 
         expect(await screen.findByText('EmailPage')).toBeInTheDocument();
+    });
+
+    it('registers the vault page', async () => {
+        mockUseLocation.mockReturnValue({ pathname: '/vault' });
+        render(<App />);
+
+        expect(await screen.findByText('VaultPage')).toBeInTheDocument();
     });
 });

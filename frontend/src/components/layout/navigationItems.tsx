@@ -15,6 +15,7 @@ import {
     Music,
     NotebookPen,
     Settings,
+    ShieldCheck,
     Star,
     Trash2,
     Upload,
@@ -94,6 +95,12 @@ export const navigationItems: NavigationItem[] = [
         icon: <Mail size={20} />,
         labelKey: 'NAV_EMAIL',
         descriptionKey: 'EMAIL_PAGE_DESCRIPTION',
+    },
+    {
+        href: appRoutes.vault,
+        icon: <ShieldCheck size={20} />,
+        labelKey: 'NAV_VAULT',
+        descriptionKey: 'VAULT_PAGE_DESCRIPTION',
     },
     {
         href: appRoutes.takeout,

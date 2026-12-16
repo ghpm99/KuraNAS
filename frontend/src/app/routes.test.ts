@@ -28,6 +28,10 @@ describe('app routes helpers', () => {
         expect(appRoutes.email).toBe('/email');
     });
 
+    it('registers the vault route', () => {
+        expect(appRoutes.vault).toBe('/vault');
+    });
+
     it('builds the video player url from the file id', () => {
         expect(buildVideoPlayerUrl(42)).toBe('/video/42');
     });

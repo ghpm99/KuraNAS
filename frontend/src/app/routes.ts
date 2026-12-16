@@ -29,6 +29,7 @@ export const appRoutes = {
     notifications: '/notifications',
     jobs: '/jobs',
     email: '/email',
+    vault: '/vault',
 } as const;
 
 export const buildJobDetailUrl = (jobId: number): string => `${appRoutes.jobs}/${jobId}`;
