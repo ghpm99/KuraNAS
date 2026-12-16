@@ -26,12 +26,12 @@ Três varreduras estáticas com o backend local e o frontend de desenvolvimento 
 ## Lacunas
 
 ### Web
-- [ ] 01. Botões anterior/próximo do visualizador de fotos não se movem no hover — E1.
-- [ ] 02. Demais hovers que deslocam ou crescem demais (cards de vídeo, busca global, coleções, recentes da Home, cards de música, controles do player de vídeo) — E1.
-- [ ] 03. Círculos de tamanho fixo sem encolher e alvos de toque de 30 px — E2.
-- [ ] 04. Visualizador de fotos sem a foto repetida quando a página que a contém é carregada.
-- [ ] 05. Tipos das datas opcionais do `FileDto` e `useMediaOpener` repassando objeto como string.
-- [ ] 06. `100vw` em painéis (detalhes de vídeo, busca global) que causa rolagem horizontal com barra vertical.
+- [x] 01. Botões anterior/próximo do visualizador de fotos não se movem no hover — E1. `.navButton` centrado por `top: 0; bottom: 0; margin-block: auto` (sem `transform`); hover dos botões do visualizador só com sombra. Verificado no render (Chromium headless, 1440×900, visualizador aberto na galeria): os dois botões 46×46 ficam em x=39/999, y=445,3 antes e depois do hover.
+- [x] 02. Demais hovers que deslocam ou crescem demais (cards de vídeo, busca global, coleções, recentes da Home, cards de música, controles do player de vídeo) — E1. Hover com sombra no lugar de `translateY` em cards de vídeo, itens relacionados, busca global, coleções e recentes da Home; play dos cards de música com opacidade e `scale(0.9→1)`; escalas acima de 1,03 reduzidas (controles do player de vídeo, faixas, cabeçalho de categoria, player global).
+- [x] 03. Círculos de tamanho fixo sem encolher e alvos de toque de 30 px — E2. `flex: 0 0 auto` + `aspect-ratio: 1` nos círculos fixos (botões de ação e play das listas de vídeo, marca da sidebar, amostras de cor, legenda do aspirador, avatar das bibliotecas, avatar de artista); botões de 30 px passam a 32 px.
+- [x] 04. Visualizador de fotos sem a foto repetida quando a página que a contém é carregada. A foto pedida pela URL só entra na lista do visualizador se o `file_id` ainda não foi carregado (`appendRequestedImageIfMissing`); itens do provider deduplicados por `file_id` caso páginas se sobreponham. Testes do helper e do provider com `apiBase` mockado.
+- [x] 05. Tipos das datas opcionais do `FileDto` e `useMediaOpener` repassando objeto como string. `OptionalDate` (`{Value, HasValue}`) como tipo de `deleted_at`, `last_interaction` e `last_backup`; `readOptionalDate` em `shared/utils`; `useMediaOpener` e adaptadores repassam o objeto ou `emptyOptionalDate` em vez de `''`.
+- [x] 06. `100vw` em painéis (detalhes de vídeo, busca global) que causa rolagem horizontal com barra vertical. Painel de detalhes do vídeo e busca global usam `100%`; os `min(N, 100vw)` dentro de Drawers ficaram (com `100%` a largura colapsa).
 
 ### Backend
 - [x] 07. Roteador de produção com raw path: pasta, artista, álbum e gênero com `/` deixam de dar 404 em Música. `newProductionRouter` aplica `configureEncodedPathParams` (o mesmo do roteador de teste) e o `app.go` passa a usá-lo; teste pelo caminho de produção recebe `/home/music/AC/DC` decodificado (404 sem a correção).
@@ -39,7 +39,7 @@ Três varreduras estáticas com o backend local e o frontend de desenvolvimento 
 - [x] 09. Playlists e faixas de playlist com desempate único no `ORDER BY` — E3. Desempate único em playlists (`p.id`), faixas de playlist (`pt.id`), álbuns, músicas por álbum/artista/gênero (`hf.id`), duplicados e log paginado; varredura de todos os `.sql` com `OFFSET` listou o resto como já correto. Testes Postgres cobrem cada id uma vez com `page_size=1` (não reproduzem o bug antigo: o planner devolveu ordem estável).
 - [x] 10. Detecção de dependências: timeout do probe não vira "não instalado" no cache. Timeout do probe vira detecção inconclusiva: mantém a última detecção conclusiva, sem histórico tenta de novo com 10 s, e resposta inconclusiva não vai para o cache; binário ausente segue "não instalado". Contrato igual.
 - [x] 11. Estado vazio do player de música e de vídeo sem `ERROR` com stack — E4. `sql.ErrNoRows` no estado de player de música e de vídeo responde o mesmo 404 sem `ERROR` nem stack; erro real de banco passa a 500 com stack (antes também virava 404). Testes capturam o log.
-- [ ] 12. Chaves PascalCase nos metadados de faixa — E5; `cover_video_id` igual no cabeçalho e na seção de playlists.
+- [x] 12. Chaves PascalCase nos metadados de faixa — E5; `cover_video_id` igual no cabeçalho e na seção de playlists. Metadados de faixa com tags `id`, `file_id`, `path`, `created_at` (nenhum cliente lia as PascalCase: web, os dois Android e plugin conferidos); cabeçalho da playlist calcula a capa pela mesma regra da seção (primeiro item por `order_index`), teste Postgres compara os dois.
 
 ### Visual
 - [ ] 13. Passada por todas as telas renderizadas (Chromium headless, desktop e celular) atrás de layout quebrado; cada achado vira sub-item. Chromium headless do cache do Playwright funcionando (dono instalou `libnss3`/`libnspr4`); script em `/tmp/.../scratchpad/audit/`. Primeiro achado: título do mês na galeria "Dezembro De 2026" (o "de" em maiúscula).
