@@ -38,7 +38,7 @@ export default function AllTracksView() {
                             color: 'white',
                             width: 40,
                             height: 40,
-                            '&:hover': { bgcolor: 'primary.light', transform: 'scale(1.05)' },
+                            '&:hover': { bgcolor: 'primary.light', transform: 'scale(1.03)' },
                             transition: 'all 0.2s ease',
                         }}
                     >

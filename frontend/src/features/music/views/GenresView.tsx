@@ -207,7 +207,7 @@ function GenreListView({
                                             },
                                             '&:hover .play-overlay': {
                                                 opacity: 1,
-                                                transform: 'translateY(0)',
+                                                transform: 'scale(1)',
                                             },
                                         }}
                                     >
@@ -270,13 +270,13 @@ function GenreListView({
                                                     width: 34,
                                                     height: 34,
                                                     opacity: 0,
-                                                    transform: 'translateY(8px)',
+                                                    transform: 'scale(0.9)',
                                                     transition: 'all 0.2s ease',
                                                     boxShadow:
                                                         '0 4px 12px rgba(var(--app-color-primary-rgb), 0.4)',
                                                     '&:hover': {
                                                         bgcolor: 'primary.light',
-                                                        transform: 'translateY(0) scale(1.05)',
+                                                        transform: 'scale(1.03)',
                                                     },
                                                 }}
                                             >

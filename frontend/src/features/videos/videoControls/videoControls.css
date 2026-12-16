@@ -29,7 +29,7 @@
 
 .play-pause-button:hover {
     background: rgba(0, 0, 0, 0.9) !important;
-    transform: scale(1.1);
+    transform: scale(1.03);
 }
 
 .skip-button {
@@ -40,7 +40,7 @@
 
 .skip-button:hover {
     background: rgba(0, 0, 0, 0.8) !important;
-    transform: scale(1.1);
+    transform: scale(1.03);
 }
 
 .bottom-controls {

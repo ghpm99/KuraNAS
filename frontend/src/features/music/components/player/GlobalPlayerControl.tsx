@@ -292,7 +292,7 @@ const GlobalPlayerControl = () => {
                                     height: { xs: 44, sm: 34 },
                                     '&:hover': {
                                         bgcolor: 'rgba(var(--app-color-ink-rgb), 0.85)',
-                                        transform: 'scale(1.05)',
+                                        transform: 'scale(1.03)',
                                     },
                                     transition: 'all 0.15s ease',
                                 }}

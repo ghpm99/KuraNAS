@@ -76,7 +76,7 @@
 
 .upNextCard:hover,
 .relatedItem:hover {
-    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
     border-color: rgba(255, 255, 255, 0.18);
     background: rgba(255, 255, 255, 0.07);
 }

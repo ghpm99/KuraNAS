@@ -143,7 +143,7 @@ const CategoryHeader = ({
                         color: 'white',
                         width: 44,
                         height: 44,
-                        '&:hover': { bgcolor: 'primary.light', transform: 'scale(1.05)' },
+                        '&:hover': { bgcolor: 'primary.light', transform: 'scale(1.03)' },
                         transition: 'all 0.2s ease',
                     }}
                 >
