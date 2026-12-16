@@ -14,7 +14,6 @@ import retrofit2.http.Query
 const val MUSIC_PAGE_SIZE = 100
 
 interface MusicApi {
-    // Library
     @GET("api/v1/music/library/")
     suspend fun getAllTracks(
         @Query("page") page: Int,
@@ -79,7 +78,6 @@ interface MusicApi {
         @Query("page_size") pageSize: Int = MUSIC_PAGE_SIZE,
     ): PageDto<TrackDto>
 
-    // Playlists
     @GET("api/v1/music/playlists/")
     suspend fun getPlaylists(
         @Query("page") page: Int,
@@ -89,7 +87,6 @@ interface MusicApi {
     @POST("api/v1/music/playlists/")
     suspend fun createPlaylist(@Body body: CreatePlaylistRequest): PlaylistDto
 
-    // O backend retorna um array puro aqui (não o envelope PageDto).
     @GET("api/v1/music/playlists/system")
     suspend fun getSystemPlaylists(): List<PlaylistDto>
 
@@ -112,7 +109,6 @@ interface MusicApi {
     @DELETE("api/v1/music/playlists/{id}/tracks/{fileId}")
     suspend fun removeTrackFromPlaylist(@Path("id") id: Int, @Path("fileId") fileId: Int)
 
-    // Player state
     @GET("api/v1/music/player-state/")
     suspend fun getPlayerState(): PlayerStateDto
 
