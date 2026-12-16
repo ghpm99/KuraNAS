@@ -100,6 +100,12 @@ export const createAppTheme = (colorScheme: ColorScheme) => {
                     },
                     ':root[data-theme="dark"]': buildColorSchemeCssVariables('dark'),
                     ':root[data-theme="light"]': buildColorSchemeCssVariables('light'),
+                    'input::placeholder, textarea::placeholder': {
+                        textOverflow: 'ellipsis',
+                    },
+                    'input, textarea': {
+                        textOverflow: 'ellipsis',
+                    },
                     '*': {
                         boxSizing: 'border-box',
                     },
