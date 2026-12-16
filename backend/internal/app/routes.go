@@ -8,6 +8,7 @@ import (
 	"nas-go/api/internal/api/v1/vault"
 	"nas-go/api/internal/config"
 	"nas-go/api/internal/dav"
+	"nas-go/api/internal/mcpserver"
 	"nas-go/api/pkg/i18n"
 	"net"
 	"net/http"
@@ -22,6 +23,7 @@ func RegisterRoutes(router *gin.Engine, context *AppContext) {
 	registerAccessControlMiddleware(router, context)
 	registerCorsRoutes(router, context)
 	registerWebDAVRoutesBeforeGzip(router, context)
+	registerMCPRoutesBeforeGzip(router, context)
 	router.Use(newResponseCompressionMiddleware())
 	registerSwaggerRoutes(router)
 	routesV1 := router.Group("/api/v1")
@@ -80,6 +82,17 @@ func registerWebDAVRoutesBeforeGzip(router *gin.Engine, context *AppContext) {
 			router.Handle(webDAVMethod, davPath, handler)
 		}
 	}
+}
+
+// registerMCPRoutesBeforeGzip mounts the MCP endpoint the Claude Code CLI calls
+// during an AI run, before gzip: the Streamable HTTP transport must not be
+// compressed or buffered.
+func registerMCPRoutesBeforeGzip(router *gin.Engine, context *AppContext) {
+	if context == nil || context.MCPRuns == nil {
+		return
+	}
+	isProviderEnabled := func() bool { return false }
+	mcpserver.NewHandler(context.MCPRuns, mcpserver.NewToolsetCatalog(), isProviderEnabled).RegisterRoutes(router)
 }
 
 func newWebDAVTrashMover(context *AppContext) dav.TrashMover {

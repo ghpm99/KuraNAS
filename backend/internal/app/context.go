@@ -45,6 +45,7 @@ import (
 	"nas-go/api/internal/api/v1/video"
 	"nas-go/api/internal/api/v1/watchfolders"
 	"nas-go/api/internal/config"
+	"nas-go/api/internal/mcpserver"
 	"nas-go/api/internal/storagepath"
 	"nas-go/api/internal/worker/engine"
 	"nas-go/api/pkg/ai"
@@ -68,6 +69,7 @@ const (
 var tasks = make(chan utils.Task, 100)
 
 type AppContext struct {
+	MCPRuns       *mcpserver.Registry
 	DB            *database.DbContext
 	Logger        logger.LoggerServiceInterface
 	AccessControl *AccessControlContext
@@ -391,6 +393,7 @@ func NewContext(db *sql.DB) *AppContext {
 	assistantContext := newAssistantContext(dbContext, aiService, assistantAgent)
 
 	context := &AppContext{
+		MCPRuns:       mcpserver.NewRegistry(time.Now),
 		DB:            dbContext,
 		Logger:        loggerService,
 		AccessControl: accessControlContext,

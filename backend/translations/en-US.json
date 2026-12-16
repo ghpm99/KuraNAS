@@ -3531,5 +3531,8 @@
 	"VAULT_RECOVERY_CODES_REGENERATE_TITLE": "Generate new recovery codes",
 	"VAULT_RECOVERY_CODES_REGENERATE_MESSAGE": "The current recovery codes stop working as soon as the new ones are generated.",
 	"VAULT_RECOVERY_CODES_REGENERATE_FAILED": "Could not generate new recovery codes.",
-	"VAULT_RECOVERY_CODES_DONE": "Done"
+	"VAULT_RECOVERY_CODES_DONE": "Done",
+	"ERROR_MCP_FORBIDDEN_ORIGIN": "Origin not allowed for the MCP endpoint.",
+	"ERROR_MCP_PROVIDER_DISABLED": "The Claude Code CLI AI provider is turned off.",
+	"ERROR_MCP_RUN_NOT_FOUND": "AI run not found or already ended."
 }

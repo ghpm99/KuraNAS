@@ -3531,5 +3531,8 @@
 	"VAULT_RECOVERY_CODES_REGENERATE_TITLE": "Gerar novos códigos de recuperação",
 	"VAULT_RECOVERY_CODES_REGENERATE_MESSAGE": "Os códigos de recuperação atuais deixam de valer assim que os novos forem gerados.",
 	"VAULT_RECOVERY_CODES_REGENERATE_FAILED": "Não foi possível gerar novos códigos de recuperação.",
-	"VAULT_RECOVERY_CODES_DONE": "Concluir"
+	"VAULT_RECOVERY_CODES_DONE": "Concluir",
+	"ERROR_MCP_FORBIDDEN_ORIGIN": "Origem não permitida para o endpoint MCP.",
+	"ERROR_MCP_PROVIDER_DISABLED": "O provedor de IA pela CLI do Claude Code está desligado.",
+	"ERROR_MCP_RUN_NOT_FOUND": "Execução de IA não encontrada ou encerrada."
 }
