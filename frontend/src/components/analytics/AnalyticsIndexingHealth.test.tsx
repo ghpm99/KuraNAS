@@ -28,6 +28,23 @@ describe('AnalyticsIndexingHealth', () => {
         mockedPost.mockReset();
     });
 
+    it('renders repeated recent errors without a duplicate key warning', async () => {
+        const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+        mockedGet.mockResolvedValue(
+            healthResponse({
+                recent_errors: ['Falha A', 'Falha A', 'Falha B', 'Falha A', 'Falha B'],
+            })
+        );
+        renderWithoutBackend(<AnalyticsIndexingHealth />);
+
+        expect(await screen.findAllByText('Falha A')).toHaveLength(3);
+        const duplicateKeyWarnings = consoleErrorSpy.mock.calls.filter(([message]) =>
+            String(message).includes('same key')
+        );
+        consoleErrorSpy.mockRestore();
+        expect(duplicateKeyWarnings).toHaveLength(0);
+    });
+
     it.each([
         ['ok', 'ANALYTICS_STATUS_OK'],
         ['scanning', 'ANALYTICS_STATUS_SCANNING'],

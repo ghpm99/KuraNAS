@@ -64,8 +64,8 @@ const AnalyticsIndexingHealth = () => {
                                     <TableCell>{t('ANALYTICS_NO_ERRORS')}</TableCell>
                                 </TableRow>
                             ) : (
-                                health.recent_errors.map((recentError) => (
-                                    <TableRow key={recentError}>
+                                health.recent_errors.map((recentError, errorIndex) => (
+                                    <TableRow key={`${errorIndex}-${recentError}`}>
                                         <TableCell>{recentError}</TableCell>
                                     </TableRow>
                                 ))
