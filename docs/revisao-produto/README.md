@@ -18,6 +18,8 @@ Regras invariantes: contrato HTTP só cresce (frontend, 2 apps Android e plugin 
 
 | # | Item | Status | O que falta |
 |---|---|---|---|
+| 26 | Atualização: não insistir no GitHub com a cota esgotada | aguardando dono | proposta 2026-12-16 após o log de produção (403 repetido): guardar o horário de liberação informado pelo GitHub e não consultar até lá; tela de atualização sem novas tentativas automáticas — [23/RN-14, RN-17](../especificacao/23-configuracoes-e-sistema.md) |
+| 27 | Provedor de IA pela assinatura do dono (Claude Code / Codex CLI) | aguardando dono | ideia do dono 2026-12-16: o Ollama Cloud deixou de ter uso gratuito (402 em produção) e modelo local pesa demais; usar a CLI instalada no servidor com a assinatura que o dono já tem, para tarefas de pouco volume (playlists, agrupar artistas). Falta: escolher a CLI e as tarefas; spec antes do código — [18-assistente](../especificacao/18-assistente.md), [05-musica](../especificacao/05-musica.md) |
 
 Decisões e verificações pendentes do dono: [`decisoes-pendentes.md`](decisoes-pendentes.md).
 
