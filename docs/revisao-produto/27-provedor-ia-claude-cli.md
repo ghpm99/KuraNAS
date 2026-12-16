@@ -1,0 +1,36 @@
+# 27 — Provedor de IA pela CLI do Claude Code + MCP do KuraNAS
+
+Spec: [`docs/especificacao/28-provedor-ia-claude-cli.md`](../especificacao/28-provedor-ia-claude-cli.md) + [`00`](../especificacao/00-padroes-transversais.md). Ideia e decisões do dono em 2026-12-16 (Ollama Cloud sem uso gratuito, modelo local pesado demais; assinatura do Claude já paga).
+
+## Realidade hoje
+- `pkg/ai`: `Provider.Complete` síncrono, um pedido por vez; cadeia de provedores global (a mesma para todas as tarefas); wrappers `WithRetry` e `WithUsageRecording` envolvem cada provedor.
+- Chamadores: imagem (uma chamada por imagem, `image_classify_backfill`), música (lote de 40 artistas num prompt, `ai_playlist_cluster`), assistente (SSE, transcript achatado a cada turno, ferramenta `buscar_arquivos` só no Ollama), busca, analytics, e-mail (provedor fixado por nome, nunca agente).
+- Saída: cada chamador extrai JSON do texto à mão. Nada de MCP no repositório.
+- Produção: serviço Windows (kardianos) sem conta definida — provavelmente fora da conta do dono (28-D2).
+
+## Escolhas técnicas (provisórias, revisáveis pelo dono)
+- E1. Contrato em lote opcional: `ai.BatchProvider` (`CompleteBatch`) e `ExecuteBatch` no serviço/manager; provedor sem lote recebe os pedidos um a um; fallback por pedido. Filtro de função por provedor (`AcceptsFunction`), com e-mail recusado de forma fixa pelo provedor CLI.
+- E2. MCP pelo SDK oficial em Go (`github.com/modelcontextprotocol/go-sdk`), transporte Streamable HTTP em `/api/v1/mcp/runs/:runId`, só loopback.
+- E3. CLI: `claude -p --output-format stream-json --verbose --tools "" --strict-mcp-config --mcp-config <json da execução> --allowedTools mcp__kuranas__*`, prompt pela entrada padrão, `CLAUDE_CONFIG_DIR` quando `config_dir` estiver configurado.
+
+## Lacunas
+
+### Backend
+- [ ] 01. Contrato em lote e filtro de função: `BatchProvider`, `ExecuteBatch` no `Service` e no `Manager`, wrappers (`WithRetry`, `WithUsageRecording`) repassando lote e filtro, fallback por pedido — `RN-02`, `RN-03`, `RN-04`.
+- [ ] 02. Provedor `claude_cli` na configuração: migração (nome no CHECK), `params` próprios, validação, montagem na cadeia — `RN-01`, `RF-01` (backend).
+- [ ] 03. Execução da CLI: argumentos sem ferramentas próprias, MCP por execução, entrada padrão, leitura do stream-json, tempo limite e encerramento da árvore de processos, detecção de cota com "indisponível até" — `RN-06` a `RN-08`, `RN-10`, `CA-05`, `CA-07`, `CA-11`.
+- [ ] 04. Servidor MCP: registro de execuções (id de 256 bits, validade), só loopback, conjuntos de ferramentas por contexto, recusa fora do contexto, ferramentas de envio com validação — `RN-11` a `RN-14`, `CA-04`, `CA-06`.
+- [ ] 05. Imagens pelo lote: backfill entrega a página como lote; contexto MCP de imagem (obter imagem, enviar classificação) — `RN-05`, `RN-09`, `CA-03`.
+- [ ] 06. Música pelo lote: agrupamento de artistas pelo contexto MCP de música (listar artistas do lote, enviar agrupamento) — `RN-05`, `RN-09`, `CA-02`.
+- [ ] 07. Assistente pela sessão da CLI: sessão por conversa (retomar ou abrir com histórico), transmissão para o SSE existente, MCP só de consulta — `RN-15` a `RN-17`, `CA-08`.
+- [ ] 08. Testar, situação e dependência: `POST /ai/providers/claude_cli/test`, `GET .../status`, `claude` em `/configuration/dependencies` — `RF-02`, `RF-03`, `RF-05`, `CA-01`.
+- [ ] 09. E-mail fora do provedor CLI comprovado por teste pela cadeia real — `RN-04`, `CA-09`; nenhum segredo em log — `RN-10`, `CA-10`.
+
+### Web
+- [ ] 10. Cartão "Claude Code (assinatura)" em Configurações → IA com os campos, funções permitidas, "Testar" e situação — `RF-01` a `RF-03`.
+
+### Verificação
+- [ ] 11. Fluxo no backend local com a CLI real logada (consome um pouco da assinatura): testar, playlists, imagens, assistente, recusas do MCP, e-mail pendente.
+
+## Decisões do dono
+- 🚫 28-D1, 28-D2, 28-D3 — na spec.
