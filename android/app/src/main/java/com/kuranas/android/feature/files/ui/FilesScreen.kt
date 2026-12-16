@@ -1,6 +1,11 @@
 package com.kuranas.android.feature.files.ui
 
+import com.kuranas.android.core.ui.AdaptiveLayoutMode
 import com.kuranas.android.core.ui.ReconnectionRefresh
+import com.kuranas.android.core.ui.adaptiveContentWidth
+import com.kuranas.android.core.ui.rememberAdaptiveLayoutMode
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -123,6 +128,11 @@ fun FilesScreen(
 
     ReconnectionRefresh(viewModel::refresh)
 
+    val layoutMode = rememberAdaptiveLayoutMode()
+    val hasDetailsPanel = layoutMode == AdaptiveLayoutMode.Expanded
+    var focusedFileId by rememberSaveable { mutableStateOf<String?>(null) }
+    val focusedFile = state.files.firstOrNull { it.id == focusedFileId }
+
     val snackbarHostState = remember { SnackbarHostState() }
     val queuedDownloadsMessage = if (state.queuedDownloadsCount > 0) {
         pluralStringResource(R.plurals.files_downloads_queued, state.queuedDownloadsCount, state.queuedDownloadsCount)
@@ -171,7 +181,9 @@ fun FilesScreen(
             }
         },
     ) { innerPadding ->
-        Column(modifier = Modifier.fillMaxSize().padding(innerPadding).padding(horizontal = 16.dp)) {
+        Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.TopCenter) {
+        Row(modifier = Modifier.fillMaxHeight().adaptiveContentWidth(layoutMode)) {
+        Column(modifier = Modifier.weight(1f).fillMaxHeight().padding(horizontal = 16.dp)) {
             KNHeader(
                 title = if (state.breadcrumb.isEmpty()) stringResource(R.string.nav_files) else state.breadcrumb.last().first,
                 leadingIcon = if (state.breadcrumb.isNotEmpty()) Icons.AutoMirrored.Filled.ArrowBack else null,
@@ -217,6 +229,7 @@ fun FilesScreen(
                                 when {
                                     state.isSelecting -> viewModel.toggleSelection(file)
                                     file.isDir -> viewModel.openFolder(file)
+                                    hasDetailsPanel -> focusedFileId = file.id
                                     else -> openFileByType(file, onOpenImage, onOpenVideo, onPlayAudio, onOpenFile)
                                 }
                             },
@@ -240,6 +253,15 @@ fun FilesScreen(
                 }
             }
             }
+        }
+        if (hasDetailsPanel) {
+            FileDetailsPanel(
+                file = focusedFile,
+                onOpen = { file -> openFileByType(file, onOpenImage, onOpenVideo, onPlayAudio, onOpenFile) },
+                modifier = Modifier.width(FileDetailsPanelWidth).fillMaxHeight().padding(end = 16.dp),
+            )
+        }
+        }
         }
     }
 

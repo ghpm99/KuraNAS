@@ -202,7 +202,7 @@ private fun InfoCard(info: FileItemDto) {
 private val DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss")
 
 /** Converte o ISO/RFC3339 do backend (ex.: 2026-06-02T16:11:16.582097-03:00) para dd/MM/yyyy HH:mm:ss. */
-private fun formatDate(raw: String): String =
+internal fun formatDate(raw: String): String =
     runCatching { OffsetDateTime.parse(raw).format(DATE_FORMATTER) }.getOrDefault(raw)
 
 @Composable

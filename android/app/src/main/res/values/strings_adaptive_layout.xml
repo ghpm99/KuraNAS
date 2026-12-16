@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="adaptive_details_empty">Select a file to see its details</string>
+    <string name="adaptive_details_open">Open</string>
+    <string name="adaptive_details_no_value">—</string>
+</resources>
