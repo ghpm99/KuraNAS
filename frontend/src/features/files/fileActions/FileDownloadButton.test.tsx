@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { createTestFile } from '@/features/files/selection/testFileFactory';
 import FileDownloadButton from './FileDownloadButton';
 
@@ -6,6 +6,10 @@ const mockTriggerBrowserDownload = jest.fn();
 
 jest.mock('notistack', () => ({
     useSnackbar: () => ({ enqueueSnackbar: jest.fn() }),
+}));
+jest.mock('@/service/files', () => ({
+    ...jest.requireActual('@/service/files'),
+    probeFileDownload: () => Promise.resolve(),
 }));
 jest.mock('@/service/browserDownload', () => ({
     triggerBrowserDownload: (...args: unknown[]) => mockTriggerBrowserDownload(...args),
@@ -28,13 +32,13 @@ describe('FileDownloadButton', () => {
         expect(screen.getByRole('button', { name: 'DOWNLOAD' })).toBeInTheDocument();
     });
 
-    it('downloads a regular file directly from its download url', () => {
+    it('downloads a regular file from its download url once the probe succeeds', async () => {
         const file = createTestFile(7);
         render(<FileDownloadButton file={file} />);
 
         fireEvent.click(screen.getByRole('button', { name: 'DOWNLOAD' }));
 
-        expect(mockTriggerBrowserDownload).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(mockTriggerBrowserDownload).toHaveBeenCalledTimes(1));
         expect(mockTriggerBrowserDownload.mock.calls[0][0]).toMatch(/\/files\/download\/7$/);
         expect(mockTriggerBrowserDownload.mock.calls[0][1]).toBe(file.name);
     });

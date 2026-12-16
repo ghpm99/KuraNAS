@@ -70,6 +70,9 @@ const routeRequests = (listedItems = [buildListItem(1, 'escritura.pdf'), buildLi
         if (url === '/files/download-zip/summary') {
             return Promise.resolve({ data: { file_count: 2, total_size_bytes: 10 } });
         }
+        if (url === '/files/download/1') {
+            return Promise.resolve({ status: 206, data: new ArrayBuffer(1) });
+        }
         if (url === '/documents/search') {
             return Promise.resolve({ data: { items: [searchResult], pagination } });
         }
@@ -238,10 +241,16 @@ describe('DocumentsScreen item menu and batch (seam)', () => {
         await openItemMenu();
         fireEvent.click(await screen.findByRole('menuitem', { name: 'DOWNLOAD' }));
 
-        expect(mockTriggerBrowserDownload).toHaveBeenCalledWith(
-            expect.stringContaining('/files/download/1'),
-            'escritura.pdf'
+        await waitFor(() =>
+            expect(mockTriggerBrowserDownload).toHaveBeenCalledWith(
+                expect.stringContaining('/files/download/1'),
+                'escritura.pdf'
+            )
         );
+        expect(mockGet).toHaveBeenCalledWith('/files/download/1', {
+            headers: { Range: 'bytes=0-0' },
+            responseType: 'arraybuffer',
+        });
     });
 
     it('opens the details drawer from the menu', async () => {

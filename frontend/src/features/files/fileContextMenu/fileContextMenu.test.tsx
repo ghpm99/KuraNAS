@@ -13,6 +13,10 @@ const mockTriggerBrowserDownload = jest.fn();
 jest.mock('notistack', () => ({
     useSnackbar: () => ({ enqueueSnackbar: mockEnqueueSnackbar }),
 }));
+jest.mock('@/service/files', () => ({
+    ...jest.requireActual('@/service/files'),
+    probeFileDownload: () => Promise.resolve(),
+}));
 jest.mock('@/service/browserDownload', () => ({
     triggerBrowserDownload: (...args: unknown[]) => mockTriggerBrowserDownload(...args),
 }));
@@ -158,14 +162,16 @@ describe('FileContextMenu', () => {
         await waitFor(() => expect(screen.getByText('file one')).toHaveFocus());
     });
 
-    it('downloads the targets', () => {
+    it('downloads the targets', async () => {
         renderMenu();
 
         fireEvent.click(screen.getByText('DOWNLOAD'));
 
-        expect(mockTriggerBrowserDownload).toHaveBeenCalledWith(
-            expect.stringContaining('/files/download/1'),
-            'file-1.txt'
+        await waitFor(() =>
+            expect(mockTriggerBrowserDownload).toHaveBeenCalledWith(
+                expect.stringContaining('/files/download/1'),
+                'file-1.txt'
+            )
         );
     });
 

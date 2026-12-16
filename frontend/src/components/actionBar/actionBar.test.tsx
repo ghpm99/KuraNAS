@@ -11,6 +11,7 @@ const mockUploadEntries = jest.fn();
 
 jest.mock('@/service/files', () => ({
     ...jest.requireActual('@/service/files'),
+    probeFileDownload: () => Promise.resolve(),
     getFilesZipDownloadSummary: () => Promise.resolve({ fileCount: 4, totalSizeBytes: 10 }),
 }));
 
@@ -732,7 +733,7 @@ describe('components/actionBar', () => {
         });
     });
 
-    it('downloads the selected file through a plain anchor to the download url', () => {
+    it('downloads the selected file through a plain anchor to the download url', async () => {
         const clickSpy = jest
             .spyOn(HTMLAnchorElement.prototype, 'click')
             .mockImplementation(() => undefined);
@@ -751,7 +752,7 @@ describe('components/actionBar', () => {
         render(<ActionBar />);
         fireEvent.click(screen.getByRole('button', { name: 'DOWNLOAD' }));
 
-        expect(clickSpy).toHaveBeenCalledTimes(1);
+        await waitFor(() => expect(clickSpy).toHaveBeenCalledTimes(1));
         const clickedAnchor = clickSpy.mock.contexts[0] as HTMLAnchorElement;
         expect(clickedAnchor.href).toContain('/api/v1/files/download/7');
         expect(clickedAnchor.download).toBe('movie.mp4');

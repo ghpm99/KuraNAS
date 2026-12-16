@@ -366,6 +366,34 @@ export const getFileThumbnailUrl = (fileId: number): string =>
 export const getFileDownloadUrl = (fileId: number): string =>
     `${getApiV1BaseUrl()}/files/download/${fileId}`;
 
+const decodeArrayBufferJson = (body: unknown): unknown => {
+    if (Object.prototype.toString.call(body) !== '[object ArrayBuffer]') return body;
+    try {
+        return JSON.parse(new TextDecoder().decode(body as ArrayBuffer));
+    } catch {
+        return undefined;
+    }
+};
+
+/**
+ * Asks the server for the first byte of a regular file to learn whether it can be downloaded.
+ * Never call it for folders: the server ignores Range and streams a zip.
+ * On failure re-throws the original error with `response.data` decoded from the ArrayBuffer
+ * into the parsed JSON body (or undefined when it is not JSON), so `response.data.error` is readable.
+ */
+export const probeFileDownload = async (fileId: number): Promise<void> => {
+    try {
+        await apiBase.get(`/files/download/${fileId}`, {
+            headers: { Range: 'bytes=0-0' },
+            responseType: 'arraybuffer',
+        });
+    } catch (error) {
+        const response = (error as { response?: { data?: unknown } } | null)?.response;
+        if (response) response.data = decodeArrayBufferJson(response.data);
+        throw error;
+    }
+};
+
 export const getFilesZipDownloadUrl = (fileIds: number[]): string =>
     `${getApiV1BaseUrl()}/files/download-zip?ids=${fileIds.join(',')}`;
 

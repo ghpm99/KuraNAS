@@ -8,6 +8,7 @@ jest.mock('./index', () => ({
 }));
 
 import { apiBase } from './index';
+import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
 import {
     getFilesTree,
     searchFiles,
@@ -39,6 +40,7 @@ import {
     getFileDownloadUrl,
     getFilesZipDownloadUrl,
     getFilesZipDownloadSummary,
+    probeFileDownload,
 } from './files';
 
 const mockedApi = apiBase as unknown as {
@@ -615,5 +617,49 @@ describe('getFilesZipDownloadSummary', () => {
         mockedApi.get.mockResolvedValue({ data: { file_count: '7' } });
 
         await expect(getFilesZipDownloadSummary([1])).rejects.toThrow();
+    });
+});
+
+describe('probeFileDownload', () => {
+    const mockedApi = apiBase as unknown as { get: jest.Mock };
+    const encode = (text: string) => new TextEncoder().encode(text).buffer;
+
+    it('requests the first byte as arraybuffer and resolves on 206', async () => {
+        mockedApi.get.mockResolvedValue({ status: 206, data: new ArrayBuffer(1) });
+
+        await expect(probeFileDownload(872)).resolves.toBeUndefined();
+
+        expect(mockedApi.get).toHaveBeenCalledWith('/files/download/872', {
+            headers: { Range: 'bytes=0-0' },
+            responseType: 'arraybuffer',
+        });
+    });
+
+    it('exposes the server message from an arraybuffer JSON error body', async () => {
+        mockedApi.get.mockRejectedValue({
+            response: {
+                status: 404,
+                data: encode(JSON.stringify({ error: 'Arquivo não encontrado' })),
+            },
+        });
+
+        const error = await probeFileDownload(999999).catch((caught) => caught);
+
+        expect(extractBackendErrorMessage(error)).toBe('Arquivo não encontrado');
+    });
+
+    it('still rejects when the error body is not JSON', async () => {
+        mockedApi.get.mockRejectedValue({ response: { status: 502, data: encode('<html>') } });
+
+        const error = await probeFileDownload(1).catch((caught) => caught);
+
+        expect(error).toBeDefined();
+        expect(extractBackendErrorMessage(error)).toBeUndefined();
+    });
+
+    it('still rejects when there is no response', async () => {
+        mockedApi.get.mockRejectedValue(new Error('Network Error'));
+
+        await expect(probeFileDownload(1)).rejects.toThrow('Network Error');
     });
 });

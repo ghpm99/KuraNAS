@@ -5,6 +5,7 @@ import useFileOperations from './useFileOperations';
 const mockEnqueueSnackbar = jest.fn();
 const mockTriggerBrowserDownload = jest.fn();
 const mockGetSummary = jest.fn();
+const mockProbeFileDownload = jest.fn();
 const mockConfirmLargeZip = jest.fn();
 const mockFileContext = {
     moveFile: jest.fn(),
@@ -20,6 +21,7 @@ jest.mock('notistack', () => ({
 jest.mock('@/service/files', () => ({
     ...jest.requireActual('@/service/files'),
     getFilesZipDownloadSummary: (...args: unknown[]) => mockGetSummary(...args),
+    probeFileDownload: (...args: unknown[]) => mockProbeFileDownload(...args),
 }));
 jest.mock('./zipDownloadConfirmation/zipDownloadConfirmationContext', () => ({
     useZipDownloadConfirmation: () => ({
@@ -255,16 +257,77 @@ describe('useFileOperations', () => {
             expect(mockGetSummary).not.toHaveBeenCalled();
         });
 
-        it('downloads a single regular file directly without asking for a summary', async () => {
+        it('downloads a single regular file after the probe succeeds, without a summary', async () => {
+            mockProbeFileDownload.mockResolvedValue(undefined);
             const { result } = renderHook(() => useFileOperations());
 
             await act(async () => result.current.downloadFiles([files[0]!]));
 
+            expect(mockProbeFileDownload).toHaveBeenCalledWith(1);
             expect(mockGetSummary).not.toHaveBeenCalled();
             expect(mockTriggerBrowserDownload).toHaveBeenCalledWith(
                 expect.stringContaining('/files/download/1'),
                 'file-1.txt'
             );
+        });
+
+        it('shows the server message and does not download when the probe answers 404', async () => {
+            mockProbeFileDownload.mockRejectedValue({
+                response: { data: { error: 'Arquivo não encontrado' } },
+            });
+            const { result } = renderHook(() => useFileOperations());
+
+            await act(async () => result.current.downloadFiles([files[0]!]));
+
+            expect(mockEnqueueSnackbar).toHaveBeenCalledWith('Arquivo não encontrado', {
+                variant: 'error',
+            });
+            expect(mockTriggerBrowserDownload).not.toHaveBeenCalled();
+        });
+
+        it('shows the generic message when the probe fails without a body', async () => {
+            mockProbeFileDownload.mockRejectedValue(new Error('Network Error'));
+            const { result } = renderHook(() => useFileOperations());
+
+            await act(async () => result.current.downloadFiles([files[0]!]));
+
+            expect(mockEnqueueSnackbar).toHaveBeenCalledWith('ERROR_DOWNLOAD_FAILED', {
+                variant: 'error',
+            });
+            expect(mockTriggerBrowserDownload).not.toHaveBeenCalled();
+        });
+
+        it('ignores a second click while the probe is pending', async () => {
+            let resolveProbe!: () => void;
+            mockProbeFileDownload.mockReturnValue(
+                new Promise<void>((resolve) => {
+                    resolveProbe = resolve;
+                })
+            );
+            const { result } = renderHook(() => useFileOperations());
+
+            let firstCall!: Promise<void>;
+            await act(async () => {
+                firstCall = result.current.downloadFiles([files[0]!]);
+                await result.current.downloadFiles([files[0]!]);
+            });
+            await act(async () => {
+                resolveProbe();
+                await firstCall;
+            });
+
+            expect(mockProbeFileDownload).toHaveBeenCalledTimes(1);
+            expect(mockTriggerBrowserDownload).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not probe folders or several files', async () => {
+            mockGetSummary.mockResolvedValue(smallSummary);
+            const { result } = renderHook(() => useFileOperations());
+
+            await act(async () => result.current.downloadFiles([folder]));
+            await act(async () => result.current.downloadFiles(files));
+
+            expect(mockProbeFileDownload).not.toHaveBeenCalled();
         });
 
         it('downloads a small single folder through its url after the summary', async () => {

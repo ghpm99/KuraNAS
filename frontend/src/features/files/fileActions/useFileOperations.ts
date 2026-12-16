@@ -6,6 +6,7 @@ import {
     getFileDownloadUrl,
     getFilesZipDownloadSummary,
     getFilesZipDownloadUrl,
+    probeFileDownload,
 } from '@/service/files';
 import { FileType } from '@/utils';
 import { isLargeZipDownload } from './zipDownloadConfirmation/isLargeZipDownload';
@@ -59,7 +60,7 @@ export const useFileOperations = () => {
 
     const notifyBulkOutcome = useBulkOutcomeNotifier();
     const { confirmLargeZip } = useZipDownloadConfirmation();
-    const isSummaryInFlightRef = useRef(false);
+    const isDownloadCheckInFlightRef = useRef(false);
 
     const notifyOutcome = useCallback(
         (outcome: BulkOutcome, messages: OutcomeMessages) =>
@@ -158,13 +159,14 @@ export const useFileOperations = () => {
             const [firstFile] = files;
             if (!firstFile) return;
             const isSingleFolder = files.length === 1 && firstFile.type === FileType.Directory;
-            if (files.length === 1 && !isSingleFolder) {
-                triggerBrowserDownload(getFileDownloadUrl(firstFile.id), firstFile.name);
-                return;
-            }
-            if (isSummaryInFlightRef.current) return;
-            isSummaryInFlightRef.current = true;
+            if (isDownloadCheckInFlightRef.current) return;
+            isDownloadCheckInFlightRef.current = true;
             try {
+                if (files.length === 1 && !isSingleFolder) {
+                    await probeFileDownload(firstFile.id);
+                    triggerBrowserDownload(getFileDownloadUrl(firstFile.id), firstFile.name);
+                    return;
+                }
                 const summary = await getFilesZipDownloadSummary(files.map((file) => file.id));
                 if (isLargeZipDownload(summary) && !(await confirmLargeZip(summary))) return;
                 if (isSingleFolder) {
@@ -177,7 +179,7 @@ export const useFileOperations = () => {
                     variant: 'error',
                 });
             } finally {
-                isSummaryInFlightRef.current = false;
+                isDownloadCheckInFlightRef.current = false;
             }
         },
         [confirmLargeZip, enqueueSnackbar, t]
