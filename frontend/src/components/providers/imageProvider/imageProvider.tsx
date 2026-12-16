@@ -23,6 +23,7 @@ import {
 import { getImageAlbum } from '@/service/imageAlbum';
 import type { ImageAlbum } from '@/types/imageAlbum';
 import type { ImageLibraryItem, ImageLibraryPage, ImageTimelineBucket } from '@/types/imageLibrary';
+import { dedupeImagesByFileId } from '@/components/imageContent/imageListDeduplication';
 
 export const imageLibraryPageSize = 60;
 
@@ -135,7 +136,7 @@ export const ImageProvider = ({ children }: { children: ReactNode }) => {
               : (userAlbum?.item_count ?? null);
 
     const items = useMemo(
-        () => libraryData?.pages.flatMap((page) => page.items ?? []) ?? [],
+        () => dedupeImagesByFileId(libraryData?.pages.flatMap((page) => page.items ?? []) ?? []),
         [libraryData]
     );
 

@@ -19,6 +19,7 @@ import {
     groupImagesWithoutHeader,
     parseTakenAt,
 } from './imageDateGroups';
+import { appendRequestedImageIfMissing } from './imageListDeduplication';
 import { mapFileDataToLibraryItem, readImageLibraryItemId } from './imageLibraryItemMapping';
 import { useDebouncedNameQuery } from './useDebouncedNameQuery';
 import { useImageAlbumCards } from './useImageAlbumCards';
@@ -117,7 +118,7 @@ export const useImageContent = () => {
         if (isViewingNeighbors) {
             return neighborImages;
         }
-        return resolvedRequestedImage ? [...items, resolvedRequestedImage] : items;
+        return appendRequestedImageIfMissing(items, resolvedRequestedImage);
     }, [isViewingNeighbors, neighborImages, items, resolvedRequestedImage]);
     const viewerTotalImages = isViewingNeighbors ? null : (total ?? undefined);
 

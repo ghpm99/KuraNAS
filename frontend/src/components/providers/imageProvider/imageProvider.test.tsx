@@ -164,6 +164,36 @@ describe('providers/imageProvider', () => {
         expect(screen.getByTestId('has-next')).toHaveTextContent('false');
     });
 
+    it('lists a photo once when two pages overlap on the same file_id', async () => {
+        routeResponses([
+            {
+                items: [
+                    buildImageLibraryItem({ file_id: 1 }),
+                    buildImageLibraryItem({ file_id: 2 }),
+                ],
+                next_cursor: 'cursor-1',
+                has_next: true,
+                page_size: 60,
+            },
+            {
+                items: [
+                    buildImageLibraryItem({ file_id: 2 }),
+                    buildImageLibraryItem({ file_id: 3 }),
+                ],
+                next_cursor: '',
+                has_next: false,
+                page_size: 60,
+            },
+        ]);
+
+        renderProvider('/images');
+
+        await waitFor(() => expect(screen.getByTestId('ids')).toHaveTextContent('1,2'));
+        await userEvent.click(screen.getByRole('button', { name: 'next' }));
+
+        await waitFor(() => expect(screen.getByTestId('ids')).toHaveTextContent('1,2,3'));
+    });
+
     it('stops paging when the server reports more pages but no cursor', async () => {
         routeResponses([
             {
