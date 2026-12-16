@@ -62,7 +62,7 @@
     opacity: 0.7;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 599.95px) {
     .row {
         grid-template-columns: 1fr;
         gap: 4px;
