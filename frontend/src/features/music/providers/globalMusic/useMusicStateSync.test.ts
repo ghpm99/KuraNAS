@@ -81,6 +81,32 @@ describe('useMusicStateSync', () => {
         });
     });
 
+    it('sends nothing when no track is loaded and nothing was overridden', () => {
+        const { result } = renderHook(() =>
+            useMusicStateSync(createDeps({ getCurrentTrackId: () => undefined }))
+        );
+
+        act(() => {
+            result.current.syncState();
+        });
+        runSync();
+
+        expect(updatePlayerState).not.toHaveBeenCalled();
+    });
+
+    it('sends the state when a track is chosen even before one is loaded', () => {
+        const { result } = renderHook(() =>
+            useMusicStateSync(createDeps({ getCurrentTrackId: () => undefined }))
+        );
+
+        act(() => {
+            result.current.syncState({ fileId: 9, position: 0 });
+        });
+        runSync();
+
+        expect(updatePlayerState).toHaveBeenCalledTimes(1);
+    });
+
     it('uses defaults when no overrides provided', () => {
         const { result } = renderHook(() => useMusicStateSync(createDeps()));
 

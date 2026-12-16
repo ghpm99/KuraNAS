@@ -61,6 +61,9 @@ export default function useMusicStateSync(deps: SyncDeps) {
                 clearTimeout(syncTimeoutRef.current);
             }
             syncTimeoutRef.current = setTimeout(() => {
+                const hasTrackToPersist =
+                    overrides?.fileId != null || depsRef.current.getCurrentTrackId() !== undefined;
+                if (!hasTrackToPersist) return;
                 updatePlayerState(buildStateRequest(overrides)).catch(() => {});
             }, SYNC_DEBOUNCE_MS);
         },

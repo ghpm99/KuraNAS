@@ -23,6 +23,25 @@ describe('features/music/useMusicStateSync (seam)', () => {
 		jest.useRealTimers();
 	});
 
+	it('an untouched empty player issues no PUT', () => {
+		const { result } = renderHook(() =>
+			useMusicStateSync({
+				getCurrentTrackId: () => undefined,
+				getCurrentTime: () => 0,
+				volume: 1,
+				shuffle: false,
+				repeatMode: 'none',
+				isPlaying: false,
+				playbackContext: undefined,
+			})
+		);
+
+		act(() => result.current.syncState());
+		act(() => jest.advanceTimersByTime(60000));
+
+		expect(mockedApi.put).not.toHaveBeenCalled();
+	});
+
 	it('debounced syncState issues PUT /music/player-state/ with the assembled body', async () => {
 		const { result } = renderHook(() =>
 			useMusicStateSync({
