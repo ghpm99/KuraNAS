@@ -163,6 +163,13 @@ O agente verificou o que pôde no backend local (task 47); o resto exige instala
 - **22-D2** — Listas por `OFFSET` sobre dados que mudam durante a rolagem (jobs, árvore de arquivos, documentos, vídeos, álbuns e pastas de imagem) deslocam quando entram itens novos; trocar por keyset é decisão de desenho por rota.
 - **22-D3** — Padronizar abas (sublinhadas em Arquivos e Notificações, pílulas no resto) e a altura do título (Documentos e Capturas 20 px abaixo das demais): qual padrão vale?
 
+## 27 — Provedor de IA pela CLI do Claude Code (spec 28)
+
+- **28-D1** — Outras CLIs (Codex, Gemini) pelo mesmo contrato. *Provisório: depois do Claude Code.*
+- **28-D2** — O serviço do Windows roda fora da conta do dono: apontar `config_dir` para a pasta `.claude` do dono ou rodar o serviço na conta dele? *Provisório: `config_dir` configurável no cartão.*
+- **28-D3** — Lote de 25 e tempo limite de 10 min. *Provisório até uso real.*
+- **28-D4** — Modelo da CLI: vazio usa o padrão da assinatura (na verificação local foi o Opus, o mais caro em cota). Fixar `sonnet` ou `haiku` para os lotes de imagem e música? *Provisório: padrão da CLI.*
+
 ## Itens em execução (decisões nos próprios arquivos)
 
 - 23 Cofre de senhas: `27-D1` a `27-D3` (na spec 27).

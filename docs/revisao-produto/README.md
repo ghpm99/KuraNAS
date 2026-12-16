@@ -19,8 +19,7 @@ Regras invariantes: contrato HTTP só cresce (frontend, 2 apps Android e plugin 
 | # | Item | Status | O que falta |
 |---|---|---|---|
 | 26 | Atualização: não insistir no GitHub com a cota esgotada | aguardando dono | proposta 2026-12-16 após o log de produção (403 repetido): guardar o horário de liberação informado pelo GitHub e não consultar até lá; tela de atualização sem novas tentativas automáticas — [23/RN-14, RN-17](../especificacao/23-configuracoes-e-sistema.md) |
-| 27 | [Provedor de IA pela CLI do Claude Code + MCP do KuraNAS](27-provedor-ia-claude-cli.md) | em execução | spec [28](../especificacao/28-provedor-ia-claude-cli.md) escrita; lacunas 01–11 (contrato em lote, provedor, execução da CLI, MCP por contexto, imagens, música, assistente, testar, e-mail fora, tela, verificação). Decisões do dono: provedor livre por dentro, assistente por sessão da CLI, MCP só do contexto da tarefa, e-mail nunca pelo CLI |
 
 Decisões e verificações pendentes do dono: [`decisoes-pendentes.md`](decisoes-pendentes.md).
 
-Concluídos (histórico no git): itens 01–25 (até 2026-12-16).
+Concluídos (histórico no git): itens 01–25 e 27 (até 2026-12-16).

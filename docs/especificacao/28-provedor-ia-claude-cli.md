@@ -86,17 +86,17 @@ O contrato só cresce: nenhum campo existente muda de significado.
 
 ## 9. Critérios de aceite
 
-- [ ] **CA-01** — Com a CLI instalada e logada, "Testar" mostra "funcionando" e a versão; com o executável inexistente, mostra "não encontrado".
-- [ ] **CA-02** — O job de playlists com o provedor CLI à frente agrupa os artistas pendentes com uma execução da CLI por lote, e os grupos aparecem nas playlists.
-- [ ] **CA-03** — O backfill de imagens classifica as imagens pendentes pelo provedor CLI; a CLI obtém cada imagem pelo MCP.
-- [ ] **CA-04** — Uma execução de música que chama uma ferramenta de imagem recebe recusa; chamada ao MCP vinda de outro IP, sem execução ativa ou com identificador vencido recebe recusa.
-- [ ] **CA-05** — A CLI roda sem ferramentas próprias: um nome de arquivo com instrução para ler um arquivo do disco não resulta em leitura de arquivo.
-- [ ] **CA-06** — Resultado inválido enviado pela IA é recusado com o motivo; resultados válidos do mesmo lote são aplicados.
-- [ ] **CA-07** — Cota esgotada simulada deixa o provedor indisponível até o horário, a cadeia usa o próximo provedor e nenhuma chamada à CLI acontece nesse intervalo.
-- [ ] **CA-08** — O assistente pelo provedor CLI transmite a resposta para a tela e a segunda mensagem continua a mesma sessão.
-- [ ] **CA-09** — E-mail nunca é atendido pelo provedor CLI, mesmo com ele como único provedor habilitado: fica pendente como "IA indisponível".
-- [ ] **CA-10** — Nenhum log (arquivo, tabela `log`, notificações) contém o identificador de execução do MCP nem dado da pasta de configuração da CLI.
-- [ ] **CA-11** — Timeout ou cancelamento do job encerra a CLI e os processos filhos.
+- [x] **CA-01** — Com a CLI instalada e logada, "Testar" mostra "funcionando" e a versão; com o executável inexistente, mostra "não encontrado". Verificado em 2026-12-16 no backend local: "funcionando", versão 2.1.349 em 3,4 s; executável inexistente → `not_found`.
+- [x] **CA-02** — O job de playlists com o provedor CLI à frente agrupa os artistas pendentes com uma execução da CLI por lote, e os grupos aparecem nas playlists. Verificado em 2026-12-16 no backend local: 5 artistas agrupados (Rock, Blues, Miscellaneous) numa execução da CLI pelo MCP; 3 playlists de IA com as faixas.
+- [x] **CA-03** — O backfill de imagens classifica as imagens pendentes pelo provedor CLI; a CLI obtém cada imagem pelo MCP. Verificado em 2026-12-16 no backend local: 12 imagens numa execução, `get_task` entregou as imagens (legendas descrevem as cores reais), pendentes 12 → 0.
+- [x] **CA-04** — Uma execução de música que chama uma ferramenta de imagem recebe recusa; chamada ao MCP vinda de outro IP, sem execução ativa ou com identificador vencido recebe recusa. Verificado em 2026-12-16 no backend local: desligado 503, sem cabeçalho ou id inventado 404, pela rede com `X-Forwarded-For: 127.0.0.1` recusado; recusa entre contextos por teste com o cliente MCP.
+- [x] **CA-05** — A CLI roda sem ferramentas próprias: um nome de arquivo com instrução para ler um arquivo do disco não resulta em leitura de arquivo. Verificado em 2026-12-16 com a CLI real: pedido para ler um arquivo local e rodar `hostname` recusado, conteúdo do arquivo ausente da resposta.
+- [ ] **CA-06** — Resultado inválido enviado pela IA é recusado com o motivo; resultados válidos do mesmo lote são aplicados. Coberto por teste com o cliente MCP pela rota real; ao vivo nenhuma resposta inválida ocorreu nas execuções de 2026-12-16.
+- [x] **CA-07** — Cota esgotada simulada deixa o provedor indisponível até o horário, a cadeia usa o próximo provedor e nenhuma chamada à CLI acontece nesse intervalo. Verificado em 2026-12-16 com CLI simulada de cota: 3 mensagens, 1 execução, 429 com mensagem própria, situação "indisponível até"; troca para o próximo provedor coberta por teste (sem outro provedor local).
+- [x] **CA-08** — O assistente pelo provedor CLI transmite a resposta para a tela e a segunda mensagem continua a mesma sessão. Verificado em 2026-12-16 com a CLI real: 25 trechos transmitidos, a 2ª e a 3ª mensagens retomaram a mesma sessão (lembrou o dado da 1ª); `search_files` pelo MCP respondeu.
+- [ ] **CA-09** — E-mail nunca é atendido pelo provedor CLI, mesmo com ele como único provedor habilitado: fica pendente como "IA indisponível". Coberto por teste pela cadeia real (`ai.Manager` + provedor CLI configurado com as funções de e-mail): a CLI nunca roda; sem conta de e-mail no ambiente local para o fluxo ao vivo.
+- [x] **CA-10** — Nenhum log (arquivo, tabela `log`, notificações) contém o identificador de execução do MCP nem dado da pasta de configuração da CLI. Verificado em 2026-12-16: saída do backend, arquivos de log e tabela `log` sem nenhum identificador de 64 hex nem cabeçalho do MCP; o log do gin mostra só `/api/v1/mcp`.
+- [x] **CA-11** — Timeout ou cancelamento do job encerra a CLI e os processos filhos. Verificado em 2026-12-16 com CLI simulada que trava com um filho: 2 processos durante, 0 após o tempo limite de 30 s, motivo `timeout`.
 
 ## 10. Decisões em aberto
 
