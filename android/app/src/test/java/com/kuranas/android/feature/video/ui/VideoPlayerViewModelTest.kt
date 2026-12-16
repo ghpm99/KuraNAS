@@ -491,4 +491,28 @@ class VideoPlayerViewModelTest {
 
     private fun subtitle(key: String, language: String) =
         VideoSubtitleTrack(key, label = key, language = language, isForced = false, vttUrl = "http://nas/$key")
+
+    @Test
+    fun `direct stream is seekable and needs no reopen`() = runTest {
+        givenStartSucceeds(currentTimeSeconds = 0.0)
+        val viewModel = openedViewModel()
+
+        assertTrue(viewModel.isStreamSeekable)
+        assertNull(viewModel.reopenStreamAt(30_000))
+    }
+
+    @Test
+    fun `seeking on a converted stream reopens it at the target position`() = runTest {
+        givenStartSucceeds(currentTimeSeconds = 0.0)
+        coEvery { repository.reencodedStreamUrl(videoId, VideoStreamKind.Remux, any()) } returns "http://nas/remux/42"
+        coEvery { repository.reencodedStreamUrl(videoId, VideoStreamKind.Remux, 90.0) } returns "http://nas/remux/42?start=90.000"
+        val viewModel = openedViewModel()
+        viewModel.fallbackStart(PlaybackException.ERROR_CODE_DECODING_FAILED, positionInStreamMs = 0)
+
+        val reopened = viewModel.reopenStreamAt(90_000)
+
+        assertFalse(viewModel.isStreamSeekable)
+        assertEquals("http://nas/remux/42?start=90.000", reopened?.streamUrl)
+        assertEquals(90_000L, viewModel.streamOffsetMs)
+    }
 }

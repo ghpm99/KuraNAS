@@ -8,6 +8,7 @@ import com.kuranas.android.feature.files.ui.FileStarState
 import com.kuranas.android.feature.settings.data.PlayerPreferencesCache
 import com.kuranas.android.feature.video.data.PlaybackSessionDto
 import com.kuranas.android.feature.video.data.VideoRepository
+import com.kuranas.android.feature.video.data.VideoStreamKind
 import com.kuranas.android.feature.video.data.VideoSubtitleTrack
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -107,6 +108,20 @@ class VideoPlayerViewModel @Inject constructor(
         val tracks = (repository.getSubtitleTracks(videoId) as? AppResult.Success)?.data.orEmpty()
         subtitleTracksState.value = tracks
         selectedSubtitleKeyState.value = pickSubtitleKeyForLanguage(tracks, rememberedSubtitleLanguage)
+    }
+
+    val isStreamSeekable: Boolean get() = streamFallback.currentKind == VideoStreamKind.Direct
+
+    /**
+     * Streams de remux e transcode não aceitam seek no player; o salto reabre o stream a partir de
+     * [absolutePositionMs]. Devolve null quando o stream atual é seekable e o player basta.
+     */
+    suspend fun reopenStreamAt(absolutePositionMs: Long): VideoPlayerStart? {
+        val videoId = currentVideoIdState.value ?: return null
+        if (isStreamSeekable) return null
+        streamOffsetMs = absolutePositionMs
+        val streamUrl = repository.reencodedStreamUrl(videoId, streamFallback.currentKind, millisToSeconds(absolutePositionMs))
+        return VideoPlayerStart(streamUrl, startPositionMs = 0L)
     }
 
     private fun resetStreamFallback() {

@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.annotation.OptIn
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Tracks
@@ -58,6 +59,10 @@ fun VideoPlayerScreen(
     val scope = rememberCoroutineScope()
     val player = remember { playerFallingBackToSoftwareDecoder(context) }
     var playbackError by remember { mutableStateOf<VideoPlaybackErrorMessage?>(null) }
+    var isPlaying by remember { mutableStateOf(false) }
+    var playerView by remember { mutableStateOf<PlayerView?>(null) }
+    val isInPictureInPicture = rememberIsInPictureInPictureMode()
+    PictureInPictureAutoEnter(isPlaying)
 
     DisposableEffect(player) {
         val listener = object : Player.Listener {
@@ -72,6 +77,10 @@ fun VideoPlayerScreen(
                     playbackError = null
                     player.startPlaying(fallback, viewModel.subtitleTracks.value)
                 }
+            }
+
+            override fun onIsPlayingChanged(isPlayingNow: Boolean) {
+                isPlaying = isPlayingNow
             }
 
             override fun onTracksChanged(tracks: Tracks) {
@@ -130,6 +139,7 @@ fun VideoPlayerScreen(
             AndroidView(
                 factory = { ctx ->
                     PlayerView(ctx).apply {
+                        playerView = this
                         this.player = player
                         layoutParams = ViewGroup.LayoutParams(
                             ViewGroup.LayoutParams.MATCH_PARENT,
@@ -139,6 +149,14 @@ fun VideoPlayerScreen(
                 },
                 modifier = Modifier.fillMaxSize(),
             )
+            if (!isInPictureInPicture) {
+                VideoGestureLayer(
+                    onTap = { playerView?.let { view -> if (view.isControllerFullyVisible) view.hideController() else view.showController() } },
+                    onSeekRequested = { deltaMs ->
+                        scope.launch { seekPlayer(player, viewModel, deltaMs) }
+                    },
+                )
+            }
             playbackError?.let { message ->
                 Text(
                     text = message.serverMessage ?: stringResource(message.fallbackResId),
@@ -151,7 +169,7 @@ fun VideoPlayerScreen(
                     modifier = Modifier.align(Alignment.BottomCenter).padding(24.dp),
                 )
             }
-            Row(
+            if (!isInPictureInPicture) Row(
                 modifier = Modifier.align(Alignment.TopStart).padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -180,6 +198,14 @@ fun VideoPlayerScreen(
             }
         }
     }
+}
+
+private suspend fun seekPlayer(player: Player, viewModel: VideoPlayerViewModel, deltaMs: Long) {
+    val currentAbsoluteMs = viewModel.streamOffsetMs + player.currentPosition
+    val durationMs = if (viewModel.isStreamSeekable) player.duration else C.TIME_UNSET
+    val targetMs = clampSeekPositionMs(currentAbsoluteMs, deltaMs, durationMs)
+    val reopened = viewModel.reopenStreamAt(targetMs)
+    if (reopened == null) player.seekTo(targetMs) else player.startPlaying(reopened, viewModel.subtitleTracks.value)
 }
 
 private fun Player.startPlaying(start: VideoPlayerStart, subtitleTracks: List<VideoSubtitleTrack>) {
