@@ -97,4 +97,17 @@ class MusicAlbumViewModelTest {
         assertNull(viewModel.state.value.loadMoreError)
         coVerify(exactly = 2) { repository.getTracksByAlbum("album-key", 2) }
     }
+
+    @Test
+    fun `refresh reloads the first page keeping the loaded tracks visible`() {
+        coEvery { repository.getTracksByAlbum("album-key", 1) } returns tracksPage(false, 1) andThen tracksPage(false, 1, 3)
+        val viewModel = MusicAlbumViewModel(repository, player, FileStarToggler(mockk(), FileStarStore()))
+        viewModel.load("album-key")
+
+        viewModel.refresh()
+
+        assertFalse(viewModel.state.value.isLoading)
+        assertEquals(listOf(1, 3), viewModel.state.value.items.map { it.id })
+        coVerify(exactly = 2) { repository.getTracksByAlbum("album-key", 1) }
+    }
 }

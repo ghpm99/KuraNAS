@@ -18,6 +18,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
@@ -58,5 +59,18 @@ class MusicPlaylistViewModelTest {
         assertEquals(listOf(1, 2), viewModel.state.value.items.map { it.id })
         assertNull(viewModel.state.value.loadMoreError)
         coVerify(exactly = 2) { repository.getPlaylistTracks(7, 2) }
+    }
+
+    @Test
+    fun `refresh reloads the first page keeping the loaded tracks visible`() {
+        coEvery { repository.getPlaylistTracks(7, 1) } returns tracksPage(false, 1) andThen tracksPage(false, 1, 3)
+        val viewModel = MusicPlaylistViewModel(repository, player, FileStarToggler(mockk(), FileStarStore()))
+        viewModel.load(7)
+
+        viewModel.refresh()
+
+        assertFalse(viewModel.state.value.isLoading)
+        assertEquals(listOf(1, 3), viewModel.state.value.items.map { it.id })
+        coVerify(exactly = 2) { repository.getPlaylistTracks(7, 1) }
     }
 }

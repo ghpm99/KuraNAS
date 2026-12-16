@@ -27,6 +27,8 @@ class MusicAlbumViewModel @Inject constructor(
 
     fun load(key: String) = tracksLoader.load { page -> repository.getTracksByAlbum(key, page) }
 
+    fun refresh() = tracksLoader.refresh()
+
     fun loadMore() = tracksLoader.loadMore()
 
     fun retryLoadMore() = tracksLoader.retryLoadMore()

@@ -27,6 +27,8 @@ class MusicPlaylistViewModel @Inject constructor(
 
     fun load(id: Int) = tracksLoader.load { page -> repository.getPlaylistTracks(id, page) }
 
+    fun refresh() = tracksLoader.refresh()
+
     fun loadMore() = tracksLoader.loadMore()
 
     fun retryLoadMore() = tracksLoader.retryLoadMore()

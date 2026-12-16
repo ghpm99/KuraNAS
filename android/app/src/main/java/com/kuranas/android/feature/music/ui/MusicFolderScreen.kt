@@ -22,6 +22,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kuranas.android.R
 import com.kuranas.android.core.ui.components.EmptyView
+import com.kuranas.android.core.ui.ReconnectionRefresh
 import com.kuranas.android.core.ui.components.KNHeader
 import com.kuranas.android.core.ui.components.LoadingView
 import com.kuranas.android.core.ui.components.PagedListFooter
@@ -37,6 +38,7 @@ fun MusicFolderScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val starredById by viewModel.stars.starredById.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
+    ReconnectionRefresh(viewModel::refresh)
     LoadMoreOnNearEnd(listState, state.items.size, state.hasMore, viewModel::loadMore)
 
     val title = folderKey.trimEnd('/').substringAfterLast('/').ifBlank { folderKey }
