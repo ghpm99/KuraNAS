@@ -9,7 +9,7 @@ A especificação é **normativa**: quando o código e a spec divergem, o códig
 Central de arquivos e multimídia de uma casa, rodando em um PC usado como servidor, dentro da rede local.
 
 - **Quem usa:** uma pessoa (o dono), em 3 computadores, 1 celular e 1 tablet.
-- **Onde roda:** rede interna, sem acesso externo. Não há login; o controle de acesso é a whitelist de IPs.
+- **Onde roda:** rede interna, sem acesso externo. Não há login; o controle de acesso é a whitelist de IPs (a única exceção é o desbloqueio do [cofre de senhas](27-cofre-de-senhas.md) por TOTP).
 - **O que precisa resolver:**
 
 | # | Necessidade do dono | Specs que respondem |
@@ -65,6 +65,7 @@ Prioridade: **P0** = necessidade direta do dono (N1–N7); **P1** = sustenta as 
 | 24 | [App Android](24-app-android.md) — conexão, navegação, paridade | P0 | Android |
 | 25 | [App legado (kiosk)](25-app-legado-kiosk.md) | P2 | mobile |
 | 26 | [Robô aspirador](26-robo-aspirador.md) — estado, comandos e ajustes pela rede local | P2 | web |
+| 27 | [Cofre de senhas](27-cofre-de-senhas.md) — itens cifrados, desbloqueio por TOTP do Google Authenticator | P2 | web |
 
 ## Como ler uma spec
 
@@ -109,7 +110,7 @@ O backlog de trabalho é [`docs/revisao-produto/README.md`](../revisao-produto/R
 |---|---|
 | 21 App Android | [24](24-app-android.md) |
 | 22 Auditoria do sistema | [00](00-padroes-transversais.md) e a spec de cada tela auditada |
-| 23 Cofre de senhas | a escrever (commit próprio, antes do código) |
+| 23 Cofre de senhas | [27](27-cofre-de-senhas.md) |
 
 ## Decisões já tomadas (não reabrir)
 
