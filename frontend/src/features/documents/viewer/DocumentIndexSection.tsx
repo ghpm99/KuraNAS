@@ -1,6 +1,6 @@
 import { Alert, Box, Button, Typography } from '@mui/material';
 import useI18n from '@/components/i18n/provider/i18nContext';
-import { formatSize } from '@/shared/utils/formatSize';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import DocumentViewerLoading from './DocumentViewerLoading';
 import useDocumentIndexState from './useDocumentIndexState';
 import useReindexDocument from './useReindexDocument';
@@ -17,6 +17,7 @@ const reasonMessageKeys: Record<string, string> = {
 
 const DocumentIndexSection = ({ fileId }: { fileId: number }) => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const { data: indexState, isPending, isError } = useDocumentIndexState(fileId);
     const reindex = useReindexDocument(fileId);
     const reasonMessageKey = reasonMessageKeys[indexState?.reason ?? ''];

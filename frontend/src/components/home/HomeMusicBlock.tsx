@@ -3,7 +3,8 @@ import useI18n from '@/components/i18n/provider/i18nContext';
 import CoverArt from '@/features/music/components/CoverArt';
 import { getTrackCoverUrl } from '@/service/musicCover';
 import { getMusicArtist, getMusicTitle } from '@/utils/music';
-import { formatDate, formatSize } from '@/utils';
+import { formatDate } from '@/utils';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import { Music } from 'lucide-react';
 import { Button, Chip, LinearProgress } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
@@ -14,6 +15,7 @@ import useHomeMusicBlock from './useHomeMusicBlock';
 
 const HomeMusicBlock = () => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const {
         resume,
         isLoading,
@@ -67,7 +69,9 @@ const HomeMusicBlock = () => {
                                     <Button
                                         variant="contained"
                                         size="small"
-                                        aria-label={t('MUSIC_HOME_PLAY_TRACK', { name: trackTitle })}
+                                        aria-label={t('MUSIC_HOME_PLAY_TRACK', {
+                                            name: trackTitle,
+                                        })}
                                         onClick={() => playRecentTrack(index)}
                                     >
                                         {t('MUSIC_HOME_PLAY_NOW')}

@@ -43,8 +43,10 @@ const lastParamsOf = (url: string) => {
     return calls[calls.length - 1]?.[1]?.params;
 };
 
-const routeRequests = (searchResponse: () => Promise<unknown> = () =>
-    Promise.resolve({ data: { items: [searchResult], pagination } })) => {
+const routeRequests = (
+    searchResponse: () => Promise<unknown> = () =>
+        Promise.resolve({ data: { items: [searchResult], pagination } })
+) => {
     mockGet.mockImplementation((url: string) => {
         if (url === '/documents/count') return Promise.resolve({ data: { total: 1 } });
         if (url === '/documents') {
@@ -67,7 +69,9 @@ describe('DocumentsScreen search', () => {
     it('renders the search field without any backend', async () => {
         mockGet.mockRejectedValue(new Error('no backend'));
 
-        expect(() => renderWithoutBackend(<DocumentsScreen />, ['/documents?q=contrato'])).not.toThrow();
+        expect(() =>
+            renderWithoutBackend(<DocumentsScreen />, ['/documents?q=contrato'])
+        ).not.toThrow();
 
         expect(searchInput()).toHaveValue('contrato');
         expect(await screen.findByRole('alert')).toBeInTheDocument();

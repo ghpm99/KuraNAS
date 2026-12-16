@@ -7,8 +7,8 @@ import TextField from '@mui/material/TextField';
 import JobDetailLink from '@/components/jobs/JobDetailLink';
 import { useAppLanguageTag } from '@/components/layout/documentMetadata/documentLanguage';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
-import { formatSize } from '@/utils';
+import { useFormatRelativeDate } from '@/shared/hooks/useFormatRelativeDate';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import ErrorState from '@/components/errorState/errorState';
 import useTieringSettings, {
     isTieringStatus,
@@ -60,6 +60,8 @@ const TieringSettingsSection = ({ className = '' }: TieringSettingsSectionProps)
     } = useTieringSettings();
 
     const appLanguageTag = useAppLanguageTag();
+    const formatRelativeDate = useFormatRelativeDate();
+    const formatSize = useFormatSize();
     const sectionClassName = `${className} ${styles.section}`.trim();
 
     const rangeFieldProps = (

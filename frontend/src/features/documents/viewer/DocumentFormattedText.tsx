@@ -3,7 +3,7 @@ import useI18n from '@/components/i18n/provider/i18nContext';
 import TextFileViewer from '@/features/files/fileContent/components/fileViewer/textFileViewer';
 import useTextFilePreview from '@/features/files/fileContent/components/fileViewer/useTextFilePreview';
 import { textPreviewMaxBytes } from '@/service/files';
-import { formatSize } from '@/shared/utils/formatSize';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import DocumentCsvView from './DocumentCsvView';
 import DocumentMarkdownView from './DocumentMarkdownView';
 
@@ -15,6 +15,7 @@ type DocumentFormattedTextProps = {
 
 const DocumentFormattedText = ({ fileId, fileSize, kind }: DocumentFormattedTextProps) => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const { data: preview, isPending, isError } = useTextFilePreview(fileId, fileSize);
 
     if (kind === 'plainText') return <TextFileViewer file={{ id: fileId, size: fileSize }} />;

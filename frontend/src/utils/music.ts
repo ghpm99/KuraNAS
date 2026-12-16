@@ -1,6 +1,5 @@
 import type { IMusicData } from '@/types/music';
 import type { IMusicMetadata } from '@/types/music';
-import { formatSize } from '@/utils';
 
 export const getMusicTitle = (music: IMusicData): string => {
     return music.metadata?.title || music.name;
@@ -23,11 +22,14 @@ export const getTrackDurationSeconds = (metadata?: IMusicMetadata): number => {
         : 0;
 };
 
-export const musicMetadata = (music: {
-    format: string;
-    size: number;
-    metadata?: IMusicMetadata;
-}): string => {
+export const musicMetadata = (
+    music: {
+        format: string;
+        size: number;
+        metadata?: IMusicMetadata;
+    },
+    formatSize: (size: number) => string
+): string => {
     const format = music.format ? `${music.format} - ` : '';
     const fileSize = formatSize(music.size);
     const durationSeconds = getTrackDurationSeconds(music.metadata);

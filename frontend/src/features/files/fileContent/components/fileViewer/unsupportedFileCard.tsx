@@ -1,7 +1,7 @@
 import useI18n from '@/components/i18n/provider/i18nContext';
 import type { FileData } from '@/features/files/providers/fileProvider/fileContext';
 import { getFileDownloadUrl } from '@/service/files';
-import { formatSize } from '@/shared/utils/formatSize';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import { getFileTypeInfo } from '@/utils';
 import { Box, Button, Typography } from '@mui/material';
 import { Download, FileQuestion } from 'lucide-react';
@@ -16,6 +16,7 @@ const UnsupportedFileCard = ({
     reasonKey = 'FILE_PREVIEW_UNAVAILABLE',
 }: UnsupportedFileCardProps) => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const fileType = getFileTypeInfo(file.format);
 
     return (

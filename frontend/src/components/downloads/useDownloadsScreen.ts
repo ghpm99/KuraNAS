@@ -1,16 +1,21 @@
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { buildDownloadHref, getDownloads } from '@/service/downloads';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
-import { formatSize } from '@/shared/utils/formatSize';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import type { DownloadItem } from '@/types/downloads';
 import { useQuery } from '@tanstack/react-query';
-import { isAndroidDevice, isRecommendedForAndroidDevice, orderForDevice } from './downloadDeviceRecommendation';
+import {
+    isAndroidDevice,
+    isRecommendedForAndroidDevice,
+    orderForDevice,
+} from './downloadDeviceRecommendation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 const COPY_FEEDBACK_TIMEOUT_MS = 2000;
 
 export const useDownloadsScreen = () => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const [copiedChecksumItemId, setCopiedChecksumItemId] = useState<string | null>(null);
     const copyFeedbackTimeoutRef = useRef<number | null>(null);
 
@@ -24,7 +29,10 @@ export const useDownloadsScreen = () => {
         () => typeof navigator !== 'undefined' && isAndroidDevice(navigator.userAgent ?? ''),
         []
     );
-    const items = useMemo(() => orderForDevice(data ?? [], isOnAndroidDevice), [data, isOnAndroidDevice]);
+    const items = useMemo(
+        () => orderForDevice(data ?? [], isOnAndroidDevice),
+        [data, isOnAndroidDevice]
+    );
     const isRecommendedForDevice = useCallback(
         (item: DownloadItem) => isOnAndroidDevice && isRecommendedForAndroidDevice(item),
         [isOnAndroidDevice]

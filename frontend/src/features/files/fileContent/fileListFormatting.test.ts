@@ -1,3 +1,4 @@
+import { formatSize } from '@/shared/utils/formatSize';
 import { FileType } from '@/utils';
 import type { FileData } from '@/features/files/providers/fileProvider/fileContext';
 import { formatModifiedDate, formatSizeColumn, formatTypeColumn } from './fileListFormatting';
@@ -13,6 +14,8 @@ const buildFile = (overrides: Partial<FileData>): FileData =>
         ...overrides,
     }) as FileData;
 
+const formatSizeInEnglish = (size: number) => formatSize(size, 'en-US');
+
 describe('fileListFormatting', () => {
     it('formats the modified date with the requested locale', () => {
         const formattedDate = formatModifiedDate('2026-03-10T10:00:00Z', 'en-US');
@@ -27,17 +30,19 @@ describe('fileListFormatting', () => {
     });
 
     it('shows byte size for files and item count for directories', () => {
-        expect(formatSizeColumn(buildFile({}), translate)).toBe('2.00 KB');
+        expect(formatSizeColumn(buildFile({}), translate, formatSizeInEnglish)).toBe('2.00 KB');
         expect(
             formatSizeColumn(
                 buildFile({ type: FileType.Directory, directory_content_count: 1 }),
-                translate
+                translate,
+                formatSizeInEnglish
             )
         ).toBe('1 ITEM');
         expect(
             formatSizeColumn(
                 buildFile({ type: FileType.Directory, directory_content_count: 3 }),
-                translate
+                translate,
+                formatSizeInEnglish
             )
         ).toBe('3 ITENS');
         expect(
@@ -46,7 +51,8 @@ describe('fileListFormatting', () => {
                     type: FileType.Directory,
                     directory_content_count: undefined as never,
                 }),
-                translate
+                translate,
+                formatSizeInEnglish
             )
         ).toBe('0 ITENS');
     });

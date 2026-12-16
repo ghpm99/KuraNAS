@@ -5,7 +5,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
 import ErrorState from '@/components/errorState/errorState';
-import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
+import { useFormatRelativeDate } from '@/shared/hooks/useFormatRelativeDate';
 import ConfirmDialog from '@/components/confirmDialog/ConfirmDialog';
 import EditAllowedIPDialog from './EditAllowedIPDialog';
 import useAccessControlSettings, { type PendingEntryAction } from './useAccessControlSettings';
@@ -56,11 +56,16 @@ type EntryAddedAtProps = {
 };
 
 const EntryAddedAt = ({ createdAt, t }: EntryAddedAtProps) => {
+	const formatRelativeDate = useFormatRelativeDate();
 	const addedAt = formatRelativeDate(createdAt);
 	if (!addedAt) {
 		return null;
 	}
-	return <span className={styles.label}>{t('SETTINGS_ACCESS_CONTROL_ADDED_AT', { date: addedAt })}</span>;
+	return (
+		<span className={styles.label}>
+			{t('SETTINGS_ACCESS_CONTROL_ADDED_AT', { date: addedAt })}
+		</span>
+	);
 };
 
 type AccessControlSettingsSectionProps = {
@@ -101,16 +106,16 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 		cancelEdit,
 		clearEditCidrError,
 		saveEdit,
-	} = useAccessControlSettings()
+	} = useAccessControlSettings();
 
-	const sectionClassName = `${className} ${styles.section}`.trim()
+	const sectionClassName = `${className} ${styles.section}`.trim();
 
 	const header = (
 		<div className={styles.header}>
 			<h2 className={styles.title}>{t('SETTINGS_ACCESS_CONTROL_TITLE')}</h2>
 			<p className={styles.description}>{t('SETTINGS_ACCESS_CONTROL_DESCRIPTION')}</p>
 		</div>
-	)
+	);
 
 	if (isLoading) {
 		return (
@@ -121,7 +126,7 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 					<span>{t('SETTINGS_ACCESS_CONTROL_LOADING')}</span>
 				</div>
 			</section>
-		)
+		);
 	}
 
 	if (hasError) {
@@ -134,7 +139,7 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 					onRetry={retryLoad}
 				/>
 			</section>
-		)
+		);
 	}
 
 	return (
@@ -151,7 +156,10 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 				<div className={styles.clientIp}>
 					<span>{t('SETTINGS_ACCESS_CONTROL_YOUR_IP', { ip: clientIP })}</span>
 					<span className={styles.clientStatus}>
-						{describeCurrentDeviceAccess({ isClientAllowed, isClientLoopback, clientMatchedEntry }, t)}
+						{describeCurrentDeviceAccess(
+							{ isClientAllowed, isClientLoopback, clientMatchedEntry },
+							t
+						)}
 					</span>
 					{isClientAllowed ? null : (
 						<Button
@@ -197,10 +205,16 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 					<div key={entry.id} className={styles.row}>
 						<div className={styles.entry}>
 							<span className={styles.cidr}>{entry.cidr}</span>
-							{entry.label ? <span className={styles.label}>{entry.label}</span> : null}
+							{entry.label ? (
+								<span className={styles.label}>{entry.label}</span>
+							) : null}
 							<EntryAddedAt createdAt={entry.created_at} t={t} />
 							{entry.id === clientMatchedEntry?.id ? (
-								<Chip size="small" color="primary" label={t('SETTINGS_ACCESS_CONTROL_THIS_DEVICE')} />
+								<Chip
+									size="small"
+									color="primary"
+									label={t('SETTINGS_ACCESS_CONTROL_THIS_DEVICE')}
+								/>
 							) : null}
 						</div>
 						<Switch
@@ -211,7 +225,11 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 								input: { 'aria-label': t('SETTINGS_ACCESS_CONTROL_ENABLED') },
 							}}
 						/>
-						<Button variant="text" onClick={() => requestEdit(entry)} disabled={isSaving}>
+						<Button
+							variant="text"
+							onClick={() => requestEdit(entry)}
+							disabled={isSaving}
+						>
 							{t('SETTINGS_ACCESS_CONTROL_EDIT')}
 						</Button>
 						<Button
@@ -239,8 +257,8 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 				message={
 					pendingAction
 						? t(pendingActionMessageKey(pendingAction), {
-								entry: pendingAction.entry.label || pendingAction.entry.cidr,
-							})
+							  entry: pendingAction.entry.label || pendingAction.entry.cidr,
+						  })
 						: ''
 				}
 				confirmLabel={t(
@@ -254,7 +272,7 @@ const AccessControlSettingsSection = ({ className = '' }: AccessControlSettingsS
 				onConfirm={() => void confirmPendingAction()}
 			/>
 		</section>
-	)
-}
+	);
+};
 
-export default AccessControlSettingsSection
+export default AccessControlSettingsSection;

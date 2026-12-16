@@ -9,9 +9,9 @@ import {
 
 describe('utils/index', () => {
     it('formats sizes for bytes and larger units', () => {
-        expect(formatSize(512)).toBe('512 B');
-        expect(formatSize(1024)).toBe('1.00 KB');
-        expect(formatSize(1024 * 1024)).toBe('1.00 MB');
+        expect(formatSize(512, 'en-US')).toBe('512 B');
+        expect(formatSize(1024, 'en-US')).toBe('1.00 KB');
+        expect(formatSize(1024 * 1024, 'en-US')).toBe('1.00 MB');
     });
 
     it('formats date and handles Date constructor failure', () => {

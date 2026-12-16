@@ -27,7 +27,8 @@ jest.mock('@/components/folderPicker/folderPicker', () => ({
     }: {
         open: boolean;
         onSelect: (destination: { folderId: number }) => void;
-    }) => (open ? <button onClick={() => onSelect({ folderId: 99 })}>CONFIRM_PICKER</button> : null),
+    }) =>
+        open ? <button onClick={() => onSelect({ folderId: 99 })}>CONFIRM_PICKER</button> : null,
 }));
 
 const pagination = { page: 1, page_size: 50, has_next: false, has_prev: false };
@@ -59,7 +60,9 @@ const searchResult = {
 const requestsTo = (url: string) =>
     mockGet.mock.calls.filter(([requestedUrl]) => requestedUrl === url);
 
-const routeRequests = (listedItems = [buildListItem(1, 'escritura.pdf'), buildListItem(2, 'iptu.pdf')]) => {
+const routeRequests = (
+    listedItems = [buildListItem(1, 'escritura.pdf'), buildListItem(2, 'iptu.pdf')]
+) => {
     mockGet.mockImplementation((url: string) => {
         if (url === '/documents/count') {
             return Promise.resolve({ data: { total: listedItems.length } });
@@ -108,7 +111,9 @@ describe('DocumentsScreen item menu and batch (seam)', () => {
         jest.clearAllMocks();
         window.localStorage.clear();
         routeRequests();
-        mockPost.mockResolvedValue({ data: { path: '/Casa/novo.pdf', updated_ids: [1], not_found_ids: [] } });
+        mockPost.mockResolvedValue({
+            data: { path: '/Casa/novo.pdf', updated_ids: [1], not_found_ids: [] },
+        });
         mockDelete.mockResolvedValue({ data: undefined });
     });
 
@@ -128,7 +133,8 @@ describe('DocumentsScreen item menu and batch (seam)', () => {
 
         const menu = await screen.findByRole('menu');
         ['DOWNLOAD', 'RENAME', 'MOVE', 'FILES_FAVORITE', 'FILES_DETAILS', 'DELETE'].forEach(
-            (label) => expect(within(menu).getByRole('menuitem', { name: label })).toBeInTheDocument()
+            (label) =>
+                expect(within(menu).getByRole('menuitem', { name: label })).toBeInTheDocument()
         );
     });
 

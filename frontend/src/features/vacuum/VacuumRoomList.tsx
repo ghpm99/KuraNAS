@@ -2,6 +2,7 @@ import { Checkbox, FormControlLabel, IconButton } from '@mui/material';
 import { Pencil } from 'lucide-react';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import type { VacuumRoom } from '@/types/vacuum';
+import { useAppLanguageTag } from '@/components/layout/documentMetadata/documentLanguage';
 import { formatVacuumRoomArea } from './formatVacuumRoomArea';
 import { resolveVacuumRoomName } from './resolveVacuumRoomName';
 import styles from './VacuumRoomList.module.css';
@@ -20,7 +21,7 @@ const VacuumRoomList = ({
     onRenameRoom,
 }: VacuumRoomListProps) => {
     const { t } = useI18n();
-    const decimalSeparator = t('VACUUM_ROOM_AREA_DECIMAL_SEPARATOR');
+    const languageTag = useAppLanguageTag();
 
     return (
         <div className={styles.rooms}>
@@ -45,7 +46,7 @@ const VacuumRoomList = ({
                                         <span className={styles.name}>{roomName}</span>
                                         <span className={styles.area}>
                                             {t('VACUUM_ROOM_AREA', {
-                                                area: formatVacuumRoomArea(room.area, decimalSeparator),
+                                                area: formatVacuumRoomArea(room.area, languageTag),
                                             })}
                                         </span>
                                     </span>

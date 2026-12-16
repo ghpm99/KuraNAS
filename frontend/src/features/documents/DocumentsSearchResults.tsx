@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import HighlightedText from '@/components/search/HighlightedText';
 import { formatDocumentSnippet } from '@/shared/utils/formatDocumentSnippet';
-import { formatSize } from '@/shared/utils/formatSize';
-import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
+import { useFormatRelativeDate } from '@/shared/hooks/useFormatRelativeDate';
 import type { DocumentSearchResult } from '@/service/documents';
 import DocumentFormatIcon from './DocumentFormatIcon';
 import DocumentMenuButton from './DocumentMenuButton';
@@ -26,6 +26,8 @@ const DocumentsSearchResults = ({
     getInteraction,
 }: DocumentsSearchResultsProps) => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
+    const formatRelativeDate = useFormatRelativeDate();
 
     return (
         <ul className={styles.list} aria-label={t('DOCUMENTS_SEARCH_RESULTS')}>

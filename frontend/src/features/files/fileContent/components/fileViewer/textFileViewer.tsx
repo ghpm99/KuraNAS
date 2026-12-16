@@ -1,13 +1,14 @@
 import useI18n from '@/components/i18n/provider/i18nContext';
 import type { FileData } from '@/features/files/providers/fileProvider/fileContext';
 import { textPreviewMaxBytes } from '@/service/files';
-import { formatSize } from '@/shared/utils/formatSize';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import { Alert, Box, CircularProgress, FormControlLabel, Switch, Typography } from '@mui/material';
 import { useState } from 'react';
 import useTextFilePreview from './useTextFilePreview';
 
 const TextFileViewer = ({ file }: { file: Pick<FileData, 'id' | 'size'> }) => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const [isLineWrapEnabled, setIsLineWrapEnabled] = useState(false);
     const { data: preview, isPending, isError } = useTextFilePreview(file.id, file.size);
 

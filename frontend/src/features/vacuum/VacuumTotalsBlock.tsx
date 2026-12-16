@@ -1,6 +1,7 @@
 import useI18n from '@/components/i18n/provider/i18nContext';
 import VacuumBlock from './VacuumBlock';
 import styles from './VacuumTotalsBlock.module.css';
+import { useAppLanguageTag } from '@/components/layout/documentMetadata/documentLanguage';
 import { formatSecondsAsHours } from './formatSecondsAsHours';
 import { useVacuumTotals } from './useVacuumTotals';
 
@@ -11,6 +12,7 @@ type TotalEntry = {
 
 const VacuumTotalsBlock = () => {
     const { t } = useI18n();
+    const languageTag = useAppLanguageTag();
     const totalsQuery = useVacuumTotals();
     const totals = totalsQuery.data;
 
@@ -18,7 +20,9 @@ const VacuumTotalsBlock = () => {
     if (typeof totals?.cleaning_seconds === 'number') {
         entries.push({
             labelKey: 'VACUUM_TOTALS_TIME',
-            amount: t('VACUUM_TOTALS_HOURS', { hours: formatSecondsAsHours(totals.cleaning_seconds) }),
+            amount: t('VACUUM_TOTALS_HOURS', {
+                hours: formatSecondsAsHours(totals.cleaning_seconds, languageTag),
+            }),
         });
     }
     if (typeof totals?.cleaning_area === 'number') {

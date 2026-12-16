@@ -1,5 +1,5 @@
 import { FileType, formatDate, getFileTypeInfo } from '@/utils';
-import { formatSize } from '@/shared/utils/formatSize';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import useFile, { type FileData } from '@/features/files/providers/fileProvider/fileContext';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import {
@@ -29,6 +29,7 @@ type FileDetailsProps = {
 const FileDetails = ({ file, onClose }: FileDetailsProps) => {
     const { isLoadingAccessData, recentAccessFiles, handleStarredItem } = useFile();
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const isFolder = file.type === FileType.Directory;
     const fileTypeDescription = isFolder
         ? t('FOLDER')

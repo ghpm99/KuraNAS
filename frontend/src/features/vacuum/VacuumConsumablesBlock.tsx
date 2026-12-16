@@ -4,11 +4,13 @@ import VacuumBlock from './VacuumBlock';
 import VacuumResetConfirmDialog from './VacuumResetConfirmDialog';
 import styles from './VacuumConsumablesBlock.module.css';
 import { isVacuumConsumablePart, vacuumPartLabelKeys } from './vacuumConsumableParts';
+import { useAppLanguageTag } from '@/components/layout/documentMetadata/documentLanguage';
 import { formatSecondsAsHours } from './formatSecondsAsHours';
 import { useVacuumConsumables } from './useVacuumConsumables';
 
 const VacuumConsumablesBlock = () => {
     const { t } = useI18n();
+    const languageTag = useAppLanguageTag();
     const {
         consumablesQuery,
         partAwaitingConfirmation,
@@ -56,8 +58,11 @@ const VacuumConsumablesBlock = () => {
                             <span className={styles.partName}>{partLabelFor(consumable.part)}</span>
                             <span className={styles.partLife}>
                                 {t('VACUUM_CONSUMABLE_HOURS', {
-                                    current: formatSecondsAsHours(consumable.seconds),
-                                    maximum: formatSecondsAsHours(consumable.max_seconds),
+                                    current: formatSecondsAsHours(consumable.seconds, languageTag),
+                                    maximum: formatSecondsAsHours(
+                                        consumable.max_seconds,
+                                        languageTag
+                                    ),
                                 })}
                             </span>
                         </div>

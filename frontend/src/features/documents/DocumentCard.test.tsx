@@ -1,3 +1,4 @@
+import { LanguageSettingsProvider } from '@/shared/test/LanguageSettingsProvider';
 import { fireEvent, screen } from '@testing-library/react';
 import { renderWithoutBackend } from '@/shared/test/renderWithoutBackend';
 import DocumentCard from './DocumentCard';
@@ -90,14 +91,6 @@ describe('DocumentCard with interaction', () => {
 });
 
 describe('DocumentCard modified date', () => {
-    beforeEach(() => {
-        window.document.documentElement.lang = 'pt-BR';
-    });
-
-    afterEach(() => {
-        window.document.documentElement.lang = '';
-    });
-
     it('is relative within seven days and absolute after', () => {
         const oldDocument = { ...(document as object), modified_at: '2024-01-15T12:00:00Z' };
         const recentDocument = {
@@ -106,10 +99,12 @@ describe('DocumentCard modified date', () => {
             modified_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
         };
         renderWithoutBackend(
-            <ul>
-                <DocumentCard document={oldDocument as never} />
-                <DocumentCard document={recentDocument as never} />
-            </ul>
+            <LanguageSettingsProvider languageTag="pt-BR">
+                <ul>
+                    <DocumentCard document={oldDocument as never} />
+                    <DocumentCard document={recentDocument as never} />
+                </ul>
+            </LanguageSettingsProvider>
         );
 
         expect(screen.getByText('15 de jan. de 2024')).toBeInTheDocument();

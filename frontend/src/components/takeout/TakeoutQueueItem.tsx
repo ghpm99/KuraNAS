@@ -1,6 +1,6 @@
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { formatRemainingTime } from '@/shared/transfer/formatRemainingTime';
-import { formatSize } from '@/shared/utils/formatSize';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import ErrorState from '@/components/errorState/errorState';
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
@@ -25,7 +25,8 @@ const uploadPercentage = (entry: TakeoutQueueEntry): number =>
 
 const describeTransferRate = (
     entry: TakeoutQueueEntry,
-    t: (key: string, params?: Record<string, string>) => string
+    t: (key: string, params?: Record<string, string>) => string,
+    formatSize: (size: number) => string
 ): string => {
     const speedText = t('FILES_UPLOAD_SPEED', { speed: formatSize(entry.bytesPerSecond ?? 0) });
     if (entry.remainingSeconds === undefined) return speedText;
@@ -37,6 +38,7 @@ const describeTransferRate = (
 
 const TakeoutQueueItem = ({ entry, onCancel, onRetry }: TakeoutQueueItemProps) => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const uploadErrorTitle = t('TAKEOUT_UPLOAD_ERROR');
     const uploadErrorDetail =
         entry.errorMessage === uploadErrorTitle ? undefined : entry.errorMessage;
@@ -61,7 +63,9 @@ const TakeoutQueueItem = ({ entry, onCancel, onRetry }: TakeoutQueueItemProps) =
                         })}
                     </Typography>
                     {entry.bytesPerSecond ? (
-                        <Typography variant="body2">{describeTransferRate(entry, t)}</Typography>
+                        <Typography variant="body2">
+                            {describeTransferRate(entry, t, formatSize)}
+                        </Typography>
                     ) : null}
                 </>
             ) : null}

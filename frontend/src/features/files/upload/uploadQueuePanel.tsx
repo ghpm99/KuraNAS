@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button, IconButton, LinearProgress, Tooltip } from '@mui/material';
 import { ChevronDown, ChevronUp, RotateCcw, X } from 'lucide-react';
 import useI18n from '@/components/i18n/provider/i18nContext';
-import { formatSize } from '@/shared/utils/formatSize';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import ConflictPolicySelect from './conflictPolicySelect';
 import { formatRemainingTime } from '@/shared/transfer/formatRemainingTime';
 import { computeBatchProgress } from './uploadBatchProgress';
@@ -40,6 +40,7 @@ const describeFailure = (item: UploadItem, t: (key: string) => string): string =
 
 const UploadQueuePanel = () => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const { items, cancel, cancelAll, retry, retryFailed, clearFinished } = useUploadQueueContext();
     const [isCollapsed, setIsCollapsed] = useState(false);
 

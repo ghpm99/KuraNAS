@@ -1,6 +1,7 @@
 import { appRoutes } from '@/app/routes';
 import useI18n from '@/components/i18n/provider/i18nContext';
-import { formatDate, formatSize } from '@/utils';
+import { formatDate } from '@/utils';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import { buildSettingsSectionUrl } from '@/shared/navigation/targetRoute';
 import { AlertCircle, DatabaseBackup, HardDrive, LibraryBig, ListChecks } from 'lucide-react';
 import { Link as RouterLink } from 'react-router-dom';
@@ -62,6 +63,7 @@ const StatusCardLink = ({ to, hasProblem, problemLabel, children }: StatusCardLi
 
 const HomeStatusBlock = () => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const {
         storage,
         health,

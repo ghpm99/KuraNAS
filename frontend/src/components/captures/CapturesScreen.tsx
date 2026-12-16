@@ -1,5 +1,5 @@
 import ListFeedback from '@/components/listFeedback/ListFeedback';
-import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
+import { useFormatRelativeDate } from '@/shared/hooks/useFormatRelativeDate';
 import EmptyState from '@/components/emptyState/emptyState';
 import { appRoutes } from '@/app/routes';
 import { Link } from 'react-router-dom';
@@ -35,6 +35,7 @@ const formatEpisode = (capture: Capture): string => {
 };
 
 const CapturesScreen = () => {
+    const formatRelativeDate = useFormatRelativeDate();
     const filters = useCapturesFilters();
     const {
         t,

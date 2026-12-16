@@ -9,6 +9,7 @@ import {
     parseDiscNumber,
     parseTrackNumber,
 } from './music';
+import { formatSize } from '@/shared/utils/formatSize';
 import type { IMusicData } from '@/types/music';
 import type { IMusicMetadata } from '@/types/music';
 
@@ -114,49 +115,66 @@ describe('formatMusicDuration', () => {
     });
 });
 
+const formatSizeInEnglish = (size: number) => formatSize(size, 'en-US');
+
 describe('musicMetadata', () => {
     it('builds full metadata string with format, size and duration', () => {
-        const result = musicMetadata({
-            format: 'mp3',
-            size: 5242880,
-            metadata: createMetadata({ length: 245 }),
-        });
+        const result = musicMetadata(
+            {
+                format: 'mp3',
+                size: 5242880,
+                metadata: createMetadata({ length: 245 }),
+            },
+            formatSizeInEnglish
+        );
         expect(result).toBe('mp3 - 5.00 MB - 4:05');
     });
 
     it('omits duration when metadata is undefined', () => {
-        const result = musicMetadata({
-            format: 'flac',
-            size: 1048576,
-            metadata: undefined,
-        });
+        const result = musicMetadata(
+            {
+                format: 'flac',
+                size: 1048576,
+                metadata: undefined,
+            },
+            formatSizeInEnglish
+        );
         expect(result).toBe('flac - 1.00 MB');
     });
 
     it('omits duration when metadata has no duration', () => {
-        const result = musicMetadata({
-            format: 'wav',
-            size: 2048,
-            metadata: createMetadata({ length: 0 }),
-        });
+        const result = musicMetadata(
+            {
+                format: 'wav',
+                size: 2048,
+                metadata: createMetadata({ length: 0 }),
+            },
+            formatSizeInEnglish
+        );
         expect(result).toBe('wav - 2.00 KB');
     });
 
     it('omits format prefix when format is empty', () => {
-        const result = musicMetadata({
-            format: '',
-            size: 512,
-            metadata: createMetadata({ length: 30 }),
-        });
+        const result = musicMetadata(
+            {
+                format: '',
+                size: 512,
+                metadata: createMetadata({ length: 30 }),
+            },
+            formatSizeInEnglish
+        );
         expect(result).toBe('512 B - 0:30');
     });
 
     it('handles empty format and no duration', () => {
-        const result = musicMetadata({
-            format: '',
-            size: 1024,
-            metadata: undefined,
-        });
+        const result = musicMetadata(
+            {
+                format: '',
+                size: 1024,
+                metadata: undefined,
+            },
+            formatSizeInEnglish
+        );
         expect(result).toBe('1.00 KB');
     });
 });
@@ -196,7 +214,10 @@ describe('backend audio metadata contract', () => {
     });
 
     it('formats the duration shown beside the file summary', () => {
-        const summary = musicMetadata({ format: 'flac', size: 1024, metadata });
+        const summary = musicMetadata(
+            { format: 'flac', size: 1024, metadata },
+            formatSizeInEnglish
+        );
 
         expect(summary).toContain('3:33');
     });

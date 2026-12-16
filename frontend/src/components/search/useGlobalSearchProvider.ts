@@ -22,7 +22,7 @@ import {
     buildTrackPlaybackContext,
     formatTrackDuration,
 } from './searchTrackPlayback';
-import { formatSize } from '@/shared/utils/formatSize';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import { formatDocumentSnippet } from '@/shared/utils/formatDocumentSnippet';
 import { formatShortDate } from '@/shared/utils/formatShortDate';
 import { searchGlobal, searchGlobalWithAI } from '@/service/search';
@@ -101,7 +101,11 @@ type FileSystemSearchResult = {
     updated_at?: string;
 };
 
-const buildFileSystemDescription = (item: FileSystemSearchResult, isSizeShown: boolean): string => {
+const buildFileSystemDescription = (
+    item: FileSystemSearchResult,
+    isSizeShown: boolean,
+    formatSize: (size: number) => string
+): string => {
     const sizeText = isSizeShown && item.size !== undefined ? formatSize(item.size) : '';
     const dateText = item.updated_at ? formatShortDate(item.updated_at) : '';
     const location = item.parent_path || item.path;
@@ -110,6 +114,7 @@ const buildFileSystemDescription = (item: FileSystemSearchResult, isSizeShown: b
 
 export const useGlobalSearchProvider = () => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const navigate = useNavigate();
     const location = useLocation();
     const globalMusic = useOptionalGlobalMusic();
@@ -214,7 +219,7 @@ export const useGlobalSearchProvider = () => {
             id: `file-${item.id}`,
             kind: 'file',
             label: item.name,
-            description: buildFileSystemDescription(item, true),
+            description: buildFileSystemDescription(item, true, formatSize),
             meta: item.format,
             fileId: item.id,
             isStarred: item.starred,
@@ -281,7 +286,7 @@ export const useGlobalSearchProvider = () => {
             id: `folder-${item.id}`,
             kind: 'folder',
             label: item.name,
-            description: buildFileSystemDescription(item, false),
+            description: buildFileSystemDescription(item, false, formatSize),
             fileId: item.id,
             isStarred: item.starred,
             isCold: item.tier === 'cold',
@@ -484,6 +489,7 @@ export const useGlobalSearchProvider = () => {
         canOfferAiSearch,
         currentRoute,
         data,
+        formatSize,
         navigate,
         normalizedQuery,
         quickActions,

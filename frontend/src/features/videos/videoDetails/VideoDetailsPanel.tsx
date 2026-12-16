@@ -7,7 +7,7 @@ import DetailRow from '@/features/files/fileDetails/detailRow';
 import { readOptionalDate } from '@/shared/utils/readOptionalDate';
 import { getFileDownloadUrl } from '@/service/files';
 import type { VideoFileDto, VideoLibraryResolution } from '@/service/videoPlayback';
-import { formatSize } from '@/shared/utils/formatSize';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import { formatDate } from '@/utils';
 import { usePlayerPortalContainer } from '@/features/videos/videoPlayer/playerPortalContainer';
 import useVideoTechnicalRows from './useVideoTechnicalRows';
@@ -38,6 +38,7 @@ type OpenVideoDetailsPanelProps = {
 
 function OpenVideoDetailsPanel({ video, onClose }: OpenVideoDetailsPanelProps) {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const portalContainer = usePlayerPortalContainer();
     const { rows, isLoading, hasFailed, backendMessage } = useVideoTechnicalRows(video);
     const createdAt = readOptionalDate(video.created_at);

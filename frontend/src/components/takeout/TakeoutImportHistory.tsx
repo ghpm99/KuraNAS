@@ -4,7 +4,7 @@ import EmptyState from '@/components/emptyState/emptyState';
 import ListFeedback from '@/components/listFeedback/ListFeedback';
 import type { TakeoutImport } from '@/types/takeout';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatSize } from '@/shared/utils/formatSize';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
 import { History } from 'lucide-react';
@@ -33,6 +33,7 @@ const TakeoutImportHistoryRow = ({
 	isProgressShownInQueue,
 }: TakeoutImportHistoryRowProps) => {
 	const { t } = useI18n();
+	const formatSize = useFormatSize();
 	const isProgressRenderedInRow = isTakeoutImportActive(takeoutImport) && !isProgressShownInQueue;
 
 	return (
@@ -86,7 +87,9 @@ interface TakeoutImportHistoryProps {
 
 const noQueuedImportIds: ReadonlySet<number> = new Set();
 
-const TakeoutImportHistory = ({ queuedImportIds = noQueuedImportIds }: TakeoutImportHistoryProps) => {
+const TakeoutImportHistory = ({
+	queuedImportIds = noQueuedImportIds,
+}: TakeoutImportHistoryProps) => {
 	const { t } = useI18n();
 	const history = useTakeoutImportHistory();
 	const isListFullyLoaded =

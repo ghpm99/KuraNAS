@@ -6,7 +6,7 @@ import {
     promoteCapture,
 } from '@/service/captures';
 import { extractBackendErrorMessage } from '@/shared/utils/extractBackendErrorMessage';
-import { formatSize } from '@/shared/utils/formatSize';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import type { Capture, CaptureStatus } from '@/types/captures';
 import { getNextPageNumber } from '@/shared/pagination/getNextPageNumber';
 import useReloadInfiniteListFromStart from '@/shared/hooks/useReloadInfiniteListFromStart';
@@ -58,6 +58,7 @@ export const captureStatusLabelKey = (status: CaptureStatus): string => {
 
 export const useCapturesScreen = (filters: CapturesFilters = emptyCapturesFilters) => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const queryClient = useQueryClient();
     const { enqueueSnackbar } = useSnackbar();
     const [deletingId, setDeletingId] = useState<number | null>(null);

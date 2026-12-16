@@ -2,7 +2,7 @@ import { useCallback, useRef, useState, type ReactNode } from 'react';
 import ConfirmDialog from '@/components/confirmDialog/ConfirmDialog';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import type { FilesZipDownloadSummary } from '@/service/files';
-import { formatSize } from '@/shared/utils/formatSize';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import {
     ZipDownloadConfirmationContext,
     type ConfirmLargeZip,
@@ -15,6 +15,7 @@ type ZipDownloadConfirmationProviderProps = {
 /** Hosts the shared "download as zip?" dialog used by every download entry point. */
 const ZipDownloadConfirmationProvider = ({ children }: ZipDownloadConfirmationProviderProps) => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const [dialogSummary, setDialogSummary] = useState<FilesZipDownloadSummary | null>(null);
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const resolvePendingRef = useRef<((isConfirmed: boolean) => void) | null>(null);

@@ -7,7 +7,7 @@ import TextField from '@mui/material/TextField';
 import JobDetailLink from '@/components/jobs/JobDetailLink';
 import { useAppLanguageTag } from '@/components/layout/documentMetadata/documentLanguage';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
+import { useFormatRelativeDate } from '@/shared/hooks/useFormatRelativeDate';
 import ErrorState from '@/components/errorState/errorState';
 import useBackupSettings, {
     backupStatusKey,
@@ -57,6 +57,7 @@ const BackupSettingsSection = ({ className = '' }: BackupSettingsSectionProps) =
     } = useBackupSettings();
 
     const appLanguageTag = useAppLanguageTag();
+    const formatRelativeDate = useFormatRelativeDate();
     const isBackupRunInProgress =
         isBackupStatus(statusQuery.data) && isRunInProgress(statusQuery.data.status);
     const sectionClassName = `${className} ${styles.section}`.trim();

@@ -4,6 +4,8 @@ import Chip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import LinearProgress from '@mui/material/LinearProgress';
 import TextField from '@mui/material/TextField';
+import { useAppLanguageTag } from '@/components/layout/documentMetadata/documentLanguage';
+import { formatDecimalNumber } from '@/shared/utils/formatDecimalNumber';
 import JobDetailLink from '@/components/jobs/JobDetailLink';
 import AIProviderSettingsCard from './AIProviderSettingsCard';
 import useAIProvidersSettings from './useAIProvidersSettings';
@@ -13,7 +15,7 @@ type AIProvidersSettingsSectionProps = {
 	className?: string;
 };
 
-const formatSize = (bytes: number): string => {
+const formatModelSize = (bytes: number, languageTag: string): string => {
 	if (!bytes) return '-';
 	const units = ['B', 'KB', 'MB', 'GB', 'TB'];
 	let value = bytes;
@@ -22,10 +24,11 @@ const formatSize = (bytes: number): string => {
 		value /= 1024;
 		unit += 1;
 	}
-	return `${value.toFixed(value < 10 && unit > 0 ? 1 : 0)} ${units[unit]}`;
+	return `${formatDecimalNumber(value, languageTag, value < 10 && unit > 0 ? 1 : 0)} ${units[unit]}`;
 };
 
 const AIProvidersSettingsSection = ({ className = '' }: AIProvidersSettingsSectionProps) => {
+	const languageTag = useAppLanguageTag();
 	const {
 		t,
 		providers,
@@ -105,7 +108,11 @@ const AIProvidersSettingsSection = ({ className = '' }: AIProvidersSettingsSecti
 						<Button
 							variant="contained"
 							onClick={() => void handlePull()}
-							disabled={isPulling || !ollamaStatus?.reachable || pullModelName.trim().length === 0}
+							disabled={
+								isPulling ||
+								!ollamaStatus?.reachable ||
+								pullModelName.trim().length === 0
+							}
 						>
 							{isPulling ? t('AI_OLLAMA_PULLING') : t('AI_OLLAMA_PULL')}
 						</Button>
@@ -122,9 +129,11 @@ const AIProvidersSettingsSection = ({ className = '' }: AIProvidersSettingsSecti
 							<div className={styles.modelMeta}>
 								<span className={styles.modelName}>{model.name}</span>
 								<span className={styles.modelDetail}>
-									{formatSize(model.size)}
+									{formatModelSize(model.size, languageTag)}
 									{model.parameter_size ? ` · ${model.parameter_size}` : ''}
-									{model.quantization_level ? ` · ${model.quantization_level}` : ''}
+									{model.quantization_level
+										? ` · ${model.quantization_level}`
+										: ''}
 								</span>
 							</div>
 							<Button

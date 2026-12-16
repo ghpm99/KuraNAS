@@ -1,6 +1,6 @@
 import type { MouseEvent } from 'react';
 import { CalendarDays, Star } from 'lucide-react';
-import { formatSize } from '@/utils';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import {
     GRID_THUMBNAIL_SIZE,
@@ -21,7 +21,10 @@ type ImageGroupsGridProps = {
     selection?: ImageSelection;
 };
 
-const imageMetadataSummary = (image: ImageLibraryItem): string => {
+const imageMetadataSummary = (
+    image: ImageLibraryItem,
+    formatSize: (size: number) => string
+): string => {
     const format = image.format ? `${image.format.replace(/^\./, '')} - ` : '';
     return `${format}${formatSize(image.size)}`;
 };
@@ -60,6 +63,7 @@ export default function ImageGroupsGrid({
     selection,
 }: ImageGroupsGridProps) {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const hasSelection = selection?.hasSelection ?? false;
     const loadedImages = groups.flatMap((group) => group.items);
     const { startLongPress, cancelLongPress, consumeFiredLongPress } = useLongPress(
@@ -94,9 +98,7 @@ export default function ImageGroupsGrid({
     };
 
     return (
-        <div
-            className={`${styles.sections} ${hasSelection ? styles.selectionActive : ''}`}
-        >
+        <div className={`${styles.sections} ${hasSelection ? styles.selectionActive : ''}`}>
             {groups.map((group) => (
                 <section key={group.key} className={styles.group}>
                     {group.label && (
@@ -122,7 +124,9 @@ export default function ImageGroupsGrid({
                             <div
                                 key={item.file_id}
                                 className={`${styles.photoCard} ${orientationClassOf(item)} ${
-                                    selection?.isSelected(item.file_id) ? styles.photoCardSelected : ''
+                                    selection?.isSelected(item.file_id)
+                                        ? styles.photoCardSelected
+                                        : ''
                                 }`}
                             >
                                 <button
@@ -150,7 +154,7 @@ export default function ImageGroupsGrid({
                                     />
                                     <span className={styles.photoOverlay}>
                                         <span className={styles.photoName}>{item.name}</span>
-                                        <span>{imageMetadataSummary(item)}</span>
+                                        <span>{imageMetadataSummary(item, formatSize)}</span>
                                     </span>
                                 </button>
                                 {selection && (
@@ -159,7 +163,9 @@ export default function ImageGroupsGrid({
                                         className={styles.selectCheckbox}
                                         checked={selection.isSelected(item.file_id)}
                                         readOnly
-                                        aria-label={t('IMAGES_SELECT_IMAGE_ARIA', { name: item.name })}
+                                        aria-label={t('IMAGES_SELECT_IMAGE_ARIA', {
+                                            name: item.name,
+                                        })}
                                         onClick={(event) => handleCheckboxClick(event, item)}
                                     />
                                 )}

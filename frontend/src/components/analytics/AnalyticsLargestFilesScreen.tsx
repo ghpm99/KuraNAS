@@ -5,11 +5,12 @@ import ListFeedback from '@/components/listFeedback/ListFeedback';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { getFileCategoryLabelKey } from '@/components/analytics/analyticsCategoryLabelKey';
 import { useLargestFilesPage } from '@/components/analytics/useLargestFilesPage';
-import { formatSize } from '@/shared/utils/formatSize';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import styles from './AnalyticsScreen.module.css';
 
 const AnalyticsLargestFilesScreen = () => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const {
         files,
         isPending,

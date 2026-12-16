@@ -9,7 +9,11 @@ describe('document item controls', () => {
         expect(() =>
             renderWithoutBackend(
                 <>
-                    <DocumentSelectionCheckbox documentName="a" isSelected={false} onToggle={jest.fn()} />
+                    <DocumentSelectionCheckbox
+                        documentName="a"
+                        isSelected={false}
+                        onToggle={jest.fn()}
+                    />
                     <DocumentStarButton documentName="a" isStarred={false} onToggle={jest.fn()} />
                     <DocumentMenuButton documentName="a" onOpen={jest.fn()} />
                 </>
@@ -23,7 +27,11 @@ describe('document item controls', () => {
         const onOpenMenu = jest.fn();
         render(
             <>
-                <DocumentSelectionCheckbox documentName="a" isSelected onToggle={onToggleSelection} />
+                <DocumentSelectionCheckbox
+                    documentName="a"
+                    isSelected
+                    onToggle={onToggleSelection}
+                />
                 <DocumentStarButton documentName="a" isStarred onToggle={onToggleStar} />
                 <DocumentMenuButton documentName="a" onOpen={onOpenMenu} />
             </>

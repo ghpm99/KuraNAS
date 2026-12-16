@@ -7,7 +7,7 @@ import {
 	getStorageRootSituation,
 	getStorageRootVolumeSpace,
 } from '@/service/storageRoots';
-import { formatSize } from '@/shared/utils/formatSize';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import type {
 	StorageRootIndexedItemsDto,
 	StorageRootSituation,
@@ -71,6 +71,7 @@ const isVolumeSpaceFact = (fact: unknown): fact is StorageRootVolumeSpaceDto => 
 
 const StorageRootFacts = ({ rootId }: StorageRootFactsProps) => {
 	const { t } = useI18n();
+	const formatSize = useFormatSize();
 	const situationQuery = useRootFactQuery(rootId, 'situation', getStorageRootSituation);
 	const indexedItemsQuery = useRootFactQuery(rootId, 'indexed-items', getStorageRootIndexedItems);
 	const volumeSpaceQuery = useRootFactQuery(rootId, 'volume-space', getStorageRootVolumeSpace);

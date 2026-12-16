@@ -1,6 +1,7 @@
 import { Chip } from '@mui/material';
 import useI18n from '@/components/i18n/provider/i18nContext';
-import { formatDate, formatSize, getFileTypeInfo } from '@/utils';
+import { formatDate, getFileTypeInfo } from '@/utils';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import styles from './HomeScreen.module.css';
 
 export type HomeFileListItem = {
@@ -22,6 +23,7 @@ interface HomeFileListCardProps {
 
 const HomeFileListCard = ({ file, onClick }: HomeFileListCardProps) => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const fileType = getFileTypeInfo(file.format);
 
     return (

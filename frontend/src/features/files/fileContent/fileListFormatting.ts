@@ -1,5 +1,4 @@
 import { FileType } from '@/utils';
-import { formatSize } from '@/shared/utils/formatSize';
 import type { FileData } from '@/features/files/providers/fileProvider/fileContext';
 
 type Translate = (key: string) => string;
@@ -12,7 +11,11 @@ export const formatModifiedDate = (isoTimestamp: string, locale?: string): strin
     );
 };
 
-export const formatSizeColumn = (file: FileData, translate: Translate): string => {
+export const formatSizeColumn = (
+    file: FileData,
+    translate: Translate,
+    formatSize: (size: number) => string
+): string => {
     if (file.type === FileType.File) return formatSize(file.size);
     const itemCount = file.directory_content_count ?? 0;
     return `${itemCount} ${itemCount === 1 ? translate('ITEM') : translate('ITENS')}`;

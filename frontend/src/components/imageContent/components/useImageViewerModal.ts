@@ -5,7 +5,9 @@ import { listingStaleTimeMs } from '@/components/providers/queryFreshness';
 import { getFileLocation } from '@/service/files';
 import { getImageMetadataSummary } from '@/service/image';
 import type { ImageLibraryItem, ImageMetadataSummary } from '@/types/imageLibrary';
-import { formatSize } from '@/utils';
+import { formatDecimalNumber } from '@/shared/utils/formatDecimalNumber';
+import { useAppLanguageTag } from '@/components/layout/documentMetadata/documentLanguage';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import { getImageCategoryLabelKey } from '../imageCategoryLabels';
 import { parseTakenAt } from '../imageDateGroups';
 
@@ -35,12 +37,14 @@ type UseImageViewerModalParams = {
     dateFormatter: Intl.DateTimeFormat;
 };
 
-const formatNumberValue = (numericValue?: number) => {
+const formatNumberValue = (languageTag: string, numericValue?: number) => {
     if (!numericValue) {
         return '';
     }
 
-    return Number.isInteger(numericValue) ? String(numericValue) : numericValue.toFixed(1);
+    return Number.isInteger(numericValue)
+        ? String(numericValue)
+        : formatDecimalNumber(numericValue, languageTag, 1);
 };
 
 const formatExposureValue = (exposureSeconds?: number) => {
@@ -87,6 +91,8 @@ export const useImageViewerModal = ({
     dateFormatter,
 }: UseImageViewerModalParams) => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
+    const languageTag = useAppLanguageTag();
     const { data: metadataSummary } = useQuery({
         queryKey: ['images', 'metadata', activeImage.file_id],
         queryFn: () => getImageMetadataSummary(activeImage.file_id),
@@ -113,8 +119,8 @@ export const useImageViewerModal = ({
         const deviceLabel = [metadataSummary?.make, metadataSummary?.model]
             .filter(Boolean)
             .join(' ');
-        const focalLength = formatNumberValue(metadataSummary?.focal_length);
-        const aperture = formatNumberValue(metadataSummary?.f_number);
+        const focalLength = formatNumberValue(languageTag, metadataSummary?.focal_length);
+        const aperture = formatNumberValue(languageTag, metadataSummary?.f_number);
         const positionLabel =
             totalImages === null
                 ? ''
@@ -198,7 +204,7 @@ export const useImageViewerModal = ({
                     },
                     {
                         label: t('IMAGES_DETAIL_ISO'),
-                        value: formatNumberValue(metadataSummary?.iso) || notAvailable,
+                        value: formatNumberValue(languageTag, metadataSummary?.iso) || notAvailable,
                     },
                     {
                         label: t('IMAGES_DETAIL_FOCAL'),

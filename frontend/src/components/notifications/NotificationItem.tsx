@@ -3,7 +3,7 @@ import { AlertCircle, CheckCircle, Info, AlertTriangle, MoreVertical, Monitor } 
 import { useState } from 'react';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import type { Notification, NotificationType } from '@/types/notification';
-import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
+import { useFormatRelativeDate } from '@/shared/hooks/useFormatRelativeDate';
 
 const typeConfig: Record<NotificationType, { icon: typeof Info; colorToken: string }> = {
     info: { icon: Info, colorToken: 'var(--app-color-link)' },
@@ -41,6 +41,7 @@ export default function NotificationItem({
     isMenuDisabled = false,
 }: NotificationItemProps) {
     const { t } = useI18n();
+    const formatRelativeDate = useFormatRelativeDate();
     const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
     const hasMenu = Boolean(onToggleRead && onDelete);
     const config = typeConfig[notification.type] ?? typeConfig.info;

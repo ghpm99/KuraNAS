@@ -1,3 +1,4 @@
+import { LanguageSettingsProvider } from '@/shared/test/LanguageSettingsProvider';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { renderWithoutBackend } from '@/shared/test/renderWithoutBackend';
 import type { DocumentListItem } from '@/service/documents';
@@ -116,24 +117,18 @@ describe('DocumentRow with interaction', () => {
 });
 
 describe('DocumentRow modified date', () => {
-    beforeEach(() => {
-        window.document.documentElement.lang = 'pt-BR';
-    });
-
-    afterEach(() => {
-        window.document.documentElement.lang = '';
-    });
-
     it('is relative within seven days, in the app language', () => {
         render(
-            <ul>
-                <DocumentRow
-                    document={{
-                        ...baseDocument,
-                        modified_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-                    }}
-                />
-            </ul>
+            <LanguageSettingsProvider languageTag="pt-BR">
+                <ul>
+                    <DocumentRow
+                        document={{
+                            ...baseDocument,
+                            modified_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+                        }}
+                    />
+                </ul>
+            </LanguageSettingsProvider>
         );
 
         expect(screen.getByText('há 2 horas')).toBeInTheDocument();
@@ -141,9 +136,11 @@ describe('DocumentRow modified date', () => {
 
     it('is absolute after seven days', () => {
         render(
-            <ul>
-                <DocumentRow document={baseDocument} />
-            </ul>
+            <LanguageSettingsProvider languageTag="pt-BR">
+                <ul>
+                    <DocumentRow document={baseDocument} />
+                </ul>
+            </LanguageSettingsProvider>
         );
 
         expect(screen.getByText('5 de mar. de 2024')).toBeInTheDocument();

@@ -5,7 +5,7 @@ import useI18n from '@/components/i18n/provider/i18nContext';
 import AnalyticsSection from '@/components/analytics/AnalyticsSection';
 import { useAnalyticsBlockQuery } from '@/components/analytics/useAnalyticsBlockQuery';
 import { getDuplicateGroupsPage } from '@/service/analytics';
-import { formatSize } from '@/shared/utils/formatSize';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 
 const overviewDuplicateGroupsCount = 3;
 
@@ -19,6 +19,7 @@ const fetchOverviewDuplicateGroups = async () => {
 
 const AnalyticsDuplicatesPreview = () => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const groupsBlock = useAnalyticsBlockQuery({
         queryKey: ['analytics', 'duplicate-groups-overview'],
         fetchBlock: fetchOverviewDuplicateGroups,

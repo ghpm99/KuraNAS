@@ -194,7 +194,7 @@ describe('components/settings/BackupSettingsSection', () => {
         render();
 
         const lastRunChip = await screen.findByText(/SETTINGS_BACKUP_LAST_RUN/);
-        expect(lastRunChip.textContent).toContain(` · ${formatRelativeDate(threeHoursAgo)}`);
+        expect(lastRunChip.textContent).toContain(` · ${formatRelativeDate(threeHoursAgo, 'en-US')}`);
     });
 
     it('shows the never-ran state when the status says no run happened', async () => {

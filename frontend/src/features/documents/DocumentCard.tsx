@@ -1,6 +1,6 @@
 import { Star } from 'lucide-react';
 import useI18n from '@/components/i18n/provider/i18nContext';
-import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
+import { useFormatRelativeDate } from '@/shared/hooks/useFormatRelativeDate';
 import type { DocumentListItem } from '@/service/documents';
 import DocumentName from './DocumentName';
 import DocumentIndexStateBadge from './DocumentIndexStateBadge';
@@ -21,6 +21,7 @@ const cardIconSize = 56;
 
 const DocumentCard = ({ document, interaction, href }: DocumentCardProps) => {
     const { t } = useI18n();
+    const formatRelativeDate = useFormatRelativeDate();
     const cardClassName = interaction?.isSelected
         ? `${styles.card} ${styles.cardSelected}`
         : styles.card;

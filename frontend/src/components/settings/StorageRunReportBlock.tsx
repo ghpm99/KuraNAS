@@ -4,7 +4,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { useState } from 'react';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { formatElapsedDuration } from '@/shared/utils/formatElapsedDuration';
-import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
+import { useFormatRelativeDate } from '@/shared/hooks/useFormatRelativeDate';
 import type { StorageRunReport } from '@/types/storageRunReport';
 import SettingsFactSlot from './SettingsFactSlot';
 import styles from './StorageRunReportBlock.module.css';
@@ -27,6 +27,7 @@ const MILLISECONDS_PER_SECOND = 1000;
 
 const StorageRunReportBlock = ({ query, kind }: StorageRunReportBlockProps) => {
     const { t } = useI18n();
+    const formatRelativeDate = useFormatRelativeDate();
     const [isFailureListOpen, setIsFailureListOpen] = useState(false);
 
     const counterLabels = (report: StorageRunReport): string[] => {

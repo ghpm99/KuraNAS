@@ -4,7 +4,7 @@ import { buildJobDetailUrl } from '@/app/routes';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import useCurrentTimeMs from '@/shared/hooks/useCurrentTimeMs';
 import { formatRemainingTime } from '@/shared/transfer/formatRemainingTime';
-import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
+import { useFormatRelativeDate } from '@/shared/hooks/useFormatRelativeDate';
 import type { Job } from '@/types/jobs';
 import JobActions from './JobActions';
 import JobProgressBar from './JobProgressBar';
@@ -17,6 +17,7 @@ type JobListItemProps = {
 
 export default function JobListItem({ job }: JobListItemProps) {
     const { t } = useI18n();
+    const formatRelativeDate = useFormatRelativeDate();
     const isInProgress = isJobInProgress(job);
     const isRunning = job.status === 'running';
     const currentTimeMs = useCurrentTimeMs({ isTicking: isRunning });

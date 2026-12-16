@@ -188,7 +188,7 @@ describe('components/settings/AccessControlSettingsSection', () => {
 		render(<AccessControlSettingsSection />);
 
 		expect(
-			screen.getByText(`SETTINGS_ACCESS_CONTROL_ADDED_AT:${formatRelativeDate(addedTwoHoursAgo)}`)
+			screen.getByText(`SETTINGS_ACCESS_CONTROL_ADDED_AT:${formatRelativeDate(addedTwoHoursAgo, 'en-US')}`)
 		).toBeInTheDocument();
 		expect(screen.getAllByText(/^SETTINGS_ACCESS_CONTROL_ADDED_AT:/)).toHaveLength(1);
 	});

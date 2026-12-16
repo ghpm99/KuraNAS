@@ -1,4 +1,11 @@
-export const formatSize = (size: number): string => {
+import { formatDecimalNumber } from '@/shared/utils/formatDecimalNumber';
+
+const sizeFractionDigits = 2;
+
+/**
+ * Formata bytes na maior unidade cabível, com separador decimal do idioma informado.
+ */
+export const formatSize = (size: number, languageTag: string): string => {
     if (size < 1024) return `${size} B`;
     const units = ['KB', 'MB', 'GB', 'TB'];
     let unitIndex = -1;
@@ -9,5 +16,5 @@ export const formatSize = (size: number): string => {
         unitIndex++;
     } while (formattedSize >= 1024 && unitIndex < units.length - 1);
 
-    return `${formattedSize.toFixed(2)} ${units[unitIndex]}`;
+    return `${formatDecimalNumber(formattedSize, languageTag, sizeFractionDigits)} ${units[unitIndex]}`;
 };

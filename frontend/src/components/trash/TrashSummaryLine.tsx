@@ -1,13 +1,14 @@
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { getTrashSummary } from '@/service/trash';
 import { trashQueryKey } from '@/shared/queryKeys/fileQueryKeys';
-import { formatSize } from '@/shared/utils/formatSize';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import type { TrashSummary } from '@/types/trash';
 import { useQuery } from '@tanstack/react-query';
 import styles from './TrashScreen.module.css';
 
 const TrashSummaryLine = () => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const summaryQuery = useQuery<TrashSummary>({
         queryKey: [trashQueryKey, 'summary'],
         queryFn: getTrashSummary,

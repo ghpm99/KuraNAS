@@ -7,7 +7,7 @@ import useI18n from '@/components/i18n/provider/i18nContext';
 import { parentFolderOf } from '@/components/trash/trashItemPresentation';
 import type { ItemSelection } from '@/shared/selection/useItemSelection';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatSize } from '@/shared/utils/formatSize';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import type { DuplicateCopy, DuplicateGroupDetail } from '@/types/analytics';
 import styles from './DuplicateGroupCard.module.css';
 
@@ -29,6 +29,7 @@ const folderUrlOf = (copy: DuplicateCopy): string => {
 
 const DuplicateGroupCard = ({ group, selection, onDeleteCopy }: DuplicateGroupCardProps) => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const [isExpanded, setIsExpanded] = useState(false);
     const ToggleIcon = isExpanded ? ChevronDown : ChevronRight;
     const copies = group.files ?? [];

@@ -1,7 +1,7 @@
 import { Button, LinearProgress, Typography } from '@mui/material';
 import ErrorState from '@/components/errorState/errorState';
 import useI18n from '@/components/i18n/provider/i18nContext';
-import { formatSize } from '@/shared/utils/formatSize';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import styles from './ActiveIngestDownloads.module.css';
 import { formatRemainingTime } from '@/shared/transfer/formatRemainingTime';
 import { useActiveIngestDownloads } from './useActiveIngestDownloads';
@@ -9,6 +9,7 @@ import JobDetailLink from '@/components/jobs/JobDetailLink';
 
 const ActiveIngestDownloads = () => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const { downloads, presetLabelFor, cancelDownload, isCanceling, isError, errorMessage, retry } =
         useActiveIngestDownloads();
 

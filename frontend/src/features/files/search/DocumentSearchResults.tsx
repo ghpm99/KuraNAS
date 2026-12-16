@@ -5,7 +5,7 @@ import useI18n from '@/components/i18n/provider/i18nContext';
 import HighlightedText from '@/components/search/HighlightedText';
 import { buildFilesUrl } from '@/app/routes';
 import { formatDocumentSnippet } from '@/shared/utils/formatDocumentSnippet';
-import { formatSize } from '@/shared/utils/formatSize';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import { formatShortDate } from '@/shared/utils/formatShortDate';
 import type { DocumentSearchResult } from '@/service/documents';
 import styles from './fileSearch.module.css';
@@ -34,6 +34,7 @@ const DocumentSearchResults = ({
     retry,
 }: DocumentSearchResultsProps) => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
 
     if (status === 'pending') {
         return (

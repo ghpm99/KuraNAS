@@ -28,7 +28,7 @@ import {
 import { processingFailuresSectionId } from '@/components/analytics/processingFailuresSectionId';
 import { useRetryFailedProcessing } from '@/components/analytics/useRetryFailedProcessing';
 import { useProcessingFailuresPage } from '@/components/analytics/useProcessingFailuresPage';
-import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
+import { useFormatRelativeDate } from '@/shared/hooks/useFormatRelativeDate';
 import { processingStages, type ProcessingStage } from '@/types/analytics';
 import styles from './AnalyticsProcessingFailures.module.css';
 
@@ -36,6 +36,7 @@ const allStagesValue = 'all';
 
 const AnalyticsProcessingFailures = () => {
     const { t } = useI18n();
+    const formatRelativeDate = useFormatRelativeDate();
     const [searchParams, setSearchParams] = useSearchParams();
     const { hash } = useLocation();
     const sectionRef = useRef<HTMLElement>(null);

@@ -1,7 +1,7 @@
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { useAppLanguageTag } from '@/components/layout/documentMetadata/documentLanguage';
 import { formatDateTime } from '@/shared/utils/formatDateTime';
-import { formatSize } from '@/shared/utils/formatSize';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import type { TrashItem } from '@/types/trash';
 import { Button, Checkbox, Chip } from '@mui/material';
 import { ArchiveRestore, File, Folder, Trash2 } from 'lucide-react';
@@ -39,6 +39,7 @@ const TrashItemCard = ({
     onDeleteForever,
 }: TrashItemCardProps) => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const appLanguageTag = useAppLanguageTag();
     const itemName = trashItemName(item);
     const deletionMoment = formatDateTime(item.deleted_at, appLanguageTag);

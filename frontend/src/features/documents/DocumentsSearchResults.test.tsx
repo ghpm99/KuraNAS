@@ -1,3 +1,4 @@
+import { LanguageSettingsProvider } from '@/shared/test/LanguageSettingsProvider';
 import { fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -195,27 +196,21 @@ describe('DocumentsSearchResults star and format icon', () => {
 });
 
 describe('DocumentsSearchResults modified date', () => {
-    beforeEach(() => {
-        window.document.documentElement.lang = 'pt-BR';
-    });
-
-    afterEach(() => {
-        window.document.documentElement.lang = '';
-    });
-
     it('shows the update date relative within seven days and absolute after', () => {
         renderInRouter(
-            <DocumentsSearchResults
-                query=""
-                results={[
-                    buildResult(),
-                    buildResult({
-                        file_id: 8,
-                        updated_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
-                    }),
-                ]}
-                buildResultHref={buildHref}
-            />
+            <LanguageSettingsProvider languageTag="pt-BR">
+                <DocumentsSearchResults
+                    query=""
+                    results={[
+                        buildResult(),
+                        buildResult({
+                            file_id: 8,
+                            updated_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+                        }),
+                    ]}
+                    buildResultHref={buildHref}
+                />
+            </LanguageSettingsProvider>
         );
 
         expect(screen.getByText(/1 de mar\. de 2026/)).toBeInTheDocument();
@@ -224,13 +219,15 @@ describe('DocumentsSearchResults modified date', () => {
 
     it('omits the date when the result has none', () => {
         renderInRouter(
-            <DocumentsSearchResults
-                query=""
-                results={[buildResult({ updated_at: '' })]}
-                buildResultHref={buildHref}
-            />
+            <LanguageSettingsProvider languageTag="pt-BR">
+                <DocumentsSearchResults
+                    query=""
+                    results={[buildResult({ updated_at: '' })]}
+                    buildResultHref={buildHref}
+                />
+            </LanguageSettingsProvider>
         );
 
-        expect(screen.getByText('/docs · 2.00 KB')).toBeInTheDocument();
+        expect(screen.getByText('/docs · 2,00 KB')).toBeInTheDocument();
     });
 });

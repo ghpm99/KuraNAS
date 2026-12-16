@@ -79,7 +79,10 @@ describe('DocumentsScreen upload and new folder (seam)', () => {
 
         pickFiles([pickedFile]);
 
-        expect(mockEnqueue).toHaveBeenCalledWith([{ file: pickedFile, relativePath: undefined }], 10);
+        expect(mockEnqueue).toHaveBeenCalledWith(
+            [{ file: pickedFile, relativePath: undefined }],
+            10
+        );
     });
 
     it('enqueues into the folder selected in the URL', async () => {
@@ -96,7 +99,9 @@ describe('DocumentsScreen upload and new folder (seam)', () => {
     it('posts the exact create-folder body under the documents root and refreshes the folder panel', async () => {
         renderScreen();
         await screen.findByText('Contratos');
-        await waitFor(() => expect(screen.getByRole('button', { name: 'NEW_FOLDER' })).toBeEnabled());
+        await waitFor(() =>
+            expect(screen.getByRole('button', { name: 'NEW_FOLDER' })).toBeEnabled()
+        );
         const treeRequestsBefore = requestsTo('/files/tree').length;
 
         await confirmFolderName('Escrituras');
@@ -114,7 +119,9 @@ describe('DocumentsScreen upload and new folder (seam)', () => {
 
     it('creates the folder under the selected folder', async () => {
         renderScreen('/documents?folder_id=11');
-        await waitFor(() => expect(screen.getByRole('button', { name: 'NEW_FOLDER' })).toBeEnabled());
+        await waitFor(() =>
+            expect(screen.getByRole('button', { name: 'NEW_FOLDER' })).toBeEnabled()
+        );
 
         await confirmFolderName('Escrituras');
 
@@ -129,7 +136,9 @@ describe('DocumentsScreen upload and new folder (seam)', () => {
     it('shows the server error verbatim and keeps the dialog open', async () => {
         mockPost.mockRejectedValue({ response: { data: { error: 'Pasta já existe' } } });
         renderScreen();
-        await waitFor(() => expect(screen.getByRole('button', { name: 'NEW_FOLDER' })).toBeEnabled());
+        await waitFor(() =>
+            expect(screen.getByRole('button', { name: 'NEW_FOLDER' })).toBeEnabled()
+        );
 
         await confirmFolderName('Escrituras');
 

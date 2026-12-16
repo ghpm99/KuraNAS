@@ -1,6 +1,6 @@
 import useI18n from '@/components/i18n/provider/i18nContext';
-import { formatSize } from '@/shared/utils/formatSize';
-import { formatRelativeDate } from '@/shared/utils/formatRelativeDate';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
+import { useFormatRelativeDate } from '@/shared/hooks/useFormatRelativeDate';
 import type { DocumentListItem } from '@/service/documents';
 import DocumentName from './DocumentName';
 import DocumentIndexStateBadge from './DocumentIndexStateBadge';
@@ -19,6 +19,8 @@ type DocumentRowProps = {
 
 const DocumentRow = ({ document, interaction, href }: DocumentRowProps) => {
     const { t } = useI18n();
+    const formatSize = useFormatSize();
+    const formatRelativeDate = useFormatRelativeDate();
     const rowClassName = interaction?.isSelected
         ? `${styles.row} ${styles.rowSelected}`
         : styles.row;

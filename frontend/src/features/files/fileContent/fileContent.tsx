@@ -1,6 +1,6 @@
 import { useState, type MouseEvent } from 'react';
 import { FileType } from '@/utils';
-import { formatSize } from '@/shared/utils/formatSize';
+import { useFormatSize } from '@/shared/hooks/useFormatSize';
 import FileCard from '../fileCard';
 import FileListRow from '../fileListRow';
 import FileListHeader from '../fileListHeader/fileListHeader';
@@ -82,11 +82,17 @@ const FileContent = ({
     } = useFile();
     const isSelectionEnabled = isSelectionEnabledOverride ?? items === undefined;
     const { t } = useI18n();
+    const formatSize = useFormatSize();
     const { openMediaItem } = useMediaOpener();
     const fileSelection = useFileSelectionContext();
     const [contextMenuState, setContextMenuState] = useState<ContextMenuState | null>(null);
     const listingStatus = searchListing?.status ?? status;
-    const pagination = searchListing ?? { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage };
+    const pagination = searchListing ?? {
+        hasNextPage,
+        isFetchingNextPage,
+        isFetchNextPageError,
+        fetchNextPage,
+    };
     const currentListTitle = t(getFileListTitleKey(fileListFilter));
 
     const { startAction, dialogs: actionDialogs } = useFileActionFlow();
@@ -235,7 +241,7 @@ const FileContent = ({
                         href={buildBrowserUrl(browserRootPath, file.path)}
                         starred={file.starred}
                         isCold={file.tier === 'cold'}
-                        sizeText={formatSizeColumn(file, t)}
+                        sizeText={formatSizeColumn(file, t, formatSize)}
                         modifiedText={formatModifiedDate(file.updated_at)}
                         typeText={formatTypeColumn(file, t)}
                         secondaryText={searchListing ? file.parent_path : undefined}
