@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_denied_servers_title">Servers that refused this device</string>
+    <string name="connection_denied_server_with_ip">This server refused this device. To allow access, add the IP %1$s to the server access list.</string>
+    <string name="connection_denied_server_without_ip">This server refused this device. To allow access, add this device IP to the server access list.</string>
+</resources>

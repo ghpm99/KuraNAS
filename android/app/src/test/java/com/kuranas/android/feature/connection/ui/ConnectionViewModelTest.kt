@@ -3,6 +3,7 @@ package com.kuranas.android.feature.connection.ui
 import android.content.Context
 import com.kuranas.android.core.discovery.DiscoveredServer
 import com.kuranas.android.core.discovery.ServerSearch
+import com.kuranas.android.core.discovery.ServerSearchResult
 import com.kuranas.android.R
 import com.kuranas.android.core.server.AccessDenial
 import com.kuranas.android.core.server.ServerCheckResult
@@ -20,6 +21,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -50,9 +52,36 @@ class ConnectionViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModelSearching(servers: Flow<DiscoveredServer>): ConnectionViewModel {
-        every { serverSearch.search() } returns servers
+    private fun viewModelSearching(servers: Flow<DiscoveredServer>): ConnectionViewModel =
+        viewModelSearchingResults(servers.map { ServerSearchResult.Confirmed(it) })
+
+    private fun viewModelSearchingResults(results: Flow<ServerSearchResult>): ConnectionViewModel {
+        every { serverSearch.searchResults() } returns results
         return ConnectionViewModel(serverSearch, serverStore, serverHealthChecker, serverSelectionEvents, context)
+    }
+
+    @Test
+    fun `lists denied server separately with the device ip`() {
+        val deniedServer = DiscoveredServer("locked", "192.168.0.20", 8000)
+        val deniedResult = ServerSearchResult.AccessDenied(deniedServer, "192.168.0.50")
+
+        val viewModel = viewModelSearchingResults(
+            flowOf(ServerSearchResult.Confirmed(foundServer), deniedResult),
+        )
+
+        assertEquals(listOf(foundServer), viewModel.state.value.discovered)
+        assertEquals(listOf(deniedResult), viewModel.state.value.accessDenied)
+        assertFalse(viewModel.state.value.hasSearchFinishedEmpty)
+    }
+
+    @Test
+    fun `only denied servers is not an empty search`() {
+        val deniedResult = ServerSearchResult.AccessDenied(foundServer, null)
+
+        val viewModel = viewModelSearchingResults(flowOf(deniedResult))
+
+        assertTrue(viewModel.state.value.discovered.isEmpty())
+        assertFalse(viewModel.state.value.hasSearchFinishedEmpty)
     }
 
     @Test
@@ -87,10 +116,10 @@ class ConnectionViewModelTest {
             firstSearchRelease.await()
             emit(DiscoveredServer("stale", "10.0.0.1", 8000))
         }
-        every { serverSearch.search() } returns firstSearch
+        every { serverSearch.searchResults() } returns firstSearch.map { ServerSearchResult.Confirmed(it) }
         val viewModel = ConnectionViewModel(serverSearch, serverStore, serverHealthChecker, serverSelectionEvents, context)
 
-        every { serverSearch.search() } returns flowOf(foundServer)
+        every { serverSearch.searchResults() } returns flowOf(ServerSearchResult.Confirmed(foundServer))
         viewModel.startDiscovery()
         firstSearchRelease.complete(Unit)
 

@@ -1,5 +1,6 @@
 package com.kuranas.android.core.discovery
 
+import com.kuranas.android.core.server.AccessDenial
 import com.kuranas.android.core.server.ServerCheckResult
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -46,6 +47,39 @@ class ServerSearchTest {
         val confirmedServers = searchOf(listOf(finiteSource(serverA, serverB)), verdictsByUrl).search().toList()
 
         assertEquals(emptyList<DiscoveredServer>(), confirmedServers)
+    }
+
+    @Test
+    fun `emits denied server as denied with the device ip`() = runTest {
+        val verdictsByUrl = mapOf(
+            serverA.url to ServerCheckResult.AccessDenied(AccessDenial("192.168.0.50", null)),
+            serverB.url to ServerCheckResult.Confirmed,
+        )
+
+        val results = searchOf(listOf(finiteSource(serverA, serverB)), verdictsByUrl).searchResults().toList()
+
+        assertEquals(
+            setOf(ServerSearchResult.AccessDenied(serverA, "192.168.0.50"), ServerSearchResult.Confirmed(serverB)),
+            results.toSet(),
+        )
+    }
+
+    @Test
+    fun `denied server without ip is still emitted as denied`() = runTest {
+        val verdictsByUrl = mapOf(serverA.url to ServerCheckResult.AccessDenied(AccessDenial(null, null)))
+
+        val results = searchOf(listOf(finiteSource(serverA)), verdictsByUrl).searchResults().toList()
+
+        assertEquals(listOf<ServerSearchResult>(ServerSearchResult.AccessDenied(serverA, null)), results)
+    }
+
+    @Test
+    fun `plain search hides denied servers`() = runTest {
+        val verdictsByUrl = mapOf(serverA.url to ServerCheckResult.AccessDenied(AccessDenial("10.0.0.2", null)))
+
+        val confirmedServers = searchOf(listOf(finiteSource(serverA, serverB)), verdictsByUrl).search().toList()
+
+        assertEquals(listOf(serverB), confirmedServers)
     }
 
     @Test

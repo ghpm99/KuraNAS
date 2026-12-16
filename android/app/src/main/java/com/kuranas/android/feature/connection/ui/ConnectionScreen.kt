@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Router
 import androidx.compose.material.icons.filled.Storage
@@ -45,6 +46,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kuranas.android.R
 import com.kuranas.android.core.discovery.DiscoveredServer
+import com.kuranas.android.core.discovery.ServerSearchResult
 import com.kuranas.android.core.ui.components.GlassLevel
 import com.kuranas.android.core.ui.components.glass
 
@@ -119,6 +121,15 @@ fun ConnectionScreen(viewModel: ConnectionViewModel = hiltViewModel()) {
             }
         }
 
+        if (state.accessDenied.isNotEmpty()) {
+            Text(
+                stringResource(R.string.connection_denied_servers_title),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            state.accessDenied.forEach { denied -> AccessDeniedServerItem(denied) }
+        }
+
         Spacer(Modifier.height(24.dp))
         Text(stringResource(R.string.connection_or_connect_manually), style = MaterialTheme.typography.labelMedium)
         Spacer(Modifier.height(8.dp))
@@ -174,3 +185,28 @@ private fun DiscoveredServerItem(server: DiscoveredServer, onClick: () -> Unit) 
         }
     }
 }
+
+@Composable
+private fun AccessDeniedServerItem(denied: ServerSearchResult.AccessDenied) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .glass(GlassLevel.Light, radius = 12.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(Icons.Default.Lock, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+        Column {
+            Text(denied.server.name, style = MaterialTheme.typography.titleMedium)
+            Text(denied.server.url, style = MaterialTheme.typography.bodySmall)
+            Text(accessDeniedExplanationOf(denied), style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun accessDeniedExplanationOf(denied: ServerSearchResult.AccessDenied): String =
+    denied.deviceIp?.let { stringResource(R.string.connection_denied_server_with_ip, it) }
+        ?: stringResource(R.string.connection_denied_server_without_ip)

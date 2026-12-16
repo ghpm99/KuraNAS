@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_denied_servers_title">Servidores que recusaram este aparelho</string>
+    <string name="connection_denied_server_with_ip">Este servidor recusou este aparelho. Para liberar o acesso, cadastre o IP %1$s na lista de acesso do servidor.</string>
+    <string name="connection_denied_server_without_ip">Este servidor recusou este aparelho. Para liberar o acesso, cadastre o IP deste aparelho na lista de acesso do servidor.</string>
+</resources>

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.kuranas.android.R
 import com.kuranas.android.core.discovery.DiscoveredServer
 import com.kuranas.android.core.discovery.ServerSearch
+import com.kuranas.android.core.discovery.ServerSearchResult
 import com.kuranas.android.core.server.ManualServerAddress
 import com.kuranas.android.core.server.ServerCheckResult
 import com.kuranas.android.core.server.ServerHealthChecker
@@ -25,6 +26,7 @@ import javax.inject.Inject
 data class ConnectionUiState(
     val isDiscovering: Boolean = false,
     val discovered: List<DiscoveredServer> = emptyList(),
+    val accessDenied: List<ServerSearchResult.AccessDenied> = emptyList(),
     val hasSearchFinishedEmpty: Boolean = false,
     val manualUrl: String = "",
     val isCheckingManualAddress: Boolean = false,
@@ -52,13 +54,11 @@ class ConnectionViewModel @Inject constructor(
     fun startDiscovery() {
         discoveryJob?.cancel()
         _state.update {
-            it.copy(isDiscovering = true, discovered = emptyList(), hasSearchFinishedEmpty = false, error = null)
+            it.copy(isDiscovering = true, discovered = emptyList(), accessDenied = emptyList(), hasSearchFinishedEmpty = false, error = null)
         }
         discoveryJob = viewModelScope.launch {
             try {
-                serverSearch.search().collect { server ->
-                    _state.update { it.copy(discovered = it.discovered + server) }
-                }
+                serverSearch.searchResults().collect(::addSearchResult)
                 finishDiscovery()
             } catch (cancellation: CancellationException) {
                 throw cancellation
@@ -69,8 +69,19 @@ class ConnectionViewModel @Inject constructor(
         }
     }
 
+    private fun addSearchResult(result: ServerSearchResult) {
+        _state.update {
+            when (result) {
+                is ServerSearchResult.Confirmed -> it.copy(discovered = it.discovered + result.server)
+                is ServerSearchResult.AccessDenied -> it.copy(accessDenied = it.accessDenied + result)
+            }
+        }
+    }
+
     private fun finishDiscovery() {
-        _state.update { it.copy(isDiscovering = false, hasSearchFinishedEmpty = it.discovered.isEmpty()) }
+        _state.update {
+            it.copy(isDiscovering = false, hasSearchFinishedEmpty = it.discovered.isEmpty() && it.accessDenied.isEmpty())
+        }
     }
 
     fun onManualUrlChange(url: String) {
