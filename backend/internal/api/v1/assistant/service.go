@@ -4,6 +4,7 @@ import (
 	"context"
 	"nas-go/api/pkg/ai"
 	"nas-go/api/pkg/ai/prompts"
+	"nas-go/api/pkg/applog"
 	"nas-go/api/pkg/servertime"
 	"strings"
 	"time"
@@ -17,8 +18,8 @@ const (
 	maxResponseTokens = 800
 	// chatTemperature favours natural conversation over deterministic output.
 	chatTemperature = 0.7
-	// chatTimeout is the budget for a single reply from a local model.
-	chatTimeout = 60 * time.Second
+	// chatTimeout is the budget for a single reply.
+	chatTimeout = 2 * time.Minute
 	// maxTitleLength caps the auto-generated conversation title.
 	maxTitleLength = 60
 )
@@ -33,11 +34,27 @@ func NewService(aiService ai.ServiceInterface, repository RepositoryInterface, a
 	return &Service{AIService: aiService, Repository: repository, Agent: agent}
 }
 
+const resumableSessionProvider = "claude_cli"
+
 // generationInput is the resolved material needed to produce a reply.
 type generationInput struct {
 	systemPrompt string
 	prompt       string
 	message      string
+	sessionID    string
+}
+
+func (gen generationInput) request(function string, temperature float64) ai.Request {
+	return ai.Request{
+		TaskType:      ai.TaskGeneration,
+		Function:      function,
+		SystemPrompt:  gen.systemPrompt,
+		Prompt:        gen.prompt,
+		MaxTokens:     maxResponseTokens,
+		Temperature:   temperature,
+		SessionID:     gen.sessionID,
+		LatestMessage: gen.message,
+	}
 }
 
 // pendingTurn is a stored user question awaiting its answer.
@@ -86,17 +103,10 @@ func (s *Service) ChatStream(input ChatRequestDto, onDelta DeltaFunc) (ChatRespo
 // onDelta receives the streamed answer; callers that do not stream pass a no-op.
 func (s *Service) generate(ctx context.Context, gen generationInput, onDelta ai.StreamFunc) (ai.Response, error) {
 	if s.Agent != nil && s.Agent.HasToolsFor(gen.message) {
-		return s.Agent.Generate(ctx, gen.systemPrompt, gen.prompt, gen.message, onDelta)
+		return s.Agent.Generate(ctx, gen.request(ai.FunctionAssistantAgent, chatTemperature), gen.message, onDelta)
 	}
 
-	req := ai.Request{
-		TaskType:     ai.TaskGeneration,
-		Function:     ai.FunctionAssistantChat,
-		SystemPrompt: gen.systemPrompt,
-		Prompt:       gen.prompt,
-		MaxTokens:    maxResponseTokens,
-		Temperature:  chatTemperature,
-	}
+	req := gen.request(ai.FunctionAssistantChat, chatTemperature)
 
 	if streamer, ok := s.AIService.(ai.StreamingServiceInterface); ok {
 		return streamer.ExecuteStream(ctx, req, onDelta)
@@ -192,7 +202,7 @@ func (s *Service) prepareNewQuestion(input ChatRequestDto) (pendingTurn, error) 
 		return pendingTurn{}, err
 	}
 
-	return buildPendingTurn(conversationID, question.ID, prior, message), nil
+	return buildPendingTurn(conversationID, question.ID, prior, message, s.resumableSessionID(conversationID)), nil
 }
 
 func (s *Service) prepareRetry(input ChatRequestDto) (pendingTurn, error) {
@@ -223,10 +233,32 @@ func (s *Service) prepareRetry(input ChatRequestDto) (pendingTurn, error) {
 		return pendingTurn{}, ErrInvalidRetry
 	}
 
-	return buildPendingTurn(input.ConversationID, question.ID, stored[:len(stored)-1], question.Content), nil
+	return buildPendingTurn(input.ConversationID, question.ID, stored[:len(stored)-1], question.Content, s.resumableSessionID(input.ConversationID)), nil
 }
 
-func buildPendingTurn(conversationID, questionID int, prior []MessageModel, message string) pendingTurn {
+func (s *Service) resumableSessionID(conversationID int) string {
+	session, err := s.Repository.GetProviderSession(conversationID)
+	if err != nil {
+		applog.Warn("assistant: provider session unavailable, using transcript", "conversation_id", conversationID, "error", err.Error())
+		return ""
+	}
+	if session.Provider != resumableSessionProvider {
+		return ""
+	}
+	return session.SessionID
+}
+
+func (s *Service) rememberProviderSession(conversationID int, resp ai.Response) {
+	session := ProviderSessionModel{SessionID: resp.SessionID}
+	if resp.SessionID != "" {
+		session.Provider = resp.Provider
+	}
+	if err := s.Repository.SetProviderSession(conversationID, session); err != nil {
+		applog.Warn("assistant: storing provider session failed", "conversation_id", conversationID, "error", err.Error())
+	}
+}
+
+func buildPendingTurn(conversationID, questionID int, prior []MessageModel, message string, sessionID string) pendingTurn {
 	history := capHistory(append(toChatMessages(answeredMessages(prior)), ChatMessageDto{Role: RoleUser, Content: message}))
 	return pendingTurn{
 		conversationID: conversationID,
@@ -235,6 +267,7 @@ func buildPendingTurn(conversationID, questionID int, prior []MessageModel, mess
 			systemPrompt: prompts.AssistantChatSystemPrompt(),
 			prompt:       buildPrompt(history),
 			message:      message,
+			sessionID:    sessionID,
 		},
 	}
 }
@@ -288,6 +321,7 @@ func (s *Service) finalize(turn pendingTurn, resp ai.Response) (ChatResponseDto,
 	if err := s.Repository.TouchConversation(turn.conversationID); err != nil {
 		return ChatResponseDto{}, err
 	}
+	s.rememberProviderSession(turn.conversationID, resp)
 
 	return ChatResponseDto{
 		ConversationID: turn.conversationID,

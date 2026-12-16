@@ -106,3 +106,37 @@ func TestStoredMessageCreatedAtDoesNotDriftFromServerWallClock_Postgres(t *testi
 		t.Fatalf("created_at %v drifts %v from now", createdAt, drift)
 	}
 }
+
+func TestProviderSessionRoundTripAndClear_Postgres(t *testing.T) {
+	repository, conversationID := newPostgresConversation(t)
+
+	empty, err := repository.GetProviderSession(conversationID)
+	if err != nil || empty != (ProviderSessionModel{}) {
+		t.Fatalf("new conversation session = %+v err=%v", empty, err)
+	}
+
+	stored := ProviderSessionModel{SessionID: "s-1", Provider: "claude_cli"}
+	if err := repository.SetProviderSession(conversationID, stored); err != nil {
+		t.Fatal(err)
+	}
+	loaded, err := repository.GetProviderSession(conversationID)
+	if err != nil || loaded != stored {
+		t.Fatalf("loaded = %+v err=%v", loaded, err)
+	}
+
+	if err := repository.SetProviderSession(conversationID, ProviderSessionModel{}); err != nil {
+		t.Fatal(err)
+	}
+	cleared, err := repository.GetProviderSession(conversationID)
+	if err != nil || cleared != (ProviderSessionModel{}) {
+		t.Fatalf("cleared = %+v err=%v", cleared, err)
+	}
+	var nullColumns int
+	err = repository.DbContext.GetDatabase().QueryRow(
+		`SELECT COUNT(*) FROM assistant_conversations WHERE id = $1 AND provider_session_id IS NULL AND provider_session_provider IS NULL`,
+		conversationID,
+	).Scan(&nullColumns)
+	if err != nil || nullColumns != 1 {
+		t.Fatalf("columns must be NULL after clear: count=%d err=%v", nullColumns, err)
+	}
+}

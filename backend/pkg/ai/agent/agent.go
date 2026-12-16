@@ -84,19 +84,17 @@ func (a *Agent) HasToolsFor(message string) bool {
 // if the model answers directly the answer is returned (emitted as one chunk);
 // if it requests tools, they are executed and a final, streamed answer is
 // produced from the results. onDelta receives the streamed final answer.
-func (a *Agent) Generate(ctx context.Context, systemPrompt, prompt, message string, onDelta ai.StreamFunc) (ai.Response, error) {
+func (a *Agent) Generate(ctx context.Context, request ai.Request, message string, onDelta ai.StreamFunc) (ai.Response, error) {
 	tools := a.registry.Select(message)
-	defs := toDefinitions(tools)
 
-	resp, err := a.ai.Execute(ctx, ai.Request{
-		TaskType:     ai.TaskGeneration,
-		Function:     ai.FunctionAssistantAgent,
-		SystemPrompt: systemPrompt,
-		Prompt:       prompt,
-		Tools:        defs,
-		MaxTokens:    maxResponseTokens,
-		Temperature:  toolTemperature,
-	})
+	toolRequest := request
+	toolRequest.TaskType = ai.TaskGeneration
+	toolRequest.Function = ai.FunctionAssistantAgent
+	toolRequest.Tools = toDefinitions(tools)
+	toolRequest.MaxTokens = maxResponseTokens
+	toolRequest.Temperature = toolTemperature
+
+	resp, err := a.ai.Execute(ctx, toolRequest)
 	if err != nil {
 		return ai.Response{}, err
 	}
@@ -111,14 +109,14 @@ func (a *Agent) Generate(ctx context.Context, systemPrompt, prompt, message stri
 	}
 
 	results := a.runTools(ctx, tools, resp.ToolCalls)
-	finalPrompt := strings.TrimSuffix(prompt, "Assistente:") +
+	finalPrompt := strings.TrimSuffix(request.Prompt, "Assistente:") +
 		"[Resultados das ferramentas]\n" + results +
 		"\nResponda ao usuário em português, com base nos resultados acima.\nAssistente:"
 
 	return a.executeFinal(ctx, ai.Request{
 		TaskType:     ai.TaskGeneration,
 		Function:     ai.FunctionAssistantAgent,
-		SystemPrompt: systemPrompt,
+		SystemPrompt: request.SystemPrompt,
 		Prompt:       finalPrompt,
 		MaxTokens:    maxResponseTokens,
 		Temperature:  finalTemperature,

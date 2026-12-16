@@ -96,7 +96,7 @@ func registerMCPRoutesBeforeGzip(router *gin.Engine, context *AppContext) {
 		return
 	}
 	isProviderEnabled := func() bool { return isClaudeCLIProviderEnabled(context.AI) }
-	mcpserver.NewHandler(context.MCPRuns, newMCPToolsetCatalog(), isProviderEnabled).RegisterRoutes(router)
+	mcpserver.NewHandler(context.MCPRuns, newMCPToolsetCatalog(searchFilesOf(context)), isProviderEnabled).RegisterRoutes(router)
 }
 
 type namedProviderLookup interface {
@@ -867,8 +867,10 @@ func RegisterDocumentTextRoutes(router *gin.RouterGroup, context *AppContext) {
 	documents.POST("/:file_id/reindex", context.DocumentText.Handler.ReindexDocumentHandler)
 }
 
-func newMCPToolsetCatalog() mcpserver.ToolsetCatalog {
+func newMCPToolsetCatalog(searchFiles mcpserver.FileSearchFunc) mcpserver.ToolsetCatalog {
 	return mcpserver.NewToolsetCatalog(
+		mcpserver.NewAssistantToolset(ai.FunctionAssistantChat, searchFiles),
+		mcpserver.NewAssistantToolset(ai.FunctionAssistantAgent, searchFiles),
 		mcpserver.NewTaskToolset(ai.FunctionMusicArtistClusters, music.ValidateArtistClustersResult),
 		mcpserver.NewTaskToolset(ai.FunctionImageClassification, image.ValidateClassificationResult),
 	)

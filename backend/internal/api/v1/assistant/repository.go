@@ -160,3 +160,25 @@ func (r *Repository) ListMessages(conversationID int) ([]MessageModel, error) {
 	}
 	return messages, nil
 }
+
+func (r *Repository) GetProviderSession(conversationID int) (ProviderSessionModel, error) {
+	var session ProviderSessionModel
+	err := r.DbContext.QueryTx(func(tx *sql.Tx) error {
+		return tx.QueryRow(queries.GetConversationProviderSessionQuery, conversationID).Scan(&session.SessionID, &session.Provider)
+	})
+	if err != nil {
+		return ProviderSessionModel{}, fmt.Errorf("GetProviderSession: %w", err)
+	}
+	return session, nil
+}
+
+func (r *Repository) SetProviderSession(conversationID int, session ProviderSessionModel) error {
+	err := r.DbContext.ExecTx(func(tx *sql.Tx) error {
+		_, err := tx.Exec(queries.SetConversationProviderSessionQuery, conversationID, session.SessionID, session.Provider)
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("SetProviderSession: %w", err)
+	}
+	return nil
+}

@@ -30,3 +30,9 @@ var GetMessageInConversationQuery string
 
 //go:embed update_message_status.sql
 var UpdateMessageStatusQuery string
+
+//go:embed get_conversation_provider_session.sql
+var GetConversationProviderSessionQuery string
+
+//go:embed set_conversation_provider_session.sql
+var SetConversationProviderSessionQuery string

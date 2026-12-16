@@ -14,6 +14,7 @@ type scriptedAI struct {
 	execResponses []ai.Response
 	execErr       error
 	execCalls     int
+	execRequests  []ai.Request
 
 	streaming    bool
 	streamDeltas []string
@@ -25,6 +26,7 @@ func (f *scriptedAI) Execute(ctx context.Context, req ai.Request) (ai.Response, 
 	if f.execErr != nil {
 		return ai.Response{}, f.execErr
 	}
+	f.execRequests = append(f.execRequests, req)
 	resp := f.execResponses[f.execCalls]
 	f.execCalls++
 	return resp, nil
@@ -96,7 +98,7 @@ func TestGenerateDirectAnswer(t *testing.T) {
 	agent := NewAgent(fake, registry)
 
 	var collected []string
-	resp, err := agent.Generate(context.Background(), "sys", "Assistente:", "busca arquivo", func(c string) error {
+	resp, err := agent.Generate(context.Background(), ai.Request{SystemPrompt: "sys", Prompt: "Assistente:"}, "busca arquivo", func(c string) error {
 		collected = append(collected, c)
 		return nil
 	})
@@ -127,7 +129,7 @@ func TestGenerateRunsToolThenStreamsFinal(t *testing.T) {
 	agent := NewAgent(fake, registry)
 
 	var collected []string
-	resp, err := agent.Generate(context.Background(), "sys", "Usuário: procura ipva\nAssistente:", "procura arquivo ipva", func(c string) error {
+	resp, err := agent.Generate(context.Background(), ai.Request{SystemPrompt: "sys", Prompt: "Usuário: procura ipva\nAssistente:"}, "procura arquivo ipva", func(c string) error {
 		collected = append(collected, c)
 		return nil
 	})
@@ -151,7 +153,7 @@ func TestGenerateUnknownToolCall(t *testing.T) {
 	}}
 	agent := NewAgent(fake, registry)
 
-	resp, err := agent.Generate(context.Background(), "sys", "Assistente:", "busca arquivo", func(string) error { return nil })
+	resp, err := agent.Generate(context.Background(), ai.Request{SystemPrompt: "sys", Prompt: "Assistente:"}, "busca arquivo", func(string) error { return nil })
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -175,7 +177,7 @@ func TestGenerateToolHandlerError(t *testing.T) {
 	}}
 	agent := NewAgent(fake, registry)
 
-	resp, err := agent.Generate(context.Background(), "sys", "Assistente:", "busca", func(string) error { return nil })
+	resp, err := agent.Generate(context.Background(), ai.Request{SystemPrompt: "sys", Prompt: "Assistente:"}, "busca", func(string) error { return nil })
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -190,8 +192,28 @@ func TestGenerateExecuteError(t *testing.T) {
 	fake := &scriptedAI{execErr: errors.New("ai down")}
 	agent := NewAgent(fake, registry)
 
-	_, err := agent.Generate(context.Background(), "sys", "Assistente:", "busca", func(string) error { return nil })
+	_, err := agent.Generate(context.Background(), ai.Request{SystemPrompt: "sys", Prompt: "Assistente:"}, "busca", func(string) error { return nil })
 	if err == nil || !strings.Contains(err.Error(), "ai down") {
 		t.Fatalf("expected execute error, got %v", err)
+	}
+}
+
+func TestGenerateForwardsSessionAndLatestMessageInFirstRequest(t *testing.T) {
+	registry := NewRegistry()
+	registry.Register(searchTool(new(bool)))
+	fake := &scriptedAI{execResponses: []ai.Response{{Content: "ok", SessionID: "s-1"}}}
+	agent := NewAgent(fake, registry)
+
+	resp, err := agent.Generate(context.Background(), ai.Request{SystemPrompt: "sys", Prompt: "Assistente:", SessionID: "s-0", LatestMessage: "busca arquivo"}, "busca arquivo", func(string) error { return nil })
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	sent := fake.execRequests[0]
+	if sent.SessionID != "s-0" || sent.LatestMessage != "busca arquivo" || sent.Function != ai.FunctionAssistantAgent {
+		t.Fatalf("unexpected request: %+v", sent)
+	}
+	if resp.SessionID != "s-1" {
+		t.Fatalf("session must reach the caller, got %q", resp.SessionID)
 	}
 }

@@ -290,6 +290,9 @@ var CreateVaultTablesQuery string
 //go:embed queries/0093_add_claude_cli_ai_provider.sql
 var AddClaudeCLIAIProviderQuery string
 
+//go:embed queries/0094_add_assistant_conversation_provider_session.sql
+var AddAssistantConversationProviderSessionQuery string
+
 func defaultMigrationFunc(query string) func(tx *sql.Tx) error {
 	return func(tx *sql.Tx) error {
 		_, err := tx.Exec(query)
@@ -637,6 +640,10 @@ func assistantMigrationList() {
 	addMigrationRequiring("0084_add_assistant_message_status",
 		[]string{"0031_create_assistant_tables"},
 		defaultMigrationFunc(AddAssistantMessageStatusQuery))
+
+	addMigrationRequiring("0094_add_assistant_conversation_provider_session",
+		[]string{"0031_create_assistant_tables"},
+		defaultMigrationFunc(AddAssistantConversationProviderSessionQuery))
 }
 
 func accessControlMigrationList() {

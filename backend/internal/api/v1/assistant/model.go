@@ -19,3 +19,9 @@ type MessageModel struct {
 	Status         string
 	CreatedAt      time.Time
 }
+
+// ProviderSessionModel is the provider-side session a conversation can resume.
+type ProviderSessionModel struct {
+	SessionID string
+	Provider  string
+}

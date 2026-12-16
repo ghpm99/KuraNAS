@@ -13,7 +13,7 @@ type DeltaFunc func(delta string) error
 // directly. Implemented by *agent.Agent.
 type AgentInterface interface {
 	HasToolsFor(message string) bool
-	Generate(ctx context.Context, systemPrompt, prompt, message string, onDelta ai.StreamFunc) (ai.Response, error)
+	Generate(ctx context.Context, request ai.Request, message string, onDelta ai.StreamFunc) (ai.Response, error)
 }
 
 // ServiceInterface is the chat entry point. Conversation-only for now (no tools)
@@ -37,4 +37,6 @@ type RepositoryInterface interface {
 	GetMessageInConversation(conversationID, messageID int) (MessageModel, bool, error)
 	CompleteQuestion(conversationID, questionID int, answer string) (MessageModel, error)
 	ListMessages(conversationID int) ([]MessageModel, error)
+	GetProviderSession(conversationID int) (ProviderSessionModel, error)
+	SetProviderSession(conversationID int, session ProviderSessionModel) error
 }

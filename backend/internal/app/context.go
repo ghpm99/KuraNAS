@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -456,6 +457,10 @@ func newAssistantContext(dbContext *database.DbContext, aiService ai.ServiceInte
 // buildAssistantAgent wires the tool registry. Tool handlers are constructed here
 // (the composition root) so the generic agent package stays free of feature
 // dependencies. Today it exposes one read-only tool: file search.
+const assistantSearchLimit = 5
+
+var errSearchUnavailable = errors.New("search service unavailable")
+
 func buildAssistantAgent(aiService ai.ServiceInterface, searchService search.ServiceInterface) assistant.AgentInterface {
 	registry := agent.NewRegistry()
 	registry.Register(buildSearchTool(searchService))
@@ -483,12 +488,25 @@ func buildSearchTool(searchService search.ServiceInterface) agent.Tool {
 			if query == "" {
 				return "Nenhum termo de busca informado.", nil
 			}
-			result, err := searchService.SearchGlobal(query, 5)
-			if err != nil {
-				return "", err
-			}
-			return formatSearchResults(query, result), nil
+			return searchFilesAsText(searchService)(ctx, query)
 		},
+	}
+}
+
+func searchFilesOf(appContext *AppContext) mcpserver.FileSearchFunc {
+	if appContext.Search == nil {
+		return func(context.Context, string) (string, error) { return "", errSearchUnavailable }
+	}
+	return searchFilesAsText(appContext.Search.Service)
+}
+
+func searchFilesAsText(searchService search.ServiceInterface) mcpserver.FileSearchFunc {
+	return func(_ context.Context, query string) (string, error) {
+		result, err := searchService.SearchGlobal(query, assistantSearchLimit)
+		if err != nil {
+			return "", err
+		}
+		return formatSearchResults(query, result), nil
 	}
 }
 

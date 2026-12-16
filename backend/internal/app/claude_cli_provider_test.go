@@ -130,9 +130,10 @@ func TestClaudeCLIProviderReceivesTaskRunStarterAndBatchSize(t *testing.T) {
 	}
 }
 
-func TestMCPToolsetCatalogServesMusicAndImageFunctions(t *testing.T) {
-	catalog := newMCPToolsetCatalog()
-	for _, function := range []string{ai.FunctionMusicArtistClusters, ai.FunctionImageClassification} {
+func TestMCPToolsetCatalogServesTaskAndAssistantFunctions(t *testing.T) {
+	catalog := newMCPToolsetCatalog(nil)
+	functions := []string{ai.FunctionMusicArtistClusters, ai.FunctionImageClassification, ai.FunctionAssistantChat, ai.FunctionAssistantAgent}
+	for _, function := range functions {
 		if _, hasToolset := catalog.For(function); !hasToolset {
 			t.Fatalf("catalog has no toolset for %s", function)
 		}

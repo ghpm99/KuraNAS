@@ -35,6 +35,12 @@ type Request struct {
 	// that support tools advertise them and surface any requests in
 	// Response.ToolCalls; providers that do not simply ignore the field.
 	Tools []ToolDefinition
+	// SessionID is the provider-side conversation to resume; providers without
+	// sessions ignore it.
+	SessionID string
+	// LatestMessage is only the newest user message, sent instead of Prompt
+	// when the provider resumes SessionID.
+	LatestMessage string
 }
 
 // ToolDefinition describes a callable function exposed to the model. Parameters
@@ -62,6 +68,9 @@ type Response struct {
 	// ToolCalls holds any function-call requests the model made instead of (or
 	// alongside) a textual answer.
 	ToolCalls []ToolCall
+	// SessionID is the provider-side conversation that produced the answer;
+	// empty when the provider keeps no session.
+	SessionID string
 }
 
 // TokenUsage tracks token consumption for cost/observability purposes.

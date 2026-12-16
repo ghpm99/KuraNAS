@@ -47,6 +47,7 @@ type fakeAgent struct {
 	err        error
 	deltas     []string
 	gotMessage string
+	gotRequest ai.Request
 }
 
 func (a *fakeAgent) HasToolsFor(message string) bool {
@@ -54,7 +55,8 @@ func (a *fakeAgent) HasToolsFor(message string) bool {
 	return a.hasTools
 }
 
-func (a *fakeAgent) Generate(ctx context.Context, systemPrompt, prompt, message string, onDelta ai.StreamFunc) (ai.Response, error) {
+func (a *fakeAgent) Generate(ctx context.Context, request ai.Request, message string, onDelta ai.StreamFunc) (ai.Response, error) {
+	a.gotRequest = request
 	for _, d := range a.deltas {
 		if err := onDelta(d); err != nil {
 			return ai.Response{}, err
@@ -80,12 +82,17 @@ type fakeRepository struct {
 	deleteErr   error
 
 	touched []int
+
+	sessions      map[int]ProviderSessionModel
+	getSessionErr error
+	setSessionErr error
 }
 
 func newFakeRepository() *fakeRepository {
 	return &fakeRepository{
 		conversations: map[int]ConversationModel{},
 		messages:      map[int][]MessageModel{},
+		sessions:      map[int]ProviderSessionModel{},
 	}
 }
 
@@ -172,6 +179,21 @@ func (r *fakeRepository) ListMessages(conversationID int) ([]MessageModel, error
 		return nil, r.listMsgErr
 	}
 	return r.messages[conversationID], nil
+}
+
+func (r *fakeRepository) GetProviderSession(conversationID int) (ProviderSessionModel, error) {
+	if r.getSessionErr != nil {
+		return ProviderSessionModel{}, r.getSessionErr
+	}
+	return r.sessions[conversationID], nil
+}
+
+func (r *fakeRepository) SetProviderSession(conversationID int, session ProviderSessionModel) error {
+	if r.setSessionErr != nil {
+		return r.setSessionErr
+	}
+	r.sessions[conversationID] = session
+	return nil
 }
 
 func (r *fakeRepository) seedConversation(id int) {

@@ -103,11 +103,7 @@ func (provider *Provider) execute(ctx context.Context, req ai.Request, onChunk a
 		return ai.Response{}, &QuotaError{Until: blockedUntil}
 	}
 	startedAt := provider.now()
-	output, err := provider.executor.Run(ctx, RunInput{
-		Prompt:       req.Prompt,
-		SystemPrompt: req.SystemPrompt,
-		OnText:       onChunk,
-	})
+	output, err := provider.runRequest(ctx, req, onChunk)
 	if err != nil {
 		provider.rememberQuota(err)
 		return ai.Response{}, err
@@ -121,8 +117,22 @@ func (provider *Provider) execute(ctx context.Context, req ai.Request, onChunk a
 			CompletionTokens: output.OutputTokens,
 			TotalTokens:      output.InputTokens + output.OutputTokens,
 		},
-		Duration: provider.now().Sub(startedAt),
+		Duration:  provider.now().Sub(startedAt),
+		SessionID: output.SessionID,
 	}, nil
+}
+
+func (provider *Provider) runRequest(ctx context.Context, req ai.Request, onChunk ai.StreamFunc) (RunOutput, error) {
+	if isAssistantFunction(req.Function) {
+		return provider.runAssistant(ctx, req, onChunk)
+	}
+	output, err := provider.executor.Run(ctx, RunInput{
+		Prompt:       req.Prompt,
+		SystemPrompt: req.SystemPrompt,
+		OnText:       onChunk,
+	})
+	output.SessionID = ""
+	return output, err
 }
 
 func (provider *Provider) rememberQuota(err error) {
