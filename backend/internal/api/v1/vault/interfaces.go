@@ -5,6 +5,7 @@ import (
 
 	"nas-go/api/internal/api/v1/notifications"
 	"nas-go/api/pkg/database"
+	"nas-go/api/pkg/utils"
 )
 
 type RepositoryInterface interface {
@@ -40,4 +41,10 @@ type ServiceInterface interface {
 	RenewSession(sessionToken string) (time.Time, error)
 	Lock(sessionToken string)
 	RegenerateRecoveryCodes() (RecoveryCodesDto, error)
+	ListItems(query string, page int, pageSize int) (utils.PaginationResponse[ItemDto], error)
+	GetItem(id int) (ItemDto, error)
+	RevealPassword(id int) (ItemPasswordDto, error)
+	CreateItem(request ItemRequest) (ItemDto, error)
+	UpdateItem(id int, request ItemRequest) (ItemDto, error)
+	DeleteItem(id int) error
 }
