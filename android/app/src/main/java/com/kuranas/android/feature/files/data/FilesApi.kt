@@ -64,7 +64,6 @@ interface FilesApi {
     @POST("api/v1/files/copy")
     suspend fun copyFile(@Body body: CopyRequest)
 
-    // DELETE com corpo JSON { id }, como o handler espera (não query param).
     @HTTP(method = "DELETE", path = "api/v1/files/path", hasBody = true)
     suspend fun deleteFile(@Body body: DeleteFileRequest)
 
