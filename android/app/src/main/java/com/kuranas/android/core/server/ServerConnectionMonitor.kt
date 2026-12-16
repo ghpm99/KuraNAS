@@ -2,6 +2,7 @@ package com.kuranas.android.core.server
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -12,12 +13,15 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Observa se o servidor lembrado responde, enquanto [start] estiver ativo. Verifica de imediato
  * quando a rede muda ou quando [checkNow] é chamado, e periodicamente conforme [policy].
+ * Após falhas seguidas com rede ativa, faz uma busca por [relocateServer] e, se o servidor
+ * mudou de endereço, emite a reconexão.
  */
 class ServerConnectionMonitor(
     private val serverUrl: Flow<String?>,
@@ -25,6 +29,8 @@ class ServerConnectionMonitor(
     private val checkServer: suspend (String) -> ServerCheckResult,
     private val scope: CoroutineScope,
     private val accessDeniedEvents: AccessDeniedEvents,
+    private val relocateServer: suspend () -> Boolean = { false },
+    private val hasActiveNetwork: () -> Boolean = { true },
     private val policy: ConnectionCheckPolicy = ConnectionCheckPolicy(),
 ) {
     private val _state = MutableStateFlow(ServerConnectionState.Online)
@@ -71,9 +77,26 @@ class ServerConnectionMonitor(
         }
         while (true) {
             apply(observe(url))
+            searchForServerIfStreakReached()
             val delayMillis = policy.nextCheckDelayMillis(snapshot)
             withTimeoutOrNull(delayMillis) { checkRequests.receive() }
         }
+    }
+
+    private suspend fun searchForServerIfStreakReached() {
+        if (!policy.shouldSearchForServer(snapshot) || !hasActiveNetwork()) return
+        snapshot = snapshot.afterSearchAttempt()
+        withContext(NonCancellable) {
+            if (relocate()) apply(ConnectionObservation.Reachable)
+        }
+    }
+
+    private suspend fun relocate(): Boolean = try {
+        relocateServer()
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        false
     }
 
     private suspend fun observe(url: String): ConnectionObservation = try {

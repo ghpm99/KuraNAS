@@ -22,6 +22,9 @@ class ServerConnectionMonitorTest {
     private var nextResult: ServerCheckResult = ServerCheckResult.Confirmed
     private var checkCount = 0
     private val accessDeniedEvents = AccessDeniedEvents()
+    private var searchCount = 0
+    private var foundElsewhere = false
+    private var hasNetwork = true
 
     private fun TestScope.monitor(changes: Flow<Unit> = networkChanges) = ServerConnectionMonitor(
         serverUrl = serverUrl,
@@ -32,6 +35,15 @@ class ServerConnectionMonitorTest {
         },
         scope = backgroundScope,
         accessDeniedEvents = accessDeniedEvents,
+        relocateServer = {
+            searchCount++
+            if (foundElsewhere) {
+                nextResult = ServerCheckResult.Confirmed
+                serverUrl.value = "http://nas-new:8000"
+            }
+            foundElsewhere
+        },
+        hasActiveNetwork = { hasNetwork },
     )
 
     @Test
@@ -142,5 +154,89 @@ class ServerConnectionMonitorTest {
         advanceUntilIdle()
 
         assertEquals(1, checkCount)
+    }
+
+    @Test
+    fun `tres falhas seguidas disparam uma unica busca`() = runTest {
+        nextResult = ServerCheckResult.NoResponse
+        val monitor = monitor()
+
+        monitor.start()
+        advanceTimeBy(10_001)
+        runCurrent()
+        assertEquals(0, searchCount)
+        advanceTimeBy(20_001)
+        runCurrent()
+
+        assertEquals(3, checkCount)
+        assertEquals(1, searchCount)
+    }
+
+    @Test
+    fun `servidor achado em outro endereco emite reconexao`() = runTest {
+        nextResult = ServerCheckResult.NoResponse
+        foundElsewhere = true
+        val monitor = monitor()
+        var reconnectionCount = 0
+        backgroundScope.launch { monitor.reconnections.collect { reconnectionCount++ } }
+
+        monitor.start()
+        advanceTimeBy(30_001)
+        runCurrent()
+
+        assertEquals(1, searchCount)
+        assertEquals(1, reconnectionCount)
+        assertEquals(ServerConnectionState.Online, monitor.state.value)
+        assertEquals("http://nas-new:8000", serverUrl.value)
+    }
+
+    @Test
+    fun `busca sem resultado nao reconecta e so repete na proxima sequencia de tres falhas`() = runTest {
+        nextResult = ServerCheckResult.NoResponse
+        val monitor = monitor()
+        var reconnectionCount = 0
+        backgroundScope.launch { monitor.reconnections.collect { reconnectionCount++ } }
+
+        monitor.start()
+        advanceTimeBy(30_001)
+        runCurrent()
+        assertEquals(1, searchCount)
+        advanceTimeBy(30_001)
+        runCurrent()
+        assertEquals(1, searchCount)
+        advanceTimeBy(60_001)
+        runCurrent()
+
+        assertEquals(2, searchCount)
+        assertEquals(0, reconnectionCount)
+        assertEquals(ServerConnectionState.Offline, monitor.state.value)
+    }
+
+    @Test
+    fun `duas falhas e depois sucesso nao buscam`() = runTest {
+        nextResult = ServerCheckResult.NoResponse
+        val monitor = monitor()
+
+        monitor.start()
+        advanceTimeBy(10_001)
+        nextResult = ServerCheckResult.Confirmed
+        advanceTimeBy(20_001)
+        runCurrent()
+
+        assertEquals(0, searchCount)
+        assertEquals(ServerConnectionState.Online, monitor.state.value)
+    }
+
+    @Test
+    fun `sem rede nao busca`() = runTest {
+        nextResult = ServerCheckResult.NoResponse
+        hasNetwork = false
+        val monitor = monitor()
+
+        monitor.start()
+        advanceTimeBy(60_001)
+        runCurrent()
+
+        assertEquals(0, searchCount)
     }
 }

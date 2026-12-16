@@ -20,11 +20,15 @@ object ServerConnectionModule {
         healthChecker: ServerHealthChecker,
         networkChangeEvents: NetworkChangeEvents,
         accessDeniedEvents: AccessDeniedEvents,
+        serverReconnection: ServerReconnection,
+        networkAvailability: NetworkAvailability,
     ): ServerConnectionMonitor = ServerConnectionMonitor(
         serverUrl = serverStore.serverUrl,
         networkChanges = networkChangeEvents.events,
         checkServer = healthChecker::check,
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
         accessDeniedEvents = accessDeniedEvents,
+        relocateServer = serverReconnection::relocateServer,
+        hasActiveNetwork = networkAvailability::hasActiveNetwork,
     )
 }

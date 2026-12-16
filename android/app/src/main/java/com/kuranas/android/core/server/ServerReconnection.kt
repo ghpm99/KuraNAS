@@ -20,13 +20,15 @@ class ServerReconnection @Inject constructor(
         return when (val result = healthChecker.check(rememberedUrl)) {
             ServerCheckResult.Confirmed -> ReconnectionOutcome.Reachable
             is ServerCheckResult.AccessDenied -> ReconnectionOutcome.AccessDenied(result.denial)
-            ServerCheckResult.NoResponse, ServerCheckResult.NotKuraNas -> relocate()
+            ServerCheckResult.NoResponse, ServerCheckResult.NotKuraNas ->
+                if (relocateServer()) ReconnectionOutcome.Relocated else ReconnectionOutcome.Unreachable
         }
     }
 
-    private suspend fun relocate(): ReconnectionOutcome {
-        val foundServer = serverSearch.search().firstOrNull() ?: return ReconnectionOutcome.Unreachable
+    /** Busca um servidor confirmado na rede e o salva. Devolve `true` se encontrou e salvou. */
+    suspend fun relocateServer(): Boolean {
+        val foundServer = serverSearch.search().firstOrNull() ?: return false
         serverStore.saveDiscovered(foundServer.url, foundServer.name)
-        return ReconnectionOutcome.Relocated
+        return true
     }
 }
