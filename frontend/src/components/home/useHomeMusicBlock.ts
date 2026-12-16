@@ -2,15 +2,29 @@ import { useOptionalGlobalMusic } from '@/features/music/providers/GlobalMusicPr
 import { queueEntryToTrack } from '@/features/music/components/musicQueueTracks';
 import { getRecentlyPlayedTracks } from '@/service/music';
 import { getPlayerQueue, getPlayerState } from '@/service/playerState';
-import type { IMusicData, MusicPlayedTrack } from '@/types/music';
+import type { IMusicData, MusicPlayedTrack, PlayerQueue } from '@/types/music';
 import { getTrackDurationSeconds } from '@/utils/music';
 import { useQuery } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { useMemo } from 'react';
 import { buildHomeQueryFailure } from './homeQueryFailure';
 import { getProgressPercent } from './homeProgress';
 import { homeContentQueryFreshness } from './homeContentQueryFreshness';
 
 const recentPlaysLimit = 6;
+const httpStatusNotFound = 404;
+const emptyPlayerQueue: PlayerQueue = { items: [], current_index: 0 };
+
+const getPlayerQueueOrEmptyWhenUnsaved = async (): Promise<PlayerQueue> => {
+    try {
+        return await getPlayerQueue();
+    } catch (error) {
+        if (isAxiosError(error) && error.response?.status === httpStatusNotFound) {
+            return emptyPlayerQueue;
+        }
+        throw error;
+    }
+};
 
 export type HomeMusicResume = {
     track: IMusicData;
@@ -37,7 +51,7 @@ const useHomeMusicBlock = () => {
     });
     const playerQueueQuery = useQuery({
         queryKey: ['home', 'music-player-queue'],
-        queryFn: () => getPlayerQueue(),
+        queryFn: getPlayerQueueOrEmptyWhenUnsaved,
         ...homeContentQueryFreshness,
         retry: false,
     });
