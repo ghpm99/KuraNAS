@@ -3,10 +3,13 @@ package com.kuranas.android.feature.search.ui
 import androidx.lifecycle.SavedStateHandle
 import com.kuranas.android.feature.search.data.SearchApi
 import com.kuranas.android.feature.search.data.SearchResultsDto
+import androidx.lifecycle.viewModelScope
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -29,6 +32,10 @@ import org.junit.Test
 class SearchViewModelTest {
 
     private val api = mockk<SearchApi>()
+    private val createdViewModels = mutableListOf<SearchViewModel>()
+
+    private fun createViewModel(savedStateHandle: SavedStateHandle = SavedStateHandle()) =
+        SearchViewModel(api, savedStateHandle).also(createdViewModels::add)
 
     @Before
     fun setUp() {
@@ -38,12 +45,13 @@ class SearchViewModelTest {
 
     @After
     fun tearDown() {
+        runBlocking { createdViewModels.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() } }
         Dispatchers.resetMain()
     }
 
     @Test
     fun `reconexao repete a busca com a consulta digitada`() = runTest {
-        val viewModel = SearchViewModel(api, SavedStateHandle())
+        val viewModel = createViewModel()
         viewModel.onQueryChange("ferias")
         advanceTimeBy(500)
         awaitSettled(viewModel)
@@ -58,7 +66,7 @@ class SearchViewModelTest {
 
     @Test
     fun `reconexao sem consulta nao chama a api`() = runTest {
-        val viewModel = SearchViewModel(api, SavedStateHandle())
+        val viewModel = createViewModel()
 
         viewModel.refresh()
         advanceUntilIdle()
@@ -69,7 +77,7 @@ class SearchViewModelTest {
 
     @Test
     fun `reconexao mantem os resultados visiveis enquanto repete a busca`() = runTest {
-        val viewModel = SearchViewModel(api, SavedStateHandle())
+        val viewModel = createViewModel()
         viewModel.onQueryChange("ferias")
         advanceTimeBy(500)
         awaitSettled(viewModel)
@@ -84,7 +92,7 @@ class SearchViewModelTest {
     fun `consulta salva e restaurada e a busca e repetida apos recriar o viewmodel`() = runTest {
         val savedStateHandle = SavedStateHandle(mapOf("search_query" to "ferias"))
 
-        val restoredViewModel = SearchViewModel(api, savedStateHandle)
+        val restoredViewModel = createViewModel(savedStateHandle)
         awaitSettled(restoredViewModel)
 
         assertEquals("ferias", restoredViewModel.state.value.query)
@@ -94,7 +102,7 @@ class SearchViewModelTest {
     @Test
     fun `digitar guarda a consulta no estado salvo`() = runTest {
         val savedStateHandle = SavedStateHandle()
-        val viewModel = SearchViewModel(api, savedStateHandle)
+        val viewModel = createViewModel(savedStateHandle)
 
         viewModel.onQueryChange("ferias")
 
