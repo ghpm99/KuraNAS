@@ -10,38 +10,38 @@ import (
 // here so the music extension owns its own complement table and files never
 // imports music.
 type AudioMetadataModel struct {
-	ID                  int
-	FileId              int
-	Path                string
-	Mime                string  `json:"mime"`
-	Length              float64 `json:"length"`
-	Bitrate             int     `json:"bitrate"`
-	SampleRate          int     `json:"sample_rate"`
-	Channels            int     `json:"channels"`
-	BitrateMode         int     `json:"bitrate_mode"`
-	EncoderInfo         string  `json:"encoder_info"`
-	BitDepth            int     `json:"bit_depth"`
-	Title               string  `json:"title"`
-	Artist              string  `json:"artist"`
-	Album               string  `json:"album"`
-	AlbumArtist         string  `json:"album_artist"`
-	TrackNumber         string  `json:"track_number"`
-	Genre               string  `json:"genre"`
-	Composer            string  `json:"composer"`
-	Year                string  `json:"year"`
-	RecordingDate       string  `json:"recording_date"`
-	Encoder             string  `json:"encoder"`
-	Publisher           string  `json:"publisher"`
-	OriginalReleaseDate string  `json:"original_release_date"`
-	OriginalArtist      string  `json:"original_artist"`
-	Lyricist            string  `json:"lyricist"`
-	Lyrics              string  `json:"lyrics"`
-	DiscNumberText      string  `json:"disc_number"`
-	TrackNo             *int    `json:"-"`
-	TrackTotal          *int    `json:"-"`
-	DiscNumber          *int    `json:"-"`
-	DiscTotal           *int    `json:"-"`
-	CreatedAt           time.Time
+	ID                  int       `json:"id"`
+	FileId              int       `json:"file_id"`
+	Path                string    `json:"path"`
+	Mime                string    `json:"mime"`
+	Length              float64   `json:"length"`
+	Bitrate             int       `json:"bitrate"`
+	SampleRate          int       `json:"sample_rate"`
+	Channels            int       `json:"channels"`
+	BitrateMode         int       `json:"bitrate_mode"`
+	EncoderInfo         string    `json:"encoder_info"`
+	BitDepth            int       `json:"bit_depth"`
+	Title               string    `json:"title"`
+	Artist              string    `json:"artist"`
+	Album               string    `json:"album"`
+	AlbumArtist         string    `json:"album_artist"`
+	TrackNumber         string    `json:"track_number"`
+	Genre               string    `json:"genre"`
+	Composer            string    `json:"composer"`
+	Year                string    `json:"year"`
+	RecordingDate       string    `json:"recording_date"`
+	Encoder             string    `json:"encoder"`
+	Publisher           string    `json:"publisher"`
+	OriginalReleaseDate string    `json:"original_release_date"`
+	OriginalArtist      string    `json:"original_artist"`
+	Lyricist            string    `json:"lyricist"`
+	Lyrics              string    `json:"lyrics"`
+	DiscNumberText      string    `json:"disc_number"`
+	TrackNo             *int      `json:"-"`
+	TrackTotal          *int      `json:"-"`
+	DiscNumber          *int      `json:"-"`
+	DiscTotal           *int      `json:"-"`
+	CreatedAt           time.Time `json:"created_at"`
 }
 
 // AudioWithoutMetadata identifies an active audio file that has no
