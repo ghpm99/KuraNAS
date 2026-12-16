@@ -8,9 +8,12 @@ import com.kuranas.android.core.discovery.DiscoveredServer
 import com.kuranas.android.core.discovery.ServerSearch
 import com.kuranas.android.core.discovery.ServerSearchResult
 import com.kuranas.android.core.server.ManualServerAddress
+import com.kuranas.android.core.server.ReconnectionOutcome
 import com.kuranas.android.core.server.ServerCheckResult
 import com.kuranas.android.core.server.ServerHealthChecker
+import com.kuranas.android.core.server.ServerReconnection
 import com.kuranas.android.core.server.ServerSelectionEvents
+import com.kuranas.android.core.server.ServerState
 import com.kuranas.android.core.server.ServerStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -19,11 +22,16 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+data class RememberedServer(val name: String?, val address: String)
+
 data class ConnectionUiState(
+    val rememberedServer: RememberedServer? = null,
+    val isRetryingRememberedServer: Boolean = false,
     val isDiscovering: Boolean = false,
     val discovered: List<DiscoveredServer> = emptyList(),
     val accessDenied: List<ServerSearchResult.AccessDenied> = emptyList(),
@@ -38,6 +46,7 @@ class ConnectionViewModel @Inject constructor(
     private val serverSearch: ServerSearch,
     private val serverStore: ServerStore,
     private val serverHealthChecker: ServerHealthChecker,
+    private val serverReconnection: ServerReconnection,
     private val serverSelectionEvents: ServerSelectionEvents,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
@@ -48,7 +57,37 @@ class ConnectionViewModel @Inject constructor(
     private var discoveryJob: Job? = null
 
     init {
+        loadRememberedServer()
         startDiscovery()
+    }
+
+    private fun loadRememberedServer() {
+        viewModelScope.launch {
+            val remembered = rememberedServerOf(serverStore.serverState.first())
+            _state.update { it.copy(rememberedServer = remembered) }
+        }
+    }
+
+    private fun rememberedServerOf(serverState: ServerState): RememberedServer? = when (serverState) {
+        is ServerState.Found -> RememberedServer(serverState.name, serverState.url)
+        is ServerState.Manual -> RememberedServer(null, serverState.url)
+        else -> null
+    }
+
+    fun retryRememberedServer() {
+        if (_state.value.rememberedServer == null || _state.value.isRetryingRememberedServer) return
+        _state.update { it.copy(isRetryingRememberedServer = true, error = null) }
+        viewModelScope.launch {
+            try {
+                when (val outcome = serverReconnection.ensureReachable()) {
+                    ReconnectionOutcome.Reachable, ReconnectionOutcome.Relocated -> serverSelectionEvents.notifyServerSelected()
+                    is ReconnectionOutcome.AccessDenied -> showAccessDenied(outcome.denial.deviceIp)
+                    ReconnectionOutcome.NoServer, ReconnectionOutcome.Unreachable -> showError(R.string.connection_no_response)
+                }
+            } finally {
+                _state.update { it.copy(isRetryingRememberedServer = false) }
+            }
+        }
     }
 
     fun startDiscovery() {

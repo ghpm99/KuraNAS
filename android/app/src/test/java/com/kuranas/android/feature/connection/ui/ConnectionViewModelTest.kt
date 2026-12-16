@@ -6,9 +6,12 @@ import com.kuranas.android.core.discovery.ServerSearch
 import com.kuranas.android.core.discovery.ServerSearchResult
 import com.kuranas.android.R
 import com.kuranas.android.core.server.AccessDenial
+import com.kuranas.android.core.server.ReconnectionOutcome
 import com.kuranas.android.core.server.ServerCheckResult
 import com.kuranas.android.core.server.ServerHealthChecker
+import com.kuranas.android.core.server.ServerReconnection
 import com.kuranas.android.core.server.ServerSelectionEvents
+import com.kuranas.android.core.server.ServerState
 import com.kuranas.android.core.server.ServerStore
 import io.mockk.every
 import io.mockk.coEvery
@@ -28,6 +31,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -38,12 +42,14 @@ class ConnectionViewModelTest {
     private val serverSearch = mockk<ServerSearch>()
     private val serverStore = mockk<ServerStore>(relaxed = true)
     private val serverHealthChecker = mockk<ServerHealthChecker>()
+    private val serverReconnection = mockk<ServerReconnection>()
     private val serverSelectionEvents = ServerSelectionEvents()
     private val context = mockk<Context>(relaxed = true)
     private val foundServer = DiscoveredServer("nas", "192.168.0.10", 8000)
 
     @Before
     fun setUp() {
+        every { serverStore.serverState } returns flowOf(ServerState.NotConfigured)
         Dispatchers.setMain(UnconfinedTestDispatcher())
     }
 
@@ -57,7 +63,71 @@ class ConnectionViewModelTest {
 
     private fun viewModelSearchingResults(results: Flow<ServerSearchResult>): ConnectionViewModel {
         every { serverSearch.searchResults() } returns results
-        return ConnectionViewModel(serverSearch, serverStore, serverHealthChecker, serverSelectionEvents, context)
+        return ConnectionViewModel(serverSearch, serverStore, serverHealthChecker, serverReconnection, serverSelectionEvents, context)
+    }
+
+    private fun viewModelRemembering(serverState: ServerState): ConnectionViewModel {
+        every { serverStore.serverState } returns flowOf(serverState)
+        return viewModelSearching(emptyFlow())
+    }
+
+    @Test
+    fun `shows remembered server card when a server is remembered`() {
+        val viewModel = viewModelRemembering(ServerState.Found("http://192.168.0.10:8000", "nas"))
+
+        assertEquals(RememberedServer("nas", "http://192.168.0.10:8000"), viewModel.state.value.rememberedServer)
+    }
+
+    @Test
+    fun `remembered manual server has no name`() {
+        val viewModel = viewModelRemembering(ServerState.Manual("http://192.168.0.10:8000"))
+
+        assertEquals(RememberedServer(null, "http://192.168.0.10:8000"), viewModel.state.value.rememberedServer)
+    }
+
+    @Test
+    fun `no remembered card without a remembered server`() {
+        val viewModel = viewModelRemembering(ServerState.NotConfigured)
+
+        assertNull(viewModel.state.value.rememberedServer)
+    }
+
+    @Test
+    fun `retry enters the app when the remembered server answers`() {
+        coEvery { serverReconnection.ensureReachable() } returns ReconnectionOutcome.Reachable
+        val viewModel = viewModelRemembering(ServerState.Found("http://192.168.0.10:8000", "nas"))
+        val selectionsBefore = serverSelectionEvents.selectionCount.value
+
+        viewModel.retryRememberedServer()
+
+        assertEquals(selectionsBefore + 1, serverSelectionEvents.selectionCount.value)
+        assertFalse(viewModel.state.value.isRetryingRememberedServer)
+    }
+
+    @Test
+    fun `retry enters the app when the server was found at a new address`() {
+        coEvery { serverReconnection.ensureReachable() } returns ReconnectionOutcome.Relocated
+        val viewModel = viewModelRemembering(ServerState.Found("http://192.168.0.10:8000", "nas"))
+        val selectionsBefore = serverSelectionEvents.selectionCount.value
+
+        viewModel.retryRememberedServer()
+
+        assertEquals(selectionsBefore + 1, serverSelectionEvents.selectionCount.value)
+    }
+
+    @Test
+    fun `retry keeps the card and shows the reason when the server still does not answer`() {
+        coEvery { serverReconnection.ensureReachable() } returns ReconnectionOutcome.Unreachable
+        every { context.getString(R.string.connection_no_response) } returns "no response"
+        val viewModel = viewModelRemembering(ServerState.Found("http://192.168.0.10:8000", "nas"))
+        val selectionsBefore = serverSelectionEvents.selectionCount.value
+
+        viewModel.retryRememberedServer()
+
+        assertEquals(selectionsBefore, serverSelectionEvents.selectionCount.value)
+        assertEquals("no response", viewModel.state.value.error)
+        assertEquals("nas", viewModel.state.value.rememberedServer?.name)
+        assertFalse(viewModel.state.value.isRetryingRememberedServer)
     }
 
     @Test
@@ -117,7 +187,7 @@ class ConnectionViewModelTest {
             emit(DiscoveredServer("stale", "10.0.0.1", 8000))
         }
         every { serverSearch.searchResults() } returns firstSearch.map { ServerSearchResult.Confirmed(it) }
-        val viewModel = ConnectionViewModel(serverSearch, serverStore, serverHealthChecker, serverSelectionEvents, context)
+        val viewModel = ConnectionViewModel(serverSearch, serverStore, serverHealthChecker, serverReconnection, serverSelectionEvents, context)
 
         every { serverSearch.searchResults() } returns flowOf(ServerSearchResult.Confirmed(foundServer))
         viewModel.startDiscovery()

@@ -80,6 +80,15 @@ fun ConnectionScreen(viewModel: ConnectionViewModel = hiltViewModel()) {
         Text(stringResource(R.string.connection_connect_to_server), style = MaterialTheme.typography.bodyMedium)
         Spacer(Modifier.height(32.dp))
 
+        state.rememberedServer?.let { remembered ->
+            RememberedServerCard(
+                remembered = remembered,
+                isRetrying = state.isRetryingRememberedServer,
+                onRetry = viewModel::retryRememberedServer,
+            )
+            Spacer(Modifier.height(16.dp))
+        }
+
         Text(stringResource(R.string.connection_servers_on_network), style = MaterialTheme.typography.titleMedium)
 
         if (searchPanel.isSearchingNoticeVisible) {
@@ -210,3 +219,27 @@ private fun AccessDeniedServerItem(denied: ServerSearchResult.AccessDenied) {
 private fun accessDeniedExplanationOf(denied: ServerSearchResult.AccessDenied): String =
     denied.deviceIp?.let { stringResource(R.string.connection_denied_server_with_ip, it) }
         ?: stringResource(R.string.connection_denied_server_without_ip)
+
+@Composable
+private fun RememberedServerCard(remembered: RememberedServer, isRetrying: Boolean, onRetry: () -> Unit) {
+    val message = remembered.name
+        ?.let { stringResource(R.string.connection_remembered_not_responding, it, remembered.address) }
+        ?: stringResource(R.string.connection_remembered_address_not_responding, remembered.address)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .glass(GlassLevel.Light, radius = 12.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+    ) {
+        Text(message, style = MaterialTheme.typography.bodyMedium)
+        TextButton(onClick = onRetry, enabled = !isRetrying) {
+            if (isRetrying) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            } else {
+                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+            }
+            Spacer(Modifier.size(8.dp))
+            Text(stringResource(R.string.connection_remembered_retry))
+        }
+    }
+}
