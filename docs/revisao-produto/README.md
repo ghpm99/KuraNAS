@@ -18,8 +18,7 @@ Regras invariantes: contrato HTTP só cresce (frontend, 2 apps Android e plugin 
 
 | # | Item | Status | O que falta |
 |---|---|---|---|
-| 25 | Arquivos: pasta grande abre, pisca e some | pendente | relato do dono 2026-12-16: ao clicar numa pasta grande, os itens aparecem e somem; a navegação dispara várias `GET /files/tree` (raiz, pasta e pasta pai) e a resposta que chega por último sobrescreve a tela. Falta: só a resposta da pasta atual pode preencher a lista — [02-arquivos](../especificacao/02-arquivos.md), [00 listas paginadas](../especificacao/00-padroes-transversais.md) |
 
 Decisões e verificações pendentes do dono: [`decisoes-pendentes.md`](decisoes-pendentes.md).
 
-Concluídos (histórico no git): itens 01–24 (até 2026-12-16).
+Concluídos (histórico no git): itens 01–25 (até 2026-12-16).
