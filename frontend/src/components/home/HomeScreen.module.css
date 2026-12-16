@@ -132,13 +132,11 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: var(--app-spacing-3);
-    background: linear-gradient(
-        180deg,
-        transparent 0%,
-        rgba(var(--app-color-background-elevated-rgb), 0.94) 100%
-    );
-    color: var(--app-color-text-primary);
+    padding: var(--app-spacing-6) var(--app-spacing-3) var(--app-spacing-3);
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0));
+    color: var(--app-color-text-on-media);
+    text-align: left;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
 }
 
 .imageCardOverlay strong,
@@ -149,7 +147,7 @@
 }
 
 .imageCardOverlay span {
-    color: var(--app-color-text-secondary);
+    color: var(--app-color-text-on-media);
     font-size: 0.82rem;
 }
 
