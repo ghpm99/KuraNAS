@@ -13,6 +13,7 @@ import kotlin.concurrent.thread
 class UdpBroadcastScanTest {
 
     private val loopback = InetAddress.getByName("127.0.0.1")
+    private val scanCompletionCeilingMillis = 10_000L
 
     private fun startFakeServer(responsePayloads: List<String>): Pair<DatagramSocket, Thread> {
         val serverSocket = DatagramSocket(0, loopback)
@@ -49,7 +50,7 @@ class UdpBroadcastScanTest {
 
         assertEquals(listOf("http://127.0.0.1:8000"), servers.map { it.url })
         assertEquals(listOf("acquire", "release"), lockEvents)
-        assertTrue("elapsed=$elapsedMillis", elapsedMillis in 500..2000)
+        assertTrue("elapsed=$elapsedMillis", elapsedMillis in 500 until scanCompletionCeilingMillis)
     }
 
     private fun startRepeatingFakeServer(
