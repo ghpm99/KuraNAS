@@ -32,7 +32,7 @@ import javax.inject.Inject
 class MainActivity : ComponentActivity() {
 
     private val requestNotifications =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* nada a fazer */ }
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> }
 
     @Inject
     lateinit var appearanceRepository: AppearanceRepository
