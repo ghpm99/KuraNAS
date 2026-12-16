@@ -43,6 +43,10 @@ class VideoPlayerViewModel @Inject constructor(
     private var progressReportingJob: Job? = null
     private var progressReader: (() -> PlayerProgress)? = null
     private var playlistVideoIds: List<String> = emptyList()
+    private val streamFallback = VideoStreamFallbackSequence()
+
+    var streamOffsetMs: Long = 0L
+        private set
 
     private val navigationAvailabilityState = MutableStateFlow(VideoNavigationAvailability())
     val navigationAvailability: StateFlow<VideoNavigationAvailability> = navigationAvailabilityState.asStateFlow()
@@ -60,6 +64,7 @@ class VideoPlayerViewModel @Inject constructor(
         currentPlaylistId = null
         playlistVideoIds = emptyList()
         navigationErrorState.value = null
+        resetStreamFallback()
         val streamUrl = repository.streamUrl(videoId)
         val session = startPlaybackSession(videoId, playlistId)
         if (session == null) {
@@ -68,6 +73,25 @@ class VideoPlayerViewModel @Inject constructor(
         }
         applySession(session)
         return VideoPlayerStart(streamUrl, savedPositionMs(session))
+    }
+
+    /**
+     * Pede o mesmo vídeo no próximo formato da sequência (remux, depois transcode), retomando na
+     * posição atual ([positionInStreamMs] dentro do stream, somada ao deslocamento do stream).
+     * Devolve null quando não há mais alternativa para [errorCode].
+     */
+    suspend fun fallbackStart(errorCode: Int, positionInStreamMs: Long): VideoPlayerStart? {
+        val videoId = currentVideoIdState.value ?: return null
+        val nextKind = streamFallback.advanceAfterFailure(errorCode) ?: return null
+        val absolutePositionMs = streamOffsetMs + positionInStreamMs.coerceAtLeast(0L)
+        streamOffsetMs = absolutePositionMs
+        val streamUrl = repository.reencodedStreamUrl(videoId, nextKind, millisToSeconds(absolutePositionMs))
+        return VideoPlayerStart(streamUrl, startPositionMs = 0L)
+    }
+
+    private fun resetStreamFallback() {
+        streamFallback.reset()
+        streamOffsetMs = 0L
     }
 
     private suspend fun startPlaybackSession(videoId: String, playlistId: Int?): PlaybackSessionDto? {
@@ -93,6 +117,7 @@ class VideoPlayerViewModel @Inject constructor(
                     applySession(shift.data)
                     if (currentVideoIdState.value == previousVideoId) return@launch
                     val destinationId = currentVideoIdState.value ?: return@launch
+                    resetStreamFallback()
                     mediaChangeChannel.send(
                         VideoPlayerStart(
                             streamUrl = repository.streamUrl(destinationId),
@@ -160,7 +185,7 @@ class VideoPlayerViewModel @Inject constructor(
             repository.updatePlaybackState(
                 videoId = videoId,
                 playlistId = currentPlaylistId,
-                currentTimeSeconds = millisToSeconds(progress.positionMs),
+                currentTimeSeconds = millisToSeconds(streamOffsetMs + progress.positionMs),
                 durationSeconds = progress.durationMs.takeIf { it > 0 }?.let(::millisToSeconds),
                 isPaused = !progress.isPlaying,
             )

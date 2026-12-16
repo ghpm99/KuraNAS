@@ -20,6 +20,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +38,7 @@ import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import kotlinx.coroutines.launch
 import com.kuranas.android.R
 import com.kuranas.android.feature.files.ui.FileStarButton
 import com.kuranas.android.feature.files.ui.FileStarErrorHost
@@ -49,6 +51,7 @@ fun VideoPlayerScreen(
     viewModel: VideoPlayerViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val player = remember { playerFallingBackToSoftwareDecoder(context) }
     var playbackError by remember { mutableStateOf<VideoPlaybackErrorMessage?>(null) }
 
@@ -56,7 +59,15 @@ fun VideoPlayerScreen(
         val listener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
                 val rejection = error.cause as? HttpDataSource.InvalidResponseCodeException
-                playbackError = describePlaybackError(error.errorCode, rejection?.responseBody)
+                scope.launch {
+                    val fallback = viewModel.fallbackStart(error.errorCode, player.currentPosition)
+                    if (fallback == null) {
+                        playbackError = describePlaybackError(error.errorCode, rejection?.responseBody)
+                        return@launch
+                    }
+                    playbackError = null
+                    player.startPlaying(fallback)
+                }
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -79,10 +90,7 @@ fun VideoPlayerScreen(
 
     LaunchedEffect(videoId, playlistId) {
         playbackError = null
-        val start = viewModel.openVideo(videoId, playlistId)
-        player.setMediaItem(MediaItem.fromUri(start.streamUrl), start.startPositionMs)
-        player.prepare()
-        player.play()
+        player.startPlaying(viewModel.openVideo(videoId, playlistId))
     }
 
     val navigationAvailability by viewModel.navigationAvailability.collectAsState()
@@ -93,9 +101,7 @@ fun VideoPlayerScreen(
     LaunchedEffect(viewModel) {
         viewModel.mediaChanges.collect { start ->
             playbackError = null
-            player.setMediaItem(MediaItem.fromUri(start.streamUrl), start.startPositionMs)
-            player.prepare()
-            player.play()
+            player.startPlaying(start)
         }
     }
 
@@ -147,6 +153,12 @@ fun VideoPlayerScreen(
             }
         }
     }
+}
+
+private fun Player.startPlaying(start: VideoPlayerStart) {
+    setMediaItem(MediaItem.fromUri(start.streamUrl), start.startPositionMs)
+    prepare()
+    play()
 }
 
 private fun Player.toPlayerProgress() = PlayerProgress(

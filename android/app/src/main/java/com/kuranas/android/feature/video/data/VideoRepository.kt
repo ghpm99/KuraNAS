@@ -11,6 +11,7 @@ import dagger.Provides
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.flow.first
 import retrofit2.Retrofit
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -60,6 +61,13 @@ class VideoRepository @Inject constructor(
     suspend fun streamUrl(videoId: String): String {
         val base = serverStore.serverUrl.first() ?: ""
         return "$base/api/v1/files/video-stream/$videoId"
+    }
+
+    suspend fun reencodedStreamUrl(videoId: String, kind: VideoStreamKind, startSeconds: Double): String {
+        val routeSegment = kind.routeSegment ?: return streamUrl(videoId)
+        val base = serverStore.serverUrl.first() ?: ""
+        val startQuery = if (startSeconds > 0) "?start=" + String.format(Locale.US, "%.3f", startSeconds) else ""
+        return "$base/api/v1/video/stream/$videoId/$routeSegment$startQuery"
     }
 
     suspend fun thumbnailUrl(videoId: String): String {

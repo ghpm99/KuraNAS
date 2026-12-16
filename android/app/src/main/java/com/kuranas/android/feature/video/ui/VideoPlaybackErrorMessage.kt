@@ -22,22 +22,17 @@ fun describePlaybackError(errorCode: Int, responseBody: ByteArray?): VideoPlayba
         fallbackResId = fallbackResIdFor(errorCode),
     )
 
-private fun fallbackResIdFor(errorCode: Int): Int = when (errorCode) {
+private fun fallbackResIdFor(errorCode: Int): Int = when {
+    isFormatFailureCode(errorCode) -> R.string.video_player_error_format
+    errorCode in NETWORK_FAILURE_CODES -> R.string.video_player_error_network
+    else -> R.string.video_player_error_generic
+}
+
+private val NETWORK_FAILURE_CODES = setOf(
     PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
     PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
     PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
-    -> R.string.video_player_error_network
-
-    PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
-    PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED,
-    PlaybackException.ERROR_CODE_DECODING_FAILED,
-    PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
-    PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
-    PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED,
-    -> R.string.video_player_error_format
-
-    else -> R.string.video_player_error_generic
-}
+)
 
 private fun serverMessageFrom(responseBody: ByteArray): String? = runCatching {
     Json.parseToJsonElement(responseBody.decodeToString()).jsonObject["error"]?.jsonPrimitive?.content

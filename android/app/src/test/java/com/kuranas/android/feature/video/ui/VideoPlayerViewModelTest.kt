@@ -11,6 +11,8 @@ import com.kuranas.android.feature.video.data.VideoItemDto
 import com.kuranas.android.feature.video.data.VideoPlaylistDto
 import com.kuranas.android.feature.video.data.VideoPlaylistItemDto
 import com.kuranas.android.feature.video.data.VideoRepository
+import androidx.media3.common.PlaybackException
+import com.kuranas.android.feature.video.data.VideoStreamKind
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -27,6 +29,7 @@ import org.junit.After
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -386,5 +389,47 @@ class VideoPlayerViewModelTest {
         settle()
 
         coVerify(exactly = 0) { repository.nextVideo() }
+    }
+
+    @Test
+    fun `format failure reopens the same position on the remux stream then on transcode then gives up`() = runTest {
+        givenStartSucceeds(currentTimeSeconds = 0.0)
+        coEvery { repository.reencodedStreamUrl(videoId, VideoStreamKind.Remux, 12.0) } returns "http://nas/remux/42?start=12.000"
+        coEvery { repository.reencodedStreamUrl(videoId, VideoStreamKind.Transcode, 15.0) } returns "http://nas/transcode/42?start=15.000"
+        val viewModel = openedViewModel()
+        val decodingFailed = PlaybackException.ERROR_CODE_DECODING_FAILED
+
+        val remux = viewModel.fallbackStart(decodingFailed, positionInStreamMs = 12_000)
+        val transcode = viewModel.fallbackStart(decodingFailed, positionInStreamMs = 3_000)
+        val exhausted = viewModel.fallbackStart(decodingFailed, positionInStreamMs = 3_000)
+
+        assertEquals("http://nas/remux/42?start=12.000", remux?.streamUrl)
+        assertEquals("http://nas/transcode/42?start=15.000", transcode?.streamUrl)
+        assertNull(exhausted)
+        assertEquals(15_000L, viewModel.streamOffsetMs)
+    }
+
+    @Test
+    fun `non format failure does not trigger any fallback`() = runTest {
+        givenStartSucceeds(currentTimeSeconds = 0.0)
+        val viewModel = openedViewModel()
+
+        val fallback = viewModel.fallbackStart(PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, 1_000)
+
+        assertNull(fallback)
+        assertEquals(0L, viewModel.streamOffsetMs)
+    }
+
+    @Test
+    fun `progress after a fallback is reported relative to the whole video`() = runTest {
+        givenStartSucceeds(currentTimeSeconds = 0.0)
+        coEvery { repository.reencodedStreamUrl(any(), any(), any()) } returns "http://nas/remux/42"
+        val viewModel = openedViewModel()
+        viewModel.fallbackStart(PlaybackException.ERROR_CODE_DECODING_FAILED, positionInStreamMs = 10_000)
+
+        viewModel.reportProgressNow(PlayerProgress(positionMs = 5_000, durationMs = 0, isPlaying = true))
+        settle()
+
+        coVerify { repository.updatePlaybackState(videoId, any(), 15.0, null, false) }
     }
 }
