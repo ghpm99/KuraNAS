@@ -10,6 +10,7 @@ import VaultSessionProvider from './VaultSessionProvider';
 import VaultSetupFlow from './VaultSetupFlow';
 import VaultUnavailable from './VaultUnavailable';
 import VaultUnlockedView from './VaultUnlockedView';
+import useVaultItemEditor from './useVaultItemEditor';
 import { useVaultSession } from './vaultSessionContext';
 import useVaultStatus from './useVaultStatus';
 
@@ -18,6 +19,7 @@ const VaultScreenContent = () => {
     const { sessionToken } = useVaultSession();
     const { status, isLoading, isUnavailable, isError, errorMessage, retry } = useVaultStatus();
     const [isSettingUp, setIsSettingUp] = useState(false);
+    const itemEditor = useVaultItemEditor();
 
     const renderBody = () => {
         if (isLoading) return <CircularProgress size={20} aria-label={t('VAULT_LOADING')} />;
@@ -36,7 +38,7 @@ const VaultScreenContent = () => {
             return <VaultNotConfigured onStartSetup={() => setIsSettingUp(true)} />;
         }
         if (!sessionToken) return <VaultLockedPanel lockedUntil={status.locked_until} />;
-        return <VaultUnlockedView />;
+        return <VaultUnlockedView editor={itemEditor} />;
     };
 
     return (

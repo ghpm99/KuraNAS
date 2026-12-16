@@ -1,0 +1,23 @@
+.fields {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-top: 8px;
+}
+
+.generator {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(var(--app-color-ink-rgb), 0.08);
+    background: rgba(var(--app-color-ink-rgb), 0.03);
+}
+
+.generatedPassword {
+    font-family: monospace;
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+    user-select: all;
+}

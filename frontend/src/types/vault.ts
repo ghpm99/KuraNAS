@@ -1,3 +1,5 @@
+import type { Pagination } from '@/types/pagination';
+
 export type VaultStatusDto = {
     configured: boolean;
     unlocked: boolean;
@@ -30,4 +32,28 @@ export type VaultUnlockFailure = {
     message?: string;
     remainingAttempts?: number;
     lockedUntil?: string;
+};
+
+export type VaultItemDto = {
+    id: number;
+    title: string;
+    username: string;
+    url: string;
+    notes: string;
+    created_at: string;
+    updated_at: string;
+};
+
+export type VaultItemsPage = Pagination<VaultItemDto>;
+
+export type VaultItemInput = {
+    title: string;
+    username: string;
+    password?: string;
+    url: string;
+    notes: string;
+};
+
+export type VaultItemPasswordDto = {
+    password: string;
 };

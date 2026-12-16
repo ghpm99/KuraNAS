@@ -1,5 +1,9 @@
 import { apiBase } from '@/service';
 import type {
+    VaultItemDto,
+    VaultItemInput,
+    VaultItemPasswordDto,
+    VaultItemsPage,
     VaultSessionDto,
     VaultSetupConfirmationDto,
     VaultSetupDto,
@@ -8,6 +12,27 @@ import type {
 } from '@/types/vault';
 
 export const vaultSessionHeader = 'X-KuraNAS-Vault-Session';
+const vaultSessionExpiresAtHeader = 'x-kuranas-vault-session-expires-at';
+
+export type VaultResponse<TData> = {
+    data: TData;
+    sessionExpiresAt?: string;
+};
+
+const readSessionExpiresAt = (headers: unknown): string | undefined => {
+    const headerValue = (headers as Record<string, unknown> | undefined)?.[
+        vaultSessionExpiresAtHeader
+    ];
+    return typeof headerValue === 'string' && headerValue !== '' ? headerValue : undefined;
+};
+
+const toVaultResponse = <TData>(response: {
+    data: TData;
+    headers?: unknown;
+}): VaultResponse<TData> => ({
+    data: response.data,
+    sessionExpiresAt: readSessionExpiresAt(response.headers),
+});
 
 const buildSessionConfig = (sessionToken?: string) =>
     sessionToken ? { headers: { [vaultSessionHeader]: sessionToken } } : undefined;
@@ -35,6 +60,20 @@ const isVaultSession = (payload: unknown): payload is VaultSessionDto =>
 const isVaultSetupConfirmation = (payload: unknown): payload is VaultSetupConfirmationDto =>
     isVaultSession(payload) &&
     isStringArray((payload as { recovery_codes?: unknown }).recovery_codes);
+
+const isVaultItem = (payload: unknown): payload is VaultItemDto =>
+    isRecord(payload) && typeof payload.id === 'number' && typeof payload.title === 'string';
+
+const isVaultItemsPage = (payload: unknown): payload is VaultItemsPage =>
+    isRecord(payload) &&
+    Array.isArray(payload.items) &&
+    payload.items.every(isVaultItem) &&
+    isRecord(payload.pagination) &&
+    typeof payload.pagination.has_next === 'boolean' &&
+    typeof payload.pagination.page === 'number';
+
+const isVaultItemPassword = (payload: unknown): payload is VaultItemPasswordDto =>
+    isRecord(payload) && typeof payload.password === 'string';
 
 const requireShape = <TData>(
     payload: unknown,
@@ -89,4 +128,68 @@ export const unlockVault = async (
 
 export const lockVault = async (sessionToken: string): Promise<void> => {
     await apiBase.post('/vault/lock', undefined, buildSessionConfig(sessionToken));
+};
+
+export const listVaultItems = async (
+    searchText: string,
+    page: number,
+    pageSize: number,
+    sessionToken: string
+): Promise<VaultResponse<VaultItemsPage>> => {
+    const response = await apiBase.get<VaultItemsPage>('/vault/items', {
+        params: { q: searchText, page, page_size: pageSize },
+        ...buildSessionConfig(sessionToken),
+    });
+    requireShape(response.data, isVaultItemsPage, 'invalid vault items response');
+    return toVaultResponse(response);
+};
+
+export const getVaultItemPassword = async (
+    itemId: number,
+    sessionToken: string
+): Promise<VaultResponse<VaultItemPasswordDto>> => {
+    const response = await apiBase.get<VaultItemPasswordDto>(
+        `/vault/items/${itemId}/password`,
+        buildSessionConfig(sessionToken)
+    );
+    requireShape(response.data, isVaultItemPassword, 'invalid vault password response');
+    return toVaultResponse(response);
+};
+
+export const createVaultItem = async (
+    itemInput: VaultItemInput,
+    sessionToken: string
+): Promise<VaultResponse<VaultItemDto>> => {
+    const response = await apiBase.post<VaultItemDto>(
+        '/vault/items',
+        itemInput,
+        buildSessionConfig(sessionToken)
+    );
+    requireShape(response.data, isVaultItem, 'invalid vault item response');
+    return toVaultResponse(response);
+};
+
+export const updateVaultItem = async (
+    itemId: number,
+    itemInput: VaultItemInput,
+    sessionToken: string
+): Promise<VaultResponse<VaultItemDto>> => {
+    const response = await apiBase.put<VaultItemDto>(
+        `/vault/items/${itemId}`,
+        itemInput,
+        buildSessionConfig(sessionToken)
+    );
+    requireShape(response.data, isVaultItem, 'invalid vault item response');
+    return toVaultResponse(response);
+};
+
+export const deleteVaultItem = async (
+    itemId: number,
+    sessionToken: string
+): Promise<VaultResponse<void>> => {
+    const response = await apiBase.delete(
+        `/vault/items/${itemId}`,
+        buildSessionConfig(sessionToken)
+    );
+    return toVaultResponse({ data: undefined, headers: response.headers });
 };

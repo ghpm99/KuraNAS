@@ -25,10 +25,17 @@ const sessionPayload = {
     session_expires_at: '2026-12-16T12:05:00Z',
 };
 
+const emptyItemsPage = {
+    data: { items: [], pagination: { page: 1, page_size: 50, has_next: false, has_prev: false } },
+    headers: {},
+};
+
 const answerStatus = (statusResponse: unknown) => {
-    mockGet.mockImplementation((url: string) =>
-        url === '/vault/status' ? statusResponse : Promise.reject(new Error('unexpected url'))
-    );
+    mockGet.mockImplementation((url: string) => {
+        if (url === '/vault/status') return statusResponse;
+        if (url === '/vault/items') return Promise.resolve(emptyItemsPage);
+        return Promise.reject(new Error('unexpected url'));
+    });
 };
 
 describe('VaultScreen', () => {
