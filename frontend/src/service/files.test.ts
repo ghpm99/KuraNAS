@@ -38,6 +38,7 @@ import {
     deleteFile,
     getFileDownloadUrl,
     getFilesZipDownloadUrl,
+    getFilesZipDownloadSummary,
 } from './files';
 
 const mockedApi = apiBase as unknown as {
@@ -593,5 +594,26 @@ describe('service/files', () => {
     it('builds the zip download url from the selected ids', () => {
         expect(getFilesZipDownloadUrl([1, 2, 3])).toBe('/api/v1/files/download-zip?ids=1,2,3');
         expect(mockedApi.get).not.toHaveBeenCalled();
+    });
+});
+
+describe('getFilesZipDownloadSummary', () => {
+    const mockedApi = apiBase as unknown as { get: jest.Mock };
+
+    it('sends the ids joined by comma and maps the response', async () => {
+        mockedApi.get.mockResolvedValue({ data: { file_count: 7, total_size_bytes: 132541 } });
+
+        const summary = await getFilesZipDownloadSummary([1, 2]);
+
+        expect(mockedApi.get).toHaveBeenCalledWith('/files/download-zip/summary', {
+            params: { ids: '1,2' },
+        });
+        expect(summary).toEqual({ fileCount: 7, totalSizeBytes: 132541 });
+    });
+
+    it('throws when the response shape is invalid', async () => {
+        mockedApi.get.mockResolvedValue({ data: { file_count: '7' } });
+
+        await expect(getFilesZipDownloadSummary([1])).rejects.toThrow();
     });
 });

@@ -3291,5 +3291,9 @@
 	"DEPENDENCY_CONFIGURE_YTDLP": "Set up yt-dlp",
 	"DEPENDENCY_CONFIGURE_OLLAMA": "Set up local AI",
 	"DEPENDENCY_LIST_EMPTY": "No external dependencies to show.",
-	"ERROR_DEPENDENCIES_STATUS": "Failed to check the external dependencies."
+	"ERROR_DEPENDENCIES_STATUS": "Failed to check the external dependencies.",
+	"FILES_ZIP_CONFIRM_TITLE": "Download as zip?",
+	"FILES_ZIP_CONFIRM_MESSAGE": "{{count}} files ({{size}}) will be zipped. The download may take a while.",
+	"FILES_ZIP_CONFIRM_ACTION": "Download",
+	"ERROR_DOWNLOAD_FAILED": "Download failed."
 }

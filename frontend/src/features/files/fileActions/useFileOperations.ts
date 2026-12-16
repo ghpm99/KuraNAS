@@ -1,8 +1,15 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import { useSnackbar } from 'notistack';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import useFile, { type FileData } from '@/features/files/providers/fileProvider/fileContext';
-import { getFileDownloadUrl, getFilesZipDownloadUrl } from '@/service/files';
+import {
+    getFileDownloadUrl,
+    getFilesZipDownloadSummary,
+    getFilesZipDownloadUrl,
+} from '@/service/files';
+import { FileType } from '@/utils';
+import { isLargeZipDownload } from './zipDownloadConfirmation/isLargeZipDownload';
+import { useZipDownloadConfirmation } from './zipDownloadConfirmation/zipDownloadConfirmationContext';
 import { triggerBrowserDownload } from '@/service/browserDownload';
 import type { FolderPickerResult } from '@/components/folderPicker/folderPicker';
 import { useBulkOutcomeNotifier, type OutcomeMessages } from '@/shared/bulk/useBulkOutcomeNotifier';
@@ -51,6 +58,8 @@ export const useFileOperations = () => {
     const { enqueueSnackbar } = useSnackbar();
 
     const notifyBulkOutcome = useBulkOutcomeNotifier();
+    const { confirmLargeZip } = useZipDownloadConfirmation();
+    const isSummaryInFlightRef = useRef(false);
 
     const notifyOutcome = useCallback(
         (outcome: BulkOutcome, messages: OutcomeMessages) =>
@@ -144,15 +153,35 @@ export const useFileOperations = () => {
         [setFilesStarred, notifyOutcome]
     );
 
-    const downloadFiles = useCallback((files: FileData[]) => {
-        const [firstFile] = files;
-        if (!firstFile) return;
-        if (files.length === 1) {
-            triggerBrowserDownload(getFileDownloadUrl(firstFile.id), firstFile.name);
-            return;
-        }
-        triggerBrowserDownload(getFilesZipDownloadUrl(files.map((file) => file.id)));
-    }, []);
+    const downloadFiles = useCallback(
+        async (files: FileData[]): Promise<void> => {
+            const [firstFile] = files;
+            if (!firstFile) return;
+            const isSingleFolder = files.length === 1 && firstFile.type === FileType.Directory;
+            if (files.length === 1 && !isSingleFolder) {
+                triggerBrowserDownload(getFileDownloadUrl(firstFile.id), firstFile.name);
+                return;
+            }
+            if (isSummaryInFlightRef.current) return;
+            isSummaryInFlightRef.current = true;
+            try {
+                const summary = await getFilesZipDownloadSummary(files.map((file) => file.id));
+                if (isLargeZipDownload(summary) && !(await confirmLargeZip(summary))) return;
+                if (isSingleFolder) {
+                    triggerBrowserDownload(getFileDownloadUrl(firstFile.id), firstFile.name);
+                    return;
+                }
+                triggerBrowserDownload(getFilesZipDownloadUrl(files.map((file) => file.id)));
+            } catch (error) {
+                enqueueSnackbar(extractBackendErrorMessage(error) ?? t('ERROR_DOWNLOAD_FAILED'), {
+                    variant: 'error',
+                });
+            } finally {
+                isSummaryInFlightRef.current = false;
+            }
+        },
+        [confirmLargeZip, enqueueSnackbar, t]
+    );
 
     const copyPaths = useCallback(
         async (files: FileData[]) => {

@@ -10,6 +10,10 @@ const mockTriggerBrowserDownload = jest.fn();
 jest.mock('notistack', () => ({
     useSnackbar: () => ({ enqueueSnackbar: mockEnqueueSnackbar }),
 }));
+jest.mock('@/service/files', () => ({
+    ...jest.requireActual('@/service/files'),
+    getFilesZipDownloadSummary: () => Promise.resolve({ fileCount: 3, totalSizeBytes: 10 }),
+}));
 jest.mock('@/service/browserDownload', () => ({
     triggerBrowserDownload: (...args: unknown[]) => mockTriggerBrowserDownload(...args),
 }));
@@ -73,11 +77,13 @@ describe('FileSelectionToolbar', () => {
         expect(screen.queryByText('RENAME')).toBeNull();
     });
 
-    it('downloads a single file by url and several files as one zip', () => {
+    it('downloads several files as one zip', async () => {
         renderToolbar();
         fireEvent.click(screen.getByText('DOWNLOAD'));
-        expect(mockTriggerBrowserDownload).toHaveBeenCalledWith(
-            expect.stringContaining('download-zip?ids=1,2,3')
+        await waitFor(() =>
+            expect(mockTriggerBrowserDownload).toHaveBeenCalledWith(
+                expect.stringContaining('download-zip?ids=1,2,3')
+            )
         );
     });
 

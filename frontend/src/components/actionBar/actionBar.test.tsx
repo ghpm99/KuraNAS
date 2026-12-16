@@ -9,6 +9,11 @@ const mockNavigate = jest.fn();
 const mockEnqueueSnackbar = jest.fn();
 const mockUploadEntries = jest.fn();
 
+jest.mock('@/service/files', () => ({
+    ...jest.requireActual('@/service/files'),
+    getFilesZipDownloadSummary: () => Promise.resolve({ fileCount: 4, totalSizeBytes: 10 }),
+}));
+
 jest.mock('@/features/files/upload/useUploadToCurrentFolder', () => ({
     __esModule: true,
     default: () => ({ uploadEntries: mockUploadEntries }),
@@ -753,7 +758,7 @@ describe('components/actionBar', () => {
         clickSpy.mockRestore();
     });
 
-    it('offers the download action for folders too', () => {
+    it('offers the download action for folders too', async () => {
         const clickSpy = jest
             .spyOn(HTMLAnchorElement.prototype, 'click')
             .mockImplementation(() => undefined);
@@ -772,6 +777,7 @@ describe('components/actionBar', () => {
         render(<ActionBar />);
         fireEvent.click(screen.getByRole('button', { name: 'DOWNLOAD' }));
 
+        await waitFor(() => expect(clickSpy).toHaveBeenCalled());
         const clickedAnchor = clickSpy.mock.contexts[0] as HTMLAnchorElement;
         expect(clickedAnchor.href).toContain('/api/v1/files/download/12');
         clickSpy.mockRestore();

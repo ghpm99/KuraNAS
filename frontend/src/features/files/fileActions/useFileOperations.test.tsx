@@ -4,6 +4,8 @@ import useFileOperations from './useFileOperations';
 
 const mockEnqueueSnackbar = jest.fn();
 const mockTriggerBrowserDownload = jest.fn();
+const mockGetSummary = jest.fn();
+const mockConfirmLargeZip = jest.fn();
 const mockFileContext = {
     moveFile: jest.fn(),
     copyFile: jest.fn(),
@@ -14,6 +16,15 @@ const mockFileContext = {
 
 jest.mock('notistack', () => ({
     useSnackbar: () => ({ enqueueSnackbar: mockEnqueueSnackbar }),
+}));
+jest.mock('@/service/files', () => ({
+    ...jest.requireActual('@/service/files'),
+    getFilesZipDownloadSummary: (...args: unknown[]) => mockGetSummary(...args),
+}));
+jest.mock('./zipDownloadConfirmation/zipDownloadConfirmationContext', () => ({
+    useZipDownloadConfirmation: () => ({
+        confirmLargeZip: (...args: unknown[]) => mockConfirmLargeZip(...args),
+    }),
 }));
 jest.mock('@/service/browserDownload', () => ({
     triggerBrowserDownload: (...args: unknown[]) => mockTriggerBrowserDownload(...args),
@@ -35,7 +46,9 @@ const files = [1, 2, 3].map((id) => createTestFile(id));
 describe('useFileOperations', () => {
     beforeEach(() => {
         jest.clearAllMocks();
-        Object.values(mockFileContext).forEach((operation) => operation.mockResolvedValue(undefined));
+        Object.values(mockFileContext).forEach((operation) =>
+            operation.mockResolvedValue(undefined)
+        );
     });
 
     it('reports one success summary with the count when every delete works', async () => {
@@ -98,23 +111,31 @@ describe('useFileOperations', () => {
     it('reports a single failure with the backend message or the fallback key', async () => {
         const { result } = renderHook(() => useFileOperations());
 
-        mockFileContext.moveFile.mockRejectedValueOnce({ response: { data: { error: 'Destino inválido' } } });
+        mockFileContext.moveFile.mockRejectedValueOnce({
+            response: { data: { error: 'Destino inválido' } },
+        });
         await act(async () => {
             await result.current.moveFiles([files[0]!], { folderId: 9 });
         });
-        expect(mockEnqueueSnackbar).toHaveBeenLastCalledWith('Destino inválido', { variant: 'error' });
+        expect(mockEnqueueSnackbar).toHaveBeenLastCalledWith('Destino inválido', {
+            variant: 'error',
+        });
         expect(mockFileContext.moveFile).toHaveBeenCalledWith(1, 9, undefined);
 
         mockFileContext.copyFile.mockRejectedValueOnce(new Error('network'));
         await act(async () => {
             await result.current.copyFiles([files[0]!], { path: '/dest' });
         });
-        expect(mockEnqueueSnackbar).toHaveBeenLastCalledWith('ERROR_COPY_FAILED', { variant: 'error' });
+        expect(mockEnqueueSnackbar).toHaveBeenLastCalledWith('ERROR_COPY_FAILED', {
+            variant: 'error',
+        });
         expect(mockFileContext.copyFile).toHaveBeenCalledWith(1, undefined, '/dest');
     });
 
     it('reports an all-failed summary with the failure count', async () => {
-        mockFileContext.moveFile.mockRejectedValue({ response: { data: { error: 'Sem permissão' } } });
+        mockFileContext.moveFile.mockRejectedValue({
+            response: { data: { error: 'Sem permissão' } },
+        });
         const { result } = renderHook(() => useFileOperations());
 
         await act(async () => {
@@ -135,13 +156,19 @@ describe('useFileOperations', () => {
         });
 
         expect(mockFileContext.renameFile).toHaveBeenCalledWith(1, 'novo.txt');
-        expect(mockEnqueueSnackbar).toHaveBeenCalledWith('ACTION_RENAME_SUCCESS', { variant: 'success' });
+        expect(mockEnqueueSnackbar).toHaveBeenCalledWith('ACTION_RENAME_SUCCESS', {
+            variant: 'success',
+        });
     });
 
     it('favorites every selected file with one call when the selection is mixed', async () => {
         mockFileContext.setFilesStarred.mockResolvedValue([1, 2, 3]);
         const { result } = renderHook(() => useFileOperations());
-        const mixedFiles = [createTestFile(1, { starred: true }), createTestFile(2), createTestFile(3)];
+        const mixedFiles = [
+            createTestFile(1, { starred: true }),
+            createTestFile(2),
+            createTestFile(3),
+        ];
 
         let outcome: Awaited<ReturnType<typeof result.current.toggleFavorites>> | undefined;
         await act(async () => {
@@ -160,7 +187,10 @@ describe('useFileOperations', () => {
     it('unfavorites every selected file when all are already starred', async () => {
         mockFileContext.setFilesStarred.mockResolvedValue([1, 2]);
         const { result } = renderHook(() => useFileOperations());
-        const starredFiles = [createTestFile(1, { starred: true }), createTestFile(2, { starred: true })];
+        const starredFiles = [
+            createTestFile(1, { starred: true }),
+            createTestFile(2, { starred: true }),
+        ];
 
         await act(async () => {
             await result.current.toggleFavorites(starredFiles);
@@ -211,22 +241,121 @@ describe('useFileOperations', () => {
         expect(mockEnqueueSnackbar).not.toHaveBeenCalled();
     });
 
-    it('downloads one file by its url and several as a zip', () => {
-        const { result } = renderHook(() => useFileOperations());
+    describe('downloadFiles', () => {
+        const folder = createTestFile(9, { type: 1, name: 'photos' });
+        const smallSummary = { fileCount: 3, totalSizeBytes: 100 };
+        const largeSummary = { fileCount: 3, totalSizeBytes: 2 * 1024 ** 3 };
 
-        result.current.downloadFiles([]);
-        expect(mockTriggerBrowserDownload).not.toHaveBeenCalled();
+        it('does nothing for an empty list', async () => {
+            const { result } = renderHook(() => useFileOperations());
 
-        result.current.downloadFiles([files[0]!]);
-        expect(mockTriggerBrowserDownload).toHaveBeenLastCalledWith(
-            expect.stringContaining('/files/download/1'),
-            'file-1.txt'
-        );
+            await act(async () => result.current.downloadFiles([]));
 
-        result.current.downloadFiles(files);
-        expect(mockTriggerBrowserDownload).toHaveBeenLastCalledWith(
-            expect.stringContaining('1,2,3')
-        );
+            expect(mockTriggerBrowserDownload).not.toHaveBeenCalled();
+            expect(mockGetSummary).not.toHaveBeenCalled();
+        });
+
+        it('downloads a single regular file directly without asking for a summary', async () => {
+            const { result } = renderHook(() => useFileOperations());
+
+            await act(async () => result.current.downloadFiles([files[0]!]));
+
+            expect(mockGetSummary).not.toHaveBeenCalled();
+            expect(mockTriggerBrowserDownload).toHaveBeenCalledWith(
+                expect.stringContaining('/files/download/1'),
+                'file-1.txt'
+            );
+        });
+
+        it('downloads a small single folder through its url after the summary', async () => {
+            mockGetSummary.mockResolvedValue(smallSummary);
+            const { result } = renderHook(() => useFileOperations());
+
+            await act(async () => result.current.downloadFiles([folder]));
+
+            expect(mockGetSummary).toHaveBeenCalledWith([9]);
+            expect(mockTriggerBrowserDownload).toHaveBeenCalledWith(
+                expect.stringContaining('/files/download/9'),
+                'photos'
+            );
+        });
+
+        it('downloads several small files as a zip', async () => {
+            mockGetSummary.mockResolvedValue(smallSummary);
+            const { result } = renderHook(() => useFileOperations());
+
+            await act(async () => result.current.downloadFiles(files));
+
+            expect(mockConfirmLargeZip).not.toHaveBeenCalled();
+            expect(mockTriggerBrowserDownload).toHaveBeenCalledWith(
+                expect.stringContaining('1,2,3')
+            );
+        });
+
+        it('downloads a large zip only after the user confirms', async () => {
+            mockGetSummary.mockResolvedValue(largeSummary);
+            mockConfirmLargeZip.mockResolvedValue(true);
+            const { result } = renderHook(() => useFileOperations());
+
+            await act(async () => result.current.downloadFiles(files));
+
+            expect(mockConfirmLargeZip).toHaveBeenCalledWith(largeSummary);
+            expect(mockTriggerBrowserDownload).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not download a large zip when the user cancels', async () => {
+            mockGetSummary.mockResolvedValue(largeSummary);
+            mockConfirmLargeZip.mockResolvedValue(false);
+            const { result } = renderHook(() => useFileOperations());
+
+            await act(async () => result.current.downloadFiles(files));
+
+            expect(mockTriggerBrowserDownload).not.toHaveBeenCalled();
+        });
+
+        it('shows the server message and does not download when the summary fails', async () => {
+            mockGetSummary.mockRejectedValue({ response: { data: { error: 'not found' } } });
+            const { result } = renderHook(() => useFileOperations());
+
+            await act(async () => result.current.downloadFiles(files));
+
+            expect(mockEnqueueSnackbar).toHaveBeenCalledWith('not found', { variant: 'error' });
+            expect(mockTriggerBrowserDownload).not.toHaveBeenCalled();
+        });
+
+        it('falls back to the generic message when the failure has no server message', async () => {
+            mockGetSummary.mockRejectedValue(new Error('network'));
+            const { result } = renderHook(() => useFileOperations());
+
+            await act(async () => result.current.downloadFiles(files));
+
+            expect(mockEnqueueSnackbar).toHaveBeenCalledWith('ERROR_DOWNLOAD_FAILED', {
+                variant: 'error',
+            });
+        });
+
+        it('ignores a second call while the summary is pending', async () => {
+            let resolveSummary!: (summary: typeof smallSummary) => void;
+            mockGetSummary.mockReturnValue(
+                new Promise((resolve) => {
+                    resolveSummary = resolve;
+                })
+            );
+            const { result } = renderHook(() => useFileOperations());
+
+            let firstCall!: Promise<void>;
+            await act(async () => {
+                firstCall = result.current.downloadFiles(files);
+                await result.current.downloadFiles(files);
+            });
+            await act(async () => {
+                resolveSummary(smallSummary);
+                await firstCall;
+            });
+
+            expect(mockGetSummary).toHaveBeenCalledTimes(1);
+            expect(mockTriggerBrowserDownload).toHaveBeenCalledTimes(1);
+        });
     });
 
     it('copies paths when the clipboard is available and reports when it is not', async () => {

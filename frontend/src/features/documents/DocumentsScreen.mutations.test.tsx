@@ -67,6 +67,9 @@ const routeRequests = (listedItems = [buildListItem(1, 'escritura.pdf'), buildLi
         if (url === '/documents') {
             return Promise.resolve({ data: { items: listedItems, pagination } });
         }
+        if (url === '/files/download-zip/summary') {
+            return Promise.resolve({ data: { file_count: 2, total_size_bytes: 10 } });
+        }
         if (url === '/documents/search') {
             return Promise.resolve({ data: { items: [searchResult], pagination } });
         }
@@ -284,8 +287,10 @@ describe('DocumentsScreen item menu and batch (seam)', () => {
         const toolbar = screen.getByRole('toolbar');
         expect(within(toolbar).getByText('FILES_SELECTION_COUNT')).toBeInTheDocument();
         fireEvent.click(within(toolbar).getByRole('button', { name: 'DOWNLOAD' }));
-        expect(mockTriggerBrowserDownload).toHaveBeenCalledWith(
-            expect.stringContaining('/files/download')
+        await waitFor(() =>
+            expect(mockTriggerBrowserDownload).toHaveBeenCalledWith(
+                expect.stringContaining('/files/download')
+            )
         );
 
         fireEvent.click(within(toolbar).getByRole('button', { name: 'DELETE' }));

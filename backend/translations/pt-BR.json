@@ -3291,5 +3291,9 @@
 	"DEPENDENCY_CONFIGURE_YTDLP": "Configurar o yt-dlp",
 	"DEPENDENCY_CONFIGURE_OLLAMA": "Configurar a IA local",
 	"DEPENDENCY_LIST_EMPTY": "Nenhuma dependência externa para mostrar.",
-	"ERROR_DEPENDENCIES_STATUS": "Falha ao verificar as dependências externas."
+	"ERROR_DEPENDENCIES_STATUS": "Falha ao verificar as dependências externas.",
+	"FILES_ZIP_CONFIRM_TITLE": "Baixar em zip?",
+	"FILES_ZIP_CONFIRM_MESSAGE": "Serão compactados {{count}} arquivos ({{size}}). O download pode demorar.",
+	"FILES_ZIP_CONFIRM_ACTION": "Baixar",
+	"ERROR_DOWNLOAD_FAILED": "Não foi possível baixar."
 }

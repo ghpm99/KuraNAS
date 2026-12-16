@@ -369,6 +369,29 @@ export const getFileDownloadUrl = (fileId: number): string =>
 export const getFilesZipDownloadUrl = (fileIds: number[]): string =>
     `${getApiV1BaseUrl()}/files/download-zip?ids=${fileIds.join(',')}`;
 
+export type FilesZipDownloadSummary = {
+    fileCount: number;
+    totalSizeBytes: number;
+};
+
+/**
+ * Fetches how many files and bytes a zip download of the given ids would contain.
+ * Throws when the response does not carry numeric `file_count` and `total_size_bytes`.
+ */
+export const getFilesZipDownloadSummary = async (
+    fileIds: number[]
+): Promise<FilesZipDownloadSummary> => {
+    const response = await apiBase.get<{ file_count: unknown; total_size_bytes: unknown }>(
+        '/files/download-zip/summary',
+        { params: { ids: fileIds.join(',') } }
+    );
+    const { file_count: fileCount, total_size_bytes: totalSizeBytes } = response.data ?? {};
+    if (typeof fileCount !== 'number' || typeof totalSizeBytes !== 'number') {
+        throw new Error('Invalid zip download summary response');
+    }
+    return { fileCount, totalSizeBytes };
+};
+
 export const getPendingImageClassificationCount = async (): Promise<number> => {
     const response = await apiBase.get<{ pending_count: number }>(
         '/files/images/classification/pending-count'

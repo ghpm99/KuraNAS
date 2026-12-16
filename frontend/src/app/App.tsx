@@ -10,6 +10,7 @@ import AutoShutdownBanner from '@/components/layout/AutoShutdownBanner/AutoShutd
 import ConnectionBanner from '@/components/layout/ConnectionBanner/ConnectionBanner';
 import RouteErrorBoundary from '@/components/layout/RouteErrorBoundary/RouteErrorBoundary';
 import RouteFallback from '@/components/layout/RouteFallback/RouteFallback';
+import ZipDownloadConfirmationProvider from '@/features/files/fileActions/zipDownloadConfirmation/ZipDownloadConfirmationProvider';
 import UploadQueueProvider from '@/features/files/upload/uploadQueueProvider';
 import TakeoutUploadQueueProvider from '@/components/takeout/TakeoutUploadQueueProvider';
 
@@ -54,22 +55,24 @@ const VideoPlayerPage = lazy(() => import('@/pages/videoPlayer/videoPlayer'));
 function ShellLayout() {
     return (
         <UploadQueueProvider>
-            <TakeoutUploadQueueProvider>
-                <AppShell
-                    banner={
-                        <>
-                            <ConnectionBanner />
-                            <AutoShutdownBanner />
-                        </>
-                    }
-                >
-                    <RouteErrorBoundary>
-                        <Suspense fallback={<RouteFallback />}>
-                            <Outlet />
-                        </Suspense>
-                    </RouteErrorBoundary>
-                </AppShell>
-            </TakeoutUploadQueueProvider>
+            <ZipDownloadConfirmationProvider>
+                <TakeoutUploadQueueProvider>
+                    <AppShell
+                        banner={
+                            <>
+                                <ConnectionBanner />
+                                <AutoShutdownBanner />
+                            </>
+                        }
+                    >
+                        <RouteErrorBoundary>
+                            <Suspense fallback={<RouteFallback />}>
+                                <Outlet />
+                            </Suspense>
+                        </RouteErrorBoundary>
+                    </AppShell>
+                </TakeoutUploadQueueProvider>
+            </ZipDownloadConfirmationProvider>
         </UploadQueueProvider>
     );
 }
