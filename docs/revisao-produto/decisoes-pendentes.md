@@ -165,4 +165,4 @@ O agente verificou o que pôde no backend local (task 47); o resto exige instala
 
 ## Itens em execução (decisões nos próprios arquivos)
 
-- [23 Cofre de senhas](23-cofre-de-senhas.md): `27-D1` a `27-D3` (na spec 27).
+- 23 Cofre de senhas: `27-D1` a `27-D3` (na spec 27).
