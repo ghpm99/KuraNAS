@@ -24,6 +24,7 @@ func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
 func withMockHTTPClients(t *testing.T, fn roundTripFunc) {
 	t.Helper()
 
+	resetLatestReleaseCache()
 	origAPI := apiHTTPClient
 	origDownload := downloadHTTPClient
 	mockClient := &http.Client{Transport: fn}
@@ -32,6 +33,7 @@ func withMockHTTPClients(t *testing.T, fn roundTripFunc) {
 	t.Cleanup(func() {
 		apiHTTPClient = origAPI
 		downloadHTTPClient = origDownload
+		resetLatestReleaseCache()
 	})
 }
 

@@ -986,6 +986,7 @@
 	"ERROR_VIDEO_PLAYLIST_AUTOMATIC_NOT_DELETABLE": "Automatic playlists cannot be deleted",
 	"ERROR_VIDEO_INVALID_LIMIT": "Invalid video limit",
 	"ERROR_UPDATE_STATUS": "Failed to check for updates.",
+	"ERROR_UPDATE_RATE_LIMITED": "GitHub is temporarily limiting requests from this network. Try checking again within an hour.",
 	"ERROR_UPDATE_APPLY": "Failed to apply update. The current version keeps working.",
 	"ERROR_UPDATE_DISK_FULL": "Could not apply the update: the server is out of disk space. The current version keeps working.",
 	"ERROR_UPDATE_PERMISSION": "Could not apply the update: KuraNAS is not allowed to write to its installation folder. The current version keeps working.",

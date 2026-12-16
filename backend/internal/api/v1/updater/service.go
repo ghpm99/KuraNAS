@@ -2,7 +2,6 @@ package updater
 
 import (
 	"archive/zip"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -219,36 +218,6 @@ func logUpdateRefusal(err error) {
 			return
 		}
 	}
-}
-
-func fetchLatestRelease() (GitHubRelease, error) {
-	req, err := http.NewRequest("GET", githubReleaseURL, nil)
-	if err != nil {
-		return GitHubRelease{}, err
-	}
-	req.Header.Set("Accept", "application/vnd.github.v3+json")
-	req.Header.Set("User-Agent", "KuraNAS-Updater")
-
-	resp, err := apiHTTPClient.Do(req)
-	if err != nil {
-		return GitHubRelease{}, err
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode == http.StatusNotFound {
-		return GitHubRelease{}, errReleaseNotFound
-	}
-
-	if resp.StatusCode != http.StatusOK {
-		return GitHubRelease{}, fmt.Errorf("GitHub API returned status %d", resp.StatusCode)
-	}
-
-	var release GitHubRelease
-	if err := json.NewDecoder(resp.Body).Decode(&release); err != nil {
-		return GitHubRelease{}, err
-	}
-
-	return release, nil
 }
 
 func getAssetName() string {

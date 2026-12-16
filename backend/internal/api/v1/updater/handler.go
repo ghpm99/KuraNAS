@@ -34,7 +34,7 @@ func (handler *Handler) GetUpdateStatusHandler(c *gin.Context) {
 	status, err := handler.service.CheckForUpdate()
 	if err != nil {
 		handler.logService.CompleteWithErrorLog(loggerModel, err)
-		respondServerError(c, err, "ERROR_UPDATE_STATUS")
+		respondServerError(c, err, statusFailureTranslationKey(err))
 		return
 	}
 
@@ -75,6 +75,13 @@ func (handler *Handler) ApplyUpdateHandler(c *gin.Context) {
 		"message":          i18n.GetMessage(messageKey),
 		"restart_required": !restartsOnItsOwn,
 	})
+}
+
+func statusFailureTranslationKey(err error) string {
+	if errors.Is(err, errGitHubRateLimited) {
+		return "ERROR_UPDATE_RATE_LIMITED"
+	}
+	return "ERROR_UPDATE_STATUS"
 }
 
 func refusalTranslationKey(err error) (string, bool) {
