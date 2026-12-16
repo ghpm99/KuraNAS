@@ -1,5 +1,11 @@
 import { FileType } from '@/utils';
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+    keepPreviousData,
+    useInfiniteQuery,
+    useMutation,
+    useQuery,
+    useQueryClient,
+} from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -92,18 +98,17 @@ const FileProvider = ({ children }: { children: React.ReactNode }) => {
     const browserRootPath = getFileBrowserRootPath(location.pathname);
     const currentFilePath = extractFilePath(location.pathname);
 
-    // Resolve URL path → FileData via API
     const { data: resolvedItem } = useQuery({
         queryKey: ['files-path', currentFilePath],
         queryFn: () => getFileByPath(currentFilePath),
         enabled: currentFilePath.length > 0,
         staleTime: 30_000,
+        placeholderData: keepPreviousData,
     });
 
-    // selectedItemId is derived from URL resolution
     const selectedItemId = currentFilePath ? (resolvedItem?.id ?? null) : null;
 
-    const [fileTree, setFileTree] = useState<FileData[]>([]);
+    const [accumulatedFileTree, setFileTree] = useState<FileData[]>([]);
     const [fileListFilter, setFileListFilter] = useState<FileListCategoryType>('all');
     const [filesSort, setFilesSortState] = useState<FilesSort>(loadFilesSort);
 
@@ -177,6 +182,14 @@ const FileProvider = ({ children }: { children: React.ReactNode }) => {
     const loadedItems = useMemo(
         () => data?.pages.flatMap((page) => page?.items ?? []) ?? [],
         [data]
+    );
+
+    const fileTree = useMemo(
+        () =>
+            selectedItemId && data
+                ? addChildrenToTree(accumulatedFileTree, selectedItemId, loadedItems)
+                : accumulatedFileTree,
+        [accumulatedFileTree, selectedItemId, data, loadedItems]
     );
 
     const { data: fileAccessData, isLoading: isLoadingAccessData } = useQuery({
