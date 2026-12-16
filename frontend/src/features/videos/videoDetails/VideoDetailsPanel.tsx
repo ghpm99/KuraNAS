@@ -24,7 +24,7 @@ const resolutionLabelKeys: Record<VideoLibraryResolution, string> = {
     uhd: 'VIDEO_BADGE_RESOLUTION_UHD',
 };
 
-const panelWidth = { xs: '100vw', sm: 380 };
+const panelWidth = { xs: '100%', sm: 380 };
 
 export default function VideoDetailsPanel({ video, onClose }: VideoDetailsPanelProps) {
     if (!video) return null;

@@ -1,5 +1,5 @@
 .dialogPaper {
-    width: min(760px, calc(100vw - 32px));
+    width: min(760px, calc(100% - 32px));
     border-radius: 28px !important;
     border: 1px solid rgba(var(--app-color-ink-rgb), 0.16);
     background:
@@ -228,7 +228,7 @@
 
 @media (max-width: 599.95px) {
     .dialogPaper {
-        width: calc(100vw - 16px);
+        width: calc(100% - 16px);
         border-radius: 22px !important;
     }
 
