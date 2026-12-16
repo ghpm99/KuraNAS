@@ -381,9 +381,14 @@ func (handler *Handler) GetPlayerStateHandler(c *gin.Context) {
 	}
 
 	state, err := handler.service.GetPlayerState(clientID)
+	if errors.Is(err, sql.ErrNoRows) {
+		handler.logService.CompleteWithSuccessLog(loggerModel)
+		c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("ERROR_MUSIC_NOT_FOUND")})
+		return
+	}
 	if err != nil {
 		handler.logService.CompleteWithErrorLog(loggerModel, err)
-		c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("ERROR_MUSIC_NOT_FOUND")})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_MUSIC_OPERATION_FAILED")})
 		return
 	}
 

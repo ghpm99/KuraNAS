@@ -377,7 +377,7 @@ func TestMusicHandlerErrorResponses(t *testing.T) {
 		{http.MethodDelete, "/music/playlists/1/tracks/2", "", http.StatusInternalServerError},
 		{http.MethodPut, "/music/playlists/1/tracks/reorder", `{"tracks":[{"file_id":2,"position":0}]}`, http.StatusInternalServerError},
 		{http.MethodGet, "/music/playlists/now-playing", "", http.StatusInternalServerError},
-		{http.MethodGet, "/music/player-state", "", http.StatusNotFound},
+		{http.MethodGet, "/music/player-state", "", http.StatusInternalServerError},
 		{http.MethodPut, "/music/player-state", `{"volume":0.5}`, http.StatusInternalServerError},
 		{http.MethodGet, "/music/library/folders/root/tracks", "", http.StatusInternalServerError},
 		{http.MethodGet, "/music/search?q=queen", "", http.StatusInternalServerError},
