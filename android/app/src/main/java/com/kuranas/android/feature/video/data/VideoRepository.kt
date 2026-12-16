@@ -63,6 +63,11 @@ class VideoRepository @Inject constructor(
         return "$base/api/v1/files/video-stream/$videoId"
     }
 
+    suspend fun getSubtitleTracks(videoId: String): AppResult<List<VideoSubtitleTrack>> {
+        val base = serverStore.serverUrl.first() ?: ""
+        return safeApiCall { api.getSubtitles(videoId.toIntOrNull() ?: 0).toSubtitleTracks(videoId, base) }
+    }
+
     suspend fun reencodedStreamUrl(videoId: String, kind: VideoStreamKind, startSeconds: Double): String {
         val routeSegment = kind.routeSegment ?: return streamUrl(videoId)
         val base = serverStore.serverUrl.first() ?: ""

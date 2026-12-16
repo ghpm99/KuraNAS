@@ -13,6 +13,7 @@ import com.kuranas.android.feature.video.data.VideoPlaylistItemDto
 import com.kuranas.android.feature.video.data.VideoRepository
 import androidx.media3.common.PlaybackException
 import com.kuranas.android.feature.video.data.VideoStreamKind
+import com.kuranas.android.feature.video.data.VideoSubtitleTrack
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -48,6 +49,7 @@ class VideoPlayerViewModelTest {
         Dispatchers.setMain(StandardTestDispatcher())
         coEvery { repository.streamUrl(videoId) } returns "http://nas/stream/42"
         coEvery { repository.updatePlaybackState(any(), any(), any(), any(), any()) } returns AppResult.Success(Unit)
+        coEvery { repository.getSubtitleTracks(any()) } returns AppResult.Success(emptyList())
     }
 
     @After
@@ -432,4 +434,61 @@ class VideoPlayerViewModelTest {
 
         coVerify { repository.updatePlaybackState(videoId, any(), 15.0, null, false) }
     }
+
+    @Test
+    fun `opening a video loads its subtitles with none selected`() = runTest {
+        givenStartSucceeds(currentTimeSeconds = 0.0)
+        coEvery { repository.getSubtitleTracks(videoId) } returns AppResult.Success(listOf(subtitle("external:7", "pt-BR")))
+
+        val viewModel = openedViewModel()
+
+        assertEquals(listOf("external:7"), viewModel.subtitleTracks.value.map { it.key })
+        assertNull(viewModel.selectedSubtitleKey.value)
+    }
+
+    @Test
+    fun `subtitle failure leaves the list empty`() = runTest {
+        givenStartSucceeds(currentTimeSeconds = 0.0)
+        coEvery { repository.getSubtitleTracks(videoId) } returns AppResult.Error("falhou")
+
+        val viewModel = openedViewModel()
+
+        assertTrue(viewModel.subtitleTracks.value.isEmpty())
+    }
+
+    @Test
+    fun `chosen subtitle language is applied to the next video`() = runTest {
+        givenStartReturns(sessionAt(currentVideoId = 42))
+        coEvery { repository.getSubtitleTracks(videoId) } returns AppResult.Success(listOf(subtitle("external:7", "pt-BR")))
+        coEvery { repository.getSubtitleTracks("43") } returns AppResult.Success(listOf(subtitle("external:8", "pt-BR")))
+        coEvery { repository.streamUrl("43") } returns "http://nas/stream/43"
+        coEvery { repository.nextVideo() } returns AppResult.Success(sessionAt(currentVideoId = 43))
+        val viewModel = openedViewModel()
+        viewModel.selectSubtitle("external:7")
+
+        viewModel.goToNext()
+        settle()
+
+        assertEquals("external:8", viewModel.selectedSubtitleKey.value)
+    }
+
+    @Test
+    fun `turning subtitles off is remembered for the next video`() = runTest {
+        givenStartReturns(sessionAt(currentVideoId = 42))
+        coEvery { repository.getSubtitleTracks(videoId) } returns AppResult.Success(listOf(subtitle("external:7", "pt-BR")))
+        coEvery { repository.getSubtitleTracks("43") } returns AppResult.Success(listOf(subtitle("external:8", "pt-BR")))
+        coEvery { repository.streamUrl("43") } returns "http://nas/stream/43"
+        coEvery { repository.nextVideo() } returns AppResult.Success(sessionAt(currentVideoId = 43))
+        val viewModel = openedViewModel()
+        viewModel.selectSubtitle("external:7")
+        viewModel.selectSubtitle(null)
+
+        viewModel.goToNext()
+        settle()
+
+        assertNull(viewModel.selectedSubtitleKey.value)
+    }
+
+    private fun subtitle(key: String, language: String) =
+        VideoSubtitleTrack(key, label = key, language = language, isForced = false, vttUrl = "http://nas/$key")
 }

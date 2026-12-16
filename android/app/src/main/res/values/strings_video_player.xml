@@ -3,4 +3,7 @@
     <string name="video_player_error_generic">Unable to play this video.</string>
     <string name="video_player_error_format">This device cannot play this video format.</string>
     <string name="video_player_error_network">Connection to the server failed while playing the video.</string>
+    <string name="video_player_subtitles">Subtitles</string>
+    <string name="video_player_subtitles_off">Off</string>
+    <string name="video_player_subtitle_untitled">Untitled subtitle</string>
 </resources>

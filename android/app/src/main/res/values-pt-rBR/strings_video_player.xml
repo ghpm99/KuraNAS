@@ -3,4 +3,7 @@
     <string name="video_player_error_generic">Não foi possível reproduzir este vídeo.</string>
     <string name="video_player_error_format">Este aparelho não consegue reproduzir o formato deste vídeo.</string>
     <string name="video_player_error_network">A conexão com o servidor falhou durante a reprodução do vídeo.</string>
+    <string name="video_player_subtitles">Legendas</string>
+    <string name="video_player_subtitles_off">Desligadas</string>
+    <string name="video_player_subtitle_untitled">Legenda sem título</string>
 </resources>

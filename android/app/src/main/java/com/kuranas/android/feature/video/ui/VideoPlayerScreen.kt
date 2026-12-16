@@ -30,9 +30,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.annotation.OptIn
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
@@ -42,6 +42,7 @@ import kotlinx.coroutines.launch
 import com.kuranas.android.R
 import com.kuranas.android.feature.files.ui.FileStarButton
 import com.kuranas.android.feature.files.ui.FileStarErrorHost
+import com.kuranas.android.feature.video.data.VideoSubtitleTrack
 
 @Composable
 fun VideoPlayerScreen(
@@ -66,8 +67,12 @@ fun VideoPlayerScreen(
                         return@launch
                     }
                     playbackError = null
-                    player.startPlaying(fallback)
+                    player.startPlaying(fallback, viewModel.subtitleTracks.value)
                 }
+            }
+
+            override fun onTracksChanged(tracks: Tracks) {
+                player.selectSubtitle(viewModel.selectedSubtitleKey.value)
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -90,18 +95,23 @@ fun VideoPlayerScreen(
 
     LaunchedEffect(videoId, playlistId) {
         playbackError = null
-        player.startPlaying(viewModel.openVideo(videoId, playlistId))
+        val start = viewModel.openVideo(videoId, playlistId)
+        player.startPlaying(start, viewModel.subtitleTracks.value)
     }
 
     val navigationAvailability by viewModel.navigationAvailability.collectAsState()
     val navigationError by viewModel.navigationError.collectAsState()
     val currentVideoId by viewModel.currentVideoId.collectAsState()
     val starredById by viewModel.stars.starredById.collectAsState()
+    val subtitleTracks by viewModel.subtitleTracks.collectAsState()
+    val selectedSubtitleKey by viewModel.selectedSubtitleKey.collectAsState()
+
+    LaunchedEffect(selectedSubtitleKey) { player.selectSubtitle(selectedSubtitleKey) }
 
     LaunchedEffect(viewModel) {
         viewModel.mediaChanges.collect { start ->
             playbackError = null
-            player.startPlaying(start)
+            player.startPlaying(start, viewModel.subtitleTracks.value)
         }
     }
 
@@ -144,6 +154,13 @@ fun VideoPlayerScreen(
                 IconButton(onClick = viewModel::goToNext, enabled = navigationAvailability.canGoNext) {
                     Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.video_next))
                 }
+                if (subtitleTracks.isNotEmpty()) {
+                    VideoSubtitleMenu(
+                        tracks = subtitleTracks,
+                        selectedKey = selectedSubtitleKey,
+                        onSelect = viewModel::selectSubtitle,
+                    )
+                }
                 currentVideoId?.let { playingVideoId ->
                     FileStarButton(
                         isStarred = starredById[playingVideoId] ?: false,
@@ -155,8 +172,8 @@ fun VideoPlayerScreen(
     }
 }
 
-private fun Player.startPlaying(start: VideoPlayerStart) {
-    setMediaItem(MediaItem.fromUri(start.streamUrl), start.startPositionMs)
+private fun Player.startPlaying(start: VideoPlayerStart, subtitleTracks: List<VideoSubtitleTrack>) {
+    setMediaItem(buildVideoMediaItem(start.streamUrl, subtitleTracks), start.startPositionMs)
     prepare()
     play()
 }

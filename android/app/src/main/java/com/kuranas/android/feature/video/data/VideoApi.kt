@@ -16,6 +16,9 @@ interface VideoApi {
     @GET("api/v1/video/catalog/home")
     suspend fun getHomeCatalog(): VideoHomeCatalogDto
 
+    @GET("api/v1/video/subtitles/{id}")
+    suspend fun getSubtitles(@Path("id") videoId: Int): List<VideoSubtitleDto>
+
     @GET("api/v1/video/library/files")
     suspend fun getLibraryVideos(
         @Query("page") page: Int,

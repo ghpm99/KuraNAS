@@ -8,6 +8,7 @@ import com.kuranas.android.feature.files.ui.FileStarState
 import com.kuranas.android.feature.settings.data.PlayerPreferencesCache
 import com.kuranas.android.feature.video.data.PlaybackSessionDto
 import com.kuranas.android.feature.video.data.VideoRepository
+import com.kuranas.android.feature.video.data.VideoSubtitleTrack
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -54,6 +55,13 @@ class VideoPlayerViewModel @Inject constructor(
     private val navigationErrorState = MutableStateFlow<String?>(null)
     val navigationError: StateFlow<String?> = navigationErrorState.asStateFlow()
 
+    private val subtitleTracksState = MutableStateFlow<List<VideoSubtitleTrack>>(emptyList())
+    val subtitleTracks: StateFlow<List<VideoSubtitleTrack>> = subtitleTracksState.asStateFlow()
+
+    private val selectedSubtitleKeyState = MutableStateFlow<String?>(null)
+    val selectedSubtitleKey: StateFlow<String?> = selectedSubtitleKeyState.asStateFlow()
+    private var rememberedSubtitleLanguage: String? = null
+
     private val mediaChangeChannel = Channel<VideoPlayerStart>(Channel.BUFFERED)
     val mediaChanges = mediaChangeChannel.receiveAsFlow()
 
@@ -65,6 +73,7 @@ class VideoPlayerViewModel @Inject constructor(
         playlistVideoIds = emptyList()
         navigationErrorState.value = null
         resetStreamFallback()
+        loadSubtitles(videoId)
         val streamUrl = repository.streamUrl(videoId)
         val session = startPlaybackSession(videoId, playlistId)
         if (session == null) {
@@ -87,6 +96,17 @@ class VideoPlayerViewModel @Inject constructor(
         streamOffsetMs = absolutePositionMs
         val streamUrl = repository.reencodedStreamUrl(videoId, nextKind, millisToSeconds(absolutePositionMs))
         return VideoPlayerStart(streamUrl, startPositionMs = 0L)
+    }
+
+    fun selectSubtitle(subtitleKey: String?) {
+        selectedSubtitleKeyState.value = subtitleKey
+        rememberedSubtitleLanguage = subtitleTracksState.value.firstOrNull { it.key == subtitleKey }?.language
+    }
+
+    private suspend fun loadSubtitles(videoId: String) {
+        val tracks = (repository.getSubtitleTracks(videoId) as? AppResult.Success)?.data.orEmpty()
+        subtitleTracksState.value = tracks
+        selectedSubtitleKeyState.value = pickSubtitleKeyForLanguage(tracks, rememberedSubtitleLanguage)
     }
 
     private fun resetStreamFallback() {
@@ -118,6 +138,7 @@ class VideoPlayerViewModel @Inject constructor(
                     if (currentVideoIdState.value == previousVideoId) return@launch
                     val destinationId = currentVideoIdState.value ?: return@launch
                     resetStreamFallback()
+                    loadSubtitles(destinationId)
                     mediaChangeChannel.send(
                         VideoPlayerStart(
                             streamUrl = repository.streamUrl(destinationId),
