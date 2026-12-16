@@ -141,7 +141,7 @@ func TestVideoRepositoryReadPaths(t *testing.T) {
 	mock.ExpectBegin()
 	mock.ExpectQuery(regexp.QuoteMeta(queries.GetVideoPlaylistByIDQuery)).
 		WithArgs(1).
-		WillReturnRows(sqlmock.NewRows(playlistCols).AddRow(1, "folder", "/p", "name", nil, false, false, "", "", now, now, nil))
+		WillReturnRows(sqlmock.NewRows(append(append([]string{}, playlistCols...), "cover_video_id")).AddRow(1, "folder", "/p", "name", nil, false, false, "", "", now, now, nil, 7))
 	mock.ExpectRollback()
 	if p, err := repo.GetVideoPlaylistByID(1); err != nil || p.ID != 1 {
 		t.Fatalf("GetVideoPlaylistByID failed p=%+v err=%v", p, err)

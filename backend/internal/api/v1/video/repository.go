@@ -814,6 +814,7 @@ func (r *Repository) GetVideoPlaylistByID(id int) (VideoPlaylistModel, error) {
 			&playlist.CreatedAt,
 			&playlist.UpdatedAt,
 			&playlist.LastPlayedAt,
+			&playlist.CoverVideoID,
 		)
 	})
 	if err != nil {
