@@ -56,6 +56,7 @@ Três varreduras estáticas com o backend local e o frontend de desenvolvimento 
   - [ ] 13.10. Pluralização: "1 pastas" e afins (`t()` só interpola) — `Intl.PluralRules` com chaves `_ONE`/`_OTHER`; depois da 13.1 (mesmos arquivos de tradução).
   - [ ] 13.11. Home: o rótulo do tipo no ícone dos Recentes quebra no meio da palavra ("Texto simple / s").
   - [ ] 13.12. Home: "Continuar ouvindo" sem fila mostra um bloco cinza vazio (esqueleto que não termina?) em vez do estado vazio.
+  - [ ] 13.13. Home, "Fotos recentes": nome e data em texto branco sobre a miniatura ficam ilegíveis em fotos claras (amarelo, ícone branco de arquivo) — falta um véu escuro/gradiente consistente atrás da legenda.
   - Não corrigido de propósito: `<input type="date">` segue o idioma do navegador (mm/dd/yyyy no headless em inglês); abas em dois estilos (Arquivos/Notificações vs. pílulas) e título 20 px mais baixo em Documentos/Capturas ficam como D3.
 
 ### Decisões do dono
