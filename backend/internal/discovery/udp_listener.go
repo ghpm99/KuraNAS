@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"log"
 	"net"
+	"os"
 	"time"
 
 	"nas-go/api/pkg/applog"
@@ -19,6 +20,15 @@ type udpResponse struct {
 	Service string `json:"service"`
 	Port    int    `json:"port"`
 	API     string `json:"api"`
+	Name    string `json:"name,omitempty"`
+}
+
+func serverHostname() string {
+	hostname, err := os.Hostname()
+	if err != nil {
+		return ""
+	}
+	return hostname
 }
 
 type UDPListener struct {
@@ -99,6 +109,7 @@ func (l *UDPListener) listen() {
 			Service: "kuranas",
 			Port:    l.httpPort,
 			API:     "/api/v1",
+			Name:    serverHostname(),
 		}
 
 		data, err := json.Marshal(response)
