@@ -33,6 +33,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
@@ -49,12 +50,13 @@ fun VideoPlayerScreen(
 ) {
     val context = LocalContext.current
     val player = remember { playerFallingBackToSoftwareDecoder(context) }
-    var playbackError by remember { mutableStateOf<String?>(null) }
+    var playbackError by remember { mutableStateOf<VideoPlaybackErrorMessage?>(null) }
 
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
-                playbackError = "${error.errorCodeName}: ${error.message ?: ""}"
+                val rejection = error.cause as? HttpDataSource.InvalidResponseCodeException
+                playbackError = describePlaybackError(error.errorCode, rejection?.responseBody)
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -113,7 +115,7 @@ fun VideoPlayerScreen(
             )
             playbackError?.let { message ->
                 Text(
-                    text = stringResource(R.string.video_playback_error, message),
+                    text = message.serverMessage ?: stringResource(message.fallbackResId),
                     modifier = Modifier.align(Alignment.Center).padding(24.dp),
                 )
             }

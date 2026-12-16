@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_player_error_generic">Não foi possível reproduzir este vídeo.</string>
+    <string name="video_player_error_format">Este aparelho não consegue reproduzir o formato deste vídeo.</string>
+    <string name="video_player_error_network">A conexão com o servidor falhou durante a reprodução do vídeo.</string>
+</resources>

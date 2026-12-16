@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="video_player_error_generic">Unable to play this video.</string>
+    <string name="video_player_error_format">This device cannot play this video format.</string>
+    <string name="video_player_error_network">Connection to the server failed while playing the video.</string>
+</resources>
