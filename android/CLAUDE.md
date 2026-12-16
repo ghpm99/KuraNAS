@@ -16,9 +16,9 @@ Hilt (DI, KSP), Retrofit 3 + OkHttp 5 + `kotlinx.serialization` (JSON), Coroutin
 
 ## Architecture
 
-- `core/{network,server,ui,discovery}` — infrastructure.
-- `feature/<name>/{data,ui}` — one ViewModel + Compose screen per screen. Features: `files`, `music` (also `playback`), `video`, `home`, `connection`, `search`, `diary`, `notifications`, `jobs`, `settings`, `images`.
-- `navigation/`, `ui/theme/`.
+- `core/{network,server,ui,discovery,client,paging}` — infrastructure.
+- `feature/<name>/{data,ui}` — one ViewModel + Compose screen per screen. Features: `files`, `music` (also `playback`), `video`, `images`, `home`, `connection`, `search`, `documents`, `ingest`, `trash`, `diary`, `notifications`, `jobs`, `settings`, `transfers`, `cameraupload`.
+- `navigation/` — bottom bar (Início, Arquivos, Fotos, Música, Vídeos, "Mais"), one graph per destination, `MoreEntry` lists the other ten screens; `ui/theme/`.
 
 ## Server selection is dynamic — there is no compile-time backend URL
 
@@ -26,11 +26,17 @@ This is the key thing to understand before touching networking (`core/network/Ne
 - `core/server/ServerStore` persists the chosen server in DataStore (`ServerState`).
 - `NetworkModule` installs an OkHttp **interceptor** (`provideServerInterceptor`) that, on every call, reads `ServerStore.serverUrl` and rewrites the request's `scheme`/`host`/`port`. Retrofit's `baseUrl` is a throwaway `http://localhost:8000/` placeholder.
 - If no server is set (or the value is invalid), the interceptor **proceeds without rewriting and never throws** — throwing from an interceptor would crash the app.
-- `core/discovery/NsdDiscovery` finds servers on the LAN.
+- `core/discovery` finds servers on the LAN two ways at once: mDNS `_kuranas._tcp.` (`NsdDiscovery`) and a UDP broadcast of `KURANAS_DISCOVER` to port 19520 (`UdpDiscovery`). `ServerSearch` combines them (10 s cap) and only lists a candidate after `GET /api/v1/health` answers within 3 s (`core/server/ServerHealthChecker`). On startup `ServerReconnection` re-confirms the saved server and, if it is gone, searches again and saves the new address.
 
 OkHttp timeouts: connect 30s, read/write 60s. `HttpLoggingInterceptor` logs bodies only when `BuildConfig.DEBUG`.
 
 The shared API plumbing (`AppResult`, `SafeApiCall`, `PageDto`, `MimeType`) lives in `core/network/`; feature `data` layers build on it.
+
+## Transfers and camera upload
+
+- `feature/transfers`: queue persisted in Room (`KuranasDatabase`, `TransferEntity`/`TransferDao`) and executed by WorkManager (`UploadTransferWorker`, `DownloadTransferWorker`). Upload is chunked with SHA-256 (`ChunkedUploader`) and resumable; download streams to disk (`feature/files/data/download/StreamingDownloader`) with progress. Batch notifications and a foreground service (`data` sync) keep long transfers alive.
+- Uploads start from the file picker in Files and from the share target (`ShareTargetActivity`, `SEND`/`SEND_MULTIPLE`).
+- `feature/cameraupload`: periodic `CameraSyncWorker` scans MediaStore (`READ_MEDIA_IMAGES`/`READ_MEDIA_VIDEO`) and enqueues uploads; Wi-Fi-only and charging-only constraints come from `CameraUploadSettings`.
 
 ## User-facing text goes through i18n (mandatory)
 

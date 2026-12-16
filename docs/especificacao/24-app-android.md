@@ -103,25 +103,40 @@ O app usa a mesma API da web (`/api/v1`). O servidor se anuncia de duas formas, 
 
 Toda mudança de rota ou de formato no backend confere este consumidor (`android/app/src/main/java/com/kuranas/android/feature/*/data`).
 
-## 8. Situação em 2026-11-10
+## 8. Situação em 2026-12-16
 
-Paridade com a web, por feature:
+O app de 2026-11-10 foi superado: conexão, navegação, paridade de listas e transferências estão entregues. O que falta está no board `docs/revisao-produto/21-app-android.md`.
 
-| Feature | Situação no app |
+**Entregue**
+
+| Área | Situação no app |
 |---|---|
-| Descoberta do servidor | **Não funciona.** O app procura o serviço `_nas._tcp`; o servidor anuncia `_kuranas._tcp`. A busca nunca termina (indicador para sempre). Não usa a descoberta por UDP. Só o endereço manual funciona, e ele não é validado. |
-| Arquivos | **Cada pasta mostra só 15 itens**: não envia paginação e não carrega mais. Operações de renomear/mover/nova pasta não verificadas. |
-| **Enviar para o servidor** | **Não existe.** A chamada de envio está declarada e nunca é usada; não há seletor de arquivos, "Compartilhar para o KuraNAS" nem envio automático da câmera. |
-| Baixar para o aparelho | Existe, básico: carrega o arquivo inteiro na memória, sem progresso nem retomada — inviável para arquivo grande. |
-| Fotos, Música, Vídeos, Favoritos, Lixeira | Paginados (carregar mais funciona). |
-| Notificações, Diário | Só a primeira página; falhas de escrita ignoradas. |
-| Tarefas | Tela existe e não é alcançável. |
-| Início | Uma falha derruba a tela inteira; sem retomada de vídeo/música nem favoritos. |
-| Navegação | Onze páginas deslizáveis; "Esquecer servidor" na gaveta não faz nada (o da tela de Configurações funciona). |
-| Preferências do servidor (tema, players) | Lidas e não aplicadas. |
-| Documentos, Baixar de URL, Transferências | Não existem. |
+| Descoberta do servidor | mDNS `_kuranas._tcp` e UDP `KURANAS_DISCOVER` combinados, com teto de 10 s e confirmação por `GET /api/v1/health` em 3 s antes de listar. Endereço manual normalizado e confirmado com o motivo da recusa. |
+| Servidor lembrado | Persistido; na abertura é confirmado e, se não responde, o app procura de novo e grava o novo endereço. `403` mostra a tela de acesso negado com o IP do aparelho. "Trocar servidor" é uma ação única (faixa de sem conexão, acesso negado e Configurações). |
+| Navegação | Barra inferior com Início, Arquivos, Fotos, Música, Vídeos e "Mais" (dez entradas, com contadores); busca no topo; mini-player; faixa persistente de sem conexão com recarga ao reconectar em 14 telas. D-01 está implementada. |
+| Arquivos, Fotos, Música, Vídeos, Favoritos, Lixeira, Documentos, Notificações, Tarefas, Diário, Baixar de URL | Existem, com listas paginadas. |
+| Enviar para o servidor | Seletor de arquivos, "Compartilhar para o KuraNAS" e envio automático da câmera. Envio em partes com SHA-256, retomada e fila persistente (Room + WorkManager). |
+| Baixar para o aparelho | Em fluxo (sem carregar o arquivo na memória), com progresso, retomada e fila persistente. |
+| Transferências | Tela com progresso, pausa, cancelamento e nova tentativa, notificação por lote e contador em "Mais". |
+| Aparência | Tema, cor de destaque e redução de movimento vêm do servidor. |
 
-Duas das necessidades centrais do dono — enviar foto do celular (N1) e baixar no celular o que subiu pelo PC (N2) — dependem diretamente das linhas em negrito.
+**Falta**
+
+| Regra | Situação | Lacuna do board |
+|---|---|---|
+| RN-01, RN-02 | Parcial: a sonda UDP é enviada uma vez; servidor descoberto por UDP aparece com o IP como nome | 04, 05 |
+| RN-05 | Parcial: servidor lembrado que não responde não é nomeado, e IP trocado com o app aberto não é reencontrado | 06, 07 |
+| RN-06 | Parcial: servidor que recusa o aparelho some da lista de descoberta | 03 |
+| RN-09, RN-12 | Parciais: mensagens fixas em português na camada de rede e erro cru de reprodução de vídeo | 02, 11 |
+| RN-10 | Parcial: telas de música, vídeo, Busca e Configurações sem recarga ao reconectar | 08 |
+| RN-13 | Parcial: tema ok; só Fotos usa grade adaptativa e não há painel lateral | 09, D4 |
+| RN-14 | Parcial: consulta da Busca não sobrevive à rotação | 10, D6 |
+| RN-16 | Conflito: o app exige Android 13 (`minSdk 33`) e a regra diz Android 8 | D2 |
+| RN-17 | Não verificável sem aparelho (controles de bloqueio da música) | D6 |
+| RN-18 | Faltando: legendas, tela cheia em paisagem, picture-in-picture e gestos no vídeo | 13, 14, 15 |
+| RN-19 | Faltando: vídeo e música não caem para remux, transcode ou stream convertido | 12, 16 |
+
+**Decisões do dono pendentes**: D1 (abrir fora de casa), D2 (`minSdk`), D3 (o que "Trocar servidor" descarta), D4 (escopo do layout de tablet), D5 (fechar D-01) e D6 (verificação em aparelho dos CA-01 a CA-14).
 
 ## 9. Critérios de aceite
 
