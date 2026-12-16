@@ -342,3 +342,51 @@ func TestClassifyImageByAI_RequestsContentInSingleCall(t *testing.T) {
 		t.Fatalf("unexpected content %+v", classification.Content)
 	}
 }
+
+func TestBuildImageClassificationRequest_AttachesImageAndFixedParameters(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "tiny.png")
+	rgba := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	imageFile, err := os.Create(path)
+	if err != nil {
+		t.Fatalf("create png: %v", err)
+	}
+	if err := png.Encode(imageFile, rgba); err != nil {
+		t.Fatalf("encode png: %v", err)
+	}
+	imageFile.Close()
+
+	request := BuildImageClassificationRequest(files.FileDto{Name: "tiny.png", Path: path}, MetadataModel{})
+
+	if request.Function != ai.FunctionImageClassification || request.TaskType != ai.TaskClassification {
+		t.Fatalf("unexpected function/task: %q %q", request.Function, request.TaskType)
+	}
+	if request.MaxTokens != 1200 || request.Temperature != 0.1 {
+		t.Fatalf("unexpected parameters: %d %v", request.MaxTokens, request.Temperature)
+	}
+	if len(request.Images) != 1 {
+		t.Fatalf("expected one image, got %d", len(request.Images))
+	}
+}
+
+func TestBuildImageClassificationRequest_MissingFileHasNoImage(t *testing.T) {
+	request := BuildImageClassificationRequest(files.FileDto{Name: "gone.png", Path: "/does/not/exist.png"}, MetadataModel{})
+	if len(request.Images) != 0 {
+		t.Fatalf("expected no image, got %d", len(request.Images))
+	}
+}
+
+func TestClassificationFromAIResponse_MarksClassifiedByAI(t *testing.T) {
+	classification, err := ClassificationFromAIResponse(`{"category":"art","confidence":0.9,` + validContentFields + `}`)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !classification.ClassifiedByAI {
+		t.Fatal("expected ClassifiedByAI")
+	}
+}
+
+func TestClassificationFromAIResponse_RejectsUnknownCategory(t *testing.T) {
+	if _, err := ClassificationFromAIResponse(`{"category":"not-a-category","confidence":0.9,` + validContentFields + `}`); err == nil {
+		t.Fatal("expected error for unknown category")
+	}
+}

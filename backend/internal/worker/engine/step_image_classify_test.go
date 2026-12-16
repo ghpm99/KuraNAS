@@ -360,3 +360,108 @@ func TestExecuteMetadataStep_ImageNeverCallsAIAndSchedulesBacklogJob(t *testing.
 func (f *fakeClassifyImageRepo) ListImagesWithoutMetadataInPath(pathPrefix string, after int, limit int) ([]imagedom.ImageWithoutMetadata, error) {
 	return nil, nil
 }
+
+type fakeBatchVisionService struct {
+	fakeVisionService
+	batchSizes []int
+	batchFn    func(position int) ai.BatchResult
+}
+
+func (f *fakeBatchVisionService) ExecuteBatch(ctx context.Context, requests []ai.Request) []ai.BatchResult {
+	f.batchSizes = append(f.batchSizes, len(requests))
+	results := make([]ai.BatchResult, len(requests))
+	for position := range requests {
+		results[position] = f.batchFn(position)
+	}
+	return results
+}
+
+func successfulClassificationResult() ai.BatchResult {
+	return ai.BatchResult{Response: ai.Response{Content: `{"category": "art", "confidence": 0.8, "caption": "a lake", "tags": ["lake"], "ocr_text": ""}`}}
+}
+
+func sequentialFileIDs(count int) []int {
+	fileIDs := make([]int, count)
+	for index := range fileIDs {
+		fileIDs[index] = index + 1
+	}
+	return fileIDs
+}
+
+func TestExecuteImageClassifyBatchStep_BatchServiceReceivesPartsOf25(t *testing.T) {
+	vision := &fakeBatchVisionService{batchFn: func(int) ai.BatchResult { return successfulClassificationResult() }}
+	repo := &fakeClassifyImageRepo{pendingPages: [][]imagedom.PendingImageClassification{pendingImages(sequentialFileIDs(30)...)}}
+	ctx := newClassifyContext(repo, vision, stubAISettings{enabled: true})
+
+	if err := executeImageClassifyBatchStep(ctx, jobs.StepModel{}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(vision.batchSizes) != 2 || vision.batchSizes[0] != 25 || vision.batchSizes[1] != 5 {
+		t.Fatalf("expected batches [25 5], got %v", vision.batchSizes)
+	}
+	if vision.calls.Load() != 0 {
+		t.Fatalf("Execute must not be called, got %d calls", vision.calls.Load())
+	}
+	if len(repo.stored) != 30 {
+		t.Fatalf("expected 30 stored, got %d", len(repo.stored))
+	}
+}
+
+func TestExecuteImageClassifyBatchStep_BatchResultErrorCountsFailureOthersStored(t *testing.T) {
+	vision := &fakeBatchVisionService{batchFn: func(position int) ai.BatchResult {
+		if position == 1 {
+			return ai.BatchResult{Err: errors.New("bad answer")}
+		}
+		return successfulClassificationResult()
+	}}
+	repo := &fakeClassifyImageRepo{pendingPages: [][]imagedom.PendingImageClassification{pendingImages(1, 2, 3)}}
+	ctx := newClassifyContext(repo, vision, stubAISettings{enabled: true})
+
+	if err := executeImageClassifyBatchStep(ctx, jobs.StepModel{}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(repo.stored) != 2 {
+		t.Fatalf("expected 2 stored, got %v", repo.stored)
+	}
+	if _, isStored := repo.stored[2]; isStored {
+		t.Fatal("failed image must not be stored")
+	}
+}
+
+func TestExecuteImageClassifyBatchStep_ConsecutiveFailuresAbortInsideOnePart(t *testing.T) {
+	vision := &fakeBatchVisionService{batchFn: func(int) ai.BatchResult {
+		return ai.BatchResult{Err: errors.New("provider down")}
+	}}
+	repo := &fakeClassifyImageRepo{pendingPages: [][]imagedom.PendingImageClassification{pendingImages(sequentialFileIDs(10)...)}}
+	ctx := newClassifyContext(repo, vision, stubAISettings{enabled: true})
+
+	err := executeImageClassifyBatchStep(ctx, jobs.StepModel{})
+	if !errors.Is(err, errImageClassifyAborted) {
+		t.Fatalf("expected abort error, got %v", err)
+	}
+	if len(vision.batchSizes) != 1 {
+		t.Fatalf("expected a single batch call, got %v", vision.batchSizes)
+	}
+}
+
+func TestExecuteImageClassifyBatchStep_MissingFileDoesNotEnterBatch(t *testing.T) {
+	vision := &fakeBatchVisionService{batchFn: func(int) ai.BatchResult { return successfulClassificationResult() }}
+	repo := &fakeClassifyImageRepo{pendingPages: [][]imagedom.PendingImageClassification{pendingImages(1, 2, 3)}}
+	ctx := newClassifyContext(repo, vision, stubAISettings{enabled: true})
+	ctx.FilesService = &workerFilesServiceMock{getFileByIDFn: func(id int) (files.FileDto, error) {
+		if id == 2 {
+			return files.FileDto{}, sql.ErrNoRows
+		}
+		return files.FileDto{}, nil
+	}}
+
+	if err := executeImageClassifyBatchStep(ctx, jobs.StepModel{}); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if len(vision.batchSizes) != 1 || vision.batchSizes[0] != 2 {
+		t.Fatalf("expected one batch of 2, got %v", vision.batchSizes)
+	}
+	if _, isStored := repo.stored[2]; isStored {
+		t.Fatal("missing file must not be stored")
+	}
+}

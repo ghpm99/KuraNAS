@@ -17,6 +17,7 @@ import (
 
 const (
 	imageClassifyPageSize                = 100
+	imageClassifyAIBatchSize             = 25
 	imageClassifyMaxConsecutiveFailures  = 5
 	imageClassifyBackfillNotificationKey = "image_classify_backfill"
 )
@@ -66,9 +67,20 @@ func executeImageClassifyBatchStep(workerContext *WorkerContext, step jobs.StepM
 	return nil
 }
 
+type imageClassifyProgress struct {
+	outcome             imageClassifyOutcome
+	consecutiveFailures int
+}
+
+type imageClassifyEntry struct {
+	pendingImage imagedom.PendingImageClassification
+	request      ai.Request
+	loadErr      error
+}
+
 func classifyPendingImages(workerContext *WorkerContext, aiService ai.ServiceInterface) (imageClassifyOutcome, error) {
-	outcome := imageClassifyOutcome{}
-	consecutiveFailures := 0
+	progress := &imageClassifyProgress{}
+	partSize := imageClassifyPartSize(aiService)
 	afterFileID := 0
 
 	for {
@@ -78,64 +90,137 @@ func classifyPendingImages(workerContext *WorkerContext, aiService ai.ServiceInt
 			imageClassifyPageSize,
 		)
 		if err != nil {
-			return outcome, fmt.Errorf("image classify: list pending: %w", err)
+			return progress.outcome, fmt.Errorf("image classify: list pending: %w", err)
 		}
 		if len(pendingImages) == 0 {
-			return outcome, nil
+			return progress.outcome, nil
 		}
 
-		for _, pendingImage := range pendingImages {
-			afterFileID = pendingImage.FileID
-
-			classifyErr := classifyPendingImage(workerContext, aiService, pendingImage)
-			if errors.Is(classifyErr, ErrStepSkipped) {
-				continue
+		for start := 0; start < len(pendingImages); start += partSize {
+			end := min(start+partSize, len(pendingImages))
+			if err := classifyImagesPart(workerContext, aiService, pendingImages[start:end], progress); err != nil {
+				return progress.outcome, err
 			}
-			if classifyErr != nil {
-				outcome.failed++
-				consecutiveFailures++
-				applog.Warn("image AI classification failed",
-					"file_id", pendingImage.FileID, "path", pendingImage.Path, "error", classifyErr.Error())
-				if consecutiveFailures >= imageClassifyMaxConsecutiveFailures {
-					return outcome, fmt.Errorf("%w: last error: %v", errImageClassifyAborted, classifyErr)
-				}
-				continue
-			}
-
-			outcome.classified++
-			consecutiveFailures = 0
 		}
+		afterFileID = pendingImages[len(pendingImages)-1].FileID
 
 		if len(pendingImages) < imageClassifyPageSize {
-			return outcome, nil
+			return progress.outcome, nil
 		}
 	}
 }
 
-func classifyPendingImage(workerContext *WorkerContext, aiService ai.ServiceInterface, pendingImage imagedom.PendingImageClassification) error {
+func imageClassifyPartSize(aiService ai.ServiceInterface) int {
+	if _, supportsBatch := aiService.(ai.BatchServiceInterface); supportsBatch {
+		return imageClassifyAIBatchSize
+	}
+	return 1
+}
+
+func classifyImagesPart(workerContext *WorkerContext, aiService ai.ServiceInterface, partImages []imagedom.PendingImageClassification, progress *imageClassifyProgress) error {
+	entries := loadImageClassifyEntries(workerContext, partImages)
+	requests := requestsOfImageClassifyEntries(entries)
+
+	var results []ai.BatchResult
+	if len(requests) > 0 {
+		callContext, cancel := context.WithTimeout(context.Background(), imageClassifyCallTimeout*time.Duration(len(requests)))
+		defer cancel()
+		results = executeImageClassifyRequests(callContext, aiService, requests)
+	}
+
+	nextResult := 0
+	for _, entry := range entries {
+		classifyErr := entry.loadErr
+		if classifyErr == nil {
+			classifyErr = storeImageClassification(workerContext, entry.pendingImage, results[nextResult])
+			nextResult++
+		}
+		if err := recordImageClassifyOutcome(progress, entry.pendingImage, classifyErr); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func loadImageClassifyEntries(workerContext *WorkerContext, partImages []imagedom.PendingImageClassification) []imageClassifyEntry {
+	entries := make([]imageClassifyEntry, 0, len(partImages))
+	for _, pendingImage := range partImages {
+		request, err := loadImageClassifyRequest(workerContext, pendingImage)
+		if errors.Is(err, ErrStepSkipped) {
+			continue
+		}
+		entries = append(entries, imageClassifyEntry{pendingImage: pendingImage, request: request, loadErr: err})
+	}
+	return entries
+}
+
+func loadImageClassifyRequest(workerContext *WorkerContext, pendingImage imagedom.PendingImageClassification) (ai.Request, error) {
 	fileDto, err := workerContext.FilesService.GetFileById(pendingImage.FileID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return ErrStepSkipped
+		return ai.Request{}, ErrStepSkipped
 	}
 	if err != nil {
-		return fmt.Errorf("load file: %w", err)
+		return ai.Request{}, fmt.Errorf("load file: %w", err)
 	}
 
 	metadata, err := workerContext.ImageRepository.GetImageMetadataByID(pendingImage.MetadataID)
 	if err != nil {
-		return fmt.Errorf("load image metadata: %w", err)
+		return ai.Request{}, fmt.Errorf("load image metadata: %w", err)
 	}
 
-	callContext, cancel := context.WithTimeout(context.Background(), imageClassifyCallTimeout)
-	defer cancel()
+	return imagedom.BuildImageClassificationRequest(fileDto, metadata), nil
+}
 
-	classification, err := imagedom.ClassifyImageByAI(callContext, fileDto, metadata, aiService)
+func requestsOfImageClassifyEntries(entries []imageClassifyEntry) []ai.Request {
+	requests := make([]ai.Request, 0, len(entries))
+	for _, entry := range entries {
+		if entry.loadErr == nil {
+			requests = append(requests, entry.request)
+		}
+	}
+	return requests
+}
+
+func executeImageClassifyRequests(callContext context.Context, aiService ai.ServiceInterface, requests []ai.Request) []ai.BatchResult {
+	if batchService, supportsBatch := aiService.(ai.BatchServiceInterface); supportsBatch {
+		return batchService.ExecuteBatch(callContext, requests)
+	}
+	results := make([]ai.BatchResult, len(requests))
+	for position, request := range requests {
+		results[position].Response, results[position].Err = aiService.Execute(callContext, request)
+	}
+	return results
+}
+
+func storeImageClassification(workerContext *WorkerContext, pendingImage imagedom.PendingImageClassification, batchResult ai.BatchResult) error {
+	if batchResult.Err != nil {
+		return batchResult.Err
+	}
+
+	classification, err := imagedom.ClassificationFromAIResponse(batchResult.Response.Content)
 	if err != nil {
 		return err
 	}
 
 	if err := workerContext.ImageRepository.UpdateAIClassification(pendingImage.FileID, classification); err != nil {
 		return fmt.Errorf("store AI classification: %w", err)
+	}
+	return nil
+}
+
+func recordImageClassifyOutcome(progress *imageClassifyProgress, pendingImage imagedom.PendingImageClassification, classifyErr error) error {
+	if classifyErr == nil {
+		progress.outcome.classified++
+		progress.consecutiveFailures = 0
+		return nil
+	}
+
+	progress.outcome.failed++
+	progress.consecutiveFailures++
+	applog.Warn("image AI classification failed",
+		"file_id", pendingImage.FileID, "path", pendingImage.Path, "error", classifyErr.Error())
+	if progress.consecutiveFailures >= imageClassifyMaxConsecutiveFailures {
+		return fmt.Errorf("%w: last error: %v", errImageClassifyAborted, classifyErr)
 	}
 	return nil
 }

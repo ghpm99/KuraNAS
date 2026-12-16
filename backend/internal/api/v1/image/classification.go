@@ -134,7 +134,18 @@ func ClassifyImageByAI(ctx context.Context, file files.FileDto, metadata Metadat
 		return ClassificationModel{}, ErrAIServiceUnavailable
 	}
 
-	response, err := aiService.Execute(ctx, ai.Request{
+	response, err := aiService.Execute(ctx, BuildImageClassificationRequest(file, metadata))
+	if err != nil {
+		return ClassificationModel{}, fmt.Errorf("AI image classification failed: %w", err)
+	}
+
+	return ClassificationFromAIResponse(response.Content)
+}
+
+// BuildImageClassificationRequest builds the vision request that classifies one
+// image; the image is attached when the file can be opened and downscaled.
+func BuildImageClassificationRequest(file files.FileDto, metadata MetadataModel) ai.Request {
+	return ai.Request{
 		TaskType:     ai.TaskClassification,
 		Function:     ai.FunctionImageClassification,
 		SystemPrompt: prompts.ImageClassificationSystemPrompt(),
@@ -142,12 +153,13 @@ func ClassifyImageByAI(ctx context.Context, file files.FileDto, metadata Metadat
 		MaxTokens:    1200,
 		Temperature:  0.1,
 		Images:       encodeImageForAI(file.ResolveContentPath()),
-	})
-	if err != nil {
-		return ClassificationModel{}, fmt.Errorf("AI image classification failed: %w", err)
 	}
+}
 
-	classification, err := parseAIClassificationResponse(response.Content)
+// ClassificationFromAIResponse parses the model answer into a classification
+// marked as produced by AI. It fails when the answer is not valid.
+func ClassificationFromAIResponse(content string) (ClassificationModel, error) {
+	classification, err := parseAIClassificationResponse(content)
 	if err != nil {
 		return ClassificationModel{}, err
 	}
