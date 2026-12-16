@@ -1,6 +1,8 @@
 package com.kuranas.android.feature.video.ui
 
 import com.kuranas.android.core.ui.ReconnectionRefresh
+import com.kuranas.android.core.ui.adaptiveContentWidth
+import com.kuranas.android.core.ui.rememberAdaptiveLayoutMode
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -70,29 +72,32 @@ fun VideoScreen(
     val catalog = state.catalog
     ReconnectionRefresh(viewModel::refresh)
     val errorMessage = state.error
+    val layoutMode = rememberAdaptiveLayoutMode()
 
     FileStarErrorHost(viewModel.stars) {
-        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-            KNHeader(title = stringResource(R.string.nav_videos), onSearchClick = onOpenSearch)
-            PullToRefreshBox(
-                isRefreshing = state.isRefreshing,
-                onRefresh = viewModel::refresh,
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                when {
-                    state.isLoading -> LoadingView()
-                    errorMessage != null -> ErrorView(errorMessage, onRetry = viewModel::load)
-                    catalog == null -> EmptyView(stringResource(R.string.video_empty))
-                    else -> VideoCatalog(
-                        catalog = catalog,
-                        playlistSections = state.playlistSections,
-                        starredById = starredById,
-                        thumbnailUrl = viewModel::thumbnailUrl,
-                        onToggleStar = viewModel.stars::toggle,
-                        onPlayVideo = onPlayVideo,
-                        onOpenPlaylist = onOpenPlaylist,
-                        onOpenLibrary = onOpenLibrary,
-                    )
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Column(modifier = Modifier.adaptiveContentWidth(layoutMode).fillMaxSize().padding(horizontal = 16.dp)) {
+                KNHeader(title = stringResource(R.string.nav_videos), onSearchClick = onOpenSearch)
+                PullToRefreshBox(
+                    isRefreshing = state.isRefreshing,
+                    onRefresh = viewModel::refresh,
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    when {
+                        state.isLoading -> LoadingView()
+                        errorMessage != null -> ErrorView(errorMessage, onRetry = viewModel::load)
+                        catalog == null -> EmptyView(stringResource(R.string.video_empty))
+                        else -> VideoCatalog(
+                            catalog = catalog,
+                            playlistSections = state.playlistSections,
+                            starredById = starredById,
+                            thumbnailUrl = viewModel::thumbnailUrl,
+                            onToggleStar = viewModel.stars::toggle,
+                            onPlayVideo = onPlayVideo,
+                            onOpenPlaylist = onOpenPlaylist,
+                            onOpenLibrary = onOpenLibrary,
+                        )
+                    }
                 }
             }
         }
