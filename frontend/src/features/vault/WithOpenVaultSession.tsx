@@ -3,19 +3,32 @@ import VaultSessionProvider from './VaultSessionProvider';
 import { useVaultSession } from './vaultSessionContext';
 import { testSessionExpiresAt, testSessionToken } from './vaultTestFixtures';
 
-const SessionStarter = ({ children }: { children: ReactNode }) => {
+type SessionStarterProps = {
+    sessionExpiresAt: string;
+    children: ReactNode;
+};
+
+const SessionStarter = ({ sessionExpiresAt, children }: SessionStarterProps) => {
     const { sessionToken, startSession } = useVaultSession();
 
     useEffect(() => {
-        startSession(testSessionToken, testSessionExpiresAt);
-    }, [startSession]);
+        startSession(testSessionToken, sessionExpiresAt);
+    }, [startSession, sessionExpiresAt]);
 
     return sessionToken ? <>{children}</> : null;
 };
 
-const WithOpenVaultSession = ({ children }: { children: ReactNode }) => (
+type WithOpenVaultSessionProps = {
+    sessionExpiresAt?: string;
+    children: ReactNode;
+};
+
+const WithOpenVaultSession = ({
+    sessionExpiresAt = testSessionExpiresAt,
+    children,
+}: WithOpenVaultSessionProps) => (
     <VaultSessionProvider>
-        <SessionStarter>{children}</SessionStarter>
+        <SessionStarter sessionExpiresAt={sessionExpiresAt}>{children}</SessionStarter>
     </VaultSessionProvider>
 );
 

@@ -3520,5 +3520,15 @@
 	"VAULT_GENERATOR_LENGTH": "Length: {{count}}",
 	"VAULT_GENERATOR_SYMBOLS": "Include symbols",
 	"VAULT_GENERATOR_AGAIN": "Generate another",
-	"VAULT_GENERATOR_USE": "Use this password"
+	"VAULT_GENERATOR_USE": "Use this password",
+	"VAULT_IDLE_LABEL": "Time until the vault locks from inactivity",
+	"VAULT_IDLE_COUNTDOWN": "Locks in {{time}}",
+	"VAULT_SETTINGS_ACTION": "Settings",
+	"VAULT_SETTINGS_TITLE": "Vault settings",
+	"VAULT_RECONFIGURE_ACTION": "Reconfigure authenticator",
+	"VAULT_RECOVERY_CODES_REGENERATE": "Generate new recovery codes",
+	"VAULT_RECOVERY_CODES_REGENERATE_TITLE": "Generate new recovery codes",
+	"VAULT_RECOVERY_CODES_REGENERATE_MESSAGE": "The current recovery codes stop working as soon as the new ones are generated.",
+	"VAULT_RECOVERY_CODES_REGENERATE_FAILED": "Could not generate new recovery codes.",
+	"VAULT_RECOVERY_CODES_DONE": "Done"
 }

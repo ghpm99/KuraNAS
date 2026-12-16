@@ -1,13 +1,15 @@
 import { Button } from '@mui/material';
-import { Lock, Plus, RefreshCw } from 'lucide-react';
+import { Lock, Plus, RefreshCw, Settings } from 'lucide-react';
 import { useState } from 'react';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import type { VaultItemDto } from '@/types/vault';
 import styles from './VaultScreen.module.css';
+import VaultIdleIndicator from './VaultIdleIndicator';
 import VaultItemDetailDialog from './VaultItemDetailDialog';
 import VaultItemFormDialog from './VaultItemFormDialog';
 import VaultItemList from './VaultItemList';
 import VaultSearchField from './VaultSearchField';
+import VaultSettingsPanel from './VaultSettingsPanel';
 import type { VaultItemEditor } from './useVaultItemEditor';
 import useVaultItems from './useVaultItems';
 import useVaultLock from './useVaultLock';
@@ -22,6 +24,7 @@ const VaultUnlockedView = ({ editor }: VaultUnlockedViewProps) => {
     const { lock, isLocking } = useVaultLock();
     const { typedText, searchText, hasSearch, changeSearch, clearSearch } = useVaultSearch();
     const itemsState = useVaultItems(searchText);
+    const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [openedItem, setOpenedItem] = useState<VaultItemDto | undefined>(undefined);
     const { editorState, startCreating, startEditing, changeDraft, closeEditor } = editor;
 
@@ -60,13 +63,24 @@ const VaultUnlockedView = ({ editor }: VaultUnlockedViewProps) => {
                 <Button
                     size="small"
                     variant="outlined"
+                    startIcon={<Settings size={16} />}
+                    aria-expanded={isSettingsOpen}
+                    onClick={() => setIsSettingsOpen((isOpen) => !isOpen)}
+                >
+                    {t('VAULT_SETTINGS_ACTION')}
+                </Button>
+                <Button
+                    size="small"
+                    variant="outlined"
                     startIcon={<Lock size={16} />}
                     disabled={isLocking}
                     onClick={() => lock()}
                 >
                     {t('VAULT_LOCK_ACTION')}
                 </Button>
+                <VaultIdleIndicator />
             </div>
+            {isSettingsOpen ? <VaultSettingsPanel /> : null}
             <VaultItemList
                 itemsState={itemsState}
                 hasSearch={hasSearch}

@@ -64,3 +64,26 @@
     flex: 1 1 220px;
     min-width: 180px;
 }
+
+.idleIndicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    opacity: 0.8;
+}
+
+.settingsPanel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(var(--app-color-ink-rgb), 0.08);
+    background: rgba(var(--app-color-ink-rgb), 0.03);
+}
+
+.settingsActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}

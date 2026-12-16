@@ -3520,5 +3520,15 @@
 	"VAULT_GENERATOR_LENGTH": "Comprimento: {{count}}",
 	"VAULT_GENERATOR_SYMBOLS": "Incluir símbolos",
 	"VAULT_GENERATOR_AGAIN": "Gerar outra",
-	"VAULT_GENERATOR_USE": "Usar esta senha"
+	"VAULT_GENERATOR_USE": "Usar esta senha",
+	"VAULT_IDLE_LABEL": "Tempo até trancar por inatividade",
+	"VAULT_IDLE_COUNTDOWN": "Tranca em {{time}}",
+	"VAULT_SETTINGS_ACTION": "Configurações",
+	"VAULT_SETTINGS_TITLE": "Configurações do cofre",
+	"VAULT_RECONFIGURE_ACTION": "Reconfigurar autenticador",
+	"VAULT_RECOVERY_CODES_REGENERATE": "Gerar novos códigos de recuperação",
+	"VAULT_RECOVERY_CODES_REGENERATE_TITLE": "Gerar novos códigos de recuperação",
+	"VAULT_RECOVERY_CODES_REGENERATE_MESSAGE": "Os códigos de recuperação atuais deixam de valer assim que os novos forem gerados.",
+	"VAULT_RECOVERY_CODES_REGENERATE_FAILED": "Não foi possível gerar novos códigos de recuperação.",
+	"VAULT_RECOVERY_CODES_DONE": "Concluir"
 }

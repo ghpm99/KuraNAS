@@ -4,6 +4,7 @@ import type {
     VaultItemInput,
     VaultItemPasswordDto,
     VaultItemsPage,
+    VaultRecoveryCodesDto,
     VaultSessionDto,
     VaultSetupConfirmationDto,
     VaultSetupDto,
@@ -74,6 +75,9 @@ const isVaultItemsPage = (payload: unknown): payload is VaultItemsPage =>
 
 const isVaultItemPassword = (payload: unknown): payload is VaultItemPasswordDto =>
     isRecord(payload) && typeof payload.password === 'string';
+
+const isVaultRecoveryCodes = (payload: unknown): payload is VaultRecoveryCodesDto =>
+    isRecord(payload) && isStringArray(payload.recovery_codes);
 
 const requireShape = <TData>(
     payload: unknown,
@@ -192,4 +196,16 @@ export const deleteVaultItem = async (
         buildSessionConfig(sessionToken)
     );
     return toVaultResponse({ data: undefined, headers: response.headers });
+};
+
+export const regenerateVaultRecoveryCodes = async (
+    sessionToken: string
+): Promise<VaultResponse<VaultRecoveryCodesDto>> => {
+    const response = await apiBase.post<VaultRecoveryCodesDto>(
+        '/vault/recovery-codes',
+        undefined,
+        buildSessionConfig(sessionToken)
+    );
+    requireShape(response.data, isVaultRecoveryCodes, 'invalid vault recovery codes response');
+    return toVaultResponse(response);
 };

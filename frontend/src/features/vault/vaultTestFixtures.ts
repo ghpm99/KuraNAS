@@ -1,7 +1,7 @@
 import type { VaultItemDto } from '@/types/vault';
 
 export const testSessionToken = 'test-session-token';
-export const testSessionExpiresAt = '2026-12-16T12:05:00Z';
+export const testSessionExpiresAt = '2099-01-01T00:00:00Z';
 
 export const buildVaultItem = (
     id: number,

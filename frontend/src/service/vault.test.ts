@@ -4,6 +4,7 @@ import {
     deleteVaultItem,
     getVaultItemPassword,
     listVaultItems,
+    regenerateVaultRecoveryCodes,
     updateVaultItem,
     getVaultStatus,
     lockVault,
@@ -220,5 +221,24 @@ describe('vault service', () => {
             sessionExpiresAt: '2026-12-16T12:10:00Z',
         });
         expect(mockDelete).toHaveBeenCalledWith('/vault/items/5', sessionConfig);
+    });
+
+    it('regenerates the recovery codes with the session header', async () => {
+        const codesPayload = { recovery_codes: ['aaaa-bbbb', 'cccc-dddd'] };
+        mockPost.mockResolvedValue({ data: codesPayload, status: 201, headers: expiryHeaders });
+
+        await expect(regenerateVaultRecoveryCodes('open-session')).resolves.toEqual({
+            data: codesPayload,
+            sessionExpiresAt: '2026-12-16T12:10:00Z',
+        });
+        expect(mockPost).toHaveBeenCalledWith('/vault/recovery-codes', undefined, sessionConfig);
+    });
+
+    it('rejects a recovery codes response without the list', async () => {
+        mockPost.mockResolvedValue({ data: {}, headers: {} });
+
+        await expect(regenerateVaultRecoveryCodes('open-session')).rejects.toThrow(
+            'invalid vault recovery codes response'
+        );
     });
 });

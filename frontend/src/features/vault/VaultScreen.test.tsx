@@ -170,4 +170,56 @@ describe('VaultScreen', () => {
 
         expect(await screen.findByText(/VAULT_UNLOCK_BLOCKED_COUNTDOWN/)).toBeInTheDocument();
     });
+
+    it('goes back to locked on 401 locked and restores the item form after unlocking again', async () => {
+        const itemsPage = {
+            data: {
+                items: [
+                    {
+                        id: 1,
+                        title: 'Banco',
+                        username: 'eu',
+                        url: '',
+                        notes: '',
+                        created_at: '',
+                        updated_at: '',
+                    },
+                ],
+                pagination: { page: 1, page_size: 50, has_next: false, has_prev: false },
+            },
+            headers: {},
+        };
+        mockGet.mockImplementation((url: string) => {
+            if (url === '/vault/status') return Promise.resolve({ data: buildStatus() });
+            if (url === '/vault/items') return Promise.resolve(itemsPage);
+            return Promise.reject(new Error('unexpected url'));
+        });
+        mockPost.mockImplementation((url: string) => {
+            if (url === '/vault/unlock') return Promise.resolve({ data: sessionPayload });
+            return Promise.reject({
+                response: { status: 401, data: { error: 'Cofre trancado', reason: 'locked' } },
+            });
+        });
+        renderWithoutBackend(<VaultScreen />);
+
+        fireEvent.change(await screen.findByLabelText('VAULT_CODE_LABEL'), {
+            target: { value: '123456' },
+        });
+        expect(await screen.findByText('Banco')).toBeInTheDocument();
+        fireEvent.click(screen.getByRole('button', { name: 'VAULT_NEW_ITEM' }));
+        fireEvent.change(await screen.findByLabelText(/VAULT_FIELD_TITLE/), {
+            target: { value: 'Rascunho em andamento' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'VAULT_FORM_SAVE' }));
+
+        expect(await screen.findByLabelText('VAULT_CODE_LABEL')).toBeInTheDocument();
+        expect(screen.queryByText('Banco')).not.toBeInTheDocument();
+        expect(screen.queryByText('Rascunho em andamento')).not.toBeInTheDocument();
+
+        fireEvent.change(screen.getByLabelText('VAULT_CODE_LABEL'), {
+            target: { value: '654321' },
+        });
+
+        expect(await screen.findByDisplayValue('Rascunho em andamento')).toBeInTheDocument();
+    });
 });
