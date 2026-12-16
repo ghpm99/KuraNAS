@@ -14,8 +14,18 @@ const pluralSuffixFor = (count: number, languageTag: string): string => {
     return new Intl.PluralRules(languageTag).select(count) === 'one' ? '_ONE' : '_OTHER';
 };
 
-export const resolveBrowserLanguageTag = (): string =>
-    (typeof navigator !== 'undefined' && navigator.language) || 'en-US';
+const readDocumentLanguageTag = (): string =>
+    (typeof document !== 'undefined' && document.documentElement.lang) || '';
+
+const readBrowserLanguageTag = (): string =>
+    (typeof navigator !== 'undefined' && navigator.language) || '';
+
+/**
+ * Language tag for plural rules: the document `lang`, which the app sets from its language
+ * setting, falling back to the browser language and then to en-US.
+ */
+export const resolvePluralLanguageTag = (): string =>
+    readDocumentLanguageTag() || readBrowserLanguageTag() || 'en-US';
 
 const interpolate = (template: string, options?: TranslationOptions): string =>
     Object.entries(options ?? {}).reduce(
