@@ -11,7 +11,7 @@ import com.kuranas.android.feature.video.data.VideoSubtitleTrack
 fun buildVideoMediaItem(streamUrl: String, subtitleTracks: List<VideoSubtitleTrack>): MediaItem =
     MediaItem.Builder()
         .setUri(streamUrl)
-        .setSubtitleConfigurations(subtitleTracks.map(::toSubtitleConfiguration))
+        .setSubtitleConfigurations(subtitleTracks.filter { it.isPlayable }.map(::toSubtitleConfiguration))
         .build()
 
 private fun toSubtitleConfiguration(track: VideoSubtitleTrack): MediaItem.SubtitleConfiguration =

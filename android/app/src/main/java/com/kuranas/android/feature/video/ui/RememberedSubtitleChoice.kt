@@ -9,6 +9,6 @@ import com.kuranas.android.feature.video.data.VideoSubtitleTrack
 fun pickSubtitleKeyForLanguage(tracks: List<VideoSubtitleTrack>, rememberedLanguage: String?): String? {
     if (rememberedLanguage.isNullOrBlank()) return null
     return tracks.firstOrNull { track ->
-        !track.isForced && track.language.equals(rememberedLanguage, ignoreCase = true)
+        track.isPlayable && !track.isForced && track.language.equals(rememberedLanguage, ignoreCase = true)
     }?.key
 }

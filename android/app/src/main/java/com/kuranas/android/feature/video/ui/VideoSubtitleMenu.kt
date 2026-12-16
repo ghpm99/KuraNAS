@@ -2,10 +2,12 @@ package com.kuranas.android.feature.video.ui
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Subtitles
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,7 +42,9 @@ fun VideoSubtitleMenu(
         tracks.forEach { track ->
             SubtitleMenuItem(
                 text = track.label.ifBlank { track.language.ifBlank { untitledLabel } },
+                supportingText = track.unavailableReason,
                 isSelected = track.key == selectedKey,
+                isEnabled = track.isPlayable,
                 onClick = {
                     isExpanded = false
                     onSelect(track.key)
@@ -51,9 +55,21 @@ fun VideoSubtitleMenu(
 }
 
 @Composable
-private fun SubtitleMenuItem(text: String, isSelected: Boolean, onClick: () -> Unit) {
+private fun SubtitleMenuItem(
+    text: String,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    supportingText: String? = null,
+    isEnabled: Boolean = true,
+) {
     DropdownMenuItem(
-        text = { Text(text) },
+        text = {
+            Column {
+                Text(text)
+                supportingText?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        enabled = isEnabled,
         leadingIcon = { RadioButton(selected = isSelected, onClick = null) },
         onClick = onClick,
     )

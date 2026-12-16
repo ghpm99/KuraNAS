@@ -26,4 +26,10 @@ class RememberedSubtitleChoiceTest {
     fun missingLanguageMeansSubtitlesOff() {
         assertNull(pickSubtitleKeyForLanguage(tracks, "fr"))
     }
+
+    @Test
+    fun unavailableTrackIsNeverPickedForRememberedLanguage() {
+        val imageBased = VideoSubtitleTrack("img", label = "img", language = "fr", isForced = false, vttUrl = "", unavailableReason = "imagem")
+        assertNull(pickSubtitleKeyForLanguage(listOf(imageBased), "fr"))
+    }
 }

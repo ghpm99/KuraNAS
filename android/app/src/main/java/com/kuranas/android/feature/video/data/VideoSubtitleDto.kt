@@ -14,4 +14,5 @@ data class VideoSubtitleDto(
     val language: String = "",
     val format: String = "",
     @SerialName("is_forced") val isForced: Boolean = false,
+    @SerialName("unavailable_reason") val unavailableReason: String = "",
 )

@@ -6,7 +6,10 @@ data class VideoSubtitleTrack(
     val language: String,
     val isForced: Boolean,
     val vttUrl: String,
-)
+    val unavailableReason: String? = null,
+) {
+    val isPlayable: Boolean get() = unavailableReason == null
+}
 
 private const val SOURCE_EXTERNAL = "external"
 private const val SOURCE_EMBEDDED = "embedded"
@@ -14,7 +17,8 @@ private const val SOURCE_EMBEDDED = "embedded"
 /**
  * Converte a lista do servidor em faixas tocáveis. Legenda externa vira
  * `/video/subtitles/{id}/vtt`; embutida vira `/video/subtitles/{videoId}/embedded/{stream_index}/vtt`.
- * Itens de origem desconhecida ou embutidos sem `stream_index` são descartados.
+ * Faixas que o servidor marca com `unavailable_reason` (legenda em imagem) seguem na lista, sem
+ * poder ser tocadas, com o motivo já traduzido. Itens de origem desconhecida ou embutidos sem `stream_index` são descartados.
  */
 fun List<VideoSubtitleDto>.toSubtitleTracks(videoId: String, serverBaseUrl: String): List<VideoSubtitleTrack> {
     val subtitlesRoot = "$serverBaseUrl/api/v1/video/subtitles"
@@ -33,6 +37,7 @@ fun List<VideoSubtitleDto>.toSubtitleTracks(videoId: String, serverBaseUrl: Stri
             language = subtitle.language,
             isForced = subtitle.isForced,
             vttUrl = vttUrl,
+            unavailableReason = subtitle.unavailableReason.ifBlank { null },
         )
     }
 }
