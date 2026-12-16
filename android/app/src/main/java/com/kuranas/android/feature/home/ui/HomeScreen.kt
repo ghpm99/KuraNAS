@@ -1,6 +1,9 @@
 package com.kuranas.android.feature.home.ui
 
 import com.kuranas.android.core.ui.ReconnectionRefresh
+import com.kuranas.android.core.ui.adaptiveContentWidth
+import com.kuranas.android.core.ui.adaptiveGridCells
+import com.kuranas.android.core.ui.rememberAdaptiveLayoutMode
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,8 +26,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
@@ -82,6 +88,9 @@ import com.kuranas.android.feature.home.data.RecentPhoto
 import com.kuranas.android.feature.music.data.TrackDto
 import com.kuranas.android.feature.music.playback.NowPlayingState
 
+private val HomeMinColumnWidth = 320.dp
+private val FullWidthSpan: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
@@ -110,26 +119,29 @@ fun HomeScreen(
 
     ReconnectionRefresh(viewModel::refresh)
 
-    Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Column(modifier = Modifier.fillMaxSize().adaptiveContentWidth(rememberAdaptiveLayoutMode()).padding(horizontal = 16.dp)) {
         KNHeader(title = stringResource(R.string.nav_home), onSearchClick = onOpenSearch)
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = viewModel::refresh,
             modifier = Modifier.fillMaxSize(),
         ) {
-            LazyColumn(
+            LazyVerticalGrid(
+                columns = adaptiveGridCells(HomeMinColumnWidth),
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item {
+                item(span = FullWidthSpan) {
                     ContinueWatchingBlock(
                         continueWatching = state.continueWatching,
                         onRetry = viewModel::retryContinueWatching,
                         onOpenVideoFile = onOpenVideoFile,
                     )
                 }
-                item {
+                item(span = FullWidthSpan) {
                     ContinueListeningBlock(
                         nowPlaying = nowPlaying,
                         recentlyPlayed = state.continueListening,
@@ -138,14 +150,14 @@ fun HomeScreen(
                         onPlayRecentlyPlayed = viewModel::playRecentlyPlayed,
                     )
                 }
-                item {
+                item(span = FullWidthSpan) {
                     RecentPhotosBlock(
                         recentPhotos = state.recentPhotos,
                         onRetry = viewModel::retryRecentPhotos,
                         onOpenImage = onOpenImage,
                     )
                 }
-                item {
+                item(span = FullWidthSpan) {
                     Spacer(Modifier.height(4.dp))
                     Text(stringResource(R.string.home_recent_files_title), style = MaterialTheme.typography.titleMedium)
                 }
@@ -157,7 +169,7 @@ fun HomeScreen(
                     onPlayAudio = onPlayAudio,
                     onOpenFile = onOpenFile,
                 )
-                item {
+                item(span = FullWidthSpan) {
                     Spacer(Modifier.height(4.dp))
                     Text(stringResource(R.string.nav_favorites), style = MaterialTheme.typography.titleMedium)
                 }
@@ -170,7 +182,7 @@ fun HomeScreen(
                     onOpenFile = onOpenFile,
                     onOpenFolder = onOpenFolder,
                 )
-                item {
+                item(span = FullWidthSpan) {
                     StatusBlock(
                         state = state,
                         onRetryStorage = viewModel::retryStorage,
@@ -181,7 +193,7 @@ fun HomeScreen(
                         onOpenJobDetail = onOpenJobDetail,
                     )
                 }
-                item {
+                item(span = FullWidthSpan) {
                     Text(stringResource(R.string.home_quick_access), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 4.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         QuickAccessItem(stringResource(R.string.nav_files), Icons.Default.Folder, Modifier.weight(1f), onOpenFiles)
@@ -192,6 +204,7 @@ fun HomeScreen(
                 }
             }
         }
+    }
     }
 }
 
@@ -521,7 +534,7 @@ private fun continueWatchingSubtitle(entry: ContinueWatchingEntry): String {
     }
 }
 
-private fun LazyListScope.recentFilesBlock(
+private fun LazyGridScope.recentFilesBlock(
     recentFiles: HomeBlockState<List<RecentFileDto>>,
     onRetry: () -> Unit,
     onOpenImage: (String) -> Unit,
@@ -530,17 +543,17 @@ private fun LazyListScope.recentFilesBlock(
     onOpenFile: (String, String) -> Unit,
 ) {
     when (recentFiles) {
-        is HomeBlockState.Loading -> item {
+        is HomeBlockState.Loading -> item(span = FullWidthSpan) {
             BlockPlaceholder(height = RecentFilesPlaceholderHeight) { LoadingView() }
         }
-        is HomeBlockState.Failed -> item {
+        is HomeBlockState.Failed -> item(span = FullWidthSpan) {
             BlockPlaceholder(height = RecentFilesPlaceholderHeight) {
                 BlockError(recentFiles.message, onRetry)
             }
         }
         is HomeBlockState.Loaded -> {
             if (recentFiles.content.isEmpty()) {
-                item {
+                item(span = FullWidthSpan) {
                     Text(
                         stringResource(R.string.home_recent_files_empty),
                         style = MaterialTheme.typography.bodyMedium,
@@ -570,7 +583,7 @@ private fun LazyListScope.recentFilesBlock(
     }
 }
 
-private fun LazyListScope.favoritesBlock(
+private fun LazyGridScope.favoritesBlock(
     favorites: HomeBlockState<List<FileItemDto>>,
     onRetry: () -> Unit,
     onOpenImage: (String) -> Unit,
@@ -580,17 +593,17 @@ private fun LazyListScope.favoritesBlock(
     onOpenFolder: (String, String) -> Unit,
 ) {
     when (favorites) {
-        is HomeBlockState.Loading -> item {
+        is HomeBlockState.Loading -> item(span = FullWidthSpan) {
             BlockPlaceholder(height = RecentFilesPlaceholderHeight) { LoadingView() }
         }
-        is HomeBlockState.Failed -> item {
+        is HomeBlockState.Failed -> item(span = FullWidthSpan) {
             BlockPlaceholder(height = RecentFilesPlaceholderHeight) {
                 BlockError(favorites.message, onRetry)
             }
         }
         is HomeBlockState.Loaded -> {
             if (favorites.content.isEmpty()) {
-                item {
+                item(span = FullWidthSpan) {
                     Text(
                         stringResource(R.string.favorites_empty),
                         style = MaterialTheme.typography.bodyMedium,
