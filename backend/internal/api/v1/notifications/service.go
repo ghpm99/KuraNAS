@@ -14,7 +14,10 @@ var (
 	ErrNotificationNotFound  = errors.New("notification not found")
 )
 
-const groupWindowSeconds = 60
+const (
+	groupWindowSeconds     = 60
+	retentionWindowSeconds = 30 * 24 * 60 * 60
+)
 
 type Service struct {
 	Repository RepositoryInterface
@@ -185,7 +188,12 @@ func (s *Service) GroupOrCreate(dto CreateNotificationDto) (NotificationDto, err
 			return nil
 		}
 
-		existing, findErr := s.Repository.FindActiveGroup(tx, dto.GroupKey, dto.Type, groupWindowSeconds)
+		windowSeconds := groupWindowSeconds
+		if dto.OncePerGroupKey {
+			windowSeconds = retentionWindowSeconds
+		}
+
+		existing, findErr := s.Repository.FindActiveGroup(tx, dto.GroupKey, dto.Type, windowSeconds)
 		if findErr != nil {
 			if !errors.Is(findErr, sql.ErrNoRows) {
 				return findErr
@@ -196,6 +204,11 @@ func (s *Service) GroupOrCreate(dto CreateNotificationDto) (NotificationDto, err
 				return createErr
 			}
 			result = toDto(model)
+			return nil
+		}
+
+		if dto.OncePerGroupKey {
+			result = toDto(existing)
 			return nil
 		}
 

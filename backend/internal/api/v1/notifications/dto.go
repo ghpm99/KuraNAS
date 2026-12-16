@@ -51,6 +51,8 @@ type CreateNotificationDto struct {
 	Metadata any                 `json:"metadata,omitempty"`
 	GroupKey string              `json:"group_key,omitempty"`
 	Target   *NotificationTarget `json:"-"`
+
+	OncePerGroupKey bool `json:"-"`
 }
 
 type UnreadCountDto struct {
