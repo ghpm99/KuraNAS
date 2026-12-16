@@ -803,8 +803,8 @@ func registerCorsRoutes(router *gin.Engine, context *AppContext) {
 	router.Use(cors.New(cors.Config{
 		AllowOrigins:  []string{"*"},
 		AllowMethods:  []string{"GET", "PUT", "POST", "DELETE"},
-		AllowHeaders:  []string{"Origin", "Content-Type", clientidentity.Header},
-		ExposeHeaders: []string{"Content-Length"},
+		AllowHeaders:  []string{"Origin", "Content-Type", "Range", clientidentity.Header},
+		ExposeHeaders: []string{"Content-Length", "Content-Range"},
 		MaxAge:        12 * time.Hour,
 	}))
 }

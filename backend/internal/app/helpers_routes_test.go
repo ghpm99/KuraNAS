@@ -166,6 +166,41 @@ func TestRegisterCorsRoutes(t *testing.T) {
 	}
 }
 
+func TestRegisterCorsRoutesAllowsRangeRequestsFromAnotherOrigin(t *testing.T) {
+	router := SetUpRouter()
+	registerCorsRoutes(router, buildRouteContext())
+	router.GET("/ping", func(c *gin.Context) {
+		c.Header("Content-Range", "bytes 0-0/10")
+		c.Status(http.StatusPartialContent)
+	})
+
+	preflightRequest := httptest.NewRequest(http.MethodOptions, "/ping", nil)
+	preflightRequest.Header.Set("Origin", "http://localhost:5173")
+	preflightRequest.Header.Set("Access-Control-Request-Method", http.MethodGet)
+	preflightRequest.Header.Set("Access-Control-Request-Headers", "range")
+	preflightRecorder := httptest.NewRecorder()
+	router.ServeHTTP(preflightRecorder, preflightRequest)
+
+	if preflightRecorder.Code != http.StatusNoContent {
+		t.Fatalf("expected preflight with range header to be accepted with 204, got %d", preflightRecorder.Code)
+	}
+	allowedHeaders := strings.ToLower(preflightRecorder.Header().Get("Access-Control-Allow-Headers"))
+	if !strings.Contains(allowedHeaders, "range") {
+		t.Fatalf("expected range among allowed headers, got %q", allowedHeaders)
+	}
+
+	rangeRequest := httptest.NewRequest(http.MethodGet, "/ping", nil)
+	rangeRequest.Header.Set("Origin", "http://localhost:5173")
+	rangeRequest.Header.Set("Range", "bytes=0-0")
+	rangeRecorder := httptest.NewRecorder()
+	router.ServeHTTP(rangeRecorder, rangeRequest)
+
+	exposedHeaders := strings.ToLower(rangeRecorder.Header().Get("Access-Control-Expose-Headers"))
+	if !strings.Contains(exposedHeaders, "content-range") {
+		t.Fatalf("expected content-range to be exposed, got %q", exposedHeaders)
+	}
+}
+
 func setupDistDir(t *testing.T) {
 	t.Helper()
 	originalWD, err := os.Getwd()
