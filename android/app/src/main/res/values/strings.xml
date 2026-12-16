@@ -277,7 +277,6 @@
     <string name="video_library_search_placeholder">Search videos…</string>
     <string name="video_library_entry">All videos</string>
     <string name="video_empty">No videos found</string>
-    <string name="video_playback_error">Unable to play this video: %1$s</string>
     <string name="video_previous">Previous video</string>
     <string name="video_next">Next video</string>
     <plurals name="video_count">
