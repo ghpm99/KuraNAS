@@ -192,29 +192,3 @@ func fallbackClusterFor(item artistClusterInput) string {
 
 	return fallbackClusterName
 }
-
-// mergeClusterNames appends newly seen cluster names to the running set,
-// preserving order and ignoring case-insensitive duplicates.
-func mergeClusterNames(existing []string, assignments []clusterAssignment) []string {
-	seen := map[string]bool{}
-	merged := make([]string, 0, len(existing)+len(assignments))
-	for _, name := range existing {
-		trimmed := normalizeText(name)
-		if trimmed == "" || seen[strings.ToLower(trimmed)] {
-			continue
-		}
-		seen[strings.ToLower(trimmed)] = true
-		merged = append(merged, trimmed)
-	}
-
-	for _, assignment := range assignments {
-		trimmed := normalizeText(assignment.ClusterName)
-		if trimmed == "" || seen[strings.ToLower(trimmed)] {
-			continue
-		}
-		seen[strings.ToLower(trimmed)] = true
-		merged = append(merged, trimmed)
-	}
-
-	return merged
-}

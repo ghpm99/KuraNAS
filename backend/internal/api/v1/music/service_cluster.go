@@ -70,55 +70,63 @@ func (s *Service) RebuildAIClusters(ctx context.Context) error {
 	return s.materializeClusterPlaylists(mapping)
 }
 
-// clusterArtists runs the model over the unclustered artists in small batches,
-// threading the running set of category names so later batches reuse them. A
-// failed batch is logged and skipped; its artists simply retry on the next run.
+// clusterArtists asks the model about every batch of unclustered artists in a
+// single AI batch, all seeded with the category names already in use. A failed
+// batch is logged and skipped; its artists simply retry on the next run.
 func (s *Service) clusterArtists(ctx context.Context, unclustered []artistClusterInput, existingNames []string) []clusterAssignment {
-	names := append([]string(nil), existingNames...)
-	all := make([]clusterAssignment, 0, len(unclustered))
+	artistBatches := batchArtists(unclustered, defaultArtistClusterBatchSize)
+	clusterRequests := make([]ai.Request, len(artistBatches))
+	for position, artistBatch := range artistBatches {
+		clusterRequests[position] = artistClusterRequest(artistBatch, existingNames)
+	}
 
-	for _, batch := range batchArtists(unclustered, defaultArtistClusterBatchSize) {
-		assignments, err := s.clusterBatch(ctx, batch, names)
+	assignments := make([]clusterAssignment, 0, len(unclustered))
+	for position, outcome := range s.executeClusterRequests(ctx, clusterRequests) {
+		batchAssignments, err := assignmentsFromOutcome(artistBatches[position], outcome)
 		if err != nil {
 			log.Printf("AI artist clustering batch failed: %v\n", err)
 			continue
 		}
-		all = append(all, assignments...)
-		names = mergeClusterNames(names, assignments)
+		assignments = append(assignments, batchAssignments...)
 	}
-
-	return all
+	return assignments
 }
 
-func (s *Service) clusterBatch(ctx context.Context, batch []artistClusterInput, existingNames []string) ([]clusterAssignment, error) {
-	// No per-request deadline here: the single source of truth for how long an
-	// AI call may take is the provider's own HTTP timeout, configured at runtime
-	// in the ai_providers table (Settings → AI Providers). Local/cloud models are
-	// slow, so a hardcoded ceiling here only fought that config.
-	prompt := prompts.MusicArtistClustersUserPrompt(
-		defaultMaxNewClustersPerBatch,
-		formatExistingClusters(existingNames),
-		formatArtistsForPrompt(batch),
-	)
+func (s *Service) executeClusterRequests(ctx context.Context, clusterRequests []ai.Request) []ai.BatchResult {
+	if batchService, supportsBatch := s.AIService.(ai.BatchServiceInterface); supportsBatch {
+		return batchService.ExecuteBatch(ctx, clusterRequests)
+	}
+	outcomes := make([]ai.BatchResult, len(clusterRequests))
+	for position, clusterRequest := range clusterRequests {
+		outcomes[position].Response, outcomes[position].Err = s.AIService.Execute(ctx, clusterRequest)
+	}
+	return outcomes
+}
 
-	resp, err := s.AIService.Execute(ctx, ai.Request{
+func artistClusterRequest(artistBatch []artistClusterInput, existingNames []string) ai.Request {
+	return ai.Request{
 		TaskType:     ai.TaskClassification,
 		Function:     ai.FunctionMusicArtistClusters,
 		SystemPrompt: prompts.MusicArtistClustersSystemPrompt(),
-		Prompt:       prompt,
-		MaxTokens:    800,
-		Temperature:  0.2,
-	})
+		Prompt: prompts.MusicArtistClustersUserPrompt(
+			defaultMaxNewClustersPerBatch,
+			formatExistingClusters(existingNames),
+			formatArtistsForPrompt(artistBatch),
+		),
+		MaxTokens:   800,
+		Temperature: 0.2,
+	}
+}
+
+func assignmentsFromOutcome(artistBatch []artistClusterInput, outcome ai.BatchResult) ([]clusterAssignment, error) {
+	if outcome.Err != nil {
+		return nil, outcome.Err
+	}
+	parsed, err := parseClusterResponse(outcome.Response.Content)
 	if err != nil {
 		return nil, err
 	}
-
-	parsed, err := parseClusterResponse(resp.Content)
-	if err != nil {
-		return nil, err
-	}
-
-	return assignBatchClusters(batch, parsed), nil
+	return assignBatchClusters(artistBatch, parsed), nil
 }
 
 func (s *Service) persistAssignments(assignments []clusterAssignment) error {

@@ -6,4 +6,6 @@ For each task id:
 3. Call submit_result with the id and that JSON as result.
 4. If submit_result refuses the result, read the reason, fix the answer and submit again.
 
+Keep your answers consistent across the tasks of this batch: when tasks ask you to name things (for example categories), reuse the same names for the same concepts.
+
 Call list_tasks to see which tasks still have no accepted result, and keep going until none is pending. Do not write any final answer besides the word "done".

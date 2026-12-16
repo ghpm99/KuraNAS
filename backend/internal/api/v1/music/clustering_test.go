@@ -1,7 +1,6 @@
 package music
 
 import (
-	"reflect"
 	"testing"
 )
 
@@ -160,21 +159,5 @@ func TestAssignBatchClustersGuardrails(t *testing.T) {
 	}
 	if byKey[normalizeLookupKey("No Hint Artist")] != fallbackClusterName {
 		t.Fatalf("hintless artist should fall back to %q, got %q", fallbackClusterName, byKey[normalizeLookupKey("No Hint Artist")])
-	}
-}
-
-func TestMergeClusterNames(t *testing.T) {
-	existing := []string{"Classic Rock", "Metal"}
-	assignments := []clusterAssignment{
-		{ClusterName: "metal"},          // case-insensitive duplicate, ignored
-		{ClusterName: "Country"},        // new
-		{ClusterName: " Classic Rock "}, // trimmed duplicate, ignored
-		{ClusterName: ""},               // empty, ignored
-	}
-
-	got := mergeClusterNames(existing, assignments)
-	want := []string{"Classic Rock", "Metal", "Country"}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("unexpected merge result: %#v", got)
 	}
 }

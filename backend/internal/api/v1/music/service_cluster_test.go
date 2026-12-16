@@ -241,3 +241,47 @@ func TestRebuildAIClustersPropagatesIndexError(t *testing.T) {
 		t.Fatalf("expected index error to propagate")
 	}
 }
+
+type fakeBatchAIService struct {
+	fakeAIService
+	batches [][]ai.Request
+	outcome func(position int) ai.BatchResult
+}
+
+func (f *fakeBatchAIService) ExecuteBatch(_ context.Context, requests []ai.Request) []ai.BatchResult {
+	f.batches = append(f.batches, requests)
+	outcomes := make([]ai.BatchResult, len(requests))
+	for position := range requests {
+		outcomes[position] = f.outcome(position)
+	}
+	return outcomes
+}
+
+func TestClusterArtistsSendsEveryArtistBatchInOneAIBatchAndSkipsFailedOnes(t *testing.T) {
+	unclustered := make([]artistClusterInput, defaultArtistClusterBatchSize+1)
+	for position := range unclustered {
+		artistName := "Artist " + strings.Repeat("x", position+1)
+		unclustered[position] = artistClusterInput{Key: strings.ToLower(artistName), Artist: artistName, GenreHint: "Rock", TrackCount: 1}
+	}
+	aiService := &fakeBatchAIService{outcome: func(position int) ai.BatchResult {
+		if position == 1 {
+			return ai.BatchResult{Err: errors.New("quota")}
+		}
+		return ai.BatchResult{Response: ai.Response{Content: `{"clusters":[{"name":"Rock","artists":["Artist x"]}]}`}}
+	}}
+	svc := &Service{AIService: aiService}
+
+	assignments := svc.clusterArtists(context.Background(), unclustered, []string{"Metal"})
+
+	if len(aiService.batches) != 1 || len(aiService.batches[0]) != 2 || aiService.calls != 0 {
+		t.Fatalf("expected one AI batch with 2 requests and no single calls, got batches=%d calls=%d", len(aiService.batches), aiService.calls)
+	}
+	for _, clusterRequest := range aiService.batches[0] {
+		if clusterRequest.Function != ai.FunctionMusicArtistClusters || !strings.Contains(clusterRequest.Prompt, "Metal") {
+			t.Fatalf("each request must carry the function and the existing names: %+v", clusterRequest)
+		}
+	}
+	if len(assignments) != defaultArtistClusterBatchSize {
+		t.Fatalf("failed batch must be skipped, kept %d assignments", len(assignments))
+	}
+}
