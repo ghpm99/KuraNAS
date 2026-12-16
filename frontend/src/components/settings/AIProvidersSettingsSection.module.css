@@ -42,7 +42,14 @@
 	align-items: center;
 	gap: var(--app-spacing-2);
 	font-weight: 600;
-	text-transform: capitalize;
+}
+
+.providerLabel {
+	display: inline-block;
+}
+
+.providerLabel::first-letter {
+	text-transform: uppercase;
 }
 
 .fields {

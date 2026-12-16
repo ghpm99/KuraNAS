@@ -49,7 +49,7 @@ const AIProviderSettingsCard = ({ provider }: AIProviderSettingsCardProps) => {
 		<div className={styles.provider}>
 			<div className={styles.providerHeader}>
 				<span className={styles.providerName}>
-					{provider.name}
+					<span className={styles.providerLabel}>{provider.name}</span>
 					{isApiKeyMissing ? (
 						<Chip size="small" color="warning" label={t('AI_PROVIDERS_NO_API_KEY')} />
 					) : null}

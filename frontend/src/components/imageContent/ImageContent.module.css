@@ -143,7 +143,10 @@
 .groupHeader h3 {
     margin: 0;
     font-size: 1rem;
-    text-transform: capitalize;
+}
+
+.groupHeader h3::first-letter {
+    text-transform: uppercase;
 }
 
 .groupHeader span {
