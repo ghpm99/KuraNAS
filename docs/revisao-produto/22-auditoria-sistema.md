@@ -34,15 +34,15 @@ Três varreduras estáticas com o backend local e o frontend de desenvolvimento 
 - [ ] 06. `100vw` em painéis (detalhes de vídeo, busca global) que causa rolagem horizontal com barra vertical.
 
 ### Backend
-- [ ] 07. Roteador de produção com raw path: pasta, artista, álbum e gênero com `/` deixam de dar 404 em Música.
-- [ ] 08. CORS aceita `PATCH`.
-- [ ] 09. Playlists e faixas de playlist com desempate único no `ORDER BY` — E3.
-- [ ] 10. Detecção de dependências: timeout do probe não vira "não instalado" no cache.
-- [ ] 11. Estado vazio do player de música e de vídeo sem `ERROR` com stack — E4.
+- [x] 07. Roteador de produção com raw path: pasta, artista, álbum e gênero com `/` deixam de dar 404 em Música. `newProductionRouter` aplica `configureEncodedPathParams` (o mesmo do roteador de teste) e o `app.go` passa a usá-lo; teste pelo caminho de produção recebe `/home/music/AC/DC` decodificado (404 sem a correção).
+- [x] 08. CORS aceita `PATCH`. `AllowMethods` com `PATCH` e `HEAD`; teste de preflight falha sem a correção.
+- [x] 09. Playlists e faixas de playlist com desempate único no `ORDER BY` — E3. Desempate único em playlists (`p.id`), faixas de playlist (`pt.id`), álbuns, músicas por álbum/artista/gênero (`hf.id`), duplicados e log paginado; varredura de todos os `.sql` com `OFFSET` listou o resto como já correto. Testes Postgres cobrem cada id uma vez com `page_size=1` (não reproduzem o bug antigo: o planner devolveu ordem estável).
+- [x] 10. Detecção de dependências: timeout do probe não vira "não instalado" no cache. Timeout do probe vira detecção inconclusiva: mantém a última detecção conclusiva, sem histórico tenta de novo com 10 s, e resposta inconclusiva não vai para o cache; binário ausente segue "não instalado". Contrato igual.
+- [x] 11. Estado vazio do player de música e de vídeo sem `ERROR` com stack — E4. `sql.ErrNoRows` no estado de player de música e de vídeo responde o mesmo 404 sem `ERROR` nem stack; erro real de banco passa a 500 com stack (antes também virava 404). Testes capturam o log.
 - [ ] 12. Chaves PascalCase nos metadados de faixa — E5; `cover_video_id` igual no cabeçalho e na seção de playlists.
 
 ### Visual
-- [ ] 13. Passada por todas as telas renderizadas (Chromium headless, desktop e celular) atrás de layout quebrado; cada achado vira sub-item.
+- [ ] 13. Passada por todas as telas renderizadas (Chromium headless, desktop e celular) atrás de layout quebrado; cada achado vira sub-item. Chromium headless do cache do Playwright funcionando (dono instalou `libnss3`/`libnspr4`); script em `/tmp/.../scratchpad/audit/`. Primeiro achado: título do mês na galeria "Dezembro De 2026" (o "de" em maiúscula).
 
 ### Decisões do dono
 - 🚫 D1. A spec 06/08 cita `GET /video/library/search` e `/video/catalog/section/:section`, que não existem; a web usa `/video/playlists/search` e `/video/playlists/section/:section`. Implementar as rotas citadas ou corrigir a spec?
