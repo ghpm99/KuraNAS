@@ -162,6 +162,7 @@ export interface VideoSubtitleDto {
     language: string;
     format: 'srt' | 'vtt';
     is_forced: boolean;
+    unavailable_reason?: string;
 }
 
 export interface ReorderVideoPlaylistItemRequest {
@@ -493,7 +494,11 @@ export const getVideoPreviewUrl = (
 
 export const getVideoSubtitles = async (videoFileId: number): Promise<VideoSubtitleDto[]> => {
     const response = await apiBase.get<VideoSubtitleDto[]>(`/video/subtitles/${videoFileId}`);
-    return response.data;
+    const subtitles = response.data;
+    if (!Array.isArray(subtitles)) {
+        return subtitles;
+    }
+    return subtitles.filter((subtitle) => !subtitle.unavailable_reason);
 };
 
 export const getVideoAudioTracks = async (videoFileId: number): Promise<VideoAudioTrackDto[]> => {

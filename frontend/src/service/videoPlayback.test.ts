@@ -415,6 +415,23 @@ describe('video poster urls', () => {
         expect(mockedApi.get).toHaveBeenCalledWith('/video/subtitles/30');
     });
 
+    it('drops subtitles the server flags as unavailable', async () => {
+        const playable = { id: 9, label: 'en', language: 'en', format: 'srt', is_forced: false };
+        const imageBased = {
+            id: 0,
+            source: 'embedded',
+            key: '30:4',
+            label: '',
+            language: 'fr',
+            format: 'vtt',
+            is_forced: false,
+            unavailable_reason: 'image based',
+        };
+        mockedApi.get.mockResolvedValueOnce({ data: [playable, imageBased] });
+
+        await expect(getVideoSubtitles(30)).resolves.toEqual([playable]);
+    });
+
     describe('subtitle identity and vtt url', () => {
         const externalSubtitle: VideoSubtitleDto = {
             id: 9,
