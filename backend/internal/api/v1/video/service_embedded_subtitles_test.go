@@ -73,10 +73,13 @@ func TestListEmbeddedSubtitlesBuildsDtosAndCachesProbe(t *testing.T) {
 	firstList := service.ListEmbeddedSubtitles(video)
 	secondList := service.ListEmbeddedSubtitles(video)
 
-	if len(firstList) != 3 || firstList[0].Key != "9101:2" || firstList[1].IsForced != true || firstList[2].Language != "es" {
+	if len(firstList) != 5 || firstList[0].Key != "9101:2" || firstList[1].IsForced != true || firstList[3].Language != "es" {
 		t.Fatalf("unexpected list %+v", firstList)
 	}
-	if len(secondList) != 3 || tools.probeCalls.Load() != 1 {
+	if firstList[0].UnavailableReason != "" || firstList[2].UnavailableReason == "" || firstList[4].UnavailableReason == "" {
+		t.Fatalf("image tracks must carry an unavailable reason: %+v", firstList)
+	}
+	if len(secondList) != 5 || tools.probeCalls.Load() != 1 {
 		t.Fatalf("expected cached probe, calls=%d", tools.probeCalls.Load())
 	}
 

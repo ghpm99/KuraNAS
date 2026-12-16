@@ -6,30 +6,35 @@ import (
 	"testing"
 )
 
-func TestParseEmbeddedSubtitleTracksKeepsTextTracksAndCountsImageTracks(t *testing.T) {
+func TestParseEmbeddedSubtitleTracksFlagsImageTracks(t *testing.T) {
 	probeJSON, err := os.ReadFile("testdata/ffprobe_subtitle_streams.json")
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	tracks, skippedTrackCount, err := ParseEmbeddedSubtitleTracks(probeJSON)
+	tracks, err := ParseEmbeddedSubtitleTracks(probeJSON)
 
-	expectedTracks := []EmbeddedSubtitleTrack{
-		{StreamIndex: 2, Codec: "subrip", Language: "pt", Title: "Portugues Brasil"},
-		{StreamIndex: 3, Codec: "ass", Language: "en", Title: "Signs and Songs", IsForced: true},
-		{StreamIndex: 5, Codec: "mov_text", Language: "es"},
+	imageTrackIndexes := []int{}
+	for _, track := range tracks {
+		if track.IsImageBased {
+			imageTrackIndexes = append(imageTrackIndexes, track.StreamIndex)
+		}
 	}
-	if err != nil || skippedTrackCount != 2 || !reflect.DeepEqual(tracks, expectedTracks) {
-		t.Fatalf("unexpected %+v skipped=%d err=%v", tracks, skippedTrackCount, err)
+	if err != nil || len(tracks) != 5 || !reflect.DeepEqual(imageTrackIndexes, []int{4, 6}) {
+		t.Fatalf("unexpected %+v image=%v err=%v", tracks, imageTrackIndexes, err)
+	}
+	expectedFirstTrack := EmbeddedSubtitleTrack{StreamIndex: 2, Codec: "subrip", Language: "pt", Title: "Portugues Brasil"}
+	if tracks[0] != expectedFirstTrack {
+		t.Fatalf("unexpected first track %+v", tracks[0])
 	}
 }
 
 func TestParseEmbeddedSubtitleTracksHandlesEmptyAndInvalidOutput(t *testing.T) {
-	tracks, skippedTrackCount, err := ParseEmbeddedSubtitleTracks([]byte(`{"streams":[]}`))
-	if err != nil || skippedTrackCount != 0 || tracks == nil || len(tracks) != 0 {
-		t.Fatalf("unexpected %+v %d %v", tracks, skippedTrackCount, err)
+	tracks, err := ParseEmbeddedSubtitleTracks([]byte(`{"streams":[]}`))
+	if err != nil || tracks == nil || len(tracks) != 0 {
+		t.Fatalf("unexpected %+v %v", tracks, err)
 	}
-	if _, _, err := ParseEmbeddedSubtitleTracks([]byte(`not json`)); err == nil {
+	if _, err := ParseEmbeddedSubtitleTracks([]byte(`not json`)); err == nil {
 		t.Fatal("expected error for invalid json")
 	}
 }

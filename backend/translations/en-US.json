@@ -2512,6 +2512,7 @@
 	"VIDEO_SUBTITLES_OFF": "Off",
 	"VIDEO_SUBTITLES_FORCED": "Forced",
 	"VIDEO_SUBTITLES_EMBEDDED": "Embedded",
+	"VIDEO_SUBTITLE_IMAGE_BASED_UNAVAILABLE": "Image-based subtitle (PGS/VobSub): not supported yet",
 	"VIDEO_AUDIO_TRACK": "Audio track",
 	"VIDEO_AUDIO_TRACK_UNKNOWN_LANGUAGE": "Unknown language",
 	"VIDEO_SHORTCUT_HELP_SUBTITLES": "Turn subtitles on or off",

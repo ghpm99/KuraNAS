@@ -6,11 +6,12 @@ import (
 )
 
 type EmbeddedSubtitleTrack struct {
-	StreamIndex int
-	Codec       string
-	Language    string
-	Title       string
-	IsForced    bool
+	StreamIndex  int
+	Codec        string
+	Language     string
+	Title        string
+	IsForced     bool
+	IsImageBased bool
 }
 
 type embeddedSubtitleProbeOutput struct {
@@ -24,30 +25,29 @@ type embeddedSubtitleProbeStream struct {
 	Tags        map[string]string `json:"tags"`
 }
 
-func ParseEmbeddedSubtitleTracks(probeJSON []byte) (textTracks []EmbeddedSubtitleTrack, skippedTrackCount int, err error) {
+// ParseEmbeddedSubtitleTracks returns every subtitle stream of the probe
+// output, flagging the ones that are image-based and cannot become WebVTT.
+func ParseEmbeddedSubtitleTracks(probeJSON []byte) ([]EmbeddedSubtitleTrack, error) {
 	var probeOutput embeddedSubtitleProbeOutput
 	if err := json.Unmarshal(probeJSON, &probeOutput); err != nil {
-		return nil, 0, err
+		return nil, err
 	}
-	textTracks = []EmbeddedSubtitleTrack{}
+	tracks := []EmbeddedSubtitleTrack{}
 	for _, stream := range probeOutput.Streams {
-		if !IsTextSubtitleCodec(stream.CodecName) {
-			skippedTrackCount++
-			continue
-		}
-		textTracks = append(textTracks, buildEmbeddedSubtitleTrack(stream))
+		tracks = append(tracks, buildEmbeddedSubtitleTrack(stream))
 	}
-	return textTracks, skippedTrackCount, nil
+	return tracks, nil
 }
 
 func buildEmbeddedSubtitleTrack(stream embeddedSubtitleProbeStream) EmbeddedSubtitleTrack {
 	language, _ := normalizeLanguageTag(streamTag(stream.Tags, "language"))
 	return EmbeddedSubtitleTrack{
-		StreamIndex: stream.Index,
-		Codec:       stream.CodecName,
-		Language:    language,
-		Title:       streamTag(stream.Tags, "title"),
-		IsForced:    stream.Disposition["forced"] == 1,
+		StreamIndex:  stream.Index,
+		Codec:        stream.CodecName,
+		Language:     language,
+		Title:        streamTag(stream.Tags, "title"),
+		IsForced:     stream.Disposition["forced"] == 1,
+		IsImageBased: !IsTextSubtitleCodec(stream.CodecName),
 	}
 }
 

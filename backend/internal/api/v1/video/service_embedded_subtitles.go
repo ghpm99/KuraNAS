@@ -95,7 +95,7 @@ func (s *EmbeddedSubtitleService) ReadEmbeddedSubtitleWebVtt(videoFile files.Fil
 
 func containsStreamIndex(tracks []EmbeddedSubtitleTrack, streamIndex int) bool {
 	for _, track := range tracks {
-		if track.StreamIndex == streamIndex {
+		if track.StreamIndex == streamIndex && !track.IsImageBased {
 			return true
 		}
 	}
@@ -154,12 +154,5 @@ func (s *EmbeddedSubtitleService) probeTracks(videoFile files.FileDto) ([]Embedd
 	if err != nil {
 		return nil, err
 	}
-	tracks, skippedTrackCount, err := ParseEmbeddedSubtitleTracks(probeJSON)
-	if err != nil {
-		return nil, err
-	}
-	if skippedTrackCount > 0 {
-		applog.Debug("video: image-based embedded subtitle tracks skipped", "video_id", videoFile.ID, "skipped", skippedTrackCount)
-	}
-	return tracks, nil
+	return ParseEmbeddedSubtitleTracks(probeJSON)
 }

@@ -2512,6 +2512,7 @@
 	"VIDEO_SUBTITLES_OFF": "Desativadas",
 	"VIDEO_SUBTITLES_FORCED": "Forçada",
 	"VIDEO_SUBTITLES_EMBEDDED": "Embutida",
+	"VIDEO_SUBTITLE_IMAGE_BASED_UNAVAILABLE": "Legenda em imagem (PGS/VobSub): ainda não suportada",
 	"VIDEO_AUDIO_TRACK": "Faixa de áudio",
 	"VIDEO_AUDIO_TRACK_UNKNOWN_LANGUAGE": "Idioma desconhecido",
 	"VIDEO_SHORTCUT_HELP_SUBTITLES": "Ativar ou desativar as legendas",
