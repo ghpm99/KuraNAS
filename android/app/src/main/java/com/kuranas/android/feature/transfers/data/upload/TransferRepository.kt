@@ -48,6 +48,8 @@ class TransferRepository @Inject constructor(
     private val batchNotifier: TransferBatchNotifier,
 ) {
 
+    private val outboxSpaceChecker = OutboxSpaceChecker()
+
     suspend fun enqueueUploads(items: List<UploadRequestItem>, destination: UploadDestination): String =
         enqueueUploadBatch(items, destination).batchId
 
@@ -81,6 +83,7 @@ class TransferRepository @Inject constructor(
 
     suspend fun stageSharedUri(uri: Uri): String = withContext(Dispatchers.IO) {
         val selectedFile = describeSelectedFile(context, contentResolver, uri)
+        outboxSpaceChecker.requireRoomFor(selectedFile.name, selectedFile.sizeBytes, context.filesDir)
         val stagingDirectory = File(File(context.filesDir, OUTBOX_DIRECTORY), UUID.randomUUID().toString())
         stagingDirectory.mkdirs()
         val stagedFile = File(stagingDirectory, File(selectedFile.name).name)

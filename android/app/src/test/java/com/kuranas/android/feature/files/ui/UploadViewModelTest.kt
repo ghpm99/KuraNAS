@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.kuranas.android.feature.files.data.UploadDestination
 import com.kuranas.android.feature.files.data.UploadDestinationStore
+import com.kuranas.android.feature.transfers.data.upload.InsufficientDeviceSpaceException
 import com.kuranas.android.feature.transfers.data.upload.TransferRepository
 import com.kuranas.android.feature.transfers.data.upload.UploadRequestItem
 import io.mockk.coEvery
@@ -126,6 +127,20 @@ class UploadViewModelTest {
         val queued = viewModel.awaitQueued()
 
         assertEquals(UploadPhase.Queued(2, listOf("photo1.jpg")), queued)
+        coVerify { transferRepository.enqueueUploads(listOf(stagedItem(0), stagedItem(2)), photosFolder) }
+    }
+
+    @Test
+    fun `a shared file without room on the device is reported by name and the others are enqueued`() = runTest {
+        coEvery { transferRepository.stageSharedUri(uris[1]) } throws InsufficientDeviceSpaceException("photo1.jpg", 200L, 100L)
+        val viewModel = newViewModel()
+        viewModel.receiveShared(uris)
+        viewModel.awaitChoosing()
+
+        viewModel.confirmDestination(photosFolder, shouldAlwaysSendHere = false)
+        val queued = viewModel.awaitQueued()
+
+        assertEquals(UploadPhase.Queued(2, emptyList(), listOf("photo1.jpg")), queued)
         coVerify { transferRepository.enqueueUploads(listOf(stagedItem(0), stagedItem(2)), photosFolder) }
     }
 

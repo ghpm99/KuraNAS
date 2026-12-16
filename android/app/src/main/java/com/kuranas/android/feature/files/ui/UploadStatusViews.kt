@@ -45,6 +45,12 @@ internal fun UploadQueuedContent(phase: UploadPhase.Queued, modifier: Modifier =
                 )
             }
         }
+        if (phase.insufficientSpaceFileNames.isNotEmpty()) {
+            Text(
+                stringResource(R.string.upload_share_insufficient_space, phase.insufficientSpaceFileNames.joinToString(", ")),
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
     }
 }
 

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kuranas.android.feature.files.data.UploadDestination
 import com.kuranas.android.feature.files.data.UploadDestinationStore
+import com.kuranas.android.feature.transfers.data.upload.InsufficientDeviceSpaceException
 import com.kuranas.android.feature.transfers.data.upload.TransferRepository
 import com.kuranas.android.feature.transfers.data.upload.UploadRequestItem
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -88,9 +89,12 @@ class UploadViewModel @Inject constructor(
         destinationStore.saveLastDestination(destination)
         val preparedItems = mutableListOf<UploadRequestItem>()
         val unreadableFileNames = mutableListOf<String>()
+        val insufficientSpaceFileNames = mutableListOf<String>()
         uris.forEach { uri ->
             try {
                 preparedItems += prepareItem(uri)
+            } catch (exception: InsufficientDeviceSpaceException) {
+                insufficientSpaceFileNames += exception.fileName
             } catch (exception: IOException) {
                 unreadableFileNames += uri.lastPathSegment.orEmpty()
             } catch (exception: SecurityException) {
@@ -99,6 +103,6 @@ class UploadViewModel @Inject constructor(
         }
         if (preparedItems.isNotEmpty()) transferRepository.enqueueUploads(preparedItems, destination)
         pendingSharedUris = emptyList()
-        mutableState.update { it.copy(phase = UploadPhase.Queued(preparedItems.size, unreadableFileNames)) }
+        mutableState.update { it.copy(phase = UploadPhase.Queued(preparedItems.size, unreadableFileNames, insufficientSpaceFileNames)) }
     }
 }
