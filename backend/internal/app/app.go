@@ -35,7 +35,7 @@ var (
 	loadTranslationsFn = i18n.LoadTranslations
 	configDatabaseFn   = database.ConfigDatabase
 	newContextFn       = NewContext
-	newRouterFn        = gin.Default
+	newRouterFn        = newProductionRouter
 	registerRoutesFn   = RegisterRoutes
 	startWorkersFn     = engine.StartWorkers
 	newFolderWatcherFn = func(context *AppContext) FolderWatcherInterface {

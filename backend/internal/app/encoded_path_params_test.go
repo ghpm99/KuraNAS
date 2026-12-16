@@ -179,3 +179,22 @@ func TestMusicQueueRoutesDecodeCatalogKeys(t *testing.T) {
 		})
 	}
 }
+
+func TestProductionRouterDecodesEncodedSlashInPathParams(t *testing.T) {
+	router := newRouterFn()
+	var receivedKey string
+	router.GET("/api/v1/music/library/folders/:key/tracks", func(c *gin.Context) {
+		receivedKey = c.Param("key")
+		c.Status(http.StatusOK)
+	})
+
+	response := httptest.NewRecorder()
+	router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/api/v1/music/library/folders/%2Fhome%2Fmusic%2FAC%2FDC/tracks", nil))
+
+	if response.Code != http.StatusOK {
+		t.Fatalf("expected status 200, got %d", response.Code)
+	}
+	if receivedKey != "/home/music/AC/DC" {
+		t.Fatalf("expected decoded key with slashes, got %q", receivedKey)
+	}
+}
