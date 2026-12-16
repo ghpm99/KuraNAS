@@ -1,3 +1,4 @@
+import EmptyState from '@/components/emptyState/emptyState';
 import PageContainer from '@/components/layout/PageContainer';
 import PageHeader from '@/components/layout/PageHeader';
 import { Button, CircularProgress } from '@mui/material';
@@ -45,10 +46,7 @@ const DownloadsScreen = () => {
             )}
 
             {isEmpty && (
-                <div className={styles.state}>
-                    <p>{t('DOWNLOADS_EMPTY')}</p>
-                    <p>{t('DOWNLOADS_EMPTY_EXPLANATION')}</p>
-                </div>
+                <EmptyState title={t('DOWNLOADS_EMPTY')} description={t('DOWNLOADS_EMPTY_EXPLANATION')} />
             )}
 
             {!isLoading && !isError && items.length > 0 && (
