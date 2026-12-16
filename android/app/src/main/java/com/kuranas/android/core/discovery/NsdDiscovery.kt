@@ -11,10 +11,6 @@ import kotlinx.coroutines.flow.callbackFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
-data class DiscoveredServer(val name: String, val host: String, val port: Int) {
-    val url: String get() = "http://$host:$port"
-}
-
 @Singleton
 class NsdDiscovery @Inject constructor(@ApplicationContext private val context: Context) {
 
