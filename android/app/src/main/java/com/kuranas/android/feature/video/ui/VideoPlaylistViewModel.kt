@@ -63,10 +63,22 @@ class VideoPlaylistViewModel @Inject constructor(
         requestedPlaylistId = id
         headerState.value = PlaylistHeaderState()
         itemsLoader.load { page -> repository.getPlaylistItems(id, page) }
+        loadHeader(id)
+    }
+
+    fun refresh() {
+        val playlistId = requestedPlaylistId ?: return
+        itemsLoader.refresh()
+        loadHeader(playlistId)
+    }
+
+    private fun loadHeader(id: Int) {
         viewModelScope.launch {
             when (val result = repository.getPlaylistHeader(id)) {
                 is AppResult.Success -> headerState.update { PlaylistHeaderState(isLoading = false, playlist = result.data) }
-                is AppResult.Error -> headerState.update { PlaylistHeaderState(isLoading = false, error = result.message) }
+                is AppResult.Error -> headerState.update { current ->
+                    PlaylistHeaderState(isLoading = false, playlist = current.playlist, error = result.message)
+                }
             }
         }
     }

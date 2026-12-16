@@ -28,6 +28,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kuranas.android.R
 import com.kuranas.android.core.paging.LoadMoreOnNearEnd
+import com.kuranas.android.core.ui.ReconnectionRefresh
 import com.kuranas.android.core.ui.components.PagedListFooter
 import com.kuranas.android.core.ui.components.EmptyView
 import com.kuranas.android.core.ui.components.ErrorView
@@ -47,6 +48,7 @@ fun VideoLibraryScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val starredById by viewModel.stars.starredById.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
+    ReconnectionRefresh(viewModel::refresh)
     LoadMoreOnNearEnd(listState, state.videos.size, state.hasMore, viewModel::loadMore)
 
     FileStarErrorHost(viewModel.stars) {

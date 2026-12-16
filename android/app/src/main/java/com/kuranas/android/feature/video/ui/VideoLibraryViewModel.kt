@@ -72,6 +72,8 @@ class VideoLibraryViewModel @Inject constructor(
 
     fun retry() = loadFirstPage()
 
+    fun refresh() = videosLoader.refresh()
+
     private fun loadFirstPage() {
         val query = searchQuery.value
         videosLoader.load { page -> repository.getLibraryVideos(query, page) }

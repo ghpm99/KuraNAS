@@ -157,4 +157,31 @@ class VideoPlaylistViewModelTest {
         assertNull(viewModel.state.value.loadMoreError)
         coVerify(exactly = 2) { repository.getPlaylistItems(playlistId, 2) }
     }
+
+    @Test
+    fun `refresh reloads items and header of the open playlist`() {
+        givenHeader()
+        givenPage(1, false, 1)
+        val viewModel = VideoPlaylistViewModel(repository, FileStarToggler(mockk(), FileStarStore()))
+        viewModel.load(playlistId)
+        givenHeader("Renamed")
+        givenPage(1, false, 1, 2)
+
+        viewModel.refresh()
+
+        val state = viewModel.state.value
+        assertEquals("Renamed", state.playlist?.name)
+        assertEquals(listOf("1", "2"), state.items.map { it.video.id })
+        assertFalse(state.isLoading)
+        coVerify(exactly = 2) { repository.getPlaylistHeader(playlistId) }
+    }
+
+    @Test
+    fun `refresh before any playlist was loaded does nothing`() {
+        val viewModel = VideoPlaylistViewModel(repository, FileStarToggler(mockk(), FileStarStore()))
+
+        viewModel.refresh()
+
+        coVerify(exactly = 0) { repository.getPlaylistHeader(any()) }
+    }
 }

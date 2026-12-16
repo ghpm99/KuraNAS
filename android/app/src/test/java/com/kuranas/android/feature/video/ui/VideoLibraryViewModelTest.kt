@@ -123,4 +123,22 @@ class VideoLibraryViewModelTest {
         assertNull(viewModel.state.value.loadMoreError)
         coVerify(exactly = 2) { repository.getLibraryVideos("", 2) }
     }
+
+    @Test
+    fun `refresh reloads the first page with the current search and replaces the items`() {
+        givenPage("", 1, false, 1)
+        givenPage("matrix", 1, false, 9)
+        val viewModel = VideoLibraryViewModel(repository, FileStarToggler(mockk(), FileStarStore()))
+        viewModel.onSearchQueryChange("matrix")
+        dispatcher.scheduler.advanceTimeBy(500)
+        dispatcher.scheduler.runCurrent()
+        givenPage("matrix", 1, false, 9, 10)
+
+        viewModel.refresh()
+
+        val state = viewModel.state.value
+        assertEquals(listOf("9", "10"), state.videos.map { it.id })
+        assertFalse(state.isLoading)
+        coVerify(exactly = 2) { repository.getLibraryVideos("matrix", 1) }
+    }
 }
