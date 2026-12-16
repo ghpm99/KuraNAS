@@ -43,7 +43,20 @@ Três varreduras estáticas com o backend local e o frontend de desenvolvimento 
 
 ### Visual
 - [ ] 13. Passada por todas as telas renderizadas (Chromium headless, desktop e celular) atrás de layout quebrado; cada achado vira sub-item. Chromium headless do cache do Playwright funcionando (dono instalou `libnss3`/`libnspr4`); script em `/tmp/.../scratchpad/audit/`. Primeiro achado: título do mês na galeria "Dezembro De 2026" (o "de" em maiúscula).
+  Passada 1 (2026-12-16, 49 rotas × desktop 1440×900 e celular 390×844, screenshots em `scratchpad/audit/pass1/`): sem overflow horizontal, sem página repetida no scroll infinito (Notificações 402/402 únicos, Tarefas, Documentos, Favoritos, Arquivos), sem erro de rede além do estado vazio do player.
+  - [ ] 13.1. Acentos ausentes em ~105 valores de `pt-BR.json` ("Inicio", "Navegacao", "Series", "Albuns", "Nao foi possivel"…), Title Case em ~45 rótulos ("Atualizar Dados", "Criar Playlist"), "Tira off/on" no visualizador e asterisco duplicado em "Nome da Atividade * *" (`ACTIVITY_NAME_LABEL` já traz `*`).
+  - [ ] 13.2. Chaves cruas (`NAV_*`, `SEARCH_PLACEHOLDER`) visíveis por ~2 s ao abrir qualquer rota: o provider de i18n renderiza antes de `GET /configuration/translation` responder.
+  - [ ] 13.3. Números e datas fora do locale: tamanhos com ponto decimal (`formatSize` e afins com `toFixed`), "6 hours ago" intermitente (data relativa lê `document.documentElement.lang`, que fica `en-US` enquanto as configurações carregam).
+  - [ ] 13.4. `text-transform: capitalize` gerando "Dezembro De 2026" (grupo de mês e scrubber da galeria) e "Sem Chave De API" (chip de provedores de IA); placeholder cortado sem reticências (busca da galeria, busca de Configurações); estado vazio de Aplicativos em duas colunas.
+  - [ ] 13.5. Home: "Ver todos" quebra em duas linhas; cards de Recentes quebram nome e caminho no meio da palavra (grade fixa de duas colunas).
+  - [ ] 13.6. Celular: botão "Localizar pelo caminho" de Arquivos deformado (26×37); cabeçalho de Música espreme "Enviar para outra pasta…" em 4 linhas e a busca vira pílula de 20 px de altura; botões de Documentos cortados/quebrados; ações de envio de Música alinhadas diferente de Imagens e Vídeos no desktop.
+  - [ ] 13.7. Avisos do React: chave repetida em `AnalyticsIndexingHealth` (`key={recentError}`), `<li>` dentro de `<li>` em Pastas e Playlists de Música.
+  - [ ] 13.8. `PUT /music/player-state/` disparado em toda carga de rota, gravando estado vazio para cliente novo.
+  - [ ] 13.9. Notificações repetidas ("Atualização do sistema disponível", "Atualização do yt-dlp") — investigar deduplicação no backend.
+  - [ ] 13.10. Pluralização: "1 pastas" e afins (`t()` só interpola) — `Intl.PluralRules` com chaves `_ONE`/`_OTHER`; depois da 13.1 (mesmos arquivos de tradução).
+  - Não corrigido de propósito: `<input type="date">` segue o idioma do navegador (mm/dd/yyyy no headless em inglês); abas em dois estilos (Arquivos/Notificações vs. pílulas) e título 20 px mais baixo em Documentos/Capturas ficam como D3.
 
 ### Decisões do dono
 - 🚫 D1. A spec 06/08 cita `GET /video/library/search` e `/video/catalog/section/:section`, que não existem; a web usa `/video/playlists/search` e `/video/playlists/section/:section`. Implementar as rotas citadas ou corrigir a spec?
+- 🚫 D3. Padronizar abas (sublinhadas em Arquivos e Notificações, pílulas no resto) e a altura do título (Documentos e Capturas 20 px abaixo das demais): qual padrão vale?
 - 🚫 D2. Listas por `OFFSET` sobre dados que mudam durante a rolagem (jobs, árvore de arquivos, documentos, vídeos, álbuns e pastas de imagem) deslocam quando entram itens novos; trocar por keyset é decisão de desenho por rota.
