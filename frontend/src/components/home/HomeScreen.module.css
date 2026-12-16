@@ -51,8 +51,19 @@
     gap: var(--app-spacing-4);
 }
 
+.sectionHeader > :first-child {
+    min-width: 0;
+}
+
+.sectionHeader > a {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
 .sectionTitle {
     margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-size: 1.1rem;
     font-weight: 700;
 }
@@ -84,7 +95,7 @@
 
 .recentList {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     gap: var(--app-spacing-4);
 }
 
@@ -183,7 +194,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 74px;
+    flex-shrink: 0;
+    width: 74px;
     height: 74px;
     padding: 0 12px;
     border-radius: 16px;
@@ -192,7 +204,7 @@
     font-size: 0.78rem;
     font-weight: 700;
     text-align: center;
-    word-break: break-word;
+    overflow-wrap: anywhere;
 }
 
 .recentContent {
@@ -214,7 +226,9 @@
     margin: 0;
     font-size: 0.98rem;
     font-weight: 600;
-    word-break: break-word;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .recentMeta,
@@ -229,7 +243,15 @@
 .recentPath,
 .videoCardMeta {
     font-size: 0.9rem;
-    word-break: break-word;
+    overflow-wrap: anywhere;
+}
+
+.recentPath {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
 }
 
 .mediaCard {
@@ -393,10 +415,6 @@
         grid-column: span 12;
     }
 
-    .recentList {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
     .imageGrid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
@@ -407,7 +425,6 @@
 }
 
 @media (max-width: 899.95px) {
-    .recentList,
     .imageGrid,
     .videoList {
         grid-template-columns: 1fr;
@@ -430,7 +447,7 @@
 
 @media (max-width: 599.95px) {
     .recentIcon {
-        min-width: 56px;
+        width: 56px;
         height: 56px;
     }
 
