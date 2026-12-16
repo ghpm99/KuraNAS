@@ -23,6 +23,8 @@ const (
 	messageKeyAIUnavailable        = "ERROR_ASSISTANT_AI_UNAVAILABLE"
 	messageKeyAITimeout            = "ERROR_ASSISTANT_AI_TIMEOUT"
 	messageKeyModelNotInstalled    = "ERROR_ASSISTANT_MODEL_NOT_INSTALLED"
+	messageKeyAIQuotaReached       = "ERROR_ASSISTANT_AI_QUOTA_REACHED"
+	messageKeyAINotLoggedIn        = "ERROR_ASSISTANT_AI_NOT_LOGGED_IN"
 	messageKeyConversationNotFound = "ERROR_ASSISTANT_CONVERSATION_NOT_FOUND"
 	messageKeyInvalidRetry         = "ERROR_ASSISTANT_RETRY_INVALID"
 	messageKeyReplyFailed          = "ERROR_ASSISTANT_REPLY_FAILED"
@@ -201,6 +203,10 @@ func resolveErrorResponse(err error, operation assistantOperation) (int, string)
 		return http.StatusGatewayTimeout, messageKeyAITimeout
 	case errors.Is(err, ai.ErrModelNotInstalled):
 		return http.StatusConflict, messageKeyModelNotInstalled
+	case errors.Is(err, ai.ErrProviderRateLimit):
+		return http.StatusTooManyRequests, messageKeyAIQuotaReached
+	case errors.Is(err, ai.ErrProviderAuth):
+		return http.StatusServiceUnavailable, messageKeyAINotLoggedIn
 	}
 	return http.StatusInternalServerError, internalErrorMessageKey(operation)
 }

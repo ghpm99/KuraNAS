@@ -3287,6 +3287,8 @@
 	"JOB_STEP_TYPE_UNKNOWN": "Etapa da tarefa",
 	"ERROR_ASSISTANT_AI_UNAVAILABLE": "Nenhum provedor de IA está disponível. Configure um em Configurações → IA.",
 	"ERROR_ASSISTANT_AI_TIMEOUT": "A IA demorou demais para responder.",
+	"ERROR_ASSISTANT_AI_QUOTA_REACHED": "A IA atingiu o limite de uso da assinatura. Tente de novo mais tarde; a situação em Configurações → IA mostra até quando.",
+	"ERROR_ASSISTANT_AI_NOT_LOGGED_IN": "O provedor de IA não está autenticado no servidor. Faça login na CLI e use \"Testar\" em Configurações → IA.",
 	"ERROR_ASSISTANT_MODEL_NOT_INSTALLED": "O modelo de IA configurado não está instalado.",
 	"ERROR_ASSISTANT_CONVERSATION_NOT_FOUND": "Conversa não encontrada.",
 	"ERROR_ASSISTANT_RETRY_INVALID": "Não é possível tentar de novo esta pergunta.",

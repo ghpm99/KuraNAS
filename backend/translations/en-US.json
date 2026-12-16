@@ -3287,6 +3287,8 @@
 	"JOB_STEP_TYPE_UNKNOWN": "Task step",
 	"ERROR_ASSISTANT_AI_UNAVAILABLE": "No AI provider is available. Set one up in Settings → AI.",
 	"ERROR_ASSISTANT_AI_TIMEOUT": "The AI took too long to respond.",
+	"ERROR_ASSISTANT_AI_QUOTA_REACHED": "The AI reached the subscription usage limit. Try again later; Settings → AI shows until when.",
+	"ERROR_ASSISTANT_AI_NOT_LOGGED_IN": "The AI provider is not authenticated on the server. Log in to the CLI and use \"Test\" in Settings → AI.",
 	"ERROR_ASSISTANT_MODEL_NOT_INSTALLED": "The configured AI model is not installed.",
 	"ERROR_ASSISTANT_CONVERSATION_NOT_FOUND": "Conversation not found.",
 	"ERROR_ASSISTANT_RETRY_INVALID": "This question cannot be retried.",

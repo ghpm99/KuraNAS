@@ -3,6 +3,7 @@ package assistant
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"nas-go/api/pkg/ai"
 	"net/http"
 	"net/http/httptest"
@@ -277,5 +278,16 @@ func TestGetMessagesHandlerExposesStatus(t *testing.T) {
 	}
 	if len(got) != 1 || got[0]["status"] != MessageStatusFailed {
 		t.Fatalf("status missing from messages JSON: %s", rec.Body.String())
+	}
+}
+
+func TestResolveErrorResponseMapsQuotaAndMissingLogin(t *testing.T) {
+	quotaStatus, quotaKey := resolveErrorResponse(fmt.Errorf("cli: %w", ai.ErrProviderRateLimit), operationChat)
+	if quotaStatus != http.StatusTooManyRequests || quotaKey != "ERROR_ASSISTANT_AI_QUOTA_REACHED" {
+		t.Fatalf("quota mapping %d %s", quotaStatus, quotaKey)
+	}
+	loginStatus, loginKey := resolveErrorResponse(fmt.Errorf("cli: %w", ai.ErrProviderAuth), operationChat)
+	if loginStatus != http.StatusServiceUnavailable || loginKey != "ERROR_ASSISTANT_AI_NOT_LOGGED_IN" {
+		t.Fatalf("login mapping %d %s", loginStatus, loginKey)
 	}
 }
