@@ -101,8 +101,13 @@ func (h *Handler) GetPlaybackStateHandler(c *gin.Context) {
 	}
 
 	session, err := h.service.GetPlaybackState(clientID)
-	if err != nil {
+	if errors.Is(err, sql.ErrNoRows) || errors.Is(err, ErrPlaybackStateNotFound) {
 		c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("ERROR_VIDEO_PLAYBACK_NOT_FOUND")})
+		return
+	}
+	if err != nil {
+		applog.ErrorWithStack("video: operation failed", err, "path", c.FullPath(), "ip", c.ClientIP())
+		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_VIDEO_OPERATION_FAILED")})
 		return
 	}
 	c.JSON(http.StatusOK, session)

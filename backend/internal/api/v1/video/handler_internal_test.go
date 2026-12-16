@@ -412,7 +412,7 @@ func TestVideoHandlerErrorResponses(t *testing.T) {
 		code   int
 	}{
 		{http.MethodPost, "/video/playback/start", `{"video_id":1}`, http.StatusInternalServerError},
-		{http.MethodGet, "/video/playback/state", "", http.StatusNotFound},
+		{http.MethodGet, "/video/playback/state", "", http.StatusInternalServerError},
 		{http.MethodPut, "/video/playback/state", `{"volume":0.5}`, http.StatusInternalServerError},
 		{http.MethodPost, "/video/playback/next", "", http.StatusBadRequest},
 		{http.MethodPost, "/video/playback/previous", "", http.StatusBadRequest},
