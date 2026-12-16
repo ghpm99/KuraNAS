@@ -81,7 +81,12 @@ describe('transferFile (seam)', () => {
 
         const outcome = await transferFile(params);
 
-        expect(outcome).toEqual({ status: 'replaced', name: 'film.mkv', jobId: 5 });
+        expect(outcome).toEqual({
+            status: 'replaced',
+            name: 'film.mkv',
+            jobId: 5,
+            path: '/Filmes/film.mkv',
+        });
         expect(mockedApi.post.mock.calls.map(([url]) => url)).toEqual([
             '/files/upload/init',
             '/files/upload/chunk',

@@ -16,16 +16,11 @@ export type FileTransferParams = {
 
 export type FileTransferOutcome = {
     status:
-        | 'uploaded'
-        | 'renamed'
-        | 'replaced'
-        | 'skipped'
-        | 'alreadyExisted'
-        | 'conflict'
-        | 'failed';
+        'uploaded' | 'renamed' | 'replaced' | 'skipped' | 'alreadyExisted' | 'conflict' | 'failed';
     name?: string;
     error?: string;
     jobId?: number;
+    path?: string;
 };
 
 export type TransferFileFn = (params: FileTransferParams) => Promise<FileTransferOutcome>;

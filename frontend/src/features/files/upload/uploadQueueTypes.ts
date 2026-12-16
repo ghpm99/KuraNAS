@@ -38,6 +38,7 @@ export type UploadItem = {
     error?: string;
     errorKey?: string;
     savedName?: string;
+    savedPath?: string;
 };
 
 export type UploadQueue = {

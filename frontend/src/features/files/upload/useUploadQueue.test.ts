@@ -37,6 +37,18 @@ describe('useUploadQueue', () => {
         expect(result.current.conflictPolicy).toBe('ask');
     });
 
+    it('keeps the saved path of a finished upload on its item', async () => {
+        const { transferFile, pendingUploads } = createControlledUploader();
+        const { result } = renderHook(() => useUploadQueue({ transferFile }));
+
+        act(() => result.current.enqueue(buildEntries(1), 9));
+        await act(async () =>
+            pendingUploads[0]!.resolve({ status: 'uploaded', path: '/Docs/f0.txt' })
+        );
+
+        expect(result.current.items[0]!.savedPath).toBe('/Docs/f0.txt');
+    });
+
     it('runs at most three uploads at a time and starts the next as one finishes', async () => {
         const { transferFile, pendingUploads } = createControlledUploader();
         const { result } = renderHook(() => useUploadQueue({ transferFile }));

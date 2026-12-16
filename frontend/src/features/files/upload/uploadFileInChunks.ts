@@ -188,7 +188,12 @@ const finishUpload = async (
         () => completeFileUpload(session.uploadId, context.params.signal),
         context
     );
-    return { status: completed.file.status, name: completed.file.name, jobId: completed.jobId };
+    return {
+        status: completed.file.status,
+        name: completed.file.name,
+        jobId: completed.jobId,
+        path: completed.file.path,
+    };
 };
 
 const cancelServerSessionWithoutWaiting = (uploadId: string): void => {

@@ -5,8 +5,17 @@ import useI18n from '@/components/i18n/provider/i18nContext';
 import { formatSize } from '@/shared/utils/formatSize';
 import ConflictPolicySelect from './conflictPolicySelect';
 import { formatRemainingTime } from '@/shared/transfer/formatRemainingTime';
+import { computeBatchProgress } from './uploadBatchProgress';
+import UploadBatchSummaryLine from './uploadBatchSummaryLine';
+import UploadItemName from './uploadItemName';
 import useUploadQueueContext from './uploadQueueContext';
-import { isActiveItem, isFinishedItem, isRetryableItem, type UploadItem } from './uploadQueueTypes';
+import {
+    isActiveItem,
+    isAwaitingDecision,
+    isFinishedItem,
+    isRetryableItem,
+    type UploadItem,
+} from './uploadQueueTypes';
 import styles from './uploadQueuePanel.module.css';
 
 const statusLabelKeys: Record<UploadItem['status'], string> = {
@@ -38,6 +47,14 @@ const UploadQueuePanel = () => {
 
     const activeCount = items.filter(isActiveItem).length;
     const finishedCount = items.filter(isFinishedItem).length;
+    const isSettled = activeCount === 0 && !items.some(isAwaitingDecision);
+    const batchProgress = computeBatchProgress(items);
+    const batchLabel = t('FILES_UPLOAD_BATCH_PROGRESS', {
+        finished: String(finishedCount),
+        total: String(items.length),
+        sent: formatSize(batchProgress.sentBytes),
+        size: formatSize(batchProgress.totalBytes),
+    });
     const hasFailed = items.some((item) => item.status === 'failed');
     const toggleLabel = t(isCollapsed ? 'FILES_UPLOAD_EXPAND' : 'FILES_UPLOAD_COLLAPSE');
 
@@ -45,7 +62,7 @@ const UploadQueuePanel = () => {
         <aside className={styles.panel} aria-label={t('FILES_UPLOAD_PANEL_TITLE')}>
             <header className={styles.header}>
                 <strong className={styles.title} role="status" aria-live="polite">
-                    {`${t('FILES_UPLOAD_PANEL_TITLE')} ${finishedCount}/${items.length}`}
+                    {`${t('FILES_UPLOAD_PANEL_TITLE')} ${batchLabel}`}
                 </strong>
                 <Tooltip title={toggleLabel}>
                     <IconButton
@@ -60,6 +77,15 @@ const UploadQueuePanel = () => {
 
             {isCollapsed ? null : (
                 <>
+                    {activeCount > 0 ? (
+                        <LinearProgress
+                            className={styles.batchProgress}
+                            variant="determinate"
+                            value={batchProgress.percent}
+                            aria-label={t('FILES_UPLOAD_PANEL_TITLE')}
+                        />
+                    ) : null}
+                    {isSettled ? <UploadBatchSummaryLine items={items} /> : null}
                     <div className={styles.toolbar}>
                         <ConflictPolicySelect />
                         <div className={styles.toolbarActions}>
@@ -85,9 +111,7 @@ const UploadQueuePanel = () => {
                         {items.map((item) => (
                             <li key={item.id} className={styles.row}>
                                 <div className={styles.rowMain}>
-                                    <span className={styles.fileName} title={item.displayName}>
-                                        {item.displayName}
-                                    </span>
+                                    <UploadItemName item={item} />
                                     <span className={styles.fileSize}>{formatSize(item.size)}</span>
                                     <LinearProgress
                                         variant={

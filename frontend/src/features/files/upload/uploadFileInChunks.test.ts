@@ -113,7 +113,12 @@ describe('uploadFileInChunks', () => {
 
         const outcome = await harness.run();
 
-        expect(outcome).toEqual({ status: 'uploaded', name: 'big.bin', jobId: 9 });
+        expect(outcome).toEqual({
+            status: 'uploaded',
+            name: 'big.bin',
+            jobId: 9,
+            path: '/Docs/big.bin',
+        });
         expect(phaseCalls(harness)).toEqual(['checking', 'uploading']);
         expect(computeFileSha256).toHaveBeenCalledWith(file, { signal: harness.params.signal });
         expect(harness.params.onChecksumComputed).toHaveBeenCalledWith(checksum);
@@ -150,6 +155,7 @@ describe('uploadFileInChunks', () => {
             status: 'uploaded',
             name: 'big.bin',
             jobId: 9,
+            path: '/Docs/big.bin',
         });
     });
 
@@ -162,6 +168,7 @@ describe('uploadFileInChunks', () => {
             status: 'renamed',
             name: 'big.bin',
             jobId: 9,
+            path: '/Docs/big.bin',
         });
         expect(sendFileUploadChunk).not.toHaveBeenCalled();
     });
@@ -288,6 +295,7 @@ describe('uploadFileInChunks', () => {
             status: 'uploaded',
             name: 'big.bin',
             jobId: 9,
+            path: '/Docs/big.bin',
         });
 
         expect(phaseCalls(harness)).toEqual([
@@ -354,6 +362,7 @@ describe('uploadFileInChunks', () => {
             status: 'uploaded',
             name: 'big.bin',
             jobId: 9,
+            path: '/Docs/big.bin',
         });
 
         expect(completeFileUpload).toHaveBeenCalledTimes(2);
@@ -468,6 +477,7 @@ describe('uploadFileInChunks default sleep', () => {
             status: 'uploaded',
             name: 'big.bin',
             jobId: 9,
+            path: '/Docs/big.bin',
         });
 
         expect(getFileUploadSession).toHaveBeenCalledTimes(1);

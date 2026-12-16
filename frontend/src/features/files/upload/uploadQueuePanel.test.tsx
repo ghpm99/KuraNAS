@@ -64,7 +64,9 @@ describe('UploadQueuePanel', () => {
             ])
         );
 
-        expect(screen.getByText('FILES_UPLOAD_PANEL_TITLE 3/5')).toBeInTheDocument();
+        expect(
+            screen.getByText('FILES_UPLOAD_PANEL_TITLE FILES_UPLOAD_BATCH_PROGRESS')
+        ).toBeInTheDocument();
         expect(screen.getByText('Album/a.mp3')).toBeInTheDocument();
         expect(screen.getByRole('progressbar', { name: 'Album/a.mp3' })).toHaveAttribute(
             'aria-valuenow',
@@ -82,7 +84,9 @@ describe('UploadQueuePanel', () => {
 
         const announcement = screen.getByRole('status');
         expect(announcement).toHaveAttribute('aria-live', 'polite');
-        expect(announcement).toHaveTextContent('FILES_UPLOAD_PANEL_TITLE 1/1');
+        expect(announcement).toHaveTextContent(
+            'FILES_UPLOAD_PANEL_TITLE FILES_UPLOAD_BATCH_PROGRESS'
+        );
     });
 
     it('renders the backend error verbatim for a failed file and falls back when absent', () => {
@@ -138,7 +142,9 @@ describe('UploadQueuePanel', () => {
         );
 
         expect(screen.getByText('FILES_UPLOAD_STATUS_AWAITING_DECISION')).toBeInTheDocument();
-        expect(screen.getByText('FILES_UPLOAD_PANEL_TITLE 1/2')).toBeInTheDocument();
+        expect(
+            screen.getByText('FILES_UPLOAD_PANEL_TITLE FILES_UPLOAD_BATCH_PROGRESS')
+        ).toBeInTheDocument();
         expect(
             screen.queryByRole('button', { name: 'FILES_UPLOAD_RETRY a.txt' })
         ).not.toBeInTheDocument();
@@ -212,7 +218,9 @@ describe('UploadQueuePanel', () => {
         );
 
         expect(screen.getByText('FILES_UPLOAD_STATUS_ALREADY_EXISTED')).toBeInTheDocument();
-        expect(screen.getByText('FILES_UPLOAD_PANEL_TITLE 1/1')).toBeInTheDocument();
+        expect(
+            screen.getByText('FILES_UPLOAD_PANEL_TITLE FILES_UPLOAD_BATCH_PROGRESS')
+        ).toBeInTheDocument();
         expect(
             screen.queryByRole('button', { name: 'FILES_UPLOAD_RETRY a.bin' })
         ).not.toBeInTheDocument();

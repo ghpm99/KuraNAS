@@ -406,13 +406,22 @@ describe('service/files', () => {
 
         it('returns the per-file outcome from the response', async () => {
             mockedApi.post.mockResolvedValue({
-                data: { files: [{ name: 'photo (2).jpg', status: 'renamed' }] },
+                data: {
+                    files: [
+                        {
+                            name: 'photo (2).jpg',
+                            path: '/Imagens/photo (2).jpg',
+                            status: 'renamed',
+                        },
+                    ],
+                },
             });
 
             await expect(uploadSingleFile({ file, onConflict: 'rename' })).resolves.toEqual({
                 status: 'renamed',
                 name: 'photo (2).jpg',
                 error: undefined,
+                path: '/Imagens/photo (2).jpg',
             });
         });
 

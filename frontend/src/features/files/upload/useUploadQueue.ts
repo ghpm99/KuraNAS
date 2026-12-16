@@ -51,6 +51,7 @@ const buildOutcomePatch = (outcome: FileTransferOutcome, size: number): Partial<
         remainingSeconds: undefined,
         error: outcome.error,
         savedName: outcome.name,
+        savedPath: outcome.path,
     };
 };
 
