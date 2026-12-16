@@ -13,7 +13,7 @@ class UdpDiscovery @Inject constructor(@ApplicationContext private val context: 
 
     /**
      * Envia o broadcast de descoberta e emite cada servidor KuraNAS que responder.
-     * O fluxo termina após 3 segundos, liberando o multicast lock e o socket.
+     * Reenvia o broadcast a cada 2 segundos. O fluxo termina após 10 segundos, liberando o multicast lock e o socket.
      */
     fun discover(): Flow<DiscoveredServer> {
         val wifiManager = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
@@ -31,6 +31,6 @@ class UdpDiscovery @Inject constructor(@ApplicationContext private val context: 
         const val MULTICAST_LOCK_TAG = "kuranas-udp-discovery"
         const val BROADCAST_ADDRESS = "255.255.255.255"
         const val DISCOVERY_PORT = 19520
-        const val LISTEN_MILLIS = 3000L
+        const val LISTEN_MILLIS = 10_000L
     }
 }

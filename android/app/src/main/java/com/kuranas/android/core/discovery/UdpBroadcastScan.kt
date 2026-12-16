@@ -15,6 +15,8 @@ internal class UdpBroadcastScan(
     private val targetAddress: InetAddress,
     private val targetPort: Int,
     private val listenMillis: Long,
+    private val probeIntervalMillis: Long = DEFAULT_PROBE_INTERVAL_MILLIS,
+    private val currentTimeMillis: () -> Long = System::currentTimeMillis,
 ) {
 
     fun discover(): Flow<DiscoveredServer> = flow {
@@ -22,8 +24,7 @@ internal class UdpBroadcastScan(
         try {
             DatagramSocket().use { socket ->
                 socket.broadcast = true
-                sendProbe(socket)
-                collectResponses(socket) { emit(it) }
+                probeUntilDeadline(socket) { emit(it) }
             }
         } finally {
             releaseMulticastLock()
@@ -35,12 +36,25 @@ internal class UdpBroadcastScan(
         socket.send(DatagramPacket(probe, probe.size, targetAddress, targetPort))
     }
 
-    private suspend fun collectResponses(socket: DatagramSocket, onServer: suspend (DiscoveredServer) -> Unit) {
+    private suspend fun probeUntilDeadline(socket: DatagramSocket, onServer: suspend (DiscoveredServer) -> Unit) {
         val seenUrls = mutableSetOf<String>()
+        val deadline = currentTimeMillis() + listenMillis
+        while (currentTimeMillis() < deadline) {
+            sendProbe(socket)
+            val nextProbeAt = minOf(currentTimeMillis() + probeIntervalMillis, deadline)
+            collectResponsesUntil(socket, nextProbeAt, seenUrls, onServer)
+        }
+    }
+
+    private suspend fun collectResponsesUntil(
+        socket: DatagramSocket,
+        until: Long,
+        seenUrls: MutableSet<String>,
+        onServer: suspend (DiscoveredServer) -> Unit,
+    ) {
         val buffer = ByteArray(RESPONSE_BUFFER_SIZE)
-        val deadline = System.currentTimeMillis() + listenMillis
         while (true) {
-            val remainingMillis = deadline - System.currentTimeMillis()
+            val remainingMillis = until - currentTimeMillis()
             if (remainingMillis <= 0) return
             socket.soTimeout = remainingMillis.toInt()
             val packet = DatagramPacket(buffer, buffer.size)
@@ -57,6 +71,7 @@ internal class UdpBroadcastScan(
 
     companion object {
         const val PROBE_MESSAGE = "KURANAS_DISCOVER"
+        const val DEFAULT_PROBE_INTERVAL_MILLIS = 2000L
         private const val RESPONSE_BUFFER_SIZE = 1024
     }
 }

@@ -51,4 +51,58 @@ class UdpBroadcastScanTest {
         assertEquals(listOf("acquire", "release"), lockEvents)
         assertTrue("elapsed=$elapsedMillis", elapsedMillis in 500..2000)
     }
+
+    private fun startRepeatingFakeServer(
+        respondFromProbeNumber: Int,
+        responsePayload: String,
+        responsesPerProbe: Int,
+        probesReceived: MutableList<String>,
+    ): Pair<DatagramSocket, Thread> {
+        val serverSocket = DatagramSocket(0, loopback)
+        serverSocket.soTimeout = 1500
+        val worker = thread {
+            val buffer = ByteArray(64)
+            try {
+                while (true) {
+                    val probe = DatagramPacket(buffer, buffer.size)
+                    serverSocket.receive(probe)
+                    synchronized(probesReceived) { probesReceived.add(String(probe.data, 0, probe.length)) }
+                    if (probesReceived.size < respondFromProbeNumber) continue
+                    repeat(responsesPerProbe) {
+                        val bytes = responsePayload.toByteArray()
+                        serverSocket.send(DatagramPacket(bytes, bytes.size, probe.address, probe.port))
+                    }
+                }
+            } catch (_: java.io.IOException) {
+            }
+        }
+        return serverSocket to worker
+    }
+
+    @Test
+    fun `resends probe every interval and finds responder that only answers the second probe`() = runBlocking {
+        val probesReceived = mutableListOf<String>()
+        val (serverSocket, worker) = startRepeatingFakeServer(
+            respondFromProbeNumber = 2,
+            responsePayload = """{"service":"kuranas","port":8000,"api":"/api/v1"}""",
+            responsesPerProbe = 2,
+            probesReceived = probesReceived,
+        )
+
+        val scan = UdpBroadcastScan(
+            acquireMulticastLock = {},
+            releaseMulticastLock = {},
+            targetAddress = loopback,
+            targetPort = serverSocket.localPort,
+            listenMillis = 900,
+            probeIntervalMillis = 200,
+        )
+        val servers = scan.discover().toList()
+        serverSocket.close()
+        worker.join()
+
+        assertEquals(listOf("http://127.0.0.1:8000"), servers.map { it.url })
+        assertTrue("probes=${probesReceived.size}", probesReceived.size >= 3)
+        assertTrue(probesReceived.all { it == UdpBroadcastScan.PROBE_MESSAGE })
+    }
 }
