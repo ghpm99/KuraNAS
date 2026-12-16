@@ -11,7 +11,9 @@ import (
 )
 
 type Handler struct {
-	service ServiceInterface
+	service   ServiceInterface
+	tester    ClaudeCLITestServiceInterface
+	statusSvc ClaudeCLIStatusServiceInterface
 }
 
 func NewHandler(service ServiceInterface) *Handler {
@@ -62,4 +64,30 @@ func (h *Handler) UpdateProviderHandler(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, provider)
+}
+
+// SetClaudeCLI wires the Claude CLI test and status services.
+func (h *Handler) SetClaudeCLI(tester ClaudeCLITestServiceInterface, status ClaudeCLIStatusServiceInterface) {
+	h.tester = tester
+	h.statusSvc = status
+}
+
+func (h *Handler) TestClaudeCLIHandler(c *gin.Context) {
+	result, err := h.tester.Test(c.Request.Context())
+	if err != nil {
+		applog.ErrorWithStack("aiproviders: claude_cli test failed to load configuration", err, "ip", c.ClientIP())
+		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_AI_CLAUDE_CLI_TEST_LOAD")})
+		return
+	}
+	c.JSON(http.StatusOK, result)
+}
+
+func (h *Handler) GetClaudeCLIStatusHandler(c *gin.Context) {
+	status, err := h.statusSvc.Status()
+	if err != nil {
+		applog.ErrorWithStack("aiproviders: claude_cli status failed", err, "ip", c.ClientIP())
+		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_AI_CLAUDE_CLI_STATUS_LOAD")})
+		return
+	}
+	c.JSON(http.StatusOK, status)
 }

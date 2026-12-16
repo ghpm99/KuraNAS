@@ -45,10 +45,10 @@ func TestYtDlpProbeWithoutServiceIsNotInstalled(t *testing.T) {
 }
 
 func TestNewDependenciesContextToleratesMissingContexts(t *testing.T) {
-	context := newDependenciesContext(nil, nil)
+	context := newDependenciesContext(nil, nil, nil)
 
-	if context.Handler == nil || len(context.Service.List(t.Context())) != 3 {
-		t.Error("expected handler and three dependencies")
+	if context.Handler == nil || len(context.Service.List(t.Context())) != 4 {
+		t.Error("expected handler and four dependencies")
 	}
 }
 
@@ -57,7 +57,7 @@ func TestRegisterConfigRoutesRegistersDependencies(t *testing.T) {
 	router := gin.New()
 	appContext := &AppContext{
 		Configuration: newConfigurationContext(nil, nil),
-		Dependencies:  newDependenciesContext(nil, nil),
+		Dependencies:  newDependenciesContext(nil, nil, nil),
 	}
 
 	RegisterConfigRoutes(router.Group("/api/v1"), appContext)

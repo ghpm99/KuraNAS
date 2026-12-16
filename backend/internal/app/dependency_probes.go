@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 
+	"nas-go/api/internal/api/v1/aiproviders"
 	"nas-go/api/internal/api/v1/dependencies"
 	"nas-go/api/internal/api/v1/ingest"
 	ollamamgmt "nas-go/api/internal/api/v1/ollama"
@@ -45,7 +46,7 @@ func (probe ollamaProbe) Detect(ctx context.Context) dependencies.Detection {
 	return dependencies.Detection{IsInstalled: status.Reachable, Version: status.Version}
 }
 
-func newDependenciesContext(ingestContext *IngestContext, ollamaContext *OllamaContext) *DependenciesContext {
+func newDependenciesContext(ingestContext *IngestContext, ollamaContext *OllamaContext, aiProvidersContext *AIProvidersContext) *DependenciesContext {
 	var ytdlp *ingest.YtDlpService
 	if ingestContext != nil {
 		ytdlp = ingestContext.YtDlp
@@ -58,6 +59,30 @@ func newDependenciesContext(ingestContext *IngestContext, ollamaContext *OllamaC
 		dependencies.NewFfmpegProbe(),
 		ytDlpProbe{ytdlp: ytdlp},
 		ollamaProbe{service: ollamaService},
+		dependencies.NewClaudeProbe(claudeSettingsReaderOf(aiProvidersContext)),
 	)
 	return &DependenciesContext{Handler: dependencies.NewHandler(service), Service: service}
+}
+
+func claudeSettingsReaderOf(aiProvidersContext *AIProvidersContext) dependencies.ClaudeSettingsReader {
+	return func() dependencies.ClaudeSettings {
+		settings := dependencies.ClaudeSettings{BinaryPath: aiproviders.DefaultClaudeCLIBinaryPath}
+		if aiProvidersContext == nil || aiProvidersContext.Service == nil {
+			return settings
+		}
+		models, err := aiProvidersContext.Service.GetProviderModels()
+		if err != nil {
+			return settings
+		}
+		for _, model := range models {
+			if model.Name != aiproviders.ProviderClaudeCLI {
+				continue
+			}
+			if model.Params.BinaryPath != "" {
+				settings.BinaryPath = model.Params.BinaryPath
+			}
+			settings.ConfigDir = model.Params.ConfigDir
+		}
+		return settings
+	}
 }

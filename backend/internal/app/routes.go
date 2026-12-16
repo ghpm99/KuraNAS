@@ -721,6 +721,8 @@ func RegisterAIProvidersRoutes(router *gin.RouterGroup, context *AppContext) {
 	providers.GET("", context.AIProviders.Handler.GetProvidersHandler)
 	providers.GET("/", context.AIProviders.Handler.GetProvidersHandler)
 	providers.PUT("/:name", context.AIProviders.Handler.UpdateProviderHandler)
+	providers.POST("/claude_cli/test", context.AIProviders.Handler.TestClaudeCLIHandler)
+	providers.GET("/claude_cli/status", context.AIProviders.Handler.GetClaudeCLIStatusHandler)
 }
 
 func RegisterOllamaRoutes(router *gin.RouterGroup, context *AppContext) {

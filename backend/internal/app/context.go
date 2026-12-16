@@ -296,6 +296,7 @@ type AIProvidersContext struct {
 	Handler    *aiproviders.Handler
 	Service    aiproviders.ServiceInterface
 	Repository aiproviders.RepositoryInterface
+	ClaudeCLI  *claudeCLIQuotaHolder
 }
 
 type OllamaContext struct {
@@ -391,7 +392,7 @@ func NewContext(db *sql.DB) *AppContext {
 	updateService := updater.NewService()
 	updateService.SetNotifier(notificationContext.Service)
 	updateHandler := updater.NewHandler(updateService, loggerService)
-	dependenciesContext := newDependenciesContext(ingestContext, ollamaContext)
+	dependenciesContext := newDependenciesContext(ingestContext, ollamaContext, aiProvidersContext)
 	assistantAgent := buildAssistantAgent(aiService, searchContext.Service)
 	assistantContext := newAssistantContext(dbContext, aiService, assistantAgent)
 
@@ -974,6 +975,7 @@ func newAIStack(dbContext *database.DbContext, taskRuns claudecli.TaskRunStarter
 	service := aiproviders.NewService(repository, cfg)
 
 	manager := ai.NewManager(nil)
+	claudeCLIHolder := &claudeCLIQuotaHolder{}
 	var usageRecorder ai.UsageRecorder
 	if dbContext != nil && dbContext.GetDatabase() != nil {
 		usageRecorder = aiusage.NewRepository(dbContext)
@@ -996,6 +998,7 @@ func newAIStack(dbContext *database.DbContext, taskRuns claudecli.TaskRunStarter
 		// Repopulate the by-name registry so the e-mail analysis sees a provider
 		// toggle without a restart (hot-swap).
 		manager.SwapNamed(named)
+		claudeCLIHolder.Set(findClaudeCLIProvider(named[string(aiproviders.ProviderClaudeCLI)]))
 	}
 
 	if dbContext != nil && dbContext.GetDatabase() != nil {
@@ -1004,11 +1007,15 @@ func newAIStack(dbContext *database.DbContext, taskRuns claudecli.TaskRunStarter
 	service.SetOnChange(rebuild)
 
 	handler := aiproviders.NewHandler(service)
+	testService := aiproviders.NewClaudeCLITestService(repository, aiproviders.NewClaudeCLIProbe)
+	statusService := aiproviders.NewClaudeCLIStatusService(repository, claudeCLIHolder.UnavailableUntil, testService)
+	handler.SetClaudeCLI(testService, statusService)
 
 	return manager, &AIProvidersContext{
 		Handler:    handler,
 		Service:    service,
 		Repository: repository,
+		ClaudeCLI:  claudeCLIHolder,
 	}
 }
 

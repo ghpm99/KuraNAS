@@ -126,3 +126,6 @@ func reportedTokens(count int) *int {
 	}
 	return &count
 }
+
+// Unwrap returns the provider wrapped by the usage recording.
+func (p *usageRecordingProvider) Unwrap() Provider { return p.inner }

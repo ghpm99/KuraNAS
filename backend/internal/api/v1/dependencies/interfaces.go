@@ -6,6 +6,7 @@ const (
 	NameFfmpeg = "ffmpeg"
 	NameYtDlp  = "ytdlp"
 	NameOllama = "ollama"
+	NameClaude = "claude"
 )
 
 // Probe detects one external dependency. Detect never returns an error: a

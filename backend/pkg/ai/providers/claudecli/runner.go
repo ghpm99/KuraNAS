@@ -20,6 +20,7 @@ const (
 	maxStreamLineBytes = 4 * 1024 * 1024
 	killedPipeGrace    = 2 * time.Second
 	mcpConfigFileName  = "mcp-config.json"
+	versionTimeout     = 10 * time.Second
 )
 
 // RunInput describes one execution of the CLI.
@@ -106,6 +107,37 @@ func (runner *Runner) Run(ctx context.Context, input RunInput) (RunOutput, error
 		return RunOutput{}, ai.ClassifyTransportError(runContext, runContext.Err())
 	}
 	return runner.buildOutput(accumulator, waitErr, stderr.String())
+}
+
+// Version runs `<binary> --version`, which consumes no quota, and returns the
+// first output line. A missing binary yields ErrBinaryNotFound.
+func (runner *Runner) Version(ctx context.Context) (string, error) {
+	versionContext, cancelVersion := context.WithTimeout(ctx, versionTimeout)
+	defer cancelVersion()
+
+	command := runner.commandFactory(versionContext, runner.config.BinaryPath, []string{"--version"})
+	command.Env = append(baseEnvironment(command), configDirEnvironment(runner.config.ConfigDir)...)
+	command.WaitDelay = killedPipeGrace
+	output, err := command.Output()
+	if err != nil {
+		return "", classifyVersionError(versionContext, err)
+	}
+	return firstLineOf(string(output)), nil
+}
+
+func classifyVersionError(versionContext context.Context, err error) error {
+	if versionContext.Err() != nil {
+		return ai.ClassifyTransportError(versionContext, versionContext.Err())
+	}
+	if errors.Is(err, exec.ErrNotFound) || errors.Is(err, fs.ErrNotExist) {
+		return ErrBinaryNotFound
+	}
+	return fmt.Errorf("%w: version: %w", ErrRunFailed, err)
+}
+
+func firstLineOf(text string) string {
+	firstLine, _, _ := strings.Cut(strings.TrimSpace(text), "\n")
+	return strings.TrimSpace(firstLine)
 }
 
 func writeMCPConfig(workingDir string, mcpConfigJSON string) (string, error) {

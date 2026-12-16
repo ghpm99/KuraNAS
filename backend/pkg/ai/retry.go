@@ -118,3 +118,6 @@ func (p *retryProvider) CompleteStream(ctx context.Context, req Request, onChunk
 func isRetryable(err error) bool {
 	return errors.Is(err, ErrProviderTimeout) || errors.Is(err, ErrProviderRateLimit)
 }
+
+// Unwrap returns the provider wrapped by the retry policy.
+func (p *retryProvider) Unwrap() Provider { return p.inner }
