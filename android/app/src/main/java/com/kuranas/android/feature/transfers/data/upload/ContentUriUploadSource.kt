@@ -3,7 +3,6 @@ package com.kuranas.android.feature.transfers.data.upload
 import android.content.ContentResolver
 import android.net.Uri
 import android.os.ParcelFileDescriptor
-import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -25,13 +24,7 @@ class ContentUriUploadSource(
     }
 
     override suspend fun modifiedAtMillis(): Long? = withContext(Dispatchers.IO) {
-        runCatching {
-            contentResolver.query(uri, arrayOf(DocumentsContract.Document.COLUMN_LAST_MODIFIED), null, null, null)
-                ?.use { cursor ->
-                    if (!cursor.moveToFirst() || cursor.isNull(0)) return@use null
-                    cursor.getLong(0).takeIf { it > 0 }
-                }
-        }.getOrNull()
+        resolveModifiedAtMillis(contentResolver, uri)
     }
 
     override suspend fun sha256Hex(): String = withContext(Dispatchers.IO) {

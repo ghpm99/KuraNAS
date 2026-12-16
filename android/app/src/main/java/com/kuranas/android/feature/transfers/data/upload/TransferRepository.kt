@@ -87,6 +87,7 @@ class TransferRepository @Inject constructor(
         try {
             val input = contentResolver.openInputStream(uri) ?: throw IOException(uri.toString())
             input.use { stream -> stagedFile.outputStream().use { stream.copyTo(it) } }
+            stampSourceModifiedTime(stagedFile, contentResolver, uri)
         } catch (exception: IOException) {
             stagingDirectory.deleteRecursively()
             throw exception
