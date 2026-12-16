@@ -43,6 +43,7 @@ describe('App shell with real providers', () => {
     });
 
     it('exposes the skip link, labelled landmarks and the document title inside the real shell', async () => {
+        document.documentElement.lang = 'pt-BR';
         renderAppAt('/does/not/exist');
         await screen.findByRole('heading', { level: 1, name: 'Página não encontrada' });
 
@@ -54,7 +55,7 @@ describe('App shell with real providers', () => {
         expect(screen.getAllByRole('navigation', { name: 'Navegação principal' }).length).toBe(1);
         expect(screen.getByRole('navigation', { name: 'Navegação rápida' })).toBeInTheDocument();
         expect(document.title).toBe('Página não encontrada · KuraNAS');
-        expect(document.documentElement.lang).not.toBe('');
+        expect(document.documentElement.lang).toBe('pt-BR');
     });
 
     it('renders the not found page inside the shell with the requested path', async () => {

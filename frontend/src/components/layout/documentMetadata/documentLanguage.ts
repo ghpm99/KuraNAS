@@ -11,14 +11,21 @@ export const toLanguageTag = (language: string | undefined): string => {
     return normalizedLanguage || fallbackLanguageTag;
 };
 
-export const useAppLanguageTag = (): string =>
-    toLanguageTag(useOptionalSettings()?.settings.language?.current);
+const readIndexLanguage = (): string | undefined => document.documentElement.lang || undefined;
+
+export const useAppLanguageTag = (): string => {
+    const settingsContext = useOptionalSettings();
+    const currentLanguage = settingsContext?.settings.language?.current;
+    const isSettingsPending = Boolean(settingsContext) && !settingsContext?.hasLoadedSettings;
+    return toLanguageTag(currentLanguage ?? (isSettingsPending ? readIndexLanguage() : undefined));
+};
 
 export const useDocumentLanguage = () => {
-    const { settings } = useSettings();
-    const languageTag = toLanguageTag(settings.language?.current);
+    const { settings, hasLoadedSettings } = useSettings();
+    const currentLanguage = settings.language?.current;
 
     useEffect(() => {
-        document.documentElement.lang = languageTag;
-    }, [languageTag]);
+        if (!hasLoadedSettings) return;
+        document.documentElement.lang = toLanguageTag(currentLanguage);
+    }, [hasLoadedSettings, currentLanguage]);
 };

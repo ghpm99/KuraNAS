@@ -8,14 +8,14 @@ import type { SettingsConfiguration } from '@/service/configuration';
 import DocumentLanguageSync from './DocumentLanguageSync';
 import { toLanguageTag, useAppLanguageTag } from './documentLanguage';
 
-const renderWithSettings = (settings: Partial<SettingsConfiguration>) => {
+const renderWithSettings = (settings: Partial<SettingsConfiguration>, hasLoadedSettings = true) => {
     const contextValue: SettingsContextType = {
         settings: { ...defaultSettingsConfiguration, ...settings } as SettingsConfiguration,
         isLoading: false,
         isSaving: false,
         hasError: false,
         loadError: null,
-        hasLoadedSettings: true,
+        hasLoadedSettings,
         refresh: jest.fn(),
         saveSettings: jest.fn(),
     };
@@ -39,6 +39,14 @@ describe('DocumentLanguageSync', () => {
         expect(document.documentElement.lang).toBe('pt-BR');
     });
 
+    it('keeps the language from index.html while the settings are still pending', () => {
+        document.documentElement.lang = 'pt-BR';
+
+        renderWithSettings({ language: undefined }, false);
+
+        expect(document.documentElement.lang).toBe('pt-BR');
+    });
+
     it('normalizes underscores into BCP-47 tags', () => {
         expect(toLanguageTag('pt_BR')).toBe('pt-BR');
         expect(toLanguageTag('  ')).toBe('en-US');
@@ -48,6 +56,22 @@ describe('DocumentLanguageSync', () => {
 
 describe('useAppLanguageTag', () => {
     const LanguageTagProbe = () => <span>{useAppLanguageTag()}</span>;
+
+    it('uses the index.html language while the settings are pending', () => {
+        document.documentElement.lang = 'pt-BR';
+        const contextValue = {
+            settings: { ...defaultSettingsConfiguration, language: undefined },
+            hasLoadedSettings: false,
+        } as unknown as SettingsContextType;
+
+        const { container } = render(
+            <SettingsContextProvider value={contextValue}>
+                <LanguageTagProbe />
+            </SettingsContextProvider>
+        );
+
+        expect(container.textContent).toBe('pt-BR');
+    });
 
     it('falls back to en-US outside a settings provider', () => {
         const { container } = render(<LanguageTagProbe />);
