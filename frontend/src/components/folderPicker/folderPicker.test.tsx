@@ -80,6 +80,14 @@ describe('FolderPicker', () => {
         expect(screen.queryByRole('button', { name: 'FOLDER_PICKER_MOVE_HERE' })).toBeNull();
     });
 
+    it('labels the confirm button after the upload mode', () => {
+        render(<FolderPicker open mode="upload" onClose={onClose} onSelect={onSelect} />);
+        expect(
+            screen.getByRole('button', { name: 'FOLDER_PICKER_UPLOAD_HERE' })
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'FOLDER_PICKER_MOVE_HERE' })).toBeNull();
+    });
+
     it('does not render dialog when closed', () => {
         render(<FolderPicker open={false} onClose={onClose} onSelect={onSelect} />);
         expect(screen.queryByText('SELECT_DESTINATION')).not.toBeInTheDocument();

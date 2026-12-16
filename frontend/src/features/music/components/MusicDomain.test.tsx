@@ -42,6 +42,11 @@ jest.mock('@/utils/music', () => ({
         `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`,
 }));
 
+jest.mock('@/features/files/upload/LibraryUploadActions', () => ({
+    __esModule: true,
+    default: () => null,
+}));
+
 jest.mock('@tanstack/react-query', () => ({
     useQuery: jest.fn(),
 }));

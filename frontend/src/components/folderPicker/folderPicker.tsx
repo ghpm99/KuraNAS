@@ -27,11 +27,12 @@ export type FolderPickerResult = {
     path?: string;
 };
 
-export type FolderPickerMode = 'move' | 'copy';
+export type FolderPickerMode = 'move' | 'copy' | 'upload';
 
 const confirmLabelKeys: Record<FolderPickerMode, string> = {
     move: 'FOLDER_PICKER_MOVE_HERE',
     copy: 'FOLDER_PICKER_COPY_HERE',
+    upload: 'FOLDER_PICKER_UPLOAD_HERE',
 };
 
 type FolderPickerProps = {
