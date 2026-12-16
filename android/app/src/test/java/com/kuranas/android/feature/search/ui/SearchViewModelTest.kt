@@ -1,5 +1,6 @@
 package com.kuranas.android.feature.search.ui
 
+import androidx.lifecycle.SavedStateHandle
 import com.kuranas.android.feature.search.data.SearchApi
 import com.kuranas.android.feature.search.data.SearchResultsDto
 import io.mockk.coEvery
@@ -42,7 +43,7 @@ class SearchViewModelTest {
 
     @Test
     fun `reconexao repete a busca com a consulta digitada`() = runTest {
-        val viewModel = SearchViewModel(api)
+        val viewModel = SearchViewModel(api, SavedStateHandle())
         viewModel.onQueryChange("ferias")
         advanceTimeBy(500)
         awaitSettled(viewModel)
@@ -57,7 +58,7 @@ class SearchViewModelTest {
 
     @Test
     fun `reconexao sem consulta nao chama a api`() = runTest {
-        val viewModel = SearchViewModel(api)
+        val viewModel = SearchViewModel(api, SavedStateHandle())
 
         viewModel.refresh()
         advanceUntilIdle()
@@ -68,7 +69,7 @@ class SearchViewModelTest {
 
     @Test
     fun `reconexao mantem os resultados visiveis enquanto repete a busca`() = runTest {
-        val viewModel = SearchViewModel(api)
+        val viewModel = SearchViewModel(api, SavedStateHandle())
         viewModel.onQueryChange("ferias")
         advanceTimeBy(500)
         awaitSettled(viewModel)
@@ -77,6 +78,27 @@ class SearchViewModelTest {
 
         assertFalse(viewModel.state.value.isLoading)
         assertNotNull(viewModel.state.value.results)
+    }
+
+    @Test
+    fun `consulta salva e restaurada e a busca e repetida apos recriar o viewmodel`() = runTest {
+        val savedStateHandle = SavedStateHandle(mapOf("search_query" to "ferias"))
+
+        val restoredViewModel = SearchViewModel(api, savedStateHandle)
+        awaitSettled(restoredViewModel)
+
+        assertEquals("ferias", restoredViewModel.state.value.query)
+        coVerify(exactly = 1) { api.searchGlobal("ferias") }
+    }
+
+    @Test
+    fun `digitar guarda a consulta no estado salvo`() = runTest {
+        val savedStateHandle = SavedStateHandle()
+        val viewModel = SearchViewModel(api, savedStateHandle)
+
+        viewModel.onQueryChange("ferias")
+
+        assertEquals("ferias", savedStateHandle.get<String>("search_query"))
     }
 
     private fun awaitSettled(viewModel: SearchViewModel) = runBlocking {

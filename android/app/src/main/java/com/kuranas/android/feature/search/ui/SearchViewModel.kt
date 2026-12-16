@@ -1,5 +1,6 @@
 package com.kuranas.android.feature.search.ui
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kuranas.android.core.network.AppResult
@@ -29,13 +30,21 @@ data class SearchUiState(
 )
 
 @HiltViewModel
-class SearchViewModel @Inject constructor(private val api: SearchApi) : ViewModel() {
+class SearchViewModel @Inject constructor(
+    private val api: SearchApi,
+    private val savedStateHandle: SavedStateHandle,
+) : ViewModel() {
 
-    private val _state = MutableStateFlow(SearchUiState())
+    private val _state = MutableStateFlow(SearchUiState(query = savedStateHandle[QUERY_KEY] ?: ""))
     val state: StateFlow<SearchUiState> = _state.asStateFlow()
     private var searchJob: Job? = null
 
+    init {
+        refresh()
+    }
+
     fun onQueryChange(query: String) {
+        savedStateHandle[QUERY_KEY] = query
         _state.update { it.copy(query = query) }
         searchJob?.cancel()
         if (query.isBlank()) {
@@ -65,6 +74,7 @@ class SearchViewModel @Inject constructor(private val api: SearchApi) : ViewMode
 
     private companion object {
         const val SEARCH_DEBOUNCE_MILLIS = 400L
+        const val QUERY_KEY = "search_query"
     }
 }
 
