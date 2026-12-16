@@ -97,7 +97,7 @@ Conexão com o servidor (descoberta, endereço manual, troca, reconexão), naveg
 O app usa a mesma API da web (`/api/v1`). O servidor se anuncia de duas formas, e o app usa as duas ao mesmo tempo (RN-01):
 
 - **mDNS**: serviço `_kuranas._tcp`, na porta HTTP do servidor (8000).
-- **UDP**: o app envia o texto `KURANAS_DISCOVER` por broadcast (`255.255.255.255`) para a porta 19520; o servidor responde ao remetente com `{"service": "kuranas", "port": 8000, "api": "/api/v1"}`. O endereço do servidor é o IP de origem da resposta mais `port`. Respostas com `service` diferente de `kuranas` são ignoradas.
+- **UDP**: o app envia o texto `KURANAS_DISCOVER` por broadcast (`255.255.255.255`) para a porta 19520; o servidor responde ao remetente com `{"service": "kuranas", "port": 8000, "api": "/api/v1", "name": "<hostname>"}`. O campo `name` é opcional (o hostname do servidor; ausente se ele não souber o próprio nome): o app o usa como nome de exibição quando presente e não vazio, e cai para o IP de origem caso contrário, o que mantém compatível com servidores antigos. O app repete o broadcast a cada 2 s durante toda a janela de busca, ignorando respostas repetidas do mesmo servidor. O endereço do servidor é o IP de origem da resposta mais `port`. Respostas com `service` diferente de `kuranas` são ignoradas.
 
 **Confirmação do servidor (RN-03)**: `GET /api/v1/health` deve responder `200` com `{"status": "ok", "service": "kuranas"}` em até 3 s. Sem resposta → "sem resposta"; resposta que não é esse JSON → "não é KuraNAS"; `403` → "acesso não liberado para este dispositivo". Endereço digitado sem esquema ganha `http://`; sem porta, ganha `:8000`.
 
