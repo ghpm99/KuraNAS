@@ -23,7 +23,9 @@ GROUP BY
     checksum,
     NAME
 ORDER BY
-    copies DESC
+    copies DESC,
+    checksum ASC,
+    NAME ASC
 LIMIT
     $1
 OFFSET

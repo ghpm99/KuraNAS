@@ -14,7 +14,8 @@ SELECT
 FROM
     LOG
 ORDER BY
-    created_at DESC
+    created_at DESC,
+    id DESC
 LIMIT
     $1
 OFFSET

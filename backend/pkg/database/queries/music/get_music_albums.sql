@@ -16,7 +16,9 @@ GROUP BY
     am.artist,
     am.YEAR
 ORDER BY
-    am.album
+    am.album,
+    am.artist,
+    am.YEAR
 LIMIT
     $2
 OFFSET

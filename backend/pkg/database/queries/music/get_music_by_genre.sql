@@ -53,7 +53,8 @@ ORDER BY
     am.album,
     COALESCE(am.disc_number, 1),
     am.track_no NULLS LAST,
-    hf.NAME
+    hf.NAME,
+    hf.id
 LIMIT
     $3
 OFFSET

@@ -22,7 +22,8 @@ WHERE
     p.is_system = FALSE
     AND ($3::text = '' OR strpos(LOWER(p.name), LOWER($3::text)) > 0)
 ORDER BY
-    p.updated_at DESC
+    p.updated_at DESC,
+    p.id DESC
 LIMIT
     $1
 OFFSET
