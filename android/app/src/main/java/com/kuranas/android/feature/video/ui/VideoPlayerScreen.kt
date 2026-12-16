@@ -1,7 +1,9 @@
 package com.kuranas.android.feature.video.ui
 
 import android.content.Context
+import android.content.res.Configuration
 import android.view.ViewGroup
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +26,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -98,6 +101,13 @@ fun VideoPlayerScreen(
         val start = viewModel.openVideo(videoId, playlistId)
         player.startPlaying(start, viewModel.subtitleTracks.value)
     }
+
+    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    var hasExitedFullscreen by remember { mutableStateOf(false) }
+    LaunchedEffect(isLandscape) { hasExitedFullscreen = false }
+    val isFullscreen = isFullscreenActive(isLandscape, hasExitedFullscreen)
+    ImmersiveSystemBars(isImmersive = isFullscreen)
+    BackHandler(enabled = isFullscreen) { hasExitedFullscreen = true }
 
     val navigationAvailability by viewModel.navigationAvailability.collectAsState()
     val navigationError by viewModel.navigationError.collectAsState()
