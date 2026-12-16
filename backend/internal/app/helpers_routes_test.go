@@ -398,3 +398,22 @@ func TestRegisterRoutesFailsClosedWithoutAccessControlService(t *testing.T) {
 		t.Fatalf("expected loopback to pass the whitelist without access-control service")
 	}
 }
+
+func TestRegisterCorsRoutesAllowsPatchPreflight(t *testing.T) {
+	router := SetUpRouter()
+	registerCorsRoutes(router, buildRouteContext())
+	router.PATCH("/preferences", func(c *gin.Context) { c.Status(http.StatusOK) })
+
+	for _, method := range []string{http.MethodPatch, http.MethodHead} {
+		preflight := httptest.NewRequest(http.MethodOptions, "/preferences", nil)
+		preflight.Header.Set("Origin", "http://localhost:5173")
+		preflight.Header.Set("Access-Control-Request-Method", method)
+		recorder := httptest.NewRecorder()
+		router.ServeHTTP(recorder, preflight)
+
+		allowedMethods := recorder.Header().Get("Access-Control-Allow-Methods")
+		if !strings.Contains(allowedMethods, method) {
+			t.Fatalf("expected %s among allowed methods, got %q", method, allowedMethods)
+		}
+	}
+}
