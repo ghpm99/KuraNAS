@@ -1,6 +1,7 @@
 import { useEffect, useMemo, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { createThrottledListingInvalidation } from './invalidateListingThrottled';
+import { createUploadProcessingJobsWatcher } from './uploadProcessingJobsWatcher';
 import { isActiveItem } from './uploadQueueTypes';
 import { UploadQueueContextProvider } from './uploadQueueContext';
 import UploadConflictDialog from './uploadConflictDialog';
@@ -16,7 +17,18 @@ const UploadQueueProvider = ({ children }: { children: ReactNode }) => {
     );
     useEffect(() => listingInvalidation.cancel, [listingInvalidation]);
 
-    const uploadQueue = useUploadQueue({ onFileFinished: listingInvalidation.request });
+    const processingJobsWatcher = useMemo(
+        () => createUploadProcessingJobsWatcher(listingInvalidation.request),
+        [listingInvalidation]
+    );
+    useEffect(() => processingJobsWatcher.cancel, [processingJobsWatcher]);
+
+    const uploadQueue = useUploadQueue({
+        onFileFinished: (outcome) => {
+            listingInvalidation.request();
+            processingJobsWatcher.watch(outcome.jobId);
+        },
+    });
     useConfirmLeaveWhileUploading(uploadQueue.items.some(isActiveItem));
 
     return (

@@ -25,6 +25,7 @@ export type FileTransferOutcome = {
         | 'failed';
     name?: string;
     error?: string;
+    jobId?: number;
 };
 
 export type TransferFileFn = (params: FileTransferParams) => Promise<FileTransferOutcome>;

@@ -205,6 +205,23 @@ describe('useUploadQueue', () => {
         expect(onFileFinished).toHaveBeenCalledTimes(1);
     });
 
+    it('hands the transfer outcome to onFileFinished', async () => {
+        const { transferFile, pendingUploads } = createControlledUploader();
+        const onFileFinished = jest.fn();
+        const { result } = renderHook(() => useUploadQueue({ transferFile, onFileFinished }));
+
+        act(() => result.current.enqueue(buildEntries(1)));
+        await act(async () =>
+            pendingUploads[0]!.resolve({ status: 'uploaded', name: 'f0.txt', jobId: 12 })
+        );
+
+        expect(onFileFinished).toHaveBeenCalledWith({
+            status: 'uploaded',
+            name: 'f0.txt',
+            jobId: 12,
+        });
+    });
+
     describe('large file transfer states', () => {
         afterEach(() => jest.restoreAllMocks());
 

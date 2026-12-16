@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, type Query } from '@tanstack/react-query';
 import { createThrottledListingInvalidation } from './invalidateListingThrottled';
 
 describe('createThrottledListingInvalidation', () => {
@@ -17,17 +17,26 @@ describe('createThrottledListingInvalidation', () => {
 
         jest.advanceTimersByTime(1000);
 
-        expect(invalidateSpy.mock.calls.map(([filters]) => filters)).toEqual([
+        const filters = invalidateSpy.mock.calls.map(([callFilters]) => callFilters);
+        expect(filters).toEqual([
             { queryKey: ['files'] },
             { queryKey: ['files-path'] },
             { queryKey: ['filesRecent'] },
             { queryKey: ['documents'] },
             { queryKey: ['home'] },
+            { queryKey: ['images'] },
+            { queryKey: ['video'] },
+            { queryKey: ['videos'] },
+            { predicate: expect.any(Function) },
         ]);
+        const musicPredicate = filters.find((callFilters) => callFilters?.predicate)!.predicate!;
+        expect(musicPredicate({ queryKey: ['music-albums', 1] } as unknown as Query)).toBe(true);
+        expect(musicPredicate({ queryKey: ['playlists'] } as unknown as Query)).toBe(true);
+        expect(musicPredicate({ queryKey: ['files'] } as unknown as Query)).toBe(false);
 
         throttled.request();
         jest.advanceTimersByTime(1000);
-        expect(invalidateSpy).toHaveBeenCalledTimes(10);
+        expect(invalidateSpy).toHaveBeenCalledTimes(18);
     });
 
     it('cancel drops a pending invalidation', () => {

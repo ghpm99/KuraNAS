@@ -28,7 +28,7 @@ const progressPatchIntervalMs = 250;
 type UseUploadQueueOptions = {
     transferFile?: TransferFileFn;
     maxConcurrent?: number;
-    onFileFinished?: () => void;
+    onFileFinished?: (outcome: FileTransferOutcome) => void;
 };
 
 const statusByOutcome: Record<FileTransferOutcome['status'], UploadItemStatus> = {
@@ -177,7 +177,7 @@ export const useUploadQueue = ({
                     onSentBytes: handleSentBytes,
                 });
                 patchItem(item.id, buildOutcomePatch(outcome, item.size));
-                onFileFinishedRef.current?.();
+                onFileFinishedRef.current?.(outcome);
             } catch (error) {
                 if (controller.signal.aborted) {
                     patchItem(item.id, {

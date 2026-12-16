@@ -113,7 +113,7 @@ describe('uploadFileInChunks', () => {
 
         const outcome = await harness.run();
 
-        expect(outcome).toEqual({ status: 'uploaded', name: 'big.bin' });
+        expect(outcome).toEqual({ status: 'uploaded', name: 'big.bin', jobId: 9 });
         expect(phaseCalls(harness)).toEqual(['checking', 'uploading']);
         expect(computeFileSha256).toHaveBeenCalledWith(file, { signal: harness.params.signal });
         expect(harness.params.onChecksumComputed).toHaveBeenCalledWith(checksum);
@@ -141,12 +141,28 @@ describe('uploadFileInChunks', () => {
         expect(completeFileUpload).toHaveBeenCalledWith('upload-1', harness.params.signal);
     });
 
+    it('carries the processing job id reported by complete', async () => {
+        const harness = buildHarness();
+        jest.mocked(initFileUpload).mockResolvedValue(startedSession(10));
+        jest.mocked(sendFileUploadChunk).mockResolvedValue({ receivedSize: 10 });
+
+        await expect(harness.run()).resolves.toEqual({
+            status: 'uploaded',
+            name: 'big.bin',
+            jobId: 9,
+        });
+    });
+
     it('returns the renamed status reported by complete', async () => {
         const harness = buildHarness();
         jest.mocked(initFileUpload).mockResolvedValue(startedSession(10));
         jest.mocked(completeFileUpload).mockResolvedValue(completedFile('renamed'));
 
-        await expect(harness.run()).resolves.toEqual({ status: 'renamed', name: 'big.bin' });
+        await expect(harness.run()).resolves.toEqual({
+            status: 'renamed',
+            name: 'big.bin',
+            jobId: 9,
+        });
         expect(sendFileUploadChunk).not.toHaveBeenCalled();
     });
 
@@ -268,7 +284,11 @@ describe('uploadFileInChunks', () => {
             .mockRejectedValueOnce(networkError())
             .mockResolvedValueOnce({ uploadId: 'upload-1', size: 10, receivedSize: 6 });
 
-        await expect(harness.run()).resolves.toEqual({ status: 'uploaded', name: 'big.bin' });
+        await expect(harness.run()).resolves.toEqual({
+            status: 'uploaded',
+            name: 'big.bin',
+            jobId: 9,
+        });
 
         expect(phaseCalls(harness)).toEqual([
             'checking',
@@ -330,7 +350,11 @@ describe('uploadFileInChunks', () => {
             .mockRejectedValueOnce(networkError())
             .mockResolvedValueOnce(completedFile());
 
-        await expect(harness.run()).resolves.toEqual({ status: 'uploaded', name: 'big.bin' });
+        await expect(harness.run()).resolves.toEqual({
+            status: 'uploaded',
+            name: 'big.bin',
+            jobId: 9,
+        });
 
         expect(completeFileUpload).toHaveBeenCalledTimes(2);
     });
@@ -440,7 +464,11 @@ describe('uploadFileInChunks default sleep', () => {
         await jest.advanceTimersByTimeAsync(4999);
         expect(getFileUploadSession).not.toHaveBeenCalled();
         await jest.advanceTimersByTimeAsync(1);
-        await expect(pendingUpload).resolves.toEqual({ status: 'uploaded', name: 'big.bin' });
+        await expect(pendingUpload).resolves.toEqual({
+            status: 'uploaded',
+            name: 'big.bin',
+            jobId: 9,
+        });
 
         expect(getFileUploadSession).toHaveBeenCalledTimes(1);
     });

@@ -243,6 +243,7 @@ export type UploadOutcome = {
     status: UploadOutcomeStatus;
     name?: string;
     error?: string;
+    jobId?: number;
 };
 
 export type UploadSingleFileParams = {
@@ -282,10 +283,11 @@ export const uploadSingleFile = async ({
     });
 
     const fileResult = response?.data?.files?.[0];
+    const jobId: number | undefined = response?.data?.job_id;
     if (!fileResult) {
-        return { status: 'uploaded' };
+        return { status: 'uploaded', jobId };
     }
-    return { status: fileResult.status, name: fileResult.name, error: fileResult.error };
+    return { status: fileResult.status, name: fileResult.name, error: fileResult.error, jobId };
 };
 
 export const createFolder = async (name: string, parentId?: number): Promise<void> => {

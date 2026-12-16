@@ -416,6 +416,23 @@ describe('service/files', () => {
             });
         });
 
+        it('returns the processing job id from the real response shape', async () => {
+            mockedApi.post.mockResolvedValue({
+                data: {
+                    message: 'ok',
+                    uploaded: 1,
+                    job_id: 41,
+                    files: [{ name: 'photo.jpg', status: 'uploaded' }],
+                },
+            });
+
+            await expect(uploadSingleFile({ file, onConflict: 'rename' })).resolves.toEqual({
+                status: 'uploaded',
+                name: 'photo.jpg',
+                jobId: 41,
+            });
+        });
+
         it('passes the conflict status and the server message through', async () => {
             mockedApi.post.mockResolvedValue({
                 data: {

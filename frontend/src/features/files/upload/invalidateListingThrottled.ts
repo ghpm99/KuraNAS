@@ -1,5 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { fileQueryKeys } from '../providers/fileProvider/fileProviderUtils';
+import { invalidateMediaLibraryViews } from '@/shared/queryKeys/invalidateMediaLibraryViews';
 
 const listingInvalidationIntervalMs = 1500;
 
@@ -19,6 +20,7 @@ export const createThrottledListingInvalidation = (
         fileQueryKeys.forEach((queryKey) => {
             void queryClient.invalidateQueries({ queryKey: [queryKey] });
         });
+        void invalidateMediaLibraryViews(queryClient);
     };
 
     return {
