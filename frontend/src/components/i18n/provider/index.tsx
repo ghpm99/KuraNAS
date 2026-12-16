@@ -5,10 +5,11 @@ import { I18nContextProvider, I18nContextType } from './i18nContext';
 import { resolveBrowserLanguageTag, translateWithPlural, TranslationOptions } from './translateWithPlural';
 import { fallbackCatalog } from './fallbackCatalog';
 import { getTranslationRetryDelay, translationRetryCount } from './translationRetry';
+import TranslationsLoadingGate from './TranslationsLoadingGate';
 import { translationsStaleTimeMs } from '@/components/providers/queryFreshness';
 
 const I18nProvider = ({ children }: { children: React.ReactNode }) => {
-    const { data } = useQuery({
+    const { data, isPending, failureCount } = useQuery({
         queryKey: ['configuration'],
         queryFn: getTranslations,
         staleTime: translationsStaleTimeMs,
@@ -16,6 +17,8 @@ const I18nProvider = ({ children }: { children: React.ReactNode }) => {
         retry: translationRetryCount,
         retryDelay: getTranslationRetryDelay,
     });
+
+    const isWaitingFirstResponse = Boolean(isPending) && !failureCount;
 
     const catalog = useMemo(() => ({ ...fallbackCatalog, ...data }), [data]);
 
@@ -25,6 +28,8 @@ const I18nProvider = ({ children }: { children: React.ReactNode }) => {
     const contextValue: I18nContextType = {
         t,
     };
+    if (isWaitingFirstResponse) return <TranslationsLoadingGate />;
+
     return <I18nContextProvider value={contextValue}>{children}</I18nContextProvider>;
 };
 

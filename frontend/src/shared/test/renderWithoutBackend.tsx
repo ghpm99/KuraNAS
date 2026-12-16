@@ -13,16 +13,23 @@ import I18nProvider from '@/components/i18n/provider';
 // first test of every component renders it through here and asserts it does not
 // throw. A component that assumes a complete/!nil backend response crashes here,
 // which is exactly what we want to catch.
-export const renderWithoutBackend = (
-    ui: ReactNode,
-    initialEntries: string[] = ['/']
-): RenderResult => {
+const createBackendlessQueryClient = (): QueryClient => {
     const queryClient = new QueryClient({
         defaultOptions: {
             queries: { retry: false },
             mutations: { retry: false },
         },
     });
+    queryClient.setQueryData(['configuration'], {});
+    void queryClient.invalidateQueries({ queryKey: ['configuration'] });
+    return queryClient;
+};
+
+export const renderWithoutBackend = (
+    ui: ReactNode,
+    initialEntries: string[] = ['/']
+): RenderResult => {
+    const queryClient = createBackendlessQueryClient();
 
     return render(
         <QueryClientProvider client={queryClient}>
@@ -45,12 +52,7 @@ export const renderWithoutBackendInDataRouter = (
     routes: RouteObject[],
     initialEntries: string[] = ['/']
 ): RenderResult & { router: ReturnType<typeof createMemoryRouter> } => {
-    const queryClient = new QueryClient({
-        defaultOptions: {
-            queries: { retry: false },
-            mutations: { retry: false },
-        },
-    });
+    const queryClient = createBackendlessQueryClient();
     const router = createMemoryRouter(routes, { initialEntries });
 
     const renderResult = render(

@@ -21,7 +21,8 @@ describe('App shell with real providers', () => {
         renderAppAt('/home');
 
         expect(screen.getByRole('status')).toHaveAttribute('aria-busy', 'true');
-        expect(screen.getAllByRole('navigation').length).toBeGreaterThan(0);
+        expect(screen.queryAllByRole('navigation')).toHaveLength(0);
+        expect((await screen.findAllByRole('navigation')).length).toBeGreaterThan(0);
         expect(await screen.findByText('HomePagePlaceholder')).toBeInTheDocument();
     });
 

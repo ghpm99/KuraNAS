@@ -28,8 +28,44 @@ describe('i18n/provider/index', () => {
         mockedApiGet.mockResolvedValue({ data: { HELLO: 'Ola' } });
     });
 
+    it('renders only the loading state while the first response is pending', () => {
+        mockedUseQuery.mockReturnValue({
+            status: 'pending',
+            isPending: true,
+            failureCount: 0,
+            data: undefined,
+        });
+
+        render(
+            <I18nProvider>
+                <Consumer keyName="HELLO" />
+            </I18nProvider>
+        );
+
+        expect(screen.queryByTestId('value')).not.toBeInTheDocument();
+        expect(screen.getByRole('status')).toBeInTheDocument();
+        expect(screen.queryByText('HELLO')).not.toBeInTheDocument();
+    });
+
+    it('renders children with the fallback catalog once the first attempt fails', () => {
+        mockedUseQuery.mockReturnValue({
+            status: 'pending',
+            isPending: true,
+            failureCount: 1,
+            data: undefined,
+        });
+
+        render(
+            <I18nProvider>
+                <Consumer keyName="HOME" />
+            </I18nProvider>
+        );
+
+        expect(screen.getByTestId('value')).toHaveTextContent('Início');
+    });
+
     it('falls back to key while query is not successful', () => {
-        mockedUseQuery.mockReturnValue({ status: 'loading', data: undefined });
+        mockedUseQuery.mockReturnValue({ status: 'error', isPending: false, data: undefined });
 
         render(
             <I18nProvider>
