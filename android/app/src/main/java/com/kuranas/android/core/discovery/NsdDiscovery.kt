@@ -15,6 +15,7 @@ import javax.inject.Singleton
 class NsdDiscovery @Inject constructor(@ApplicationContext private val context: Context) {
 
     private val nsdManager = context.getSystemService(Context.NSD_SERVICE) as NsdManager
+    private val serviceResolver = NsdServiceResolver(context, nsdManager)
     private val serviceType = "_kuranas._tcp."
 
     fun discover(): Flow<DiscoveredServer> = callbackFlow {
@@ -36,17 +37,10 @@ class NsdDiscovery @Inject constructor(@ApplicationContext private val context: 
             override fun onServiceLost(serviceInfo: NsdServiceInfo) {}
             override fun onServiceFound(serviceInfo: NsdServiceInfo) {
                 if (resolvedServers.contains(serviceInfo.serviceName)) return
-                nsdManager.resolveService(serviceInfo, object : NsdManager.ResolveListener {
-                    override fun onResolveFailed(si: NsdServiceInfo, errorCode: Int) {
-                        Log.w("NsdDiscovery", "Resolve failed for ${si.serviceName}: $errorCode")
-                    }
-                    override fun onServiceResolved(si: NsdServiceInfo) {
-                        val host = si.host?.hostAddress ?: return
-                        val server = DiscoveredServer(si.serviceName, host, si.port)
-                        resolvedServers.add(si.serviceName)
-                        trySend(server)
-                    }
-                })
+                serviceResolver.resolve(serviceInfo) { server ->
+                    resolvedServers.add(server.name)
+                    trySend(server)
+                }
             }
         }
 
@@ -57,6 +51,7 @@ class NsdDiscovery @Inject constructor(@ApplicationContext private val context: 
         }
 
         awaitClose {
+            serviceResolver.close()
             try { nsdManager.stopServiceDiscovery(discoveryListener) } catch (_: Exception) {}
         }
     }
