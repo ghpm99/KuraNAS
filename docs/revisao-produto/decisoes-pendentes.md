@@ -148,7 +148,21 @@ O agente verificou o que pôde no backend local (task 47); o resto exige instala
 - **P-07** — Montar o WebDAV no Windows Explorer e com davfs2 (task 11); verbos já verificados com `curl`.
 - **P-08** — App legado no Galaxy Tab 2 (tasks 17 e 18, payload do painel medido < 4 KB no backend local) e watcher fsnotify no `kuranas.exe` do Windows (task 06; verificado no Linux).
 
+## 21 — App Android (spec 24)
+
+- **21-D1** — Abrir fora de casa (servidor lembrado inacessível): tela de conexão com a mensagem (RN-05, lacuna 07) ou entrar no app navegável com a faixa de sem conexão (RN-10)? Provisório: tela de conexão.
+- **21-D2** — `minSdk 33` contra RN-16 "Android 8+". Baixar para 26 exige tratar permissões e notificações por versão. Provisório: manter 33 e trocar a RN-16 para "Android 13 ou superior".
+- **21-D3** — "Trocar servidor" também descarta transferências pendentes, envio da câmera, fila de música, cache de aparência e preferências de player do servidor antigo? Hoje só apaga URL e nome.
+- **21-D4** — Escopo do layout de tablet: quais telas ganham painel lateral além de Arquivos e se paisagem em celular conta.
+- **21-D5** — D-01 da spec (barra inferior + "Mais") já está implementada; confirmar e fechar. D-02 (TV) segue fora de escopo.
+- **21-D6** — CA-01 a CA-14 só têm teste unitário, `make ci-android` e contrato no backend local; a verificação em aparelho fica para o dono.
+
+## 22 — Auditoria do sistema
+
+- **22-D1** — A spec 06/08 cita `GET /video/library/search` e `/video/catalog/section/:section`, que não existem; a web usa `/video/playlists/search` e `/video/playlists/section/:section`. Implementar as rotas citadas ou corrigir a spec?
+- **22-D2** — Listas por `OFFSET` sobre dados que mudam durante a rolagem (jobs, árvore de arquivos, documentos, vídeos, álbuns e pastas de imagem) deslocam quando entram itens novos; trocar por keyset é decisão de desenho por rota.
+- **22-D3** — Padronizar abas (sublinhadas em Arquivos e Notificações, pílulas no resto) e a altura do título (Documentos e Capturas 20 px abaixo das demais): qual padrão vale?
+
 ## Itens em execução (decisões nos próprios arquivos)
 
-- [21 App Android](21-app-android.md): `21-D1` a `21-D6`.
-- [22 Auditoria do sistema](22-auditoria-sistema.md): `22-D1` e `22-D2`.
+- [23 Cofre de senhas](23-cofre-de-senhas.md): `27-D1` a `27-D3` (na spec 27).

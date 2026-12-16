@@ -18,11 +18,9 @@ Regras invariantes: contrato HTTP só cresce (frontend, 2 apps Android e plugin 
 
 | # | Item | Status | O que falta |
 |---|---|---|---|
-| 21 | [App Android — conexão, navegação, paridade](21-app-android.md) | em execução | lacunas 01–17 + B1 + A1–A4 entregues; falta o `make ci` final e fechar o item |
-| 22 | [Auditoria do sistema](22-auditoria-sistema.md) — layout, animações, paginação, requisições | em execução | lacunas 01–13 (confira no arquivo quais já têm `[x]`); decisões `22-D1` e `22-D2` |
 | 23 | [Cofre de senhas](23-cofre-de-senhas.md) — TOTP do Google Authenticator, conteúdo cifrado | em execução | spec [27](../especificacao/27-cofre-de-senhas.md) escrita; lacunas 01–09 (backend, web, verificação). Exceção à regra "sem autenticação" **só para o cofre**; segredos, sementes e códigos nunca em log |
 | — | Publicação | bloqueada | commits em `develop` local não enviados: o push falha porque a chave SSH `~/.ssh/id_ed25519` pede passphrase e nenhum agente a tem. O dono desbloqueia com `SSH_AUTH_SOCK=/run/user/1000/openssh_agent ssh-add ~/.ssh/id_ed25519`. Depois: push de `develop` e `make release-main-ff` (um release por item; `make ci` verde antes de cada) |
 
 Decisões e verificações pendentes do dono: [`decisoes-pendentes.md`](decisoes-pendentes.md).
 
-Concluídos (histórico no git): itens 01–20 (até 2026-12-16).
+Concluídos (histórico no git): itens 01–22 (até 2026-12-16).
