@@ -307,6 +307,31 @@ class FilesViewModelTest {
         coVerify(exactly = 0) { queue.enqueue(any()) }
     }
 
+    @Test
+    fun `toggling a directory does not select it and raises the folder notice until dismissed`() {
+        val folder = FileItemDto(rawId = 1, name = "pasta", type = FileItemDto.TYPE_DIRECTORY)
+        coEvery { repository.getRootFiles(any()) } returns AppResult.Success(ListPage(listOf(folder), false))
+        val viewModel = FilesViewModel(repository, mockk<DownloadQueue>(relaxed = true), FakeUploadCompletionSource(), SavedStateHandle())
+
+        viewModel.toggleSelection(folder)
+
+        assertTrue(viewModel.state.value.selectedFileIds.isEmpty())
+        assertTrue(viewModel.state.value.isFolderSelectionNoticeVisible)
+        viewModel.dismissFolderSelectionNotice()
+        assertFalse(viewModel.state.value.isFolderSelectionNoticeVisible)
+    }
+
+    @Test
+    fun `toggling a regular file does not raise the folder notice`() {
+        val file = FileItemDto(rawId = 2, name = "a.txt")
+        coEvery { repository.getRootFiles(any()) } returns AppResult.Success(ListPage(listOf(file), false))
+        val viewModel = FilesViewModel(repository, mockk<DownloadQueue>(relaxed = true), FakeUploadCompletionSource(), SavedStateHandle())
+
+        viewModel.toggleSelection(file)
+
+        assertFalse(viewModel.state.value.isFolderSelectionNoticeVisible)
+    }
+
     private fun uploadTransfer(id: Long, status: TransferStatus, folderId: Long?) = TransferEntity(
         id = id,
         batchId = "batch",

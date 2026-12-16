@@ -134,6 +134,16 @@ fun FilesScreen(
         snackbarHostState.showSnackbar(message)
         viewModel.dismissQueuedDownloadsNotice()
     }
+    val folderSelectionNoticeMessage = if (state.isFolderSelectionNoticeVisible) {
+        stringResource(R.string.files_selection_folder_not_downloadable)
+    } else {
+        null
+    }
+    LaunchedEffect(folderSelectionNoticeMessage) {
+        val message = folderSelectionNoticeMessage ?: return@LaunchedEffect
+        snackbarHostState.showSnackbar(message)
+        viewModel.dismissFolderSelectionNotice()
+    }
     LaunchedEffect(state.actionErrorMessage) {
         val message = state.actionErrorMessage ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(message)

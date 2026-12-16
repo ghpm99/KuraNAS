@@ -45,6 +45,7 @@ data class FilesUiState(
     val fileAwaitingDeleteConfirmation: FileItemDto? = null,
     val selectedFileIds: Set<String> = emptySet(),
     val queuedDownloadsCount: Int = 0,
+    val isFolderSelectionNoticeVisible: Boolean = false,
 ) {
     val isSelecting: Boolean get() = selectedFileIds.isNotEmpty()
 }
@@ -124,7 +125,10 @@ class FilesViewModel @Inject constructor(
     fun refresh() = filesLoader.refresh()
 
     fun toggleSelection(file: FileItemDto) {
-        if (file.isDir) return
+        if (file.isDir) {
+            navigationState.update { it.copy(isFolderSelectionNoticeVisible = true) }
+            return
+        }
         navigationState.update {
             val toggled = if (file.id in it.selectedFileIds) it.selectedFileIds - file.id else it.selectedFileIds + file.id
             it.copy(selectedFileIds = toggled)
@@ -155,6 +159,10 @@ class FilesViewModel @Inject constructor(
 
     fun dismissQueuedDownloadsNotice() {
         navigationState.update { it.copy(queuedDownloadsCount = 0) }
+    }
+
+    fun dismissFolderSelectionNotice() {
+        navigationState.update { it.copy(isFolderSelectionNoticeVisible = false) }
     }
 
     private fun loadCurrentFolder() {

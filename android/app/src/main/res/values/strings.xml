@@ -146,6 +146,7 @@
     <string name="files_selection_count">%1$d selected</string>
     <string name="files_selection_clear">Clear selection</string>
     <string name="files_selection_download">Download</string>
+    <string name="files_selection_folder_not_downloadable">Folders can\'t be downloaded from the app yet. Select files instead.</string>
     <plurals name="files_downloads_queued">
         <item quantity="one">%1$d download added to the queue</item>
         <item quantity="other">%1$d downloads added to the queue</item>
@@ -307,6 +308,7 @@
     <string name="upload_nothing_queued">No file could be queued</string>
     <string name="upload_unreadable_title">Could not read:</string>
     <string name="upload_unreadable_line">%1$s: the file could not be read</string>
+    <string name="upload_share_insufficient_space">Not enough space on the device to prepare: %1$s</string>
     <string name="upload_view_transfers">View transfers</string>
     <string name="upload_dismiss">OK</string>
     <string name="upload_preparing">Preparing files</string>
