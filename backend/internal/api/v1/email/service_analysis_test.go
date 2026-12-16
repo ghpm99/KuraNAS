@@ -447,3 +447,12 @@ func (p *summaryFailProvider) Complete(_ context.Context, req ai.Request) (ai.Re
 	return ai.Response{Content: p.classification, Provider: "ollama", Model: "m"}, nil
 }
 func (p *summaryFailProvider) Name() string { return "ollama" }
+
+func TestProviderPreferenceRefusesClaudeCLI(t *testing.T) {
+	repo := newFakeRepo()
+	service := newAnalysisService(t, repo, &stubAIRouter{})
+
+	if _, err := service.SetProviderPreference("claude_cli"); !errors.Is(err, ErrInvalidProvider) {
+		t.Fatalf("claude_cli must be refused as e-mail provider, got %v", err)
+	}
+}

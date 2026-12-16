@@ -287,6 +287,9 @@ var CreateHomeFileRecentlyChangedIndexQuery string
 //go:embed queries/0092_create_vault_tables.sql
 var CreateVaultTablesQuery string
 
+//go:embed queries/0093_add_claude_cli_ai_provider.sql
+var AddClaudeCLIAIProviderQuery string
+
 func defaultMigrationFunc(query string) func(tx *sql.Tx) error {
 	return func(tx *sql.Tx) error {
 		_, err := tx.Exec(query)
@@ -611,6 +614,11 @@ func librariesMigrationList() {
 func aiProvidersMigrationList() {
 	addMigration("0025_create_ai_providers_table",
 		defaultMigrationFunc(CreateAIProvidersTableQuery))
+}
+
+func claudeCLIProviderMigrationList() {
+	addMigration("0093_add_claude_cli_ai_provider",
+		defaultMigrationFunc(AddClaudeCLIAIProviderQuery))
 }
 
 func watchFoldersMigrationList() {

@@ -55,8 +55,8 @@ func TestEnsureDefaultsSeedsAllProviders(t *testing.T) {
 	if err := svc.EnsureDefaults(); err != nil {
 		t.Fatalf("EnsureDefaults error: %v", err)
 	}
-	if len(repo.inserted) != 3 {
-		t.Fatalf("expected 3 seed attempts, got %d", len(repo.inserted))
+	if len(repo.inserted) != 4 {
+		t.Fatalf("expected 4 seed attempts, got %d", len(repo.inserted))
 	}
 
 	ollama, _ := repo.GetByName(ProviderOllama)

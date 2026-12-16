@@ -65,6 +65,12 @@ func (s *Service) UpdateProvider(name ProviderName, dto UpdateProviderDto) (Prov
 		return ProviderDto{}, ErrInvalidProvider
 	}
 
+	if name == ProviderClaudeCLI {
+		if err := validateClaudeCLIParams(dto.Params); err != nil {
+			return ProviderDto{}, err
+		}
+	}
+
 	existing, err := s.repository.GetByName(name)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -142,6 +148,18 @@ func (s *Service) defaultModels() []ProviderModel {
 			BaseURL:  "",
 			Priority: 2,
 			Params:   baseParams(cloudTimeout),
+		},
+		{
+			Name:     ProviderClaudeCLI,
+			Enabled:  false,
+			Priority: 3,
+			Params: ProviderParams{
+				TimeoutSeconds:   DefaultClaudeCLITimeoutSeconds,
+				MaxRetries:       0,
+				BinaryPath:       DefaultClaudeCLIBinaryPath,
+				BatchSize:        DefaultClaudeCLIBatchSize,
+				AllowedFunctions: defaultClaudeCLIFunctions(),
+			},
 		},
 	}
 }

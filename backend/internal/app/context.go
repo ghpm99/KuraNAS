@@ -51,6 +51,7 @@ import (
 	"nas-go/api/pkg/ai"
 	"nas-go/api/pkg/ai/agent"
 	"nas-go/api/pkg/ai/providers/anthropic"
+	"nas-go/api/pkg/ai/providers/claudecli"
 	"nas-go/api/pkg/ai/providers/ollama"
 	"nas-go/api/pkg/ai/providers/openai"
 	"nas-go/api/pkg/crypto"
@@ -1063,6 +1064,13 @@ func providerTimeout(model aiproviders.ProviderModel, cfg ai.Config) time.Durati
 	return cfg.DefaultTimeout
 }
 
+func claudeCLITimeout(model aiproviders.ProviderModel) time.Duration {
+	if model.Params.TimeoutSeconds > 0 {
+		return time.Duration(model.Params.TimeoutSeconds) * time.Second
+	}
+	return aiproviders.DefaultClaudeCLITimeoutSeconds * time.Second
+}
+
 // withProviderRetry wraps a provider with its own persisted retry policy, so
 // each provider's timeout/retry tuning (from the ai_providers table) is applied
 // independently.
@@ -1135,6 +1143,18 @@ func buildProvidersFromModels(models []aiproviders.ProviderModel, cfg ai.Config,
 			providers = append(providers, provider)
 			named[string(aiproviders.ProviderAnthropic)] = provider
 			log.Printf("AI provider enabled: anthropic (%s)\n", model.Model)
+		case aiproviders.ProviderClaudeCLI:
+			base := claudecli.New(claudecli.Config{
+				BinaryPath:       model.Params.BinaryPath,
+				ConfigDir:        model.Params.ConfigDir,
+				Model:            model.Model,
+				Timeout:          claudeCLITimeout(model),
+				AllowedFunctions: model.Params.AllowedFunctions,
+			})
+			provider := ai.WithUsageRecording(withProviderRetry(base, model), usageRecorder)
+			providers = append(providers, provider)
+			named[string(aiproviders.ProviderClaudeCLI)] = provider
+			log.Printf("AI provider enabled: claude_cli (%s)\n", model.Model)
 		}
 	}
 

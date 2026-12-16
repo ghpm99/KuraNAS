@@ -46,6 +46,12 @@ func (h *Handler) UpdateProviderHandler(c *gin.Context) {
 		switch {
 		case errors.Is(err, ErrInvalidProvider):
 			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_AI_PROVIDER_INVALID_NAME")})
+		case errors.Is(err, ErrClaudeCLIInvalidBatchSize):
+			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_AI_CLAUDE_CLI_INVALID_BATCH_SIZE")})
+		case errors.Is(err, ErrClaudeCLIInvalidTimeout):
+			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_AI_CLAUDE_CLI_INVALID_TIMEOUT")})
+		case errors.Is(err, ErrClaudeCLIInvalidFunction):
+			c.JSON(http.StatusBadRequest, gin.H{"error": i18n.GetMessage("ERROR_AI_CLAUDE_CLI_INVALID_FUNCTION")})
 		case errors.Is(err, ErrProviderNotFound):
 			c.JSON(http.StatusNotFound, gin.H{"error": i18n.GetMessage("ERROR_AI_PROVIDER_NOT_FOUND")})
 		default:

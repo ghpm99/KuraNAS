@@ -2,6 +2,7 @@ package app
 
 import (
 	"nas-go/api/internal/api/v1/accesscontrol"
+	"nas-go/api/internal/api/v1/aiproviders"
 	"nas-go/api/internal/api/v1/clientidentity"
 	"nas-go/api/internal/api/v1/email"
 	"nas-go/api/internal/api/v1/health"
@@ -9,6 +10,7 @@ import (
 	"nas-go/api/internal/config"
 	"nas-go/api/internal/dav"
 	"nas-go/api/internal/mcpserver"
+	"nas-go/api/pkg/ai"
 	"nas-go/api/pkg/i18n"
 	"net"
 	"net/http"
@@ -91,8 +93,20 @@ func registerMCPRoutesBeforeGzip(router *gin.Engine, context *AppContext) {
 	if context == nil || context.MCPRuns == nil {
 		return
 	}
-	isProviderEnabled := func() bool { return false }
+	isProviderEnabled := func() bool { return isClaudeCLIProviderEnabled(context.AI) }
 	mcpserver.NewHandler(context.MCPRuns, mcpserver.NewToolsetCatalog(), isProviderEnabled).RegisterRoutes(router)
+}
+
+type namedProviderLookup interface {
+	Named(name string) ai.Provider
+}
+
+func isClaudeCLIProviderEnabled(aiService ai.ServiceInterface) bool {
+	lookup, isLookup := aiService.(namedProviderLookup)
+	if !isLookup {
+		return false
+	}
+	return lookup.Named(string(aiproviders.ProviderClaudeCLI)) != nil
 }
 
 func newWebDAVTrashMover(context *AppContext) dav.TrashMover {

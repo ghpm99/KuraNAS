@@ -13,13 +13,14 @@ const (
 	ProviderOllama    ProviderName = "ollama"
 	ProviderOpenAI    ProviderName = "openai"
 	ProviderAnthropic ProviderName = "anthropic"
+	ProviderClaudeCLI ProviderName = "claude_cli"
 )
 
-var AllProviderNames = []ProviderName{ProviderOllama, ProviderOpenAI, ProviderAnthropic}
+var AllProviderNames = []ProviderName{ProviderOllama, ProviderOpenAI, ProviderAnthropic, ProviderClaudeCLI}
 
 func (n ProviderName) IsValid() bool {
 	switch n {
-	case ProviderOllama, ProviderOpenAI, ProviderAnthropic:
+	case ProviderOllama, ProviderOpenAI, ProviderAnthropic, ProviderClaudeCLI:
 		return true
 	default:
 		return false
@@ -41,6 +42,11 @@ type ProviderParams struct {
 	TimeoutSeconds int    `json:"timeout_seconds,omitempty"`
 	MaxRetries     int    `json:"max_retries,omitempty"`
 	RetryBackoffMS int    `json:"retry_backoff_ms,omitempty"`
+
+	BinaryPath       string   `json:"binary_path,omitempty"`
+	ConfigDir        string   `json:"config_dir,omitempty"`
+	BatchSize        int      `json:"batch_size,omitempty"`
+	AllowedFunctions []string `json:"allowed_functions,omitempty"`
 }
 
 // ProviderModel mirrors a row in the ai_providers table. The API key is never
