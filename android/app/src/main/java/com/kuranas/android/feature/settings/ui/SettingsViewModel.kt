@@ -16,9 +16,11 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import retrofit2.Retrofit
@@ -46,6 +48,7 @@ class SettingsViewModel @Inject constructor(
 
     private val _state = MutableStateFlow(SettingsUiState())
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
+    private var loadJob: Job? = null
 
     init {
         load()
@@ -64,25 +67,28 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { uploadDestinationStore.clearAlwaysSendDestination() }
     }
 
-    fun load() {
-        viewModelScope.launch {
-            _state.update { it.copy(isLoading = true) }
+    fun load() = reload(showsLoading = true)
+
+    fun refresh() = reload(showsLoading = false)
+
+    private fun reload(showsLoading: Boolean) {
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            if (showsLoading) _state.update { it.copy(isLoading = true) }
             val about = safeApiCall { api.getAbout() }
             val settings = safeApiCall { api.getSettings() }
             val updateStatus = safeApiCall { api.getUpdateStatus() }
-            serverStore.serverUrl.collect { url ->
-                _state.update {
-                    it.copy(
-                        isLoading = false,
-                        about = (about as? AppResult.Success)?.data,
-                        isServerReachable = about is AppResult.Success,
-                        settings = (settings as? AppResult.Success)?.data,
-                        updateStatus = (updateStatus as? AppResult.Success)?.data,
-                        currentServerUrl = url ?: "",
-                        error = (about as? AppResult.Error)?.message,
-                    )
-                }
-                return@collect
+            val serverUrl = serverStore.serverUrl.first()
+            _state.update {
+                it.copy(
+                    isLoading = false,
+                    about = (about as? AppResult.Success)?.data,
+                    isServerReachable = about is AppResult.Success,
+                    settings = (settings as? AppResult.Success)?.data,
+                    updateStatus = (updateStatus as? AppResult.Success)?.data,
+                    currentServerUrl = serverUrl ?: "",
+                    error = (about as? AppResult.Error)?.message,
+                )
             }
         }
     }

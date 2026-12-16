@@ -89,6 +89,23 @@ class SettingsViewModelTest {
         assertTrue(awaitLoadedState().isServerReachable)
     }
 
+    @Test
+    fun `reconexao recarrega as configuracoes sem voltar ao estado de carregando`() = runTest {
+        coEvery { api.getAbout() } throws IOException("sem rede")
+        coEvery { api.getSettings() } throws IOException("sem rede")
+        coEvery { api.getUpdateStatus() } throws IOException("sem rede")
+        viewModel = SettingsViewModel(api, serverStore, changeServerAction, uploadDestinationStore)
+        assertFalse(awaitLoadedState().isServerReachable)
+
+        coEvery { api.getAbout() } returns AboutDto(version = "1.0")
+        viewModel.refresh()
+
+        assertFalse(viewModel.state.value.isLoading)
+        val reloadedState = runBlocking { withTimeout(5_000) { viewModel.state.first { it.isServerReachable } } }
+        assertTrue(reloadedState.isServerReachable)
+        coVerify(exactly = 2) { api.getAbout() }
+    }
+
     private fun awaitLoadedState(): SettingsUiState = runBlocking {
         withTimeout(5_000) { viewModel.state.first { !it.isLoading } }
     }

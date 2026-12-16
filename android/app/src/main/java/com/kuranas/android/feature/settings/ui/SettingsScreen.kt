@@ -41,6 +41,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kuranas.android.BuildConfig
 import com.kuranas.android.R
+import com.kuranas.android.core.ui.ReconnectionRefresh
 import com.kuranas.android.core.ui.components.ChangeServerConfirmationDialog
 import com.kuranas.android.core.ui.components.GlassLevel
 import com.kuranas.android.core.ui.components.KNHeader
@@ -55,6 +56,7 @@ fun SettingsScreen(onNavigateBack: () -> Unit, onOpenCameraUpload: () -> Unit, v
     val state by viewModel.state.collectAsStateWithLifecycle()
     var isChangeServerDialogVisible by remember { mutableStateOf(false) }
     val uriHandler = LocalUriHandler.current
+    ReconnectionRefresh(viewModel::refresh)
 
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         KNHeader(title = stringResource(R.string.settings_title), leadingIcon = Icons.AutoMirrored.Filled.ArrowBack, onLeadingClick = onNavigateBack)

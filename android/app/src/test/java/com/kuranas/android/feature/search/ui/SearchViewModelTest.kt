@@ -1,0 +1,85 @@
+package com.kuranas.android.feature.search.ui
+
+import com.kuranas.android.feature.search.data.SearchApi
+import com.kuranas.android.feature.search.data.SearchResultsDto
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class SearchViewModelTest {
+
+    private val api = mockk<SearchApi>()
+
+    @Before
+    fun setUp() {
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        coEvery { api.searchGlobal(any()) } returns SearchResultsDto()
+    }
+
+    @After
+    fun tearDown() {
+        Dispatchers.resetMain()
+    }
+
+    @Test
+    fun `reconexao repete a busca com a consulta digitada`() = runTest {
+        val viewModel = SearchViewModel(api)
+        viewModel.onQueryChange("ferias")
+        advanceTimeBy(500)
+        awaitSettled(viewModel)
+
+        viewModel.refresh()
+        awaitSettled(viewModel)
+
+        coVerify(exactly = 2, timeout = 5_000) { api.searchGlobal("ferias") }
+        assertEquals("ferias", viewModel.state.value.query)
+        assertNotNull(viewModel.state.value.results)
+    }
+
+    @Test
+    fun `reconexao sem consulta nao chama a api`() = runTest {
+        val viewModel = SearchViewModel(api)
+
+        viewModel.refresh()
+        advanceUntilIdle()
+
+        coVerify(exactly = 0) { api.searchGlobal(any()) }
+        assertNull(viewModel.state.value.results)
+    }
+
+    @Test
+    fun `reconexao mantem os resultados visiveis enquanto repete a busca`() = runTest {
+        val viewModel = SearchViewModel(api)
+        viewModel.onQueryChange("ferias")
+        advanceTimeBy(500)
+        awaitSettled(viewModel)
+
+        viewModel.refresh()
+
+        assertFalse(viewModel.state.value.isLoading)
+        assertNotNull(viewModel.state.value.results)
+    }
+
+    private fun awaitSettled(viewModel: SearchViewModel) = runBlocking {
+        withTimeout(5_000) { viewModel.state.first { !it.isLoading && it.results != null } }
+    }
+}

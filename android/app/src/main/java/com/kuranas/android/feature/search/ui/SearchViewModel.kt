@@ -43,13 +43,28 @@ class SearchViewModel @Inject constructor(private val api: SearchApi) : ViewMode
             return
         }
         searchJob = viewModelScope.launch {
-            delay(400)
+            delay(SEARCH_DEBOUNCE_MILLIS)
             _state.update { it.copy(isLoading = true) }
-            when (val r = safeApiCall { api.searchGlobal(query) }) {
-                is AppResult.Success -> _state.update { it.copy(isLoading = false, results = r.data) }
-                is AppResult.Error -> _state.update { it.copy(isLoading = false, error = r.message) }
-            }
+            runSearch(query)
         }
+    }
+
+    fun refresh() {
+        val currentQuery = _state.value.query
+        if (currentQuery.isBlank()) return
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch { runSearch(currentQuery) }
+    }
+
+    private suspend fun runSearch(query: String) {
+        when (val outcome = safeApiCall { api.searchGlobal(query) }) {
+            is AppResult.Success -> _state.update { it.copy(isLoading = false, results = outcome.data, error = null) }
+            is AppResult.Error -> _state.update { it.copy(isLoading = false, error = outcome.message) }
+        }
+    }
+
+    private companion object {
+        const val SEARCH_DEBOUNCE_MILLIS = 400L
     }
 }
 
