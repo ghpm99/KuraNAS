@@ -53,6 +53,8 @@ class MusicRepository @Inject constructor(
 
     suspend fun streamUrl(trackId: Int): String = "${baseUrl()}/api/v1/files/stream/$trackId"
 
+    suspend fun convertedStreamUrl(trackId: Int): String = "${baseUrl()}/api/v1/music/tracks/$trackId/stream"
+
     suspend fun thumbnailUrl(trackId: Int): String = "${baseUrl()}/api/v1/files/thumbnail/$trackId"
 
     /**

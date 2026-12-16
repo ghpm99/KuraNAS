@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -37,6 +38,7 @@ data class NowPlayingState(
     val shuffle: Boolean = false,
     val repeatMode: Int = Player.REPEAT_MODE_OFF,
     val artworkUrl: String? = null,
+    val hasPlaybackError: Boolean = false,
 ) {
     val hasContent: Boolean get() = currentTrack != null
 
@@ -67,6 +69,7 @@ class PlayerConnection @Inject constructor(
 
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var controller: MediaController? = null
+    private val fallbackPolicy = StreamFallbackPolicy()
     private var pendingAction: (() -> Unit)? = null
 
     private val playerStateReporter = PlayerStateReporter(
@@ -97,6 +100,11 @@ class PlayerConnection @Inject constructor(
     private val listener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             _state.update { it.copy(isPlaying = isPlaying) }
+            if (isPlaying) onPlaybackSucceeded()
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            handlePlaybackError()
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -120,7 +128,7 @@ class PlayerConnection @Inject constructor(
     fun playContext(tracks: List<TrackDto>, startIndex: Int) {
         if (tracks.isEmpty()) return
         val index = startIndex.coerceIn(0, tracks.lastIndex)
-        _state.update { it.copy(queue = tracks, currentIndex = index, currentTrack = tracks[index]) }
+        _state.update { it.copy(queue = tracks, currentIndex = index, currentTrack = tracks[index], hasPlaybackError = false) }
         scope.launch {
             val items = tracks.map { it.toMediaItem() }
             val artwork = repository.thumbnailUrl(tracks[index].id)
@@ -200,6 +208,34 @@ class PlayerConnection @Inject constructor(
         }
     }
 
+    private fun onPlaybackSucceeded() {
+        val currentId = controller?.currentMediaItem?.mediaId?.toIntOrNull() ?: return
+        fallbackPolicy.onPlaybackSucceeded(currentId)
+        _state.update { it.copy(hasPlaybackError = false) }
+    }
+
+    private fun handlePlaybackError() {
+        val c = controller ?: return
+        val trackId = c.currentMediaItem?.mediaId?.toIntOrNull() ?: return
+        when (fallbackPolicy.onPlaybackError(trackId)) {
+            FallbackDecision.SHOW_ERROR -> _state.update { it.copy(hasPlaybackError = true) }
+            FallbackDecision.RETRY_CONVERTED -> retryOnConvertedStream(c, trackId)
+        }
+    }
+
+    private fun retryOnConvertedStream(playerController: MediaController, trackId: Int) {
+        val index = playerController.currentMediaItemIndex
+        val positionMs = playerController.currentPosition.coerceAtLeast(0)
+        val track = _state.value.queue.getOrNull(index)?.takeIf { it.id == trackId } ?: return
+        scope.launch {
+            val convertedItem = track.toMediaItem(repository.convertedStreamUrl(trackId))
+            playerController.replaceMediaItem(index, convertedItem)
+            playerController.seekTo(index, positionMs)
+            playerController.prepare()
+            playerController.play()
+        }
+    }
+
     private inline fun runOrDefer(crossinline block: (MediaController) -> Unit) {
         val c = controller
         if (c != null) block(c) else pendingAction = { controller?.let { block(it) } }
@@ -243,7 +279,7 @@ class PlayerConnection @Inject constructor(
         }
     }
 
-    private suspend fun TrackDto.toMediaItem(): MediaItem {
+    private suspend fun TrackDto.toMediaItem(streamUrl: String? = null): MediaItem {
         val metadata = MediaMetadata.Builder()
             .setTitle(title)
             .setArtist(artist ?: "")
@@ -252,7 +288,7 @@ class PlayerConnection @Inject constructor(
             .build()
         return MediaItem.Builder()
             .setMediaId(id.toString())
-            .setUri(repository.streamUrl(id))
+            .setUri(streamUrl ?: repository.streamUrl(id))
             .setMediaMetadata(metadata)
             .build()
     }

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="music_playback_error">Não foi possível reproduzir esta faixa neste aparelho.</string>
+</resources>

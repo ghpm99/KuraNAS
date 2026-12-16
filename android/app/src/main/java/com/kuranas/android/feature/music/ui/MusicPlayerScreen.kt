@@ -100,6 +100,14 @@ fun MusicPlayerScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
+            if (state.hasPlaybackError) {
+                Text(
+                    text = stringResource(R.string.music_playback_error),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                )
+            }
             state.currentTrack?.let { currentTrack ->
                 FileStarButton(
                     isStarred = starredById[currentTrack.id.toString()] ?: currentTrack.starred,
