@@ -105,7 +105,7 @@ Toda mudança de rota ou de formato no backend confere este consumidor (`android
 
 ## 8. Situação em 2026-12-16
 
-O app de 2026-11-10 foi superado: conexão, navegação, paridade de listas e transferências estão entregues. O que falta está no board `docs/revisao-produto/21-app-android.md`.
+O app de 2026-11-10 foi superado: conexão, navegação, paridade de listas e transferências estão entregues. O que falta está no backlog `docs/revisao-produto/README.md` (item 21).
 
 **Entregue**
 

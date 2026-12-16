@@ -190,4 +190,4 @@ Telas que já cumprem RN-09 (mantêm a lista quando a página seguinte falha): I
 
 ## 13. Rastreabilidade
 
-Regras extraídas das lacunas recorrentes em `docs/revisao-produto/` (01.01, 02.13, 03.03, 05.09, 06.33, 08.16, entre outras) e do defeito relatado pelo dono em 2026-11-10: telas com scroll em que a segunda requisição deixa a lista sem itens.
+Regras extraídas das lacunas recorrentes da revisão de produto (histórico no git) e do defeito relatado pelo dono em 2026-11-10: telas com scroll em que a segunda requisição deixa a lista sem itens.

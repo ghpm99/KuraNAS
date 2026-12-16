@@ -171,4 +171,4 @@ Além de todos os CA de [00](00-padroes-transversais.md) aplicados à listagem, 
 
 ## 12. Rastreabilidade
 
-`docs/revisao-produto/01-arquivos.md` (26 lacunas); `docs/melhorias/` tasks 01, 02, 05, 08 (índice e consistência), 10 (raízes), 13 (tiering).
+Sem decisões abertas.

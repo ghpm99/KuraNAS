@@ -150,4 +150,4 @@ Além dos CA de [00](00-padroes-transversais.md) na lista:
 
 ## 13. Rastreabilidade
 
-`docs/melhorias/19-captura-inteligente-de-streaming.md` (bloqueada, aguardando validação do dono); issues #93 e #100; `docs/revisao-produto` item 10 (pendente).
+Issues #93 e #100; validação no navegador real pendente em `docs/revisao-produto/decisoes-pendentes.md` (`10-D5`).

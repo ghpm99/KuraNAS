@@ -179,4 +179,4 @@ Envio pela web (arquivos e pastas), envio pelo Android (manual, por "Compartilha
 
 ## 12. Rastreabilidade
 
-`docs/revisao-produto/01-arquivos.md` lacunas 09 (download) e 11 (upload web). `docs/melhorias/`: 34 e 35 (envio em partes), 24 (enviar e Compartilhar no Android), 36 (download no Android), 37 (segundo plano e tela de transferências), 38 (envio automático da câmera).
+Decisões abertas em `docs/revisao-produto/decisoes-pendentes.md` (`20-D1` a `20-D7`).

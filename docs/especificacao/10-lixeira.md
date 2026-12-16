@@ -120,4 +120,4 @@ Correspondem às lacunas 31–36 do board.
 
 ## 11. Rastreabilidade
 
-`docs/melhorias/09-lixeira.md`; `docs/revisao-produto/08-lixeira.md` (30 lacunas + 6 decisões).
+Decisões abertas em `docs/revisao-produto/decisoes-pendentes.md` (`08-D31` a `08-D36`).

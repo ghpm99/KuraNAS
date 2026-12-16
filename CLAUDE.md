@@ -23,7 +23,7 @@ Each app has its own build system and its own `CLAUDE.md` with stack-specific de
 - Antes de implementar, leia a spec da feature e a `00`; a mudança cita os `RN`/`RF`/`CA` que satisfaz.
 - Um `CA` só é marcado depois de verificado **no sistema rodando** — rodando localmente pelo agente (backend local, chamadas à API, banco local de dev); não se espera validação do dono para seguir — teste verde com mock não é evidência (os mocks escritos à mão com o formato errado esconderam a quebra da paginação de arquivos).
 - Mudança em componente compartilhado reverifica as telas que o usam.
-- Os boards `docs/melhorias/` e `docs/revisao-produto/` são listas de trabalho; cada lacuna aponta para a regra da spec que ela satisfaz.
+- `docs/revisao-produto/README.md` é o backlog único (só o que falta; item concluído sai, o git guarda o histórico); `decisoes-pendentes.md` ao lado lista o que espera o dono. `docs/melhorias/` guarda só a task aberta e as decisões registradas. Cada lacuna aponta para a regra da spec que ela satisfaz.
 
 ## Git workflow
 

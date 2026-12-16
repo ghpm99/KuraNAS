@@ -193,4 +193,4 @@ Além dos CA de [00](00-padroes-transversais.md) em cada seção, em Todos os v�
 
 ## 12. Rastreabilidade
 
-`docs/revisao-produto/06-videos.md` (85 lacunas). `docs/melhorias/`: 42 (tela de série, correção de classificação e numeração) e 43 (faixa de áudio). A regra de ausência de anúncio (RN-09) não tem tarefa: é verificada por `CA-20`.
+Decisão aberta em `docs/revisao-produto/decisoes-pendentes.md` (`06-D58.1`). A regra de ausência de anúncio (RN-09) não tem tarefa: é verificada por `CA-20`.

@@ -154,4 +154,4 @@ Correspondem às lacunas 24–28 do board.
 
 ## 11. Rastreabilidade
 
-`docs/revisao-produto/09-ingestao-por-url.md` (em execução; cada lacuna cita a regra desta spec que satisfaz; 24–28 aguardam decisão); decisão "Ingestão de mídia" em `docs/melhorias/README.md`.
+Decisões abertas em `docs/revisao-produto/decisoes-pendentes.md` (`09-D24` a `09-D28`); decisão "Ingestão de mídia" em `docs/melhorias/README.md`.

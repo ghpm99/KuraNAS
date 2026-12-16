@@ -128,4 +128,4 @@ Além dos CA de [00](00-padroes-transversais.md) na lista e nos resultados de bu
 
 ## 12. Rastreabilidade
 
-`docs/revisao-produto/04-busca-global.md` lacuna 13 (conteúdo de documentos). A biblioteca de documentos é requisito novo, derivado da necessidade N4: `docs/melhorias/` tasks 44 (backend), 45 (web) e 46 (Android).
+Decisões abertas em `docs/revisao-produto/decisoes-pendentes.md` (`19-D1` a `19-D6`, `P-01`). A biblioteca de documentos é requisito derivado da necessidade N4.

@@ -130,7 +130,7 @@ Notificações dentro do aplicativo (sino, tela, tipos, lidas/não lidas, destin
 - "Marcar todas como lidas" está sempre ativo na tela; não há exclusão.
 - Resolvido: a tela de notificações mantém a lista e mostra "Tentar de novo" quando uma página seguinte falha ([00 anexo A4](00-padroes-transversais.md)).
 - No Android, notificações: só a primeira página, sem filtro; o contador existe, mas zera em erro e não acompanha o servidor; falha ao marcar como lida é ignorada.
-- Andamento: [revisão de produto, item 13](../revisao-produto/13-notificacoes-e-jobs.md).
+- Decisões abertas: [`decisoes-pendentes.md`](../revisao-produto/decisoes-pendentes.md) (`13-D1` a `13-D4`).
 
 ## 10. Critérios de aceite
 

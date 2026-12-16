@@ -135,4 +135,4 @@ Além dos CA de [00](00-padroes-transversais.md) em cada aba, nas pastas, nos á
 
 ## 12. Rastreabilidade
 
-`docs/revisao-produto/03-imagens.md` (19 lacunas).
+Sem decisões abertas.

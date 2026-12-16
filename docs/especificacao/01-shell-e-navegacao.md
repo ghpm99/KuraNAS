@@ -107,4 +107,4 @@ Menu lateral, barra inferior, cabeçalho (busca global, sino de notificações),
 
 ## 11. Rastreabilidade
 
-`docs/revisao-produto/02-shell-layout.md` (24 lacunas, todas marcadas como resolvidas — reverificar contra os CA acima).
+Lacunas resolvidas; reverificar contra os CA acima.

@@ -101,4 +101,4 @@ Nenhuma.
 
 ## 11. Rastreabilidade
 
-`docs/revisao-produto/04-busca-global.md` (13 lacunas).
+Sem decisões abertas.

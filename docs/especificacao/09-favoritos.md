@@ -91,4 +91,4 @@ Além dos CA de [00](00-padroes-transversais.md) na tela de Favoritos e em cada 
 
 ## 11. Rastreabilidade
 
-`docs/revisao-produto/07-favoritos.md` (31 lacunas; 24–26 aguardam decisão — 24 e 25 estão em [06/D-05](06-videos.md), 26 é a D-01 acima).
+Decisões abertas em `docs/revisao-produto/decisoes-pendentes.md` (`07-D24` a `07-D26`; 24 e 25 estão em [06/D-05](06-videos.md), 26 é a D-01 acima).
