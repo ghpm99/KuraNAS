@@ -1,0 +1,49 @@
+# 22 — Auditoria do sistema: layout, animações, paginação e requisições
+
+Pedido do dono (2026-12-16): revisar o sistema inteiro atrás do que claramente não funciona — botões que deveriam ser círculos e viram elipses, animações de hover que deslocam o botão (os de navegar entre fotos descem e fogem do clique; hover só pode dar profundidade sutil, nunca mover), scroll infinito repetindo páginas (a mesma foto reaparecendo), layout quebrado e requisições que não funcionam — de preferência vendo o render.
+
+Normas: [`00-padroes-transversais.md`](../especificacao/00-padroes-transversais.md) (listas paginadas, estados, erros, logs) e as specs de cada feature.
+
+## Diagnóstico (2026-12-16)
+
+Três varreduras estáticas com o backend local e o frontend de desenvolvimento rodando (chamadas GET à API, logs do Vite e do backend). O render no navegador headless depende de bibliotecas do sistema (`libnss3`, `libnspr4`) ainda não instaladas; a passada visual entra como lacuna 13.
+
+**Animações.** O botão anterior/próximo do visualizador de fotos (`ImageViewerModal.module.css:75-79` e `:177-188`) é centrado com `transform: translateY(-50%)`; a regra de hover compartilhada troca o `transform` por `translateY(-1px)`, o botão perde a compensação e desce ~22 px — foge do clique e oscila. O mesmo padrão de mover no hover aparece em cards de vídeo, itens da busca global, coleções de imagens, recentes da Home e no botão de play dos cards de música (`translateY(8px)` → `0`); vários botões crescem até `scale(1.1)`.
+
+**Círculos.** Nenhum círculo usa `width/height: 100%`, mas vários de tamanho fixo ficam sem `flex: none` dentro de linhas flex e encolhem só na largura ao lado de texto longo (botões de ação e de play das listas de vídeo, marca da sidebar, amostras de cor, legenda do mapa do aspirador, avatar de artista). Alguns alvos de toque têm 30 px.
+
+**Paginação.** A galeria de imagens pagina por keyset correto (cursor com microssegundos, mesmas colunas e direção do `ORDER BY`, desempate por `file_id`); percorrida página a página no backend local, sem repetição. A foto repetida vem do visualizador: `useImageContent.ts:118-120` anexa a foto pedida pela URL à lista mesmo depois que a paginação já a trouxe, e ela aparece duas vezes no filmstrip e na navegação. Playlists de música e faixas de playlist ordenam sem desempate único com `OFFSET` (podem repetir ou pular entre páginas).
+
+**Requisições.** O roteador de produção não decodifica `%2F` nos parâmetros (`app.go` usa `gin.Default`; a configuração de raw path só existe no roteador de teste), então abrir qualquer pasta em Música → Pastas dá 404, assim como artista/álbum/gênero com `/` no nome. O CORS não aceita `PATCH` (preferências do aspirador falham com a web em outra origem). A detecção do ffmpeg grava "não instalado" no cache por 30 s quando o `-version` estoura 3 s. O estado vazio do player responde 404 e registra `ERROR` com stack a cada cliente novo. Metadados de faixa vazam chaves Go sem tag JSON (`ID`, `FileId`, `Path`, `CreatedAt`). Datas opcionais do `FileDto` chegam como objeto `{Value, HasValue}` e o tipo da web diz `string`. `cover_video_id` da playlist difere entre o cabeçalho e a seção.
+
+### Escolhas técnicas (provisórias, revisáveis pelo dono)
+- E1. Hover de botão: só sombra, borda e brilho, ou `scale` ≤ 1.03 com `transform-origin: center`; nunca `translate` nem `top`. Botão centrado por `transform` mantém o mesmo `transform` no hover.
+- E2. Círculo de tamanho fixo: `flex: 0 0 auto` + `aspect-ratio: 1`; alvo de toque mínimo de 32 px.
+- E3. Listas por `OFFSET`: todo `ORDER BY` termina numa coluna única.
+- E4. Estado de player inexistente continua 404 (contrato igual), registrado como recusa esperada sem `ERROR` nem stack (`00/RN-42`).
+- E5. Chaves JSON dos metadados de faixa: o `json:"-"` some só se nenhum cliente lê as chaves PascalCase (conferir web, os dois Android e o plugin); senão ganham tag snake_case mantendo o valor.
+
+## Lacunas
+
+### Web
+- [ ] 01. Botões anterior/próximo do visualizador de fotos não se movem no hover — E1.
+- [ ] 02. Demais hovers que deslocam ou crescem demais (cards de vídeo, busca global, coleções, recentes da Home, cards de música, controles do player de vídeo) — E1.
+- [ ] 03. Círculos de tamanho fixo sem encolher e alvos de toque de 30 px — E2.
+- [ ] 04. Visualizador de fotos sem a foto repetida quando a página que a contém é carregada.
+- [ ] 05. Tipos das datas opcionais do `FileDto` e `useMediaOpener` repassando objeto como string.
+- [ ] 06. `100vw` em painéis (detalhes de vídeo, busca global) que causa rolagem horizontal com barra vertical.
+
+### Backend
+- [ ] 07. Roteador de produção com raw path: pasta, artista, álbum e gênero com `/` deixam de dar 404 em Música.
+- [ ] 08. CORS aceita `PATCH`.
+- [ ] 09. Playlists e faixas de playlist com desempate único no `ORDER BY` — E3.
+- [ ] 10. Detecção de dependências: timeout do probe não vira "não instalado" no cache.
+- [ ] 11. Estado vazio do player de música e de vídeo sem `ERROR` com stack — E4.
+- [ ] 12. Chaves PascalCase nos metadados de faixa — E5; `cover_video_id` igual no cabeçalho e na seção de playlists.
+
+### Visual
+- [ ] 13. Passada por todas as telas renderizadas (Chromium headless, desktop e celular) atrás de layout quebrado; cada achado vira sub-item.
+
+### Decisões do dono
+- 🚫 D1. A spec 06/08 cita `GET /video/library/search` e `/video/catalog/section/:section`, que não existem; a web usa `/video/playlists/search` e `/video/playlists/section/:section`. Implementar as rotas citadas ou corrigir a spec?
+- 🚫 D2. Listas por `OFFSET` sobre dados que mudam durante a rolagem (jobs, árvore de arquivos, documentos, vídeos, álbuns e pastas de imagem) deslocam quando entram itens novos; trocar por keyset é decisão de desenho por rota.
