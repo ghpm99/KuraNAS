@@ -30,6 +30,22 @@ describe('PlaylistRow', () => {
         ).not.toThrow();
     });
 
+    it('does not nest a list item inside another list item', () => {
+        const { container } = renderWithoutBackend(
+            <ul>
+                <PlaylistRow
+                    playlist={playlist}
+                    canDelete
+                    onSelect={jest.fn()}
+                    onDeleteRequest={jest.fn()}
+                />
+            </ul>
+        );
+
+        expect(container.querySelector('li li')).toBeNull();
+        expect(container.querySelectorAll('li')).toHaveLength(1);
+    });
+
     it('selects with the keyboard and requests deletion without selecting', () => {
         const onSelect = jest.fn();
         const onDeleteRequest = jest.fn();

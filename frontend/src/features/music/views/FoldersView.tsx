@@ -154,6 +154,7 @@ function FolderListView({
                             layout="row"
                         >
                             <ListItem
+                                component="div"
                                 key={folder.folder}
                                 disablePadding
                                 sx={{

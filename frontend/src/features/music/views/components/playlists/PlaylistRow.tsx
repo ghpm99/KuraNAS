@@ -53,7 +53,7 @@ export default function PlaylistRow({
             loadTracks={() => loadPlaylistTracks(playlist.id)}
             layout="row"
         >
-            <ListItem disablePadding sx={{ '&:hover .playlist-actions': { opacity: 1 } }}>
+            <ListItem component="div" disablePadding sx={{ '&:hover .playlist-actions': { opacity: 1 } }}>
                 <ListItemButton
                     component="div"
                     role="button"
