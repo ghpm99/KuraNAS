@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_group_see_all">Ver todos</string>
+    <string name="search_group_load_more">Carregar mais</string>
+    <string name="search_group_retry_load_more">Não foi possível carregar mais. Tentar de novo</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.kuranas.android.feature.search.data
 
+import com.kuranas.android.core.network.PageDto
 import com.kuranas.android.core.network.mimeTypeForFormat
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -9,6 +10,14 @@ import retrofit2.http.Query
 interface SearchApi {
     @GET("api/v1/search/global")
     suspend fun searchGlobal(@Query("q") query: String): SearchResultsDto
+
+    @GET("api/v1/files/search")
+    suspend fun searchFilesByKind(
+        @Query("q") query: String,
+        @Query("kind") kinds: List<String>,
+        @Query("page") page: Int,
+        @Query("page_size") pageSize: Int,
+    ): PageDto<SearchFileDto>
 }
 
 /**
