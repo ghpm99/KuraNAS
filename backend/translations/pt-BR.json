@@ -2018,6 +2018,7 @@
 	"FILES_UPLOAD_CONFLICT_APPLY_TO_ALL": "Aplicar a todos ({{count}})",
 	"FILES_UPLOAD_CONFLICT_CANCEL": "Cancelar este envio",
 	"FILES_UPLOAD_DROP_HINT": "Solte arquivos ou pastas para enviar",
+	"FILES_UPLOAD_PASTED_IMAGE_NAME": "Imagem colada {{timestamp}}",
 	"FILES_FIND_BY_DISK_PATH": "Localizar pelo caminho no disco",
 	"FILES_FIND_BY_DISK_PATH_DESCRIPTION": "Cole o caminho absoluto do arquivo no disco, inclusive de arquivos movidos para o volume frio.",
 	"FILES_FIND_BY_DISK_PATH_LABEL": "Caminho no disco",

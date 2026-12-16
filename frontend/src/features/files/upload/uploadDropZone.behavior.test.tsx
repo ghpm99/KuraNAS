@@ -82,4 +82,20 @@ describe('UploadDropZone behavior', () => {
         expect(droppedEntries[0].file.name).toBe('a.txt');
         expect(screen.queryByText('FILES_UPLOAD_DROP_HINT')).not.toBeInTheDocument();
     });
+
+    it('enqueues an image pasted while the drop zone is mounted', () => {
+        renderZone();
+        const event = new Event('paste', { bubbles: true, cancelable: true }) as Event & {
+            clipboardData: unknown;
+        };
+        event.clipboardData = {
+            files: [new File(['x'], 'holiday.png', { type: 'image/png' })],
+            items: [],
+        };
+
+        document.body.dispatchEvent(event);
+
+        expect(mockUploadEntries).toHaveBeenCalledTimes(1);
+        expect(mockUploadEntries.mock.calls[0][0][0].file.name).toBe('holiday.png');
+    });
 });

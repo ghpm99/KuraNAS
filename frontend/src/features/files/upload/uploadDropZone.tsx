@@ -1,6 +1,7 @@
 import { useRef, useState, type DragEvent, type ReactNode } from 'react';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import { collectDroppedEntries } from './collectDroppedEntries';
+import usePasteImageUpload from './usePasteImageUpload';
 import useUploadToCurrentFolder from './useUploadToCurrentFolder';
 import styles from './uploadDropZone.module.css';
 
@@ -10,6 +11,7 @@ const carriesFiles = (event: DragEvent<HTMLElement>): boolean =>
 const UploadDropZone = ({ children }: { children: ReactNode }) => {
     const { t } = useI18n();
     const { uploadEntries } = useUploadToCurrentFolder();
+    usePasteImageUpload(uploadEntries);
     const [isDragging, setIsDragging] = useState(false);
     const dragDepthRef = useRef(0);
 

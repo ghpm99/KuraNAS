@@ -2018,6 +2018,7 @@
 	"FILES_UPLOAD_CONFLICT_APPLY_TO_ALL": "Apply to all ({{count}})",
 	"FILES_UPLOAD_CONFLICT_CANCEL": "Cancel this upload",
 	"FILES_UPLOAD_DROP_HINT": "Drop files or folders to upload",
+	"FILES_UPLOAD_PASTED_IMAGE_NAME": "Pasted image {{timestamp}}",
 	"FILES_FIND_BY_DISK_PATH": "Find by disk path",
 	"FILES_FIND_BY_DISK_PATH_DESCRIPTION": "Paste the absolute path of the file on disk, including files moved to the cold volume.",
 	"FILES_FIND_BY_DISK_PATH_LABEL": "Disk path",
