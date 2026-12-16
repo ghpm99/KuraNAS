@@ -39,7 +39,7 @@ fun MusicAlbumScreen(
     LoadMoreOnNearEnd(listState, state.items.size, state.hasMore, viewModel::loadMore)
 
     FileStarErrorHost(viewModel.stars) {
-        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        MusicAdaptiveColumn {
             KNHeader(title = albumKey, leadingIcon = Icons.AutoMirrored.Filled.ArrowBack, onLeadingClick = onNavigateBack)
             if (state.isLoading) {
                 LoadingView()

@@ -3,6 +3,7 @@ package com.kuranas.android.feature.music.ui
 import com.kuranas.android.core.ui.ReconnectionRefresh
 import com.kuranas.android.feature.files.ui.FileStarErrorHost
 import com.kuranas.android.core.paging.LoadMoreOnNearEnd
+import com.kuranas.android.core.ui.adaptiveGridCells
 import com.kuranas.android.core.paging.PagedListState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +14,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -51,6 +56,8 @@ import com.kuranas.android.feature.music.data.FolderDto
 import com.kuranas.android.feature.music.data.PlaylistDto
 import com.kuranas.android.feature.music.data.TrackDto
 
+private val MUSIC_GRID_MIN_COLUMN_WIDTH = 280.dp
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MusicScreen(
@@ -80,7 +87,7 @@ fun MusicScreen(
     val tabs = MusicTab.entries
 
     FileStarErrorHost(viewModel.stars) {
-        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        MusicAdaptiveColumn {
             KNHeader(title = stringResource(R.string.nav_music), onSearchClick = onOpenSearch)
             ScrollableTabRow(
                 selectedTabIndex = tab.ordinal,
@@ -143,11 +150,17 @@ private fun PagedListState<*>.toListStatus() = ListStatus(isLoading, isRefreshin
 @Composable
 private fun ArtistsList(pagedState: PagedListState<ArtistDto>, onOpen: (String) -> Unit, onLoadMore: () -> Unit, onRetryLoadMore: () -> Unit) {
     val artists = pagedState.items
-    val listState = rememberLazyListState()
-    LoadMoreOnNearEnd(listState, artists.size, pagedState.hasMore, onLoadMore)
+    val gridState = rememberLazyGridState()
+    LoadMoreOnNearEnd(gridState, artists.size, pagedState.hasMore, onLoadMore)
     if (artists.isEmpty()) { EmptyView(stringResource(R.string.music_no_artists)); return }
-    LazyColumn(state = listState, contentPadding = PaddingValues(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        items(artists, key = { it.key }) { artist ->
+    LazyVerticalGrid(
+        state = gridState,
+        columns = adaptiveGridCells(MUSIC_GRID_MIN_COLUMN_WIDTH),
+        contentPadding = PaddingValues(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        gridItems(artists, key = { it.key }) { artist ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -167,7 +180,7 @@ private fun ArtistsList(pagedState: PagedListState<ArtistDto>, onOpen: (String) 
                 Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        item {
+        item(span = { GridItemSpan(maxLineSpan) }) {
             PagedListFooter(isLoadingMore = pagedState.isLoadingMore, loadMoreError = pagedState.loadMoreError, onRetry = onRetryLoadMore)
         }
     }
@@ -176,11 +189,17 @@ private fun ArtistsList(pagedState: PagedListState<ArtistDto>, onOpen: (String) 
 @Composable
 private fun AlbumsList(pagedState: PagedListState<AlbumDto>, onOpen: (String) -> Unit, onLoadMore: () -> Unit, onRetryLoadMore: () -> Unit) {
     val albums = pagedState.items
-    val listState = rememberLazyListState()
-    LoadMoreOnNearEnd(listState, albums.size, pagedState.hasMore, onLoadMore)
+    val gridState = rememberLazyGridState()
+    LoadMoreOnNearEnd(gridState, albums.size, pagedState.hasMore, onLoadMore)
     if (albums.isEmpty()) { EmptyView(stringResource(R.string.music_no_albums)); return }
-    LazyColumn(state = listState, contentPadding = PaddingValues(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        items(albums, key = { it.key }) { album ->
+    LazyVerticalGrid(
+        state = gridState,
+        columns = adaptiveGridCells(MUSIC_GRID_MIN_COLUMN_WIDTH),
+        contentPadding = PaddingValues(vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        gridItems(albums, key = { it.key }) { album ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -200,7 +219,7 @@ private fun AlbumsList(pagedState: PagedListState<AlbumDto>, onOpen: (String) ->
                 Text("${album.trackCount}", style = MaterialTheme.typography.bodySmall)
             }
         }
-        item {
+        item(span = { GridItemSpan(maxLineSpan) }) {
             PagedListFooter(isLoadingMore = pagedState.isLoadingMore, loadMoreError = pagedState.loadMoreError, onRetry = onRetryLoadMore)
         }
     }

@@ -44,7 +44,7 @@ fun MusicFolderScreen(
     val title = folderKey.trimEnd('/').substringAfterLast('/').ifBlank { folderKey }
 
     FileStarErrorHost(viewModel.stars) {
-        Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        MusicAdaptiveColumn {
             KNHeader(title = title, leadingIcon = Icons.AutoMirrored.Filled.ArrowBack, onLeadingClick = onNavigateBack)
             when {
                 state.isLoading -> LoadingView()
