@@ -59,28 +59,31 @@ A spec 24 §8 descreve o app de 2026-11-10 e está quase toda superada; a lacuna
 ## Lacunas
 
 ### Documentação
-- [ ] 01. Atualizar a spec 24 §8 (situação em 2026-12-16) e `android/CLAUDE.md` (features, `minSdk`, descoberta mDNS + UDP, transferências).
+- [x] 01. Atualizar a spec 24 §8 (situação em 2026-12-16) e `android/CLAUDE.md` (features, `minSdk`, descoberta mDNS + UDP, transferências). Spec 24 §8 reescrita com o que está entregue e o que falta por RN, apontando as lacunas e D1–D6; `android/CLAUDE.md` com features, `core/`, descoberta e transferências conferidos no código.
 
 ### Android
-- [ ] 02. Mensagens de `safeApiCall` pelo i18n e sem erro cru — E1, `RN-12`, `RN-09`.
-- [ ] 03. Descoberta mostra o servidor que recusou o aparelho, com o IP — E3, `RN-06`, `CA-06`.
-- [ ] 04. UDP reenvia a sonda durante a busca — E2, `RN-01`, `RN-02`, `CA-01`.
-- [ ] 05. Nome do servidor na lista — E4, `RN-01`. 05.1 spec 24 §7 + backend (B1); 05.2 Android lê `name`.
-- [ ] 06. Reencontrar o servidor com IP trocado com o app aberto — E5, `RN-05`, `CA-05`.
-- [ ] 07. Tela de conexão nomeia o servidor lembrado que não responde, com "Tentar de novo" — E6, `RN-05`, `RF-02`, provisório até a D1.
-- [ ] 08. `ReconnectionRefresh` nas telas restantes — `RN-10`, `CA-10`. 08.1 Música (álbum, artista, pasta, playlist); 08.2 Vídeo (biblioteca, playlist); 08.3 Busca e Configurações.
-- [ ] 09. Layout adaptativo para tablet e paisagem — E7, `RN-13`, `CA-13`, provisório até a D4. 09.1 auxiliar em `core/ui`; 09.2 Música; 09.3 Vídeo; 09.4 Arquivos (largura máxima + painel lateral); 09.5 Início.
-- [ ] 10. Rotação e retomada: `SearchViewModel` guarda a consulta em `SavedStateHandle`; auditar telas com campo de texto/filtro — `RN-14`, `CA-11`.
-- [ ] 11. Erro de reprodução de vídeo traduzido, sem `errorCodeName` cru — `RN-12`.
-- [ ] 12. Vídeo cai para remux e transcode quando o aparelho não decodifica — E8, `RN-19`, `06/CA-03`.
-- [ ] 13. Legendas no player de vídeo — `RN-18`, `06/RF-17`, `06/CA-21`.
-- [ ] 14. Tela cheia em paisagem no player de vídeo — `RN-18`, `06/RF-17`.
-- [ ] 15. Picture-in-picture e duplo toque ±10 s — `06/RF-17`.
-- [ ] 16. Música cai para o stream convertido quando o formato não toca — E8, `RN-19`, `05/RN-14`.
-- [ ] 17. Remover comentários de corpo (`MainActivity.kt`, `FilesApi.kt`, `MusicApi.kt`, `ui/theme/Color.kt`) — regra de projeto.
+- [x] 02. Mensagens de `safeApiCall` pelo i18n e sem erro cru — E1, `RN-12`, `RN-09`. `safeApiCall` mantém a assinatura e a mensagem do servidor; os textos de HTTP, sem conexão e erro inesperado vêm de `strings_network.xml` por `NetworkErrorTexts` instalado no `KuranasApp`, e `e.message` não chega mais à tela. Testes: corpo JSON → mensagem do servidor, HTTP sem corpo, `IOException`, outra exceção. Android validado por testes unitários e `make ci-android`; sem aparelho.
+- [x] 03. Descoberta mostra o servidor que recusou o aparelho, com o IP — E3, `RN-06`, `CA-06`. `ServerSearch.searchResults()` emite `Confirmed` ou `AccessDenied(server, deviceIp)`; a tela de conexão lista o recusado à parte com o IP a liberar, sem conectar, e busca só com recusados não diz mais "nenhum servidor". `search()` segue com os confirmados para `ServerReconnection`. Testes em `ServerSearchTest` e `ConnectionViewModelTest`. Android validado por testes unitários e `make ci-android`; sem aparelho.
+- [x] 04. UDP reenvia a sonda durante a busca — E2, `RN-01`, `RN-02`, `CA-01`. O scan reenvia o `KURANAS_DISCOVER` a cada 2 s durante a janela (agora 10 s, igual ao teto da busca) e deduplica por URL. Testes com sockets em loopback: várias sondas, respondedor que só responde à 2ª, duplicados; o teto de tempo do teste foi afrouxado (quebrava sob carga). Android validado por testes unitários e `make ci-android`; sem aparelho.
+- [x] 05. Nome do servidor na lista — E4, `RN-01`. 05.1 spec 24 §7 + backend (B1); 05.2 Android lê `name`. 05.1: spec 24 §7 documenta `name` opcional; `udp_listener.go` responde `name` = hostname (omitido se vazio), teste Go decodifica os campos antigos + `name`. 05.2: o parser usa `name` não vazio e cai no IP sem ele. Android validado por testes unitários e `make ci-android`; sem aparelho. Resposta UDP com `name` verificada na verificação final do backend local.
+- [x] 06. Reencontrar o servidor com IP trocado com o app aberto — E5, `RN-05`, `CA-05`. Após 3 verificações seguidas sem resposta e com rede ativa, o monitor busca na rede (`ServerReconnection.relocateServer`), grava o novo endereço e emite a reconexão; sem achar, só busca de novo após outras 3 falhas; sem rede não busca. 5 testes com fakes e relógio. Android validado por testes unitários e `make ci-android`; sem aparelho.
+- [x] 07. Tela de conexão nomeia o servidor lembrado que não responde, com "Tentar de novo" — E6, `RN-05`, `RF-02`, provisório até a D1. Cartão "Servidor lembrado: NOME (endereço) não responde" com "Tentar de novo" (via `ensureReachable`, que também procura em outro IP) acima da busca; recusa ou silêncio mostram o motivo. Provisório até a D1. Testes em `ConnectionViewModelTest`. Android validado por testes unitários e `make ci-android`; sem aparelho.
+- [x] 08. `ReconnectionRefresh` nas telas restantes — `RN-10`, `CA-10`. 08.1 Música (álbum, artista, pasta, playlist); 08.2 Vídeo (biblioteca, playlist); 08.3 Busca e Configurações. 08.1: álbum, artista, pasta e playlist de música; 08.2: biblioteca e playlist de vídeo (cabeçalho mantido se o refresh falhar); 08.3: Busca repete a consulta sem esconder resultados e Configurações recarrega sem voltar ao spinner (corrigido também um coletor de `serverUrl` que nunca terminava). Todas por `ReconnectionRefresh`, com teste de ViewModel. Android validado por testes unitários e `make ci-android`; sem aparelho.
+- [x] 09. Layout adaptativo para tablet e paisagem — E7, `RN-13`, `CA-13`, provisório até a D4. 09.1 auxiliar em `core/ui`; 09.2 Música; 09.3 Vídeo; 09.4 Arquivos (largura máxima + painel lateral); 09.5 Início. 09.1: `core/ui/AdaptiveLayout.kt` (modos por largura 600/840, largura máxima 840/1200 dp, `adaptiveGridCells`), testado nos limites; 09.2: Música com largura limitada e grade em Artistas/Álbuns; 09.3: biblioteca e playlist de vídeo em grade, com `LoadMoreOnNearEnd` para grade e regra pura `isNearEndOfList` testada; 09.4: Arquivos com largura limitada e painel de detalhes a partir de 840 dp; 09.5: Home em grade adaptativa. Provisório até a D4. Android validado por testes unitários e `make ci-android`; sem aparelho.
+- [ ] 10. Rotação e retomada: `SearchViewModel` guarda a consulta em `SavedStateHandle`; auditar telas com campo de texto/filtro — `RN-14`, `CA-11`. Busca (consulta repetida ao recriar) e Documentos (filtro, texto e consulta ativa) migrados com testes; auditoria achou também a busca da biblioteca de vídeo → 10.1. Rotação real exige aparelho (D6).
+  - [ ] 10.1. Busca da biblioteca de vídeo em `SavedStateHandle`.
+- [x] 11. Erro de reprodução de vídeo traduzido, sem `errorCodeName` cru — `RN-12`. Erro de reprodução traduzido (formato, rede, genérico) e mensagem do servidor quando houver; string antiga removida. Android validado por testes unitários e `make ci-android`; sem aparelho.
+- [ ] 12. Vídeo cai para remux e transcode quando o aparelho não decodifica — E8, `RN-19`, `06/CA-03`. Erro de formato (ou recusa HTTP do remux) reabre na mesma posição em `/video/stream/:id/remux?start=` e depois `/transcode?start=` (`routes.go:512-515`); progresso enviado soma o deslocamento; sequência em `VideoStreamFallbackSequence` testada. Android validado por testes unitários e `make ci-android`; sem aparelho.
+  - [ ] 12.1. Avançar/voltar pela barra no stream convertido (sem `Range`): reabrir no `start` alvo e mostrar posição/duração absolutas.
+- [ ] 13. Legendas no player de vídeo — `RN-18`, `06/RF-17`, `06/CA-21`. Menu com as legendas de `GET /video/subtitles/:id` (externas e embutidas em VTT) e "Desligadas"; escolha lembrada para o próximo vídeo (memória do ViewModel). Android validado por testes unitários e `make ci-android`; sem aparelho.
+  - [ ] 13.1. Legendas de imagem (PGS/VobSub) listadas como indisponíveis com explicação (`RN-18`).
+- [x] 14. Tela cheia em paisagem no player de vídeo — `RN-18`, `06/RF-17`. Paisagem → tela cheia imersiva; voltar sai da tela cheia primeiro; `configChanges` na `MainActivity` (girar não recria a Activity nem reinicia o player — vale para o app todo). Android validado por testes unitários e `make ci-android`; sem aparelho.
+- [x] 15. Picture-in-picture e duplo toque ±10 s — `06/RF-17`. `supportsPictureInPicture` + `setAutoEnterEnabled` ao sair tocando, controles escondidos no PiP; duplo toque nas metades ±10 s (em stream convertido reabre no novo `start`). Android validado por testes unitários e `make ci-android`; sem aparelho.
+- [x] 16. Música cai para o stream convertido quando o formato não toca — E8, `RN-19`, `05/RN-14`. Falha de reprodução reabre a faixa na mesma posição em `/music/tracks/:file_id/stream` (`routes.go:435`) uma vez por faixa e depois mostra erro traduzido; decisão em `StreamFallbackPolicy` testada. Dispara em qualquer `PlaybackException`. Android validado por testes unitários e `make ci-android`; sem aparelho.
+- [x] 17. Remover comentários de corpo (`MainActivity.kt`, `FilesApi.kt`, `MusicApi.kt`, `ui/theme/Color.kt`) — regra de projeto. Comentários removidos de `MainActivity.kt`, `FilesApi.kt`, `MusicApi.kt` e `ui/theme/Color.kt`.
 
 ### Backend
-- [ ] B1. (parte da 05) `internal/discovery/udp_listener.go` inclui `name` (hostname) na resposta UDP; contrato só cresce.
+- [x] B1. (parte da 05) `internal/discovery/udp_listener.go` inclui `name` (hostname) na resposta UDP; contrato só cresce. Feito com a 05.
 
 ### Decisões do dono
 - 🚫 D1. Abrir fora de casa (servidor lembrado inacessível): tela de conexão com a mensagem (RN-05, lacuna 07) ou entrar no app navegável com a faixa de sem conexão (RN-10)? Provisório: tela de conexão.
