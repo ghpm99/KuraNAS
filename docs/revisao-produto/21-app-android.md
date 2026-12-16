@@ -1,6 +1,6 @@
 # 21 — App Android: conexão, navegação, paridade
 
-Spec: [`docs/especificacao/24-app-android.md`](../especificacao/24-app-android.md) + [`00`](../especificacao/00-padroes-transversais.md). Entregue antes pelas tasks [22](../melhorias/22-android-descoberta-do-servidor.md), [23](../melhorias/23-android-explorer-paginado.md), [39](../melhorias/39-android-navegacao.md) e pelos itens 03, 05–08, 13, 14, 16, 18, 19 e 20 deste board (as partes Android de cada feature).
+Spec: [`docs/especificacao/24-app-android.md`](../especificacao/24-app-android.md) + [`00`](../especificacao/00-padroes-transversais.md). Entregue antes pelas tasks 22, 23 e 39 de melhorias e pelos itens 03, 05–08, 13, 14, 16, 18, 19 e 20 da revisão de produto (histórico no git) (as partes Android de cada feature).
 
 ## Diagnóstico (2026-12-16)
 
