@@ -94,7 +94,7 @@ A spec 24 §8 descreve o app de 2026-11-10 e está quase toda superada; a lacuna
 - 🚫 D6. CA-01 a CA-14 só têm teste unitário, `make ci-android` e contrato no backend local; a verificação em aparelho fica para o dono.
 
 ## Achados fora do escopo
-- [ ] A1. `DiscoveredServer.url` monta `http://$host:$port` sem colchetes para IPv6 (`NsdDiscovery.kt:15`); candidato IPv6 do mDNS falha no `/health` e some em silêncio.
-- [ ] A2. Resultado da Busca não é paginado (`SearchApi.kt`); spec 08/RF-12 pede grupos paginados — item 04 do board.
-- [ ] A3. `MainActivity.kt` usa `runBlocking` na `onCreate` para ler a aparência (bloqueia a main thread no arranque).
-- [ ] A4. `NsdManager.resolveService` está obsoleto desde a API 34.
+- [x] A1. `DiscoveredServer.url` monta `http://$host:$port` sem colchetes para IPv6 (`NsdDiscovery.kt:15`); candidato IPv6 do mDNS falha no `/health` e some em silêncio. Corrigido: `DiscoveredServer.url` (arquivo próprio) põe IPv6 entre colchetes e descarta a zona (o OkHttp recusa `%` no host); testes com IPv4, hostname, IPv6, IPv6 com zona e aceitação pelo `toHttpUrl()`. Android validado por testes unitários e `make ci-android`; sem aparelho.
+- [x] A2. Resultado da Busca não é paginado (`SearchApi.kt`); spec 08/RF-12 pede grupos paginados — item 04 do board. Feito no app: "Ver todos" e "Carregar mais" por grupo (Arquivos, Músicas, Vídeos) pelo `GET /files/search?q=&kind=&page=&page_size=` já existente (o `/search/global` não pagina); erro no carregar mais mantém os itens; nova consulta recolhe os grupos. Grupos que a tela do app não mostra (pastas, artistas, álbuns, playlists) seguem fora. Android validado por testes unitários e `make ci-android`; sem aparelho.
+- [x] A3. `MainActivity.kt` usa `runBlocking` na `onCreate` para ler a aparência (bloqueia a main thread no arranque). Corrigido: aparência coletada como estado do Compose; o primeiro frame espera o valor por no máximo 1 s e cai no padrão, decisão em `resolveStartupAppearance` testada. Android validado por testes unitários e `make ci-android`; sem aparelho.
+- [x] A4. `NsdManager.resolveService` está obsoleto desde a API 34. Corrigido: `NsdServiceResolver` usa `registerServiceInfoCallback` na API 34+ e `resolveService` na 33; escolha do endereço (IPv4 primeiro) em função pura testada. Android validado por testes unitários e `make ci-android`; sem aparelho.
