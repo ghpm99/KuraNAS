@@ -11,7 +11,7 @@ Spec: [`docs/especificacao/28-provedor-ia-claude-cli.md`](../especificacao/28-pr
 ## Escolhas técnicas (provisórias, revisáveis pelo dono)
 - E1. Contrato em lote opcional: `ai.BatchProvider` (`CompleteBatch`) e `ExecuteBatch` no serviço/manager; provedor sem lote recebe os pedidos um a um; fallback por pedido. Filtro de função por provedor (`AcceptsFunction`), com e-mail recusado de forma fixa pelo provedor CLI.
 - E2. MCP pelo SDK oficial em Go (`github.com/modelcontextprotocol/go-sdk`), transporte Streamable HTTP em `/api/v1/mcp/runs/:runId`, só loopback.
-- E3. CLI: `claude -p --output-format stream-json --verbose --tools "" --strict-mcp-config --mcp-config <json da execução> --allowedTools mcp__kuranas__*`, prompt pela entrada padrão, `CLAUDE_CONFIG_DIR` quando `config_dir` estiver configurado.
+- E3. CLI (conferido no Claude Code 2.1.348): `claude -p --output-format stream-json --verbose --tools "" --strict-mcp-config --mcp-config <json da execução> --allowedTools mcp__kuranas --disable-slash-commands --settings {"disableAllHooks":true} --system-prompt <próprio>`, prompt pela entrada padrão, pasta de trabalho vazia por execução, `--no-session-persistence` nos lotes e `--resume` no assistente, `--include-partial-messages` para transmitir texto, `CLAUDE_CONFIG_DIR` quando `config_dir` estiver configurado. `--bare` não serve: desliga o login OAuth da assinatura.
 
 ## Lacunas
 
