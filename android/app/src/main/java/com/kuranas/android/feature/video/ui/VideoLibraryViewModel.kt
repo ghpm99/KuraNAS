@@ -1,5 +1,6 @@
 package com.kuranas.android.feature.video.ui
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kuranas.android.core.paging.PagedListLoader
@@ -19,6 +20,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 private const val SEARCH_DEBOUNCE_MILLIS = 400L
+private const val SEARCH_QUERY_KEY = "video_library_search_query"
 
 data class VideoLibraryUiState(
     val searchQuery: String = "",
@@ -34,10 +36,11 @@ data class VideoLibraryUiState(
 class VideoLibraryViewModel @Inject constructor(
     private val repository: VideoRepository,
     starToggler: FileStarToggler,
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
     val stars = FileStarState(viewModelScope, starToggler)
 
-    private val searchQuery = MutableStateFlow("")
+    private val searchQuery = MutableStateFlow(savedStateHandle[SEARCH_QUERY_KEY] ?: "")
     private val videosLoader = PagedListLoader<VideoItemDto>(viewModelScope) { it.id }
     private var searchJob: Job? = null
 
@@ -58,6 +61,7 @@ class VideoLibraryViewModel @Inject constructor(
     }
 
     fun onSearchQueryChange(query: String) {
+        savedStateHandle[SEARCH_QUERY_KEY] = query
         searchQuery.value = query
         searchJob?.cancel()
         searchJob = viewModelScope.launch {

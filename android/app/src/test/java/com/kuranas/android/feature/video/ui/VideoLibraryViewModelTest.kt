@@ -1,5 +1,7 @@
 package com.kuranas.android.feature.video.ui
 
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import com.kuranas.android.core.network.AppResult
 import com.kuranas.android.core.paging.ListPage
 import com.kuranas.android.feature.files.data.FileStarStore
@@ -11,6 +13,9 @@ import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
@@ -29,6 +34,11 @@ class VideoLibraryViewModelTest {
 
     private val repository = mockk<VideoRepository>()
     private val dispatcher = UnconfinedTestDispatcher()
+    private val createdViewModels = mutableListOf<VideoLibraryViewModel>()
+
+    private fun createViewModel(savedStateHandle: SavedStateHandle = SavedStateHandle()) =
+        VideoLibraryViewModel(repository, FileStarToggler(mockk(), FileStarStore()), savedStateHandle)
+            .also(createdViewModels::add)
 
     @Before
     fun setUp() {
@@ -37,6 +47,7 @@ class VideoLibraryViewModelTest {
 
     @After
     fun tearDown() {
+        runBlocking { createdViewModels.forEach { it.viewModelScope.coroutineContext.job.cancelAndJoin() } }
         Dispatchers.resetMain()
     }
 
@@ -49,7 +60,7 @@ class VideoLibraryViewModelTest {
     fun `initial load fills the first page`() {
         givenPage("", 1, true, 1, 2)
 
-        val state = VideoLibraryViewModel(repository, FileStarToggler(mockk(), FileStarStore())).state.value
+        val state = createViewModel().state.value
 
         assertFalse(state.isLoading)
         assertNull(state.error)
@@ -61,7 +72,7 @@ class VideoLibraryViewModelTest {
     fun `loadMore appends the next page without duplicates`() {
         givenPage("", 1, true, 1, 2)
         givenPage("", 2, false, 2, 3)
-        val viewModel = VideoLibraryViewModel(repository, FileStarToggler(mockk(), FileStarStore()))
+        val viewModel = createViewModel()
 
         viewModel.loadMore()
 
@@ -74,7 +85,7 @@ class VideoLibraryViewModelTest {
     fun `fast typing triggers a single search after the debounce and restarts at page one`() {
         givenPage("", 1, false, 1)
         givenPage("matrix", 1, false, 9)
-        val viewModel = VideoLibraryViewModel(repository, FileStarToggler(mockk(), FileStarStore()))
+        val viewModel = createViewModel()
 
         viewModel.onSearchQueryChange("m")
         dispatcher.scheduler.advanceTimeBy(200)
@@ -99,7 +110,7 @@ class VideoLibraryViewModelTest {
     fun `server error is shown as received`() {
         coEvery { repository.getLibraryVideos("", 1) } returns AppResult.Error("library unavailable")
 
-        val state = VideoLibraryViewModel(repository, FileStarToggler(mockk(), FileStarStore())).state.value
+        val state = createViewModel().state.value
 
         assertFalse(state.isLoading)
         assertEquals("library unavailable", state.error)
@@ -109,7 +120,7 @@ class VideoLibraryViewModelTest {
     fun `a failed next page keeps the items and retry appends the same page`() {
         givenPage("", 1, true, 1, 2)
         coEvery { repository.getLibraryVideos("", 2) } returns AppResult.Error("sem rede")
-        val viewModel = VideoLibraryViewModel(repository, FileStarToggler(mockk(), FileStarStore()))
+        val viewModel = createViewModel()
 
         viewModel.loadMore()
 
@@ -128,7 +139,7 @@ class VideoLibraryViewModelTest {
     fun `refresh reloads the first page with the current search and replaces the items`() {
         givenPage("", 1, false, 1)
         givenPage("matrix", 1, false, 9)
-        val viewModel = VideoLibraryViewModel(repository, FileStarToggler(mockk(), FileStarStore()))
+        val viewModel = createViewModel()
         viewModel.onSearchQueryChange("matrix")
         dispatcher.scheduler.advanceTimeBy(500)
         dispatcher.scheduler.runCurrent()
@@ -140,5 +151,28 @@ class VideoLibraryViewModelTest {
         assertEquals(listOf("9", "10"), state.videos.map { it.id })
         assertFalse(state.isLoading)
         coVerify(exactly = 2) { repository.getLibraryVideos("matrix", 1) }
+    }
+
+    @Test
+    fun `query restored from saved state is used by the first page request`() {
+        givenPage("matrix", 1, false, 9)
+
+        val viewModel = createViewModel(SavedStateHandle(mapOf("video_library_search_query" to "matrix")))
+
+        coVerify(exactly = 1) { repository.getLibraryVideos("matrix", 1) }
+        coVerify(exactly = 0) { repository.getLibraryVideos("", any()) }
+        assertEquals("matrix", viewModel.state.value.searchQuery)
+        assertEquals(listOf("9"), viewModel.state.value.videos.map { it.id })
+    }
+
+    @Test
+    fun `typing persists the query in the saved state`() {
+        givenPage("", 1, false, 1)
+        val savedStateHandle = SavedStateHandle()
+        val viewModel = createViewModel(savedStateHandle)
+
+        viewModel.onSearchQueryChange("matrix")
+
+        assertEquals("matrix", savedStateHandle.get<String>("video_library_search_query"))
     }
 }
