@@ -2794,7 +2794,6 @@
 	"VACUUM_ROOMS_EMPTY": "The map has no rooms.",
 	"VACUUM_ROOM_DEFAULT_NAME": "Room {{number}}",
 	"VACUUM_ROOM_AREA": "{{area}} m²",
-	"VACUUM_ROOM_AREA_DECIMAL_SEPARATOR": ".",
 	"VACUUM_ROOM_RENAME_LABEL": "Rename {{room}}",
 	"VACUUM_ROOM_RENAME_TITLE": "Rename room",
 	"VACUUM_ROOM_RENAME_FIELD": "Room name",

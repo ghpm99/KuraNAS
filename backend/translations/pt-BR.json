@@ -2794,7 +2794,6 @@
 	"VACUUM_ROOMS_EMPTY": "O mapa não tem cômodos.",
 	"VACUUM_ROOM_DEFAULT_NAME": "Cômodo {{number}}",
 	"VACUUM_ROOM_AREA": "{{area}} m²",
-	"VACUUM_ROOM_AREA_DECIMAL_SEPARATOR": ",",
 	"VACUUM_ROOM_RENAME_LABEL": "Renomear {{room}}",
 	"VACUUM_ROOM_RENAME_TITLE": "Renomear cômodo",
 	"VACUUM_ROOM_RENAME_FIELD": "Nome do cômodo",
