@@ -93,11 +93,12 @@ func (s *Service) notifyUpdateAvailable(latestVersion string) {
 		return
 	}
 	_, err := s.notifier.GroupOrCreate(notifications.CreateNotificationDto{
-		Type:     string(notifications.NotificationTypeInfo),
-		Title:    i18n.GetMessage("SYSTEM_UPDATE_NOTIF_TITLE"),
-		Message:  i18n.Translate("SYSTEM_UPDATE_NOTIF_MESSAGE", latestVersion),
-		GroupKey: systemUpdateGroupKeyPrefix + latestVersion,
-		Target:   notifications.ScreenTargetOrNil(notifications.NotificationScreenUpdate),
+		Type:            string(notifications.NotificationTypeInfo),
+		Title:           i18n.GetMessage("SYSTEM_UPDATE_NOTIF_TITLE"),
+		Message:         i18n.Translate("SYSTEM_UPDATE_NOTIF_MESSAGE", latestVersion),
+		GroupKey:        systemUpdateGroupKeyPrefix + latestVersion,
+		OncePerGroupKey: true,
+		Target:          notifications.ScreenTargetOrNil(notifications.NotificationScreenUpdate),
 	})
 	if err != nil {
 		applog.Warn("updater: could not raise update notification", "version", latestVersion, "error", err.Error())

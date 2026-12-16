@@ -203,11 +203,12 @@ func (s *YtDlpService) CheckAndNotify(notifier Notifier) (bool, error) {
 	}
 
 	_, err := notifier.GroupOrCreate(notifications.CreateNotificationDto{
-		Type:     string(notifications.NotificationTypeWarning),
-		Title:    i18n.GetMessage("YTDLP_UPDATE_NOTIF_TITLE"),
-		Message:  message,
-		GroupKey: ytDlpUpdateGroupKey + "-" + status.LatestVersion,
-		Target:   notifications.ScreenTargetOrNil(notifications.NotificationScreenYtdlp),
+		Type:            string(notifications.NotificationTypeWarning),
+		Title:           i18n.GetMessage("YTDLP_UPDATE_NOTIF_TITLE"),
+		Message:         message,
+		GroupKey:        ytDlpUpdateGroupKey + "-" + status.LatestVersion,
+		OncePerGroupKey: true,
+		Target:          notifications.ScreenTargetOrNil(notifications.NotificationScreenYtdlp),
 	})
 	if err != nil {
 		return false, err
