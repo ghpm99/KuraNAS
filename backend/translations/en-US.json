@@ -95,7 +95,7 @@
 	"SHARE": "Share",
 	"ACTIVITY_DIARY_TITLE": "Activity Diary",
 	"NEW_ACTIVITY_TITLE": "New Activity",
-	"ACTIVITY_NAME_LABEL": "Activity Name *",
+	"ACTIVITY_NAME_LABEL": "Activity Name",
 	"ACTIVITY_NAME_PLACEHOLDER": "E.g.: Study, Client meeting",
 	"ACTIVITY_DESCRIPTION_LABEL": "Description",
 	"ACTIVITY_DESCRIPTION_PLACEHOLDER": "E.g.: Studying React, Calling client about project X",
