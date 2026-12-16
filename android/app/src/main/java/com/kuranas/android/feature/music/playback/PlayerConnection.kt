@@ -215,11 +215,11 @@ class PlayerConnection @Inject constructor(
     }
 
     private fun handlePlaybackError() {
-        val c = controller ?: return
-        val trackId = c.currentMediaItem?.mediaId?.toIntOrNull() ?: return
+        val playerController = controller ?: return
+        val trackId = playerController.currentMediaItem?.mediaId?.toIntOrNull() ?: return
         when (fallbackPolicy.onPlaybackError(trackId)) {
             FallbackDecision.SHOW_ERROR -> _state.update { it.copy(hasPlaybackError = true) }
-            FallbackDecision.RETRY_CONVERTED -> retryOnConvertedStream(c, trackId)
+            FallbackDecision.RETRY_CONVERTED -> retryOnConvertedStream(playerController, trackId)
         }
     }
 
