@@ -35,3 +35,28 @@ type StreamingServiceInterface interface {
 	ServiceInterface
 	ExecuteStream(ctx context.Context, req Request, onChunk StreamFunc) (Response, error)
 }
+
+// BatchResult is the outcome of one request inside a batch.
+type BatchResult struct {
+	Response Response
+	Err      error
+}
+
+// BatchProvider is the optional capability of a provider that serves a list of
+// requests of the same function at once. The returned slice has the same length
+// and order as requests.
+type BatchProvider interface {
+	CompleteBatch(ctx context.Context, requests []Request) []BatchResult
+}
+
+// FunctionFilter is the optional capability of a provider that serves only some
+// functions (Request.Function). A provider without it accepts every function.
+type FunctionFilter interface {
+	AcceptsFunction(function string) bool
+}
+
+// BatchServiceInterface is the optional batch capability of a service.
+type BatchServiceInterface interface {
+	ServiceInterface
+	ExecuteBatch(ctx context.Context, requests []Request) []BatchResult
+}

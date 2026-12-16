@@ -62,6 +62,28 @@ func (p *usageRecordingProvider) Complete(ctx context.Context, req Request) (Res
 	return resp, err
 }
 
+func (p *usageRecordingProvider) AcceptsFunction(function string) bool {
+	return providerAcceptsFunction(p.inner, function)
+}
+
+// CompleteBatch records one usage entry per request, all carrying the latency
+// of the whole batch. When the wrapped provider cannot batch, each request goes
+// through Complete and is recorded individually.
+func (p *usageRecordingProvider) CompleteBatch(ctx context.Context, requests []Request) []BatchResult {
+	batcher, ok := p.inner.(BatchProvider)
+	if !ok {
+		return completeOneByOne(ctx, p, requests)
+	}
+
+	started := time.Now()
+	results := completeBatchChecked(ctx, batcher, requests)
+	latency := time.Since(started)
+	for index, req := range requests {
+		p.record(ctx, req, results[index].Response, results[index].Err, latency)
+	}
+	return results
+}
+
 func (p *usageRecordingProvider) CompleteStream(ctx context.Context, req Request, onChunk StreamFunc) (Response, error) {
 	streamer, ok := p.inner.(StreamingProvider)
 	if !ok {

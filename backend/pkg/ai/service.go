@@ -31,21 +31,27 @@ func (s *Service) Execute(ctx context.Context, req Request) (Response, error) {
 		return Response{}, err
 	}
 
+	providers := providersAccepting(route, functionOf(req))
+	if len(providers) == 0 {
+		return Response{}, ErrNoProviderForFunction
+	}
+
 	started := time.Now()
-	resp, err := route.Primary.Complete(ctx, req)
+	primary := providers[0]
+	resp, err := primary.Complete(ctx, req)
 	if err == nil {
 		applog.Info("ai request completed",
-			"task", string(req.TaskType), "provider", route.Primary.Name(),
+			"task", string(req.TaskType), "provider", primary.Name(),
 			"model", resp.Model, "tokens", resp.TokensUsed.TotalTokens,
 			"latency_ms", time.Since(started).Milliseconds())
 		return resp, nil
 	}
 	applog.Warn("ai provider failed, trying fallbacks",
-		"task", string(req.TaskType), "provider", route.Primary.Name(),
+		"task", string(req.TaskType), "provider", primary.Name(),
 		"latency_ms", time.Since(started).Milliseconds(), "error", err.Error())
 
 	lastErr := err
-	for _, fallback := range route.Fallbacks {
+	for _, fallback := range providers[1:] {
 		resp, err = fallback.Complete(ctx, req)
 		if err == nil {
 			applog.Info("ai request completed via fallback",
@@ -64,6 +70,22 @@ func (s *Service) Execute(ctx context.Context, req Request) (Response, error) {
 	return Response{}, lastErr
 }
 
+func providersAccepting(route Route, function string) []Provider {
+	chain := append([]Provider{route.Primary}, route.Fallbacks...)
+	accepting := make([]Provider, 0, len(chain))
+	for _, provider := range chain {
+		if providerAcceptsFunction(provider, function) {
+			accepting = append(accepting, provider)
+		}
+	}
+	return accepting
+}
+
+func providerAcceptsFunction(provider Provider, function string) bool {
+	filter, isFilter := provider.(FunctionFilter)
+	return !isFilter || filter.AcceptsFunction(function)
+}
+
 // ExecuteStream streams the primary provider's output through onChunk. When the
 // provider cannot stream (or streaming fails before producing output), it falls
 // back to a non-streaming Execute and delivers the whole answer as one chunk, so
@@ -78,7 +100,12 @@ func (s *Service) ExecuteStream(ctx context.Context, req Request, onChunk Stream
 		return Response{}, err
 	}
 
-	if streamer, ok := route.Primary.(StreamingProvider); ok {
+	streamingCandidates := providersAccepting(route, functionOf(req))
+	if len(streamingCandidates) == 0 {
+		return Response{}, ErrNoProviderForFunction
+	}
+
+	if streamer, ok := streamingCandidates[0].(StreamingProvider); ok {
 		resp, streamErr := streamer.CompleteStream(ctx, req, onChunk)
 		if streamErr == nil {
 			return resp, nil

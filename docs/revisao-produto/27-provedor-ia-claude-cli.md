@@ -16,7 +16,7 @@ Spec: [`docs/especificacao/28-provedor-ia-claude-cli.md`](../especificacao/28-pr
 ## Lacunas
 
 ### Backend
-- [ ] 01. Contrato em lote e filtro de função: `BatchProvider`, `ExecuteBatch` no `Service` e no `Manager`, wrappers (`WithRetry`, `WithUsageRecording`) repassando lote e filtro, fallback por pedido — `RN-02`, `RN-03`, `RN-04`.
+- [x] 01. Contrato em lote e filtro de função: `BatchProvider`, `ExecuteBatch` no `Service` e no `Manager`, wrappers (`WithRetry`, `WithUsageRecording`) repassando lote e filtro, fallback por pedido — `RN-02`, `RN-03`, `RN-04`. `FunctionFilter` faz o provedor sair da cadeia para funções que não atende (vale também para `Execute` e `ExecuteStream`); lote com retry só dos pedidos retryable e um registro de uso por pedido; provedor de lote que devolve tamanho errado vira falha individual (`ErrBatchSizeMismatch`) em vez de pânico. Nenhum chamador mudou ainda.
 - [ ] 02. Provedor `claude_cli` na configuração: migração (nome no CHECK), `params` próprios, validação, montagem na cadeia — `RN-01`, `RF-01` (backend).
 - [ ] 03. Execução da CLI: argumentos sem ferramentas próprias, MCP por execução, entrada padrão, leitura do stream-json, tempo limite e encerramento da árvore de processos, detecção de cota com "indisponível até" — `RN-06` a `RN-08`, `RN-10`, `CA-05`, `CA-07`, `CA-11`.
 - [ ] 04. Servidor MCP: registro de execuções (id de 256 bits, validade), só loopback, conjuntos de ferramentas por contexto, recusa fora do contexto, ferramentas de envio com validação — `RN-11` a `RN-14`, `CA-04`, `CA-06`.

@@ -100,3 +100,25 @@ func (m *Manager) ExecuteStream(ctx context.Context, req Request, onChunk Stream
 	}
 	return resp, nil
 }
+
+// ExecuteBatch forwards to the inner service's batch capability when it has
+// one; otherwise it runs each request through Execute in order.
+func (m *Manager) ExecuteBatch(ctx context.Context, requests []Request) []BatchResult {
+	m.mu.RLock()
+	inner := m.inner
+	m.mu.RUnlock()
+
+	if inner == nil {
+		return failedBatch(len(requests), ErrServiceUnavailable)
+	}
+
+	if batcher, ok := inner.(BatchServiceInterface); ok {
+		return batcher.ExecuteBatch(ctx, requests)
+	}
+
+	results := make([]BatchResult, len(requests))
+	for index, req := range requests {
+		results[index].Response, results[index].Err = inner.Execute(ctx, req)
+	}
+	return results
+}

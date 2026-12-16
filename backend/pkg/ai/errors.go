@@ -8,14 +8,17 @@ import (
 )
 
 var (
-	ErrNoProviderForTask  = errors.New("no provider configured for task type")
-	ErrEmptyPrompt        = errors.New("prompt cannot be empty")
-	ErrProviderTimeout    = errors.New("provider request timed out")
-	ErrProviderRateLimit  = errors.New("provider rate limit exceeded")
-	ErrProviderAuth       = errors.New("provider authentication failed")
-	ErrAllAttemptsFailed  = errors.New("all retry attempts failed")
-	ErrServiceUnavailable = errors.New("ai service has no enabled providers")
-	ErrModelNotInstalled  = errors.New("ai model is not installed on the provider")
+	ErrNoProviderForTask     = errors.New("no provider configured for task type")
+	ErrEmptyPrompt           = errors.New("prompt cannot be empty")
+	ErrProviderTimeout       = errors.New("provider request timed out")
+	ErrProviderRateLimit     = errors.New("provider rate limit exceeded")
+	ErrProviderAuth          = errors.New("provider authentication failed")
+	ErrAllAttemptsFailed     = errors.New("all retry attempts failed")
+	ErrServiceUnavailable    = errors.New("ai service has no enabled providers")
+	ErrModelNotInstalled     = errors.New("ai model is not installed on the provider")
+	ErrNoProviderForFunction = errors.New("no provider accepts the requested function")
+	ErrMixedBatch            = errors.New("batch requests must share the same task type and function")
+	ErrBatchSizeMismatch     = errors.New("batch provider returned a different number of results")
 	// ErrStreamingUnsupported means the active provider cannot stream; callers
 	// should fall back to a non-streaming Execute.
 	ErrStreamingUnsupported = errors.New("provider does not support streaming")
