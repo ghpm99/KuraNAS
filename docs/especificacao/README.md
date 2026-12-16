@@ -66,6 +66,7 @@ Prioridade: **P0** = necessidade direta do dono (N1–N7); **P1** = sustenta as 
 | 25 | [App legado (kiosk)](25-app-legado-kiosk.md) | P2 | mobile |
 | 26 | [Robô aspirador](26-robo-aspirador.md) — estado, comandos e ajustes pela rede local | P2 | web |
 | 27 | [Cofre de senhas](27-cofre-de-senhas.md) — itens cifrados, desbloqueio por TOTP do Google Authenticator | P2 | web |
+| 28 | [Provedor de IA pela CLI do Claude Code](28-provedor-ia-claude-cli.md) — assinatura do dono, lotes por execução, MCP do KuraNAS por contexto | P2 | web, backend |
 
 ## Como ler uma spec
 
