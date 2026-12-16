@@ -15,6 +15,9 @@ type Provider struct {
 	executor         Executor
 	now              func() time.Time
 	allowedFunctions map[string]bool
+	taskRuns         TaskRunStarter
+	batchSize        int
+	timeout          time.Duration
 
 	mutex            sync.Mutex
 	unavailableUntil time.Time
@@ -33,10 +36,20 @@ func WithClock(now func() time.Time) Option {
 	return func(provider *Provider) { provider.now = now }
 }
 
+// WithTaskRunStarter enables batches and image requests through the MCP server.
+func WithTaskRunStarter(taskRuns TaskRunStarter) Option {
+	return func(provider *Provider) { provider.taskRuns = taskRuns }
+}
+
 // New builds the provider; BinaryPath and Timeout defaults are applied.
 func New(config Config, options ...Option) *Provider {
 	config = config.withDefaults()
-	provider := &Provider{now: time.Now, allowedFunctions: make(map[string]bool, len(config.AllowedFunctions))}
+	provider := &Provider{
+		now:              time.Now,
+		allowedFunctions: make(map[string]bool, len(config.AllowedFunctions)),
+		batchSize:        config.BatchSize,
+		timeout:          config.Timeout,
+	}
 	for _, function := range config.AllowedFunctions {
 		provider.allowedFunctions[function] = true
 	}
@@ -72,6 +85,9 @@ func (provider *Provider) UnavailableUntil() (time.Time, bool) {
 }
 
 func (provider *Provider) Complete(ctx context.Context, req ai.Request) (ai.Response, error) {
+	if len(req.Images) > 0 && provider.taskRuns != nil {
+		return provider.completeAsBatchOfOne(ctx, req)
+	}
 	return provider.execute(ctx, req, nil)
 }
 

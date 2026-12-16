@@ -1,13 +1,15 @@
 package mcpserver
 
 import (
+	"nas-go/api/pkg/ai/providers/claudecli"
+
 	"encoding/json"
 	"fmt"
 	"strings"
 )
 
 const (
-	ServerName       = "kuranas"
+	ServerName       = claudecli.MCPServerName
 	RunHeaderName    = "X-KuraNAS-MCP-Run"
 	RoutePath        = "/api/v1/mcp"
 	DefaultBaseURL   = "http://127.0.0.1:8000"

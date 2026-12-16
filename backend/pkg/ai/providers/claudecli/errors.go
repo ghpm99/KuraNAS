@@ -9,9 +9,10 @@ import (
 )
 
 var (
-	ErrBinaryNotFound = errors.New("claude cli executable not found")
-	ErrRunFailed      = errors.New("claude cli run failed")
-	ErrImagesNeedMCP  = errors.New("claude cli accepts images only through mcp")
+	ErrBinaryNotFound   = errors.New("claude cli executable not found")
+	ErrRunFailed        = errors.New("claude cli run failed")
+	ErrTaskNotSubmitted = errors.New("claude cli finished without submitting a result for the task")
+	ErrImagesNeedMCP    = errors.New("claude cli accepts images only through mcp")
 )
 
 // QuotaError reports that the subscription usage limit was reached and the CLI

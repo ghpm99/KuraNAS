@@ -30,6 +30,9 @@ var musicArtistClustersSystemPrompt string
 //go:embed music_artist_clusters_user.txt
 var musicArtistClustersUserPromptTemplate string
 
+//go:embed claude_cli_batch_system.txt
+var claudeCLIBatchSystemPrompt string
+
 //go:embed assistant_chat_system.txt
 var assistantChatSystemPrompt string
 
@@ -101,4 +104,12 @@ func EmailSummarySystemPrompt() string {
 // classification prompt.
 func EmailSummaryUserPrompt(nonce, subject, body string) string {
 	return fmt.Sprintf(strings.TrimSpace(emailSummaryUserPromptTemplate), nonce, subject, body)
+}
+
+func ClaudeCLIBatchSystemPrompt(taskIDs []string) string {
+	return fmt.Sprintf(strings.TrimSpace(claudeCLIBatchSystemPrompt), len(taskIDs), strings.Join(taskIDs, ", "))
+}
+
+func ClaudeCLIBatchUserPrompt(taskIDs []string) string {
+	return "Task ids: " + strings.Join(taskIDs, ", ")
 }

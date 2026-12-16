@@ -6,6 +6,8 @@ import (
 	"nas-go/api/internal/api/v1/clientidentity"
 	"nas-go/api/internal/api/v1/email"
 	"nas-go/api/internal/api/v1/health"
+	"nas-go/api/internal/api/v1/image"
+	"nas-go/api/internal/api/v1/music"
 	"nas-go/api/internal/api/v1/vault"
 	"nas-go/api/internal/config"
 	"nas-go/api/internal/dav"
@@ -94,7 +96,7 @@ func registerMCPRoutesBeforeGzip(router *gin.Engine, context *AppContext) {
 		return
 	}
 	isProviderEnabled := func() bool { return isClaudeCLIProviderEnabled(context.AI) }
-	mcpserver.NewHandler(context.MCPRuns, mcpserver.NewToolsetCatalog(), isProviderEnabled).RegisterRoutes(router)
+	mcpserver.NewHandler(context.MCPRuns, newMCPToolsetCatalog(), isProviderEnabled).RegisterRoutes(router)
 }
 
 type namedProviderLookup interface {
@@ -863,4 +865,11 @@ func RegisterDocumentTextRoutes(router *gin.RouterGroup, context *AppContext) {
 	documents.GET("/:file_id/index-state", context.DocumentText.Handler.GetIndexStateHandler)
 	documents.GET("/:file_id/text", context.DocumentText.Handler.GetDocumentTextHandler)
 	documents.POST("/:file_id/reindex", context.DocumentText.Handler.ReindexDocumentHandler)
+}
+
+func newMCPToolsetCatalog() mcpserver.ToolsetCatalog {
+	return mcpserver.NewToolsetCatalog(
+		mcpserver.NewTaskToolset(ai.FunctionMusicArtistClusters, music.ValidateArtistClustersResult),
+		mcpserver.NewTaskToolset(ai.FunctionImageClassification, image.ValidateClassificationResult),
+	)
 }

@@ -342,7 +342,8 @@ func NewContext(db *sql.DB) *AppContext {
 	dbContext := database.NewDbContext(db)
 
 	loggerService := logger.NewLoggerService(logger.NewLoggerRepository(dbContext))
-	aiService, aiProvidersContext := newAIStack(dbContext)
+	mcpRuns := mcpserver.NewRegistry(time.Now)
+	aiService, aiProvidersContext := newAIStack(dbContext, mcpserver.NewTaskRunStarter(mcpRuns, mcpserver.DefaultBaseURL))
 	jobsContext := newJobsContext(dbContext)
 	ollamaContext := newOllamaContext(aiProvidersContext.Service, jobsContext.Repository)
 	fileContext := newFileContext(dbContext, loggerService, jobsContext.Repository)
@@ -394,7 +395,7 @@ func NewContext(db *sql.DB) *AppContext {
 	assistantContext := newAssistantContext(dbContext, aiService, assistantAgent)
 
 	context := &AppContext{
-		MCPRuns:       mcpserver.NewRegistry(time.Now),
+		MCPRuns:       mcpRuns,
 		DB:            dbContext,
 		Logger:        loggerService,
 		AccessControl: accessControlContext,
@@ -948,7 +949,7 @@ func newCapturesContext(
 // newAIStack wires the persisted provider configuration to a hot-swappable
 // AI service. The returned ai.ServiceInterface is an *ai.Manager: editing a
 // provider through the API rebuilds the underlying router without a restart.
-func newAIStack(dbContext *database.DbContext) (ai.ServiceInterface, *AIProvidersContext) {
+func newAIStack(dbContext *database.DbContext, taskRuns claudecli.TaskRunStarter) (ai.ServiceInterface, *AIProvidersContext) {
 	cfg := ai.LoadConfig()
 
 	repository := aiproviders.NewRepository(dbContext)
@@ -972,7 +973,7 @@ func newAIStack(dbContext *database.DbContext) (ai.ServiceInterface, *AIProvider
 			log.Printf("AI providers: failed to load configuration: %v\n", err)
 			return
 		}
-		providers, named := buildProvidersFromModels(models, cfg, usageRecorder)
+		providers, named := buildProvidersFromModels(models, cfg, usageRecorder, taskRuns)
 		manager.Swap(buildServiceFromProviders(providers))
 		// Repopulate the by-name registry so the e-mail analysis sees a provider
 		// toggle without a restart (hot-swap).
@@ -1103,7 +1104,7 @@ func buildServiceFromProviders(providers []ai.Provider) ai.ServiceInterface {
 // the priority-ordered chain (for the router) and a by-name map (for the
 // Manager's Named lookup, used by the e-mail analysis to pin a provider). A cloud
 // provider with no API key is skipped from both.
-func buildProvidersFromModels(models []aiproviders.ProviderModel, cfg ai.Config, usageRecorder ai.UsageRecorder) ([]ai.Provider, map[string]ai.Provider) {
+func buildProvidersFromModels(models []aiproviders.ProviderModel, cfg ai.Config, usageRecorder ai.UsageRecorder, taskRuns claudecli.TaskRunStarter) ([]ai.Provider, map[string]ai.Provider) {
 	var providers []ai.Provider
 	named := make(map[string]ai.Provider)
 
@@ -1149,8 +1150,9 @@ func buildProvidersFromModels(models []aiproviders.ProviderModel, cfg ai.Config,
 				ConfigDir:        model.Params.ConfigDir,
 				Model:            model.Model,
 				Timeout:          claudeCLITimeout(model),
+				BatchSize:        model.Params.BatchSize,
 				AllowedFunctions: model.Params.AllowedFunctions,
-			})
+			}, claudecli.WithTaskRunStarter(taskRuns))
 			provider := ai.WithUsageRecording(withProviderRetry(base, model), usageRecorder)
 			providers = append(providers, provider)
 			named[string(aiproviders.ProviderClaudeCLI)] = provider
