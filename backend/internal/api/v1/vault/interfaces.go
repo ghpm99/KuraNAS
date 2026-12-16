@@ -3,6 +3,7 @@ package vault
 import (
 	"time"
 
+	"nas-go/api/internal/api/v1/notifications"
 	"nas-go/api/pkg/database"
 )
 
@@ -27,7 +28,16 @@ type Sealer interface {
 	Open(sealed []byte) ([]byte, error)
 }
 
+type Notifier interface {
+	GroupOrCreate(dto notifications.CreateNotificationDto) (notifications.NotificationDto, error)
+}
+
 type ServiceInterface interface {
+	GetStatus(sessionToken string) (StatusDto, error)
 	StartSetup(sessionToken string) (SetupDto, error)
-	ConfirmSetup(sessionToken string, code string) (ConfirmSetupDto, error)
+	ConfirmSetup(sessionToken string, code string, sourceIP string) (ConfirmSetupDto, error)
+	Unlock(request UnlockRequest, sourceIP string) (SessionDto, error)
+	RenewSession(sessionToken string) (time.Time, error)
+	Lock(sessionToken string)
+	RegenerateRecoveryCodes() (RecoveryCodesDto, error)
 }

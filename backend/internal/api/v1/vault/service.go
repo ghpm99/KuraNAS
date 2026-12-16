@@ -6,6 +6,8 @@ type Service struct {
 	repository RepositoryInterface
 	sealer     Sealer
 	sessions   *SessionStore
+	guard      *AttemptGuard
+	notifier   Notifier
 	now        func() time.Time
 }
 
@@ -18,6 +20,11 @@ func NewServiceWithClock(repository RepositoryInterface, sealer Sealer, now func
 		repository: repository,
 		sealer:     sealer,
 		sessions:   NewSessionStore(now),
+		guard:      NewAttemptGuard(now),
 		now:        now,
 	}
+}
+
+func (s *Service) SetNotifier(notifier Notifier) {
+	s.notifier = notifier
 }

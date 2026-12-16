@@ -20,7 +20,7 @@ func configureVault(t *testing.T, service *Service, clock *fakeClock) (secret st
 	if err != nil {
 		t.Fatal(err)
 	}
-	confirmation, err = service.ConfirmSetup("", authenticatorCode(t, setup.Secret, clock.Now()))
+	confirmation, err = service.ConfirmSetup("", authenticatorCode(t, setup.Secret, clock.Now()), testSourceIP)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +95,7 @@ func TestConfirmSetupRejectsWrongCode(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err := service.ConfirmSetup("", "000000")
+	_, err := service.ConfirmSetup("", "000000", testSourceIP)
 
 	var invalidCode *InvalidCodeError
 	if !errors.As(err, &invalidCode) {
@@ -106,7 +106,7 @@ func TestConfirmSetupRejectsWrongCode(t *testing.T) {
 func TestConfirmSetupWithoutPendingSecretFails(t *testing.T) {
 	service, _, _ := newTestService(t)
 
-	if _, err := service.ConfirmSetup("", "123456"); !errors.Is(err, ErrNoPendingSetup) {
+	if _, err := service.ConfirmSetup("", "123456", testSourceIP); !errors.Is(err, ErrNoPendingSetup) {
 		t.Fatalf("expected ErrNoPendingSetup, got %v", err)
 	}
 }
@@ -118,7 +118,7 @@ func TestPendingSecretExpiresAfterTenMinutes(t *testing.T) {
 
 	clock.Advance(10*time.Minute + time.Second)
 
-	if _, err := service.ConfirmSetup("", validCode); !errors.Is(err, ErrNoPendingSetup) {
+	if _, err := service.ConfirmSetup("", validCode, testSourceIP); !errors.Is(err, ErrNoPendingSetup) {
 		t.Fatalf("expected the pending secret to be discarded, got %v", err)
 	}
 }
@@ -144,7 +144,7 @@ func TestReconfigurationWithOpenSessionReplacesSecretAndRecoveryCodes(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	secondConfirmation, err := service.ConfirmSetup(firstConfirmation.SessionToken, authenticatorCode(t, setup.Secret, clock.Now()))
+	secondConfirmation, err := service.ConfirmSetup(firstConfirmation.SessionToken, authenticatorCode(t, setup.Secret, clock.Now()), testSourceIP)
 	if err != nil {
 		t.Fatal(err)
 	}

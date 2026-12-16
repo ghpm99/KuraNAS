@@ -3432,5 +3432,7 @@
 	"VAULT_ALREADY_CONFIGURED": "O cofre já está configurado. Abra o cofre para reconfigurar o autenticador",
 	"VAULT_NOT_CONFIGURED": "O cofre ainda não está configurado",
 	"VAULT_SETUP_NOT_PENDING": "Nenhuma configuração pendente ou ela expirou. Gere um novo QR code",
-	"VAULT_OPERATION_FAILED": "Não foi possível concluir a operação do cofre"
+	"VAULT_OPERATION_FAILED": "Não foi possível concluir a operação do cofre",
+	"VAULT_FAILED_ATTEMPTS_NOTIF_TITLE": "Tentativas inválidas de abrir o cofre",
+	"VAULT_FAILED_ATTEMPTS_NOTIF_MESSAGE": "Houve %d códigos inválidos seguidos ao tentar abrir o cofre, vindos do IP %s. O desbloqueio ficou suspenso por %d minutos."
 }

@@ -379,7 +379,7 @@ func NewContext(db *sql.DB) *AppContext {
 	autoShutdownContext := newAutoShutdownContext(dbContext)
 	vacuumContext := newVacuumContext(dbContext)
 	emailContext := newEmailContext(dbContext, jobsContext.Repository, aiService)
-	vaultContext := newVaultContext(dbContext)
+	vaultContext := newVaultContext(dbContext, notificationContext.Service)
 	takeoutContext := newTakeoutContext(dbContext, loggerService, librariesContext.Service, jobsContext.Repository, notificationContext.Service)
 	distributionContext := newDistributionContext()
 	ingestContext := newIngestContext(jobsContext.Repository, ingest.NewDownloadRepository(dbContext), notificationContext.Service)
@@ -869,7 +869,7 @@ func newEmailContext(dbContext *database.DbContext, jobsRepository jobs.Reposito
 	}
 }
 
-func newVaultContext(dbContext *database.DbContext) *VaultContext {
+func newVaultContext(dbContext *database.DbContext, notifier vault.Notifier) *VaultContext {
 	key := config.AppConfig.VaultKey
 	if key == "" {
 		log.Println("vault: VAULT_KEY not configured; password vault is off")
@@ -884,6 +884,7 @@ func newVaultContext(dbContext *database.DbContext) *VaultContext {
 
 	repository := vault.NewRepository(dbContext)
 	service := vault.NewService(repository, cipher)
+	service.SetNotifier(notifier)
 
 	return &VaultContext{
 		Handler:    vault.NewHandler(service),

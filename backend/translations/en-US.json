@@ -3432,5 +3432,7 @@
 	"VAULT_ALREADY_CONFIGURED": "The vault is already configured. Unlock it to reconfigure the authenticator",
 	"VAULT_NOT_CONFIGURED": "The vault is not configured yet",
 	"VAULT_SETUP_NOT_PENDING": "No pending setup or it expired. Generate a new QR code",
-	"VAULT_OPERATION_FAILED": "The vault operation could not be completed"
+	"VAULT_OPERATION_FAILED": "The vault operation could not be completed",
+	"VAULT_FAILED_ATTEMPTS_NOTIF_TITLE": "Invalid attempts to open the vault",
+	"VAULT_FAILED_ATTEMPTS_NOTIF_MESSAGE": "There were %d invalid codes in a row trying to open the vault, from IP %s. Unlocking is suspended for %d minutes."
 }

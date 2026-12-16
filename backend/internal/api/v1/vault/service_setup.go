@@ -40,13 +40,17 @@ func (s *Service) StartSetup(sessionToken string) (SetupDto, error) {
 
 // ConfirmSetup activates the pending secret when the code matches it, returns
 // the recovery codes (the only time they are readable) and opens a session.
-func (s *Service) ConfirmSetup(sessionToken string, code string) (ConfirmSetupDto, error) {
+func (s *Service) ConfirmSetup(sessionToken string, code string, sourceIP string) (ConfirmSetupDto, error) {
 	config, err := s.repository.GetConfig()
 	if err != nil {
 		return ConfirmSetupDto{}, err
 	}
 	if err := s.ensureSetupAllowed(config, sessionToken); err != nil {
 		return ConfirmSetupDto{}, err
+	}
+
+	if lockedUntil, isLocked := s.guard.LockedUntil(); isLocked {
+		return ConfirmSetupDto{}, &LockedOutError{LockedUntil: lockedUntil}
 	}
 
 	pendingSecret, err := s.openPendingSecret(config)
@@ -56,8 +60,9 @@ func (s *Service) ConfirmSetup(sessionToken string, code string) (ConfirmSetupDt
 
 	matchedStep, isMatch := matchTotpStep(pendingSecret, code, s.now())
 	if !isMatch {
-		return ConfirmSetupDto{}, &InvalidCodeError{}
+		return ConfirmSetupDto{}, s.rejectCode(sourceIP)
 	}
+	s.guard.Reset()
 
 	plainCodes, recoveryModels, err := generateRecoveryCodeSet()
 	if err != nil {

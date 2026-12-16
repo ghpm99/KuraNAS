@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"nas-go/api/internal/api/v1/notifications"
 	"nas-go/api/pkg/crypto"
 	"nas-go/api/pkg/database"
 
@@ -201,4 +202,18 @@ func authenticatorCode(t *testing.T, secret string, moment time.Time) string {
 		t.Fatal(err)
 	}
 	return code
+}
+
+const testSourceIP = "192.168.0.50"
+
+type recordingNotifier struct {
+	mutex    sync.Mutex
+	received []notifications.CreateNotificationDto
+}
+
+func (n *recordingNotifier) GroupOrCreate(dto notifications.CreateNotificationDto) (notifications.NotificationDto, error) {
+	n.mutex.Lock()
+	defer n.mutex.Unlock()
+	n.received = append(n.received, dto)
+	return notifications.NotificationDto{}, nil
 }

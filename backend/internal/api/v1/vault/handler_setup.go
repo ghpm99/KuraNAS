@@ -21,7 +21,7 @@ func (h *Handler) ConfirmSetupHandler(c *gin.Context) {
 		return
 	}
 
-	confirmation, err := h.service.ConfirmSetup(sessionTokenOf(c), request.Code)
+	confirmation, err := h.service.ConfirmSetup(sessionTokenOf(c), request.Code, c.ClientIP())
 	if err != nil {
 		respondWithError(c, err)
 		return

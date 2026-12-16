@@ -22,3 +22,19 @@ type ConfirmSetupDto struct {
 type ConfirmSetupRequest struct {
 	Code string `json:"code"`
 }
+
+type UnlockRequest struct {
+	Code         string `json:"code"`
+	RecoveryCode string `json:"recovery_code"`
+}
+
+type StatusDto struct {
+	Configured       bool       `json:"configured"`
+	Unlocked         bool       `json:"unlocked"`
+	LockedUntil      *time.Time `json:"locked_until"`
+	SessionExpiresAt *time.Time `json:"session_expires_at"`
+}
+
+type RecoveryCodesDto struct {
+	RecoveryCodes []string `json:"recovery_codes"`
+}
