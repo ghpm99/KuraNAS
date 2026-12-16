@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="network_error_http">HTTP error %1$d</string>
+    <string name="network_error_no_connection">Could not reach the server</string>
+    <string name="network_error_unexpected">Something went wrong. Please try again.</string>
+</resources>

@@ -1,5 +1,7 @@
 package com.kuranas.android.feature.settings.ui
 
+import com.kuranas.android.core.network.FakeNetworkErrorTexts
+import com.kuranas.android.core.network.NetworkErrorTextsRegistry
 import com.kuranas.android.core.server.ChangeServerAction
 import com.kuranas.android.core.server.ServerStore
 import com.kuranas.android.feature.files.data.UploadDestinationStore
@@ -43,6 +45,7 @@ class SettingsViewModelTest {
 
     @Before
     fun setUp() {
+        NetworkErrorTextsRegistry.install(FakeNetworkErrorTexts)
         Dispatchers.setMain(UnconfinedTestDispatcher())
         coEvery { api.getAbout() } coAnswers { awaitCancellation() }
         every { serverStore.serverUrl } returns flowOf("http://192.168.0.10:8000")
@@ -73,7 +76,7 @@ class SettingsViewModelTest {
         val loadedState = awaitLoadedState()
 
         assertFalse(loadedState.isServerReachable)
-        assertEquals("Sem conexão com o servidor", loadedState.error)
+        assertEquals(FakeNetworkErrorTexts.NO_CONNECTION, loadedState.error)
     }
 
     @Test

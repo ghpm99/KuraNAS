@@ -8,6 +8,8 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
+import com.kuranas.android.core.network.AndroidNetworkErrorTexts
+import com.kuranas.android.core.network.NetworkErrorTextsRegistry
 import com.kuranas.android.feature.cameraupload.data.CameraUploadStartup
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
@@ -22,8 +24,12 @@ class KuranasApp : Application(), SingletonImageLoader.Factory, Configuration.Pr
     @Inject
     lateinit var cameraUploadStartup: CameraUploadStartup
 
+    @Inject
+    lateinit var networkErrorTexts: AndroidNetworkErrorTexts
+
     override fun onCreate() {
         super.onCreate()
+        NetworkErrorTextsRegistry.install(networkErrorTexts)
         cameraUploadStartup.reapplySchedule()
     }
 

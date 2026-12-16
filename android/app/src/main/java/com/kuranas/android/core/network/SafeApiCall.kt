@@ -15,13 +15,13 @@ suspend fun <T> safeApiCall(call: suspend () -> T): AppResult<T> =
             AppResult.Success(call())
         } catch (e: HttpException) {
             AppResult.Error(
-                message = serverErrorMessage(e) ?: "Erro HTTP ${e.code()}",
+                message = serverErrorMessage(e) ?: NetworkErrorTextsRegistry.current().httpError(e.code()),
                 code = e.code(),
             )
         } catch (e: IOException) {
-            AppResult.Error("Sem conexão com o servidor")
+            AppResult.Error(NetworkErrorTextsRegistry.current().noConnection())
         } catch (e: Exception) {
-            AppResult.Error(e.message ?: "Erro desconhecido")
+            AppResult.Error(NetworkErrorTextsRegistry.current().unexpectedError())
         }
     }
 
