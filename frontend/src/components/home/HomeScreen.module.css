@@ -197,14 +197,25 @@
     flex-shrink: 0;
     width: 74px;
     height: 74px;
-    padding: 0 12px;
+    padding: 0 4px;
     border-radius: 16px;
     background: linear-gradient(135deg, rgba(14, 165, 233, 0.2), rgba(249, 115, 22, 0.18));
     color: var(--app-color-text-primary);
-    font-size: 0.78rem;
+    font-size: 0.68rem;
     font-weight: 700;
     text-align: center;
-    overflow-wrap: anywhere;
+    word-break: normal;
+    overflow-wrap: normal;
+    hyphens: none;
+}
+
+.recentIconLabel {
+    display: -webkit-box;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
 }
 
 .recentContent {

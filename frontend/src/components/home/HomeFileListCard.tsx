@@ -27,7 +27,9 @@ const HomeFileListCard = ({ file, onClick }: HomeFileListCardProps) => {
     return (
         <button type="button" className={styles.recentCardButton} onClick={onClick}>
             <div className={styles.recentCard}>
-                <div className={styles.recentIcon}>{t(fileType.description)}</div>
+                <div className={styles.recentIcon}>
+                    <span className={styles.recentIconLabel}>{t(fileType.description)}</span>
+                </div>
                 <div className={styles.recentContent}>
                     <div className={styles.recentHeader}>
                         <h3 className={styles.recentTitle}>{file.name}</h3>
