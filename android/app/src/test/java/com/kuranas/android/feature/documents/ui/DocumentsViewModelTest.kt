@@ -1,5 +1,6 @@
 package com.kuranas.android.feature.documents.ui
 
+import androidx.lifecycle.SavedStateHandle
 import com.kuranas.android.core.network.AppResult
 import com.kuranas.android.core.paging.ListPage
 import com.kuranas.android.feature.documents.data.DocumentDto
@@ -44,7 +45,8 @@ class DocumentsViewModelTest {
     private val downloadExecutor = mockk<DownloadExecutor>()
     private val enqueuedRequests = slot<List<DownloadRequest>>()
 
-    private fun newViewModel() = DocumentsViewModel(repository, downloadQueue, downloadExecutor)
+    private fun newViewModel(savedStateHandle: SavedStateHandle = SavedStateHandle()) =
+        DocumentsViewModel(repository, downloadQueue, downloadExecutor, savedStateHandle)
 
     @Before
     fun setUp() {
@@ -62,6 +64,24 @@ class DocumentsViewModelTest {
     private fun document(id: Int) = DocumentDto(id = id, name = "doc$id.pdf", format = ".pdf")
 
     private fun DocumentsViewModel.listedIds() = state.value.documents.map { it.id }
+
+    @Test
+    fun `filter and search typed by the user are restored from the saved state`() {
+        coEvery { repository.searchDocuments("relatorio", 1, "pdf") } returns AppResult.Success(ListPage(listOf(searchResult(7)), hasNext = false))
+        coEvery { repository.getDocuments(any(), any(), any()) } returns AppResult.Success(ListPage(emptyList(), hasNext = false))
+        val savedStateHandle = SavedStateHandle()
+        newViewModel(savedStateHandle).also {
+            it.selectFormat(DocumentFormatFilter.PDF)
+            it.changeSearchText("relatorio")
+            scheduler.advanceUntilIdle()
+        }
+
+        val restored = newViewModel(savedStateHandle).also { it.startIfNeeded() }
+
+        assertEquals(DocumentFormatFilter.PDF, restored.state.value.formatFilter)
+        assertEquals("relatorio", restored.state.value.searchText)
+        assertEquals(listOf(7), restored.listedIds())
+    }
 
     @Test
     fun `lists the first page and the total from the count`() {

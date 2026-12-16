@@ -1,5 +1,6 @@
 package com.kuranas.android.feature.documents.ui
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kuranas.android.core.network.AppResult
@@ -28,6 +29,9 @@ import javax.inject.Inject
 
 const val SEARCH_DEBOUNCE_MILLIS = 300L
 const val SEARCH_MIN_LENGTH = 2
+private const val FORMAT_FILTER_KEY = "documents_format_filter"
+private const val SEARCH_TEXT_KEY = "documents_search_text"
+private const val ACTIVE_QUERY_KEY = "documents_active_query"
 
 data class DocumentsUiState(
     val isLoading: Boolean = true,
@@ -59,13 +63,16 @@ class DocumentsViewModel @Inject constructor(
     private val repository: DocumentsRepository,
     private val downloadQueue: DownloadQueue,
     private val downloadExecutor: DownloadExecutor,
+    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
     private val documentsLoader = PagedListLoader<DocumentListItem>(viewModelScope) { it.id }
     private val totalDocuments = MutableStateFlow<Int?>(null)
-    private val formatFilter = MutableStateFlow(DocumentFormatFilter.ALL)
-    private val searchText = MutableStateFlow("")
-    private val activeQuery = MutableStateFlow("")
+    private val formatFilter = MutableStateFlow(
+        savedStateHandle.get<String>(FORMAT_FILTER_KEY)?.let(DocumentFormatFilter::valueOf) ?: DocumentFormatFilter.ALL,
+    )
+    private val searchText = MutableStateFlow(savedStateHandle[SEARCH_TEXT_KEY] ?: "")
+    private val activeQuery = MutableStateFlow(savedStateHandle[ACTIVE_QUERY_KEY] ?: "")
     private val preparingDocumentId = MutableStateFlow<Int?>(null)
     private var searchDebounceJob: Job? = null
     private var totalJob: Job? = null
@@ -121,11 +128,13 @@ class DocumentsViewModel @Inject constructor(
     fun selectFormat(filter: DocumentFormatFilter) {
         if (filter == formatFilter.value) return
         formatFilter.value = filter
+        savedStateHandle[FORMAT_FILTER_KEY] = filter.name
         reload()
     }
 
     fun changeSearchText(text: String) {
         searchText.value = text
+        savedStateHandle[SEARCH_TEXT_KEY] = text
         searchDebounceJob?.cancel()
         val query = text.trim()
         if (query.length < SEARCH_MIN_LENGTH) {
@@ -157,6 +166,7 @@ class DocumentsViewModel @Inject constructor(
     private fun applyQuery(query: String) {
         if (query == activeQuery.value) return
         activeQuery.value = query
+        savedStateHandle[ACTIVE_QUERY_KEY] = query
         reload()
     }
 
