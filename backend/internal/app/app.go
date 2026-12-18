@@ -69,18 +69,19 @@ type FolderWatcherInterface interface {
 }
 
 type Application struct {
-	Router             *gin.Engine
-	Context            *AppContext
-	Server             *http.Server
-	UDPListener        *discovery.UDPListener
-	MdnsRegistrar      *discovery.MdnsRegistrar
-	FolderWatcher      FolderWatcherInterface
-	TrashPurger        *trash.Purger
-	UpdateChecker      *updater.UpdateChecker
-	AutoShutdownSched  *autoshutdown.Scheduler
-	UploadReaper       *files.UploadSessionReaper
-	VacuumPathListener *vacuum.PathListener
-	SystemEvents       systemevent.ServiceInterface
+	Router                *gin.Engine
+	Context               *AppContext
+	Server                *http.Server
+	UDPListener           *discovery.UDPListener
+	MdnsRegistrar         *discovery.MdnsRegistrar
+	FolderWatcher         FolderWatcherInterface
+	TrashPurger           *trash.Purger
+	UpdateChecker         *updater.UpdateChecker
+	AutoShutdownSched     *autoshutdown.Scheduler
+	AutoShutdownDiagnoser *autoshutdown.Diagnoser
+	UploadReaper          *files.UploadSessionReaper
+	VacuumPathListener    *vacuum.PathListener
+	SystemEvents          systemevent.ServiceInterface
 }
 
 func InitializeApp() (*Application, error) {
@@ -204,6 +205,7 @@ func InitializeApp() (*Application, error) {
 	uploadReaper.Start()
 
 	autoShutdownSched := startAutoShutdownScheduler(appContext)
+	autoShutdownDiagnoser := startAutoShutdownDiagnoser(appContext)
 	vacuumPathListener := startVacuumPathListener(appContext)
 
 	udpListener := discovery.NewUDPListener(discovery.DefaultUDPPort, 8000)
@@ -225,17 +227,18 @@ func InitializeApp() (*Application, error) {
 	updateChecker := startUpdateChecker(appContext)
 
 	return &Application{
-		Router:             router,
-		Context:            appContext,
-		UDPListener:        udpListener,
-		MdnsRegistrar:      mdnsRegistrar,
-		FolderWatcher:      folderWatcher,
-		TrashPurger:        trashPurger,
-		UpdateChecker:      updateChecker,
-		AutoShutdownSched:  autoShutdownSched,
-		UploadReaper:       uploadReaper,
-		VacuumPathListener: vacuumPathListener,
-		SystemEvents:       systemEvents,
+		Router:                router,
+		Context:               appContext,
+		UDPListener:           udpListener,
+		MdnsRegistrar:         mdnsRegistrar,
+		FolderWatcher:         folderWatcher,
+		TrashPurger:           trashPurger,
+		UpdateChecker:         updateChecker,
+		AutoShutdownSched:     autoShutdownSched,
+		AutoShutdownDiagnoser: autoShutdownDiagnoser,
+		UploadReaper:          uploadReaper,
+		VacuumPathListener:    vacuumPathListener,
+		SystemEvents:          systemEvents,
 	}, nil
 }
 
@@ -277,10 +280,41 @@ func startAutoShutdownScheduler(appContext *AppContext) *autoshutdown.Scheduler 
 	}
 
 	scheduler := autoshutdown.NewScheduler(appContext.AutoShutdown.Service, appContext.AutoShutdown.Countdown, nil, notifyFn, autoshutdown.DefaultCheckInterval).
-		WithPostponedNotifier(notifyPostponedFn)
+		WithPostponedNotifier(notifyPostponedFn).
+		WithRunRecorder(appContext.AutoShutdown.Service)
 	scheduler.WithActivitySources(autoShutdownActivitySources(appContext)...)
 	scheduler.Start()
 	return scheduler
+}
+
+func startAutoShutdownDiagnoser(appContext *AppContext) *autoshutdown.Diagnoser {
+	if appContext == nil || appContext.AutoShutdown == nil || appContext.AutoShutdown.Service == nil {
+		return nil
+	}
+
+	notifyRunFailureFn := func(message string) {
+		if appContext.Notifications == nil || appContext.Notifications.Service == nil {
+			return
+		}
+		_, err := appContext.Notifications.Service.GroupOrCreate(autoShutdownRunFailureNotification(message))
+		if err != nil {
+			applog.Warn("auto-shutdown run failure notification failed", "error", err.Error())
+		}
+	}
+
+	diagnoser := autoshutdown.NewDiagnoser(appContext.AutoShutdown.Service, notifyRunFailureFn, autoshutdown.DefaultDiagnoseInterval)
+	diagnoser.Start()
+	return diagnoser
+}
+
+func autoShutdownRunFailureNotification(message string) notifications.CreateNotificationDto {
+	return notifications.CreateNotificationDto{
+		Type:     string(notifications.NotificationTypeError),
+		Title:    i18n.GetMessage("NOTIFICATION_AUTO_SHUTDOWN_RUN_FAILED_TITLE"),
+		Message:  message,
+		GroupKey: "auto_shutdown_run_failure",
+		Target:   notifications.ScreenTargetOrNil(notifications.NotificationScreenAutoShutdown),
+	}
 }
 
 func autoShutdownWarningNotification(graceSeconds int) notifications.CreateNotificationDto {
@@ -474,6 +508,10 @@ func (app *Application) Stop() error {
 
 	if app.AutoShutdownSched != nil {
 		app.AutoShutdownSched.Stop()
+	}
+
+	if app.AutoShutdownDiagnoser != nil {
+		app.AutoShutdownDiagnoser.Stop()
 	}
 
 	if app.VacuumPathListener != nil {

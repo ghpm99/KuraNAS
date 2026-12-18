@@ -2,6 +2,7 @@ package autoshutdown
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -18,6 +19,7 @@ type mockService struct {
 	getFn       func() (SettingsDto, error)
 	updateFn    func(dto SettingsDto) (SettingsDto, error)
 	suggestedFn func() (SuggestedTimeDto, error)
+	lastRunFn   func() (LastRunDto, error)
 }
 
 func (m *mockService) GetSettings() (SettingsDto, error)                   { return m.getFn() }
@@ -27,6 +29,11 @@ func (m *mockService) DueNow(t time.Time) (DueShutdown, error)             { ret
 func (m *mockService) LastFiredDay() (string, error)                       { return "", nil }
 func (m *mockService) RecordFiredDay(day string) error                     { return nil }
 func (m *mockService) IsEnabled() (bool, error)                            { return true, nil }
+func (m *mockService) LastRun() (LastRunDto, error)                        { return m.lastRunFn() }
+func (m *mockService) RecordRun(record RunRecord) error                    { return nil }
+func (m *mockService) DiagnoseLastRun() (RunDiagnosis, error)              { return RunDiagnosis{}, nil }
+func (m *mockService) RecordNotEvaluatedRun(occurrence Occurrence) error   { return nil }
+func (m *mockService) MarkFailureNotified(occurrenceDay string) error      { return nil }
 
 func newTestRouter(service ServiceInterface) *gin.Engine {
 	return newTestRouterWithCountdown(service, NewCountdown())
@@ -41,6 +48,7 @@ func newTestRouterWithCountdown(service ServiceInterface, countdown CountdownInt
 	router.GET("/auto-shutdown/settings", handler.GetSettingsHandler)
 	router.PUT("/auto-shutdown/settings", handler.UpdateSettingsHandler)
 	router.GET("/auto-shutdown/suggested-time", handler.GetSuggestedTimeHandler)
+	router.GET("/auto-shutdown/last-run", handler.GetLastRunHandler)
 	return router
 }
 
@@ -140,7 +148,7 @@ func warningCountdown() *Countdown {
 	countdown := NewCountdown()
 	now := time.Now()
 	countdown.nowFn = func() time.Time { return now }
-	countdown.begin(now.Add(45 * time.Second))
+	countdown.begin(now.Add(45*time.Second), Occurrence{})
 	return countdown
 }
 
@@ -259,5 +267,50 @@ func TestCancelHandlerDuringPostponementReturnsConflict(t *testing.T) {
 
 	if response.Code != http.StatusConflict {
 		t.Fatalf("expected 409, got %d %s", response.Code, response.Body.String())
+	}
+}
+
+func TestGetLastRunHandlerReturnsSpecShape(t *testing.T) {
+	scheduledAt := time.Date(2026, 12, 17, 0, 0, 0, 0, time.FixedZone("BRT", -3*3600))
+	day := "2026-12-17"
+	router := newTestRouter(&mockService{
+		lastRunFn: func() (LastRunDto, error) {
+			return LastRunDto{Outcome: "not_evaluated", OccurrenceDay: &day, ScheduledAt: &scheduledAt, IsFailure: true, Message: "msg"}, nil
+		},
+	})
+
+	recorder := performRequest(router, http.MethodGet, "/auto-shutdown/last-run", "")
+
+	expected := `{"outcome":"not_evaluated","occurrence_day":"2026-12-17","scheduled_at":"2026-12-17T00:00:00-03:00","is_failure":true,"message":"msg"}`
+	if recorder.Code != http.StatusOK || strings.TrimSpace(recorder.Body.String()) != expected {
+		t.Fatalf("expected 200 %s, got %d %s", expected, recorder.Code, recorder.Body.String())
+	}
+}
+
+func TestGetLastRunHandlerNoneHasNullFields(t *testing.T) {
+	router := newTestRouter(&mockService{
+		lastRunFn: func() (LastRunDto, error) { return RunVerdict{Outcome: outcomeNone}.toDto(time.UTC), nil },
+	})
+
+	recorder := performRequest(router, http.MethodGet, "/auto-shutdown/last-run", "")
+
+	var body map[string]any
+	if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if body["outcome"] != "none" || body["occurrence_day"] != nil || body["scheduled_at"] != nil || body["is_failure"] != false {
+		t.Fatalf("unexpected none payload: %s", recorder.Body.String())
+	}
+}
+
+func TestGetLastRunHandlerHidesRawErrorOnFailure(t *testing.T) {
+	router := newTestRouter(&mockService{
+		lastRunFn: func() (LastRunDto, error) { return LastRunDto{}, errors.New("pq: connection refused") },
+	})
+
+	recorder := performRequest(router, http.MethodGet, "/auto-shutdown/last-run", "")
+
+	if recorder.Code != http.StatusInternalServerError || strings.Contains(recorder.Body.String(), "connection refused") {
+		t.Fatalf("expected 500 without raw error, got %d %s", recorder.Code, recorder.Body.String())
 	}
 }

@@ -15,13 +15,21 @@ var ErrInvalidSettingsRequest = errors.New("autoshutdown: invalid settings reque
 var ErrGracePeriodOutOfRange = errors.New("autoshutdown: grace period out of range")
 
 type Service struct {
-	repository RepositoryInterface
-	nowFn      func() time.Time
-	location   *time.Location
+	repository       RepositoryInterface
+	nowFn            func() time.Time
+	location         *time.Location
+	processStartedAt time.Time
 }
 
 func NewService(repository RepositoryInterface) *Service {
-	return &Service{repository: repository, nowFn: time.Now, location: time.Local}
+	return &Service{repository: repository, nowFn: time.Now, location: time.Local, processStartedAt: time.Now()}
+}
+
+// WithProcessStartedAt sets the instant the server process started, which the
+// run diagnosis compares against the instant the shutdown command was issued.
+func (s *Service) WithProcessStartedAt(processStartedAt time.Time) *Service {
+	s.processStartedAt = processStartedAt
+	return s
 }
 
 func (s *Service) loadSettings() (settingsState, error) {
@@ -55,6 +63,7 @@ func (s *Service) UpdateSettings(dto SettingsDto) (SettingsDto, error) {
 	settings := dto.toState()
 	settings.Time = normalizedTime
 	settings = settings.withDefaults()
+	settings.ScheduleChangedAt = scheduleChangedAtAfterUpdate(s.previousSettingsOrDefault(), settings, s.nowFn())
 
 	document, err := encodeSettings(settings)
 	if err != nil {
@@ -64,6 +73,15 @@ func (s *Service) UpdateSettings(dto SettingsDto) (SettingsDto, error) {
 		return SettingsDto{}, err
 	}
 	return s.dtoWithNextRun(settings), nil
+}
+
+func (s *Service) previousSettingsOrDefault() settingsState {
+	previous, err := s.loadSettings()
+	if err != nil {
+		applog.ErrorWithStack("autoshutdown: failed to read previous settings", err)
+		return defaultSettings()
+	}
+	return previous
 }
 
 func (s *Service) SuggestedTime() (SuggestedTimeDto, error) {
@@ -84,16 +102,23 @@ func (s *Service) SuggestedTime() (SuggestedTimeDto, error) {
 // DueShutdown describes one evaluation of the schedule. Day is the date
 // ("2006-01-02") of the scheduled occurrence that is due, which can be the
 // previous calendar day when the due window crosses midnight.
+//
+// IsInEvaluationWindow is true from evaluationLeadTime before the scheduled
+// time until dueWindow after it, even while IsDue is still false; Day and
+// ScheduledAt identify the occurrence in that window.
 type DueShutdown struct {
-	IsDue        bool
-	Day          string
-	GraceSeconds int
+	IsDue                bool
+	IsInEvaluationWindow bool
+	Day                  string
+	ScheduledAt          time.Time
+	GraceSeconds         int
 }
 
 const (
-	dueWindow       = 10 * time.Minute
-	dayLayout       = "2006-01-02"
-	timeOfDayLayout = "15:04"
+	dueWindow          = 10 * time.Minute
+	evaluationLeadTime = 2 * time.Minute
+	dayLayout          = "2006-01-02"
+	timeOfDayLayout    = "15:04"
 )
 
 // DueNow reports whether now lies within dueWindow after the scheduled time of
@@ -112,11 +137,27 @@ func (s *Service) DueNow(now time.Time) (DueShutdown, error) {
 		return DueShutdown{}, err
 	}
 
-	scheduledAt, isDue := dueOccurrenceAt(scheduledClock, now)
-	if !isDue {
+	scheduledAt, isInEvaluationWindow := evaluationWindowOccurrenceAt(scheduledClock, now)
+	if !isInEvaluationWindow {
 		return DueShutdown{}, nil
 	}
-	return DueShutdown{IsDue: true, Day: scheduledAt.Format(dayLayout), GraceSeconds: settings.GracePeriodSeconds}, nil
+	return DueShutdown{
+		IsDue:                !now.Before(scheduledAt),
+		IsInEvaluationWindow: true,
+		Day:                  scheduledAt.Format(dayLayout),
+		ScheduledAt:          scheduledAt,
+		GraceSeconds:         settings.GracePeriodSeconds,
+	}, nil
+}
+
+func evaluationWindowOccurrenceAt(scheduledClock time.Time, now time.Time) (time.Time, bool) {
+	for _, daysAgo := range []int{0, 1, -1} {
+		scheduledAt := scheduledAtOn(scheduledClock, now.AddDate(0, 0, -daysAgo))
+		if !now.Before(scheduledAt.Add(-evaluationLeadTime)) && now.Before(scheduledAt.Add(dueWindow)) {
+			return scheduledAt, true
+		}
+	}
+	return time.Time{}, false
 }
 
 func scheduledAtOn(scheduledClock time.Time, day time.Time) time.Time {

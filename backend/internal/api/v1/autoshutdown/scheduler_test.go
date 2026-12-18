@@ -14,6 +14,7 @@ type stubScheduleService struct {
 	err        error
 	calls      int
 	isDisabled bool
+	isInWindow bool
 
 	lastFiredDay   string
 	lastFiredErr   error
@@ -29,7 +30,7 @@ func (s *stubScheduleService) DueNow(now time.Time) (DueShutdown, error) {
 	if s.err != nil {
 		return DueShutdown{}, s.err
 	}
-	return DueShutdown{IsDue: s.due, Day: now.Format("2006-01-02"), GraceSeconds: s.grace}, nil
+	return DueShutdown{IsDue: s.due, IsInEvaluationWindow: s.due || s.isInWindow, Day: now.Format("2006-01-02"), ScheduledAt: now, GraceSeconds: s.grace}, nil
 }
 
 func (s *stubScheduleService) LastFiredDay() (string, error) {

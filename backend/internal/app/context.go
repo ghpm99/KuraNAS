@@ -821,7 +821,7 @@ func newTieringContext(dbContext *database.DbContext, areasProvider storagepath.
 
 func newAutoShutdownContext(dbContext *database.DbContext) *AutoShutdownContext {
 	repository := autoshutdown.NewRepository(dbContext)
-	service := autoshutdown.NewService(repository)
+	service := autoshutdown.NewService(repository).WithProcessStartedAt(config.AppConfig.StartupTime)
 	countdown := autoshutdown.NewCountdown()
 	handler := autoshutdown.NewHandler(service, countdown)
 

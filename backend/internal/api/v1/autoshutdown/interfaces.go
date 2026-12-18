@@ -27,13 +27,35 @@ type RepositoryInterface interface {
 	// HasActiveMusicPlayback reports whether a client synced a playing music
 	// player state within the last 2 minutes.
 	HasActiveMusicPlayback() (isPlaying bool, err error)
+	// UpsertRun records the outcome of an occurrence, replacing an earlier
+	// outcome of the same day and keeping its failure notification mark.
+	UpsertRun(record RunRecord) error
+	// InsertRunIfAbsent records the outcome only when the day has no row yet.
+	InsertRunIfAbsent(record RunRecord) error
+	GetRun(day string) (record RunRecord, found bool, err error)
+	// GetLastConcludedRun returns the row with the latest scheduled_at not
+	// after scheduledNotAfter.
+	GetLastConcludedRun(scheduledNotAfter time.Time) (record RunRecord, found bool, err error)
+	MarkRunFailureNotified(day string, notifiedAt time.Time) error
 }
 
 type ServiceInterface interface {
 	GetSettings() (SettingsDto, error)
 	UpdateSettings(dto SettingsDto) (SettingsDto, error)
 	SuggestedTime() (SuggestedTimeDto, error)
+	// LastRun returns the diagnosed result of the most recent concluded
+	// occurrence.
+	LastRun() (LastRunDto, error)
 	SchedulerInterface
+	RunRecorder
+	DiagnosisInterface
+}
+
+// DiagnosisInterface is what the background diagnoser consumes.
+type DiagnosisInterface interface {
+	DiagnoseLastRun() (RunDiagnosis, error)
+	RecordNotEvaluatedRun(occurrence Occurrence) error
+	MarkFailureNotified(occurrenceDay string) error
 }
 
 // SchedulerInterface is the narrow capability the background scheduler consumes:

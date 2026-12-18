@@ -46,3 +46,25 @@ func (d SettingsDto) toState() settingsState {
 		GracePeriodSeconds: d.GracePeriodSeconds,
 	}
 }
+
+// LastRunDto is the response of GET /auto-shutdown/last-run. OccurrenceDay and
+// ScheduledAt are null when Outcome is "none"; Message is already translated.
+type LastRunDto struct {
+	Outcome       string     `json:"outcome"`
+	OccurrenceDay *string    `json:"occurrence_day"`
+	ScheduledAt   *time.Time `json:"scheduled_at"`
+	IsFailure     bool       `json:"is_failure"`
+	Message       string     `json:"message"`
+}
+
+func (v RunVerdict) toDto(location *time.Location) LastRunDto {
+	dto := LastRunDto{Outcome: v.Outcome, IsFailure: v.IsFailure(), Message: v.Message()}
+	if v.Occurrence == nil {
+		return dto
+	}
+	day := v.Occurrence.Day
+	scheduledAt := v.Occurrence.ScheduledAt.In(location)
+	dto.OccurrenceDay = &day
+	dto.ScheduledAt = &scheduledAt
+	return dto
+}

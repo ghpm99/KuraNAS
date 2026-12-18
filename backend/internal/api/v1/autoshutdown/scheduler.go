@@ -13,6 +13,8 @@ import (
 // without querying the settings every second.
 const DefaultCheckInterval = time.Minute
 
+const defaultTickTimeout = 30 * time.Second
+
 // Scheduler powers the machine off at the configured local time. At the
 // configured minute it opens a warning period (shared through Countdown) and
 // notifies; only when that period ends uncancelled does it issue the OS
@@ -30,8 +32,11 @@ type Scheduler struct {
 	activitySources      []ActivitySource
 	notifyPostponedFn    func(reasonText string)
 	postponedDay         string
-	postponedOccurrence  string
+	postponedOccurrence  Occurrence
+	postponedReasonKey   string
 	postponedNotifiedDay string
+	runRecorder          RunRecorder
+	tickTimeout          time.Duration
 	graceSeconds         int
 	warningStarted       chan struct{}
 	stop                 chan struct{}
@@ -55,6 +60,7 @@ func NewScheduler(service SchedulerInterface, countdown *Countdown, shutdownFn f
 		notifyFn:       notifyFn,
 		nowFn:          time.Now,
 		interval:       interval,
+		tickTimeout:    defaultTickTimeout,
 		warningStarted: make(chan struct{}, 1),
 		stop:           make(chan struct{}),
 		done:           make(chan struct{}),
@@ -80,7 +86,7 @@ func (s *Scheduler) run() {
 	for {
 		select {
 		case <-ticker.C:
-			s.tick()
+			s.tickWatchingForBlock()
 		case <-s.warningStarted:
 			warningEnd = time.After(s.countdown.remaining(s.nowFn()))
 		case <-warningEnd:
@@ -106,6 +112,33 @@ func (s *Scheduler) WithPostponedNotifier(notifyPostponedFn func(reasonText stri
 	return s
 }
 
+// WithRunRecorder makes the scheduler record the outcome of each occurrence
+// (postponed, shutdown issued, command failed, cancelled).
+func (s *Scheduler) WithRunRecorder(runRecorder RunRecorder) *Scheduler {
+	s.runRecorder = runRecorder
+	s.countdown.SetCancelListener(func(occurrence Occurrence) {
+		s.recordRun(RunRecord{Occurrence: occurrence, Outcome: recordedCancelled})
+	})
+	return s
+}
+
+func (s *Scheduler) recordRun(record RunRecord) {
+	if s.runRecorder == nil {
+		return
+	}
+	if err := s.runRecorder.RecordRun(record); err != nil {
+		applog.ErrorWithStack("autoshutdown: failed to record run outcome", err, "day", record.Occurrence.Day, "outcome", record.Outcome)
+	}
+}
+
+func (s *Scheduler) tickWatchingForBlock() {
+	watchdog := time.AfterFunc(s.tickTimeout, func() {
+		applog.Error("autoshutdown: evaluation blocked", "timeout", s.tickTimeout.String())
+	})
+	defer watchdog.Stop()
+	s.tick()
+}
+
 func (s *Scheduler) tick() {
 	s.shutdownIfWarningElapsed()
 
@@ -127,11 +160,33 @@ func (s *Scheduler) tick() {
 		applog.ErrorWithStack("autoshutdown: failed to evaluate schedule", err)
 		return
 	}
+	s.logEvaluation(due)
 	if !due.IsDue || s.lastFired == due.Day {
 		return
 	}
 	s.graceSeconds = due.GraceSeconds
-	s.openWarningUnlessBusy(now, today, due.Day)
+	s.openWarningUnlessBusy(now, today, Occurrence{Day: due.Day, ScheduledAt: due.ScheduledAt})
+}
+
+func (s *Scheduler) logEvaluation(due DueShutdown) {
+	if !due.IsInEvaluationWindow {
+		return
+	}
+	arguments := []any{"day", due.Day, "is_due", due.IsDue, "last_fired", s.lastFired}
+	if reason := notFiredReason(due, s.lastFired); reason != "" {
+		arguments = append(arguments, "not_fired_reason", reason)
+	}
+	applog.Info("autoshutdown: evaluated", arguments...)
+}
+
+func notFiredReason(due DueShutdown, lastFiredDay string) string {
+	if !due.IsDue {
+		return "before_scheduled_time"
+	}
+	if lastFiredDay == due.Day {
+		return "already_fired"
+	}
+	return ""
 }
 
 func (s *Scheduler) loadLastFiredDay() bool {
@@ -170,17 +225,17 @@ func (s *Scheduler) reevaluatePostponement(now time.Time, today string) {
 	s.openWarningUnlessBusy(now, today, s.postponedOccurrence)
 }
 
-func (s *Scheduler) openWarningUnlessBusy(now time.Time, today string, occurrenceDay string) {
+func (s *Scheduler) openWarningUnlessBusy(now time.Time, today string, occurrence Occurrence) {
 	if reasonKey, isBusy := firstActiveReasonKey(s.activitySources, now); isBusy {
-		s.postpone(reasonKey, today, occurrenceDay)
+		s.postpone(reasonKey, today, occurrence)
 		return
 	}
 
 	s.postponedDay = ""
 	s.countdown.clearPostponement()
-	s.lastFired = occurrenceDay
-	s.recordFiredDay(occurrenceDay)
-	s.countdown.begin(now.Add(time.Duration(s.graceSeconds) * time.Second))
+	s.lastFired = occurrence.Day
+	s.recordFiredDay(occurrence.Day)
+	s.countdown.begin(now.Add(time.Duration(s.graceSeconds)*time.Second), occurrence)
 	s.signalWarningStarted()
 	applog.Info("autoshutdown: warning period started", "grace_seconds", s.graceSeconds)
 
@@ -196,12 +251,17 @@ func (s *Scheduler) recordFiredDay(occurrenceDay string) {
 	}
 }
 
-func (s *Scheduler) postpone(reasonKey string, today string, occurrenceDay string) {
+func (s *Scheduler) postpone(reasonKey string, today string, occurrence Occurrence) {
 	reasonText := i18n.GetMessage(reasonKey)
+	isNewPostponement := s.postponedDay != today || s.postponedReasonKey != reasonKey
 	s.postponedDay = today
-	s.postponedOccurrence = occurrenceDay
+	s.postponedOccurrence = occurrence
+	s.postponedReasonKey = reasonKey
 	s.countdown.postpone(reasonText)
 	applog.Info("autoshutdown: shutdown postponed by running activity", "reason_key", reasonKey)
+	if isNewPostponement {
+		s.recordRun(RunRecord{Occurrence: occurrence, Outcome: recordedPostponed, ReasonKey: reasonKey})
+	}
 
 	if s.postponedNotifiedDay == today || s.notifyPostponedFn == nil {
 		return
@@ -218,16 +278,23 @@ func (s *Scheduler) signalWarningStarted() {
 }
 
 func (s *Scheduler) shutdownIfWarningElapsed() {
-	if !s.countdown.finishIfElapsed(s.nowFn()) {
+	occurrence, hasElapsed := s.countdown.finishIfElapsed(s.nowFn())
+	if !hasElapsed {
 		return
 	}
 	now := s.nowFn()
 	if reasonKey, isBusy := firstActiveReasonKey(s.activitySources, now); isBusy {
-		s.postpone(reasonKey, now.Format("2006-01-02"), s.lastFired)
+		s.postpone(reasonKey, now.Format(dayLayout), occurrence)
 		return
 	}
+	s.issueShutdown(occurrence, now)
+}
+
+func (s *Scheduler) issueShutdown(occurrence Occurrence, issuedAt time.Time) {
+	s.recordRun(RunRecord{Occurrence: occurrence, Outcome: recordedShutdownIssued, IssuedAt: &issuedAt})
 	applog.Info("autoshutdown: warning period ended, shutting down")
 	if err := s.shutdownFn(); err != nil {
 		applog.ErrorWithStack("autoshutdown: failed to trigger shutdown", err)
+		s.recordRun(RunRecord{Occurrence: occurrence, Outcome: recordedCommandFailed})
 	}
 }

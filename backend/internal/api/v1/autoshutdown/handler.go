@@ -77,3 +77,13 @@ func (h *Handler) CancelHandler(c *gin.Context) {
 	applog.Info("autoshutdown: today's shutdown cancelled", "ip", c.ClientIP())
 	c.JSON(http.StatusOK, status)
 }
+
+func (h *Handler) GetLastRunHandler(c *gin.Context) {
+	lastRun, err := h.service.LastRun()
+	if err != nil {
+		applog.ErrorWithStack("autoshutdown: last run failed", err, "ip", c.ClientIP())
+		c.JSON(http.StatusInternalServerError, gin.H{"error": i18n.GetMessage("ERROR_AUTO_SHUTDOWN_LAST_RUN_FAILED")})
+		return
+	}
+	c.JSON(http.StatusOK, lastRun)
+}

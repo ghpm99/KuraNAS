@@ -264,6 +264,7 @@ func RegisterAutoShutdownRoutes(router *gin.RouterGroup, context *AppContext) {
 	group.GET("/suggested-time", context.AutoShutdown.Handler.GetSuggestedTimeHandler)
 	group.GET("/status", context.AutoShutdown.Handler.GetStatusHandler)
 	group.POST("/cancel", context.AutoShutdown.Handler.CancelHandler)
+	group.GET("/last-run", context.AutoShutdown.Handler.GetLastRunHandler)
 }
 
 func RegisterVacuumRoutes(router *gin.RouterGroup, context *AppContext) {

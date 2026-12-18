@@ -24,18 +24,29 @@ type Countdown struct {
 	nowFn            func() time.Time
 	state            string
 	shutdownAt       time.Time
+	occurrence       Occurrence
 	postponedMessage string
+	onCancel         func(occurrence Occurrence)
 }
 
 func NewCountdown() *Countdown {
 	return &Countdown{nowFn: time.Now, state: stateIdle}
 }
 
-func (c *Countdown) begin(shutdownAt time.Time) {
+// SetCancelListener registers the callback invoked, after a successful
+// cancellation, with the occurrence whose warning was cancelled.
+func (c *Countdown) SetCancelListener(onCancel func(occurrence Occurrence)) {
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	c.onCancel = onCancel
+}
+
+func (c *Countdown) begin(shutdownAt time.Time, occurrence Occurrence) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	c.state = stateWarning
 	c.shutdownAt = shutdownAt
+	c.occurrence = occurrence
 	c.postponedMessage = ""
 }
 
@@ -56,14 +67,14 @@ func (c *Countdown) clearPostponement() {
 	c.postponedMessage = ""
 }
 
-func (c *Countdown) finishIfElapsed(now time.Time) bool {
+func (c *Countdown) finishIfElapsed(now time.Time) (Occurrence, bool) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
 	if c.state != stateWarning || now.Before(c.shutdownAt) {
-		return false
+		return Occurrence{}, false
 	}
 	c.state = stateIdle
-	return true
+	return c.occurrence, true
 }
 
 func (c *Countdown) remaining(now time.Time) time.Duration {
@@ -97,6 +108,11 @@ func (c *Countdown) CancelToday() (StatusDto, error) {
 		return StatusDto{}, ErrNotInWarningPeriod
 	}
 	c.state = stateIdle
+	cancelledOccurrence := c.occurrence
+	onCancel := c.onCancel
 	c.mutex.Unlock()
+	if onCancel != nil {
+		onCancel(cancelledOccurrence)
+	}
 	return c.Status(), nil
 }

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 )
 
 const (
@@ -29,6 +30,9 @@ type settingsState struct {
 	Time string `json:"time"`
 	// GracePeriodSeconds is the warning period, counted by the server, before the machine powers off.
 	GracePeriodSeconds int `json:"grace_period_seconds"`
+	// ScheduleChangedAt is when the schedule last took effect (enabled, or the
+	// time changed while enabled); occurrences before it are never diagnosed.
+	ScheduleChangedAt *time.Time `json:"schedule_changed_at,omitempty"`
 }
 
 // withDefaults backfills zero values so a document persisted before a field
@@ -98,4 +102,12 @@ func secondsToTime(seconds float64) string {
 		total += secondsPerDay
 	}
 	return fmt.Sprintf("%02d:%02d", total/3600, (total%3600)/60)
+}
+
+func scheduleChangedAtAfterUpdate(previous settingsState, updated settingsState, now time.Time) *time.Time {
+	hasScheduleTakenEffect := updated.Enabled && (!previous.Enabled || previous.Time != updated.Time || previous.ScheduleChangedAt == nil)
+	if hasScheduleTakenEffect {
+		return &now
+	}
+	return previous.ScheduleChangedAt
 }

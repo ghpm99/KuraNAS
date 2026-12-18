@@ -41,7 +41,7 @@ func TestCountdownClearPostponementReturnsToIdleAndKeepsWarning(t *testing.T) {
 		t.Fatalf("expected idle, got %+v", countdown.Status())
 	}
 
-	countdown.begin(countdown.nowFn().Add(60e9))
+	countdown.begin(countdown.nowFn().Add(60e9), Occurrence{})
 	countdown.clearPostponement()
 	if countdown.Status().State != stateWarning {
 		t.Fatalf("expected warning untouched, got %+v", countdown.Status())

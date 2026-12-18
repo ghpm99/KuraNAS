@@ -293,6 +293,9 @@ var AddClaudeCLIAIProviderQuery string
 //go:embed queries/0094_add_assistant_conversation_provider_session.sql
 var AddAssistantConversationProviderSessionQuery string
 
+//go:embed queries/0095_create_auto_shutdown_run_table.sql
+var CreateAutoShutdownRunTableQuery string
+
 func defaultMigrationFunc(query string) func(tx *sql.Tx) error {
 	return func(tx *sql.Tx) error {
 		_, err := tx.Exec(query)
@@ -708,4 +711,9 @@ func aiUsageMigrationList() {
 func vaultMigrationList() {
 	addMigration("0092_create_vault_tables",
 		defaultMigrationFunc(CreateVaultTablesQuery))
+}
+
+func autoShutdownMigrationList() {
+	addMigration("0095_create_auto_shutdown_run_table",
+		defaultMigrationFunc(CreateAutoShutdownRunTableQuery))
 }

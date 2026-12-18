@@ -27,3 +27,18 @@ var GetLastFiredDayQuery string
 
 //go:embed upsert_last_fired_day.sql
 var UpsertLastFiredDayQuery string
+
+//go:embed upsert_run.sql
+var UpsertRunQuery string
+
+//go:embed insert_run_if_absent.sql
+var InsertRunIfAbsentQuery string
+
+//go:embed get_run.sql
+var GetRunQuery string
+
+//go:embed get_last_concluded_run.sql
+var GetLastConcludedRunQuery string
+
+//go:embed mark_run_failure_notified.sql
+var MarkRunFailureNotifiedQuery string
