@@ -23,7 +23,7 @@ func ExecuteShutdown() error {
 func buildShutdownCommand(goos string) *exec.Cmd {
 	switch goos {
 	case "windows":
-		return exec.Command("shutdown", "/s", "/t", "0")
+		return exec.Command("shutdown", "/s", "/f", "/t", "0")
 	case "linux", "darwin":
 		return exec.Command("shutdown", "-h", "now")
 	default:

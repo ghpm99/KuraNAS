@@ -5,12 +5,12 @@ import (
 	"testing"
 )
 
-func TestBuildShutdownCommandWindowsIsImmediate(t *testing.T) {
+func TestBuildShutdownCommandWindowsIsImmediateAndForced(t *testing.T) {
 	cmd := buildShutdownCommand("windows")
 	if cmd == nil {
 		t.Fatal("expected a command for windows")
 	}
-	if got := strings.Join(cmd.Args, " "); got != "shutdown /s /t 0" {
+	if got := strings.Join(cmd.Args, " "); got != "shutdown /s /f /t 0" {
 		t.Fatalf("unexpected windows args: %q", got)
 	}
 }
