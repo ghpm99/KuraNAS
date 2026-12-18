@@ -55,6 +55,16 @@ Seções com spec própria — a tela de Configurações só as hospeda: Armazen
 - **RN-11** — Antes de desligar há um período de aviso (padrão 60 s), com notificação visível em todos os clientes abertos e a ação "Cancelar desta vez".
 - **RN-12** — Não desliga enquanto há atividade que não pode ser interrompida: envio em andamento, backup, migração de tier, reprodução ativa em algum dispositivo. Nesse caso adia e avisa.
 - **RN-13** — "Sugerir horário" propõe um horário com base nos desligamentos anteriores, quando há ao menos 3 registrados; com menos, a tela diz que ainda não há histórico.
+- **RN-23** — **Autodiagnóstico.** Cada execução programada (um horário de um dia) tem um resultado, conhecido 30 min depois do horário:
+  - **desligou** — o comando foi emitido e o servidor parou depois disso (o processo que roda agora começou depois do comando);
+  - **cancelado** — o dono cancelou;
+  - **adiado** — havia atividade (RN-12) e o desligamento ainda não aconteceu; traz o motivo;
+  - **comando falhou** — o sistema operacional recusou o comando;
+  - **não desligou** — o comando foi emitido, mas o servidor continuou rodando sem interrupção;
+  - **não disparou** — o servidor estava rodando no horário e o desligamento não foi avaliado (scheduler parado ou travado);
+  - **servidor desligado** — o servidor não estava rodando no horário.
+
+  Os três resultados de falha (comando falhou, não desligou, não disparou) geram uma notificação, uma vez por execução. Execuções anteriores a ligar o desligamento ou a mudar o horário não são inferidas. Uma avaliação do scheduler que demora mais de 30 s é registrada no log como travada; perto do horário, cada avaliação é registrada no log com o resultado.
 
 ### Atualização
 
@@ -91,6 +101,7 @@ Seções com spec própria — a tela de Configurações só as hospeda: Armazen
 
 - **RF-06** — Ligar/desligar; horário; período de aviso; "Sugerir horário"; próxima execução; texto dizendo claramente que o computador será desligado.
 - **RF-07** — Durante o período de aviso, faixa em todas as telas com contagem regressiva e "Cancelar desta vez".
+- **RF-18** — Na seção, linha "Última execução" com o dia e o horário da execução e o resultado (RN-23) em texto; resultado de falha em destaque de erro. Sem execução concluída, a linha diz que ainda não houve execução.
 
 ### Atualização e Sobre (`/about`)
 
@@ -132,11 +143,13 @@ Seções com spec própria — a tela de Configurações só as hospeda: Armazen
 |---|---|---|
 | GET | `/auto-shutdown/status` | situação do desligamento (RF-07) |
 | POST | `/auto-shutdown/cancel` | "Cancelar desta vez" (RN-11) |
+| GET | `/auto-shutdown/last-run` | resultado da última execução concluída (RN-23, RF-18) |
 | GET | `/configuration/dependencies` | situação das dependências externas (RF-10) |
 
 - **`/auto-shutdown/status`**: `{"state": "idle", "shutdown_at": null, "seconds_remaining": null, "postponed_reason": ""}`. `state` é `idle`, `warning` (período de aviso em contagem) ou `postponed` (adiado por atividade — RN-12; `postponed_reason` traz o motivo traduzido). Os clientes consultam a cada 30 s e, em `warning`, a cada 5 s.
 - **`/auto-shutdown/cancel`**: sem corpo. `200` com o status novo (`idle`); `409` fora do período de aviso. Cancela só a execução de hoje; a de amanhã continua programada.
 - Para o cancelamento ser possível, **o período de aviso é contado pelo servidor**: o comando de desligar do sistema operacional só é emitido quando a contagem termina sem cancelamento (hoje é emitido no início, com o atraso embutido). O comando **não é forçado** (no Windows, `shutdown /s /t 0`): equivale ao botão Desligar do sistema — o sistema operacional encerra programas e serviços de forma ordenada, sem matar processo que ainda está gravando, para não haver risco de corromper dados.
+- **`/auto-shutdown/last-run`**: `{"outcome": "not_evaluated", "occurrence_day": "2026-12-17", "scheduled_at": "2026-12-17T00:00:00-03:00", "is_failure": true, "message": "..."}`. `outcome` é `shut_down`, `cancelled`, `postponed`, `command_failed`, `not_shut_down`, `not_evaluated`, `server_offline` ou `none` (nenhuma execução concluída; `occurrence_day` e `scheduled_at` nulos). `message` é o texto traduzido do resultado; em `postponed`, inclui o motivo. O erro bruto do comando vai só para o log. A execução concluída mais recente é a de horário mais recente com pelo menos 30 min passados. Com o desligamento desligado, devolve a última execução registrada, sem inferir as seguintes.
 - **`/configuration/dependencies`**: lista com um item por dependência — `{"name": "ffmpeg", "installed": true, "version": "7.1", "enables": "..."}`; `name` em `ffmpeg`, `ytdlp`, `ollama`; `enables` é o texto traduzido do que ela habilita.
 - **Integridade da atualização (RN-15)**: o release publica, ao lado do pacote, um arquivo `SHA256SUMS`; `POST /update/apply` baixa os dois, confere o SHA-256 do pacote e só então aplica. Sem `SHA256SUMS` no release, ou com valor diferente, responde `409` com mensagem própria e descarta o pacote.
 - **`/configuration/about`** ganha `startup_time` (data ISO), ao lado do `statup_time` que continua existindo.
@@ -166,6 +179,8 @@ Seções com spec própria — a tela de Configurações só as hospeda: Armazen
 - [ ] **CA-12** — O app Android baixado em "Aplicativos" instala e conecta ao servidor.
 - [ ] **CA-13** — De outro dispositivo, o assistente de configuração explica que só funciona no servidor; no servidor, salvar cria a cópia de segurança e nunca exibe segredos.
 - [ ] **CA-14** — "Sobre" mostra a situação real das dependências externas.
+- [ ] **CA-15** — Com o servidor rodando no horário e o scheduler impedido de avaliar, 30 min depois a seção mostra "não disparou" em destaque e chega uma notificação; recarregar não repete a notificação.
+- [ ] **CA-16** — Com o comando de desligar emitido e o servidor ainda rodando 30 min depois, o resultado é "não desligou"; depois de um reinício do servidor posterior ao comando, o resultado é "desligou".
 
 ## 10. Decisões em aberto
 
