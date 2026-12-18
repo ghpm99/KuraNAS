@@ -9,6 +9,13 @@ const mockHandleSuggest = jest.fn();
 const mockRetryLoad = jest.fn();
 const mockUseAutoShutdownSettings = jest.fn();
 
+jest.mock('./AutoShutdownLastRun', () => ({
+	__esModule: true,
+	default: ({ scheduleVersion }: { scheduleVersion: string | null }) => (
+		<p>{`last-run:${scheduleVersion}`}</p>
+	),
+}));
+
 jest.mock('./useAutoShutdownSettings', () => ({
 	__esModule: true,
 	default: () => mockUseAutoShutdownSettings(),
@@ -50,6 +57,12 @@ describe('components/settings/AutoShutdownSettingsSection', () => {
 
 		expect(screen.getByText('SETTINGS_AUTO_SHUTDOWN_TITLE')).toBeInTheDocument();
 		expect(screen.getByRole('switch')).toBeInTheDocument();
+	});
+
+	it('feeds the last run line with the next run as its refresh key', () => {
+		render(<AutoShutdownSettingsSection />);
+
+		expect(screen.getByText('last-run:2026-12-08T03:00:00-03:00')).toBeInTheDocument();
 	});
 
 	it('forwards form edits to the hook', () => {

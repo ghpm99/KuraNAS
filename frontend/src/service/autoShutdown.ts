@@ -1,5 +1,6 @@
 import { apiBase } from '@/service';
 import type {
+	AutoShutdownLastRun,
 	AutoShutdownSettings,
 	AutoShutdownStatus,
 	SuggestedShutdownTime,
@@ -33,5 +34,10 @@ export const getAutoShutdownStatus = async (): Promise<AutoShutdownStatus> => {
 
 export const cancelAutoShutdownToday = async (): Promise<AutoShutdownStatus> => {
 	const response = await apiBase.post<AutoShutdownStatus>('/auto-shutdown/cancel');
+	return response.data;
+};
+
+export const getAutoShutdownLastRun = async (): Promise<AutoShutdownLastRun> => {
+	const response = await apiBase.get<AutoShutdownLastRun>('/auto-shutdown/last-run');
 	return response.data;
 };

@@ -3,6 +3,7 @@ import CircularProgress from '@mui/material/CircularProgress';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Switch from '@mui/material/Switch';
 import TextField from '@mui/material/TextField';
+import AutoShutdownLastRun from './AutoShutdownLastRun';
 import SettingsFieldError from './SettingsFieldError';
 import SettingsSaveStatus from './SettingsSaveStatus';
 import SettingsSectionLoadError from './SettingsSectionLoadError';
@@ -138,6 +139,7 @@ const AutoShutdownSettingsSection = ({ className = '' }: AutoShutdownSettingsSec
                       })
                     : t('SETTINGS_AUTO_SHUTDOWN_NEXT_RUN_NONE')}
             </p>
+            <AutoShutdownLastRun scheduleVersion={nextRunAt} />
             <div className={styles.suggestRow}>
                 <Button
                     variant="outlined"

@@ -7,6 +7,7 @@ jest.mock('./index', () => ({
 
 import { apiBase } from './index';
 import {
+	getAutoShutdownLastRun,
 	getAutoShutdownSettings,
 	getSuggestedShutdownTime,
 	updateAutoShutdownSettings,
@@ -49,5 +50,19 @@ describe('service/autoShutdown', () => {
 		const result = await getSuggestedShutdownTime();
 		expect(mockedApi.get).toHaveBeenCalledWith('/auto-shutdown/suggested-time');
 		expect(result).toEqual(suggestion);
+	});
+
+	it('getAutoShutdownLastRun gets the last-run endpoint and returns its payload', async () => {
+		const lastRun = {
+			outcome: 'not_evaluated',
+			occurrence_day: '2026-12-17',
+			scheduled_at: '2026-12-17T00:00:00-03:00',
+			is_failure: true,
+			message: 'msg',
+		};
+		mockedApi.get.mockResolvedValue({ data: lastRun });
+
+		await expect(getAutoShutdownLastRun()).resolves.toEqual(lastRun);
+		expect(mockedApi.get).toHaveBeenCalledWith('/auto-shutdown/last-run');
 	});
 });
