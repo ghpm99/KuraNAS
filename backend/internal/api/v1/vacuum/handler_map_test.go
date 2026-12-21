@@ -179,6 +179,7 @@ func TestMapEndpointsTranslateServiceFailuresToStatuses(t *testing.T) {
 		{ErrCloudUnreachable, http.StatusBadGateway},
 		{ErrCloudCredentialsRejected, http.StatusBadGateway},
 		{ErrCloudServiceNotAuthorized, http.StatusBadGateway},
+		{ErrCloudSubscriptionExpired, http.StatusBadGateway},
 		{ErrCloudInvalidResponse, http.StatusBadGateway},
 		{ErrRoomNotFound, http.StatusBadRequest},
 		{ErrNoRoomSelected, http.StatusBadRequest},

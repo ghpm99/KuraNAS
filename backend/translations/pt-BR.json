@@ -2653,6 +2653,7 @@
 	"ERROR_VACUUM_CLOUD_UNREACHABLE": "Não foi possível falar com a nuvem da Tuya. Confira a conexão do servidor com a internet.",
 	"ERROR_VACUUM_CLOUD_CREDENTIALS_REJECTED": "A nuvem da Tuya recusou as credenciais. Confira o identificador de acesso, o segredo de acesso e a região do projeto.",
 	"ERROR_VACUUM_CLOUD_SERVICE_NOT_AUTHORIZED": "O serviço \"Sweeping Robot Open Service\" não está autorizado no projeto da nuvem. Autorize-o no projeto em iot.tuya.com.",
+	"ERROR_VACUUM_CLOUD_SUBSCRIPTION_EXPIRED": "A assinatura do serviço \"IoT Core\" venceu na nuvem da Tuya. Renove-a no projeto em iot.tuya.com para voltar a ver o mapa.",
 	"ERROR_VACUUM_CLOUD_INVALID_RESPONSE": "A nuvem da Tuya respondeu com um conteúdo que não foi possível usar para montar o mapa.",
 	"ERROR_VACUUM_MAP_CHANGED": "O mapa do robô foi atualizado. Recarregue o mapa e escolha de novo.",
 	"ERROR_VACUUM_INVALID_CLOUD_ACCESS_ID": "Identificador de acesso da nuvem inválido: não pode ficar vazio.",

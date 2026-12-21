@@ -100,6 +100,18 @@ func TestServiceNotAuthorizedIsItsOwnFailure(t *testing.T) {
 	}
 }
 
+func TestExpiredSubscriptionIsItsOwnFailure(t *testing.T) {
+	cloud := startFakeCloud(t)
+	cloud.realtimeMapReply = func(string) string {
+		return `{"success":false,"code":28841002,"msg":"IoT Core service subscription has expired."}`
+	}
+
+	_, err := cloud.client().ReadMapLayout(context.Background(), testCredentials(), testDeviceID)
+	if !errors.Is(err, ErrSubscriptionExpired) || errors.Is(err, ErrInvalidResponse) {
+		t.Fatalf("got %v", err)
+	}
+}
+
 func TestRejectedTokenIsCredentialsRejected(t *testing.T) {
 	cloud := startFakeCloud(t)
 	cloud.tokenReply = `{"success":false,"code":1004,"msg":"sign invalid"}`

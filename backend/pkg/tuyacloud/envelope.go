@@ -5,7 +5,10 @@ import (
 	"fmt"
 )
 
-const codeServiceNotAuthorized = 28841101
+const (
+	codeSubscriptionExpired  = 28841002
+	codeServiceNotAuthorized = 28841101
+)
 
 var credentialRejectionCodes = map[int]bool{
 	1004: true,
@@ -32,6 +35,9 @@ func decodeEnvelope(body []byte) (envelope, error) {
 func (reply envelope) failure() error {
 	if reply.IsSuccess {
 		return nil
+	}
+	if reply.Code == codeSubscriptionExpired {
+		return fmt.Errorf("%w: %s", ErrSubscriptionExpired, reply.Message)
 	}
 	if reply.Code == codeServiceNotAuthorized {
 		return fmt.Errorf("%w: %s", ErrServiceNotAuthorized, reply.Message)

@@ -21,6 +21,7 @@ var (
 	ErrCloudUnreachable          = errors.New("vacuum: cloud unreachable")
 	ErrCloudCredentialsRejected  = errors.New("vacuum: cloud credentials rejected")
 	ErrCloudServiceNotAuthorized = errors.New("vacuum: cloud service not authorized for the project")
+	ErrCloudSubscriptionExpired  = errors.New("vacuum: cloud subscription expired")
 	ErrCloudInvalidResponse      = errors.New("vacuum: cloud returned an unusable response")
 	ErrInvalidCloudAccessID      = errors.New("vacuum: invalid cloud access id")
 	ErrInvalidCloudAccessSecret  = errors.New("vacuum: invalid cloud access secret")

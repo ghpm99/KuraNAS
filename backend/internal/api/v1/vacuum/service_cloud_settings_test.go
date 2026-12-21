@@ -151,6 +151,7 @@ func TestTestCloudConnectionReportsEachCloudFailure(t *testing.T) {
 		{tuyacloud.ErrCredentialsRejected, ErrCloudCredentialsRejected},
 		{tuyacloud.ErrUnknownRegion, ErrCloudCredentialsRejected},
 		{tuyacloud.ErrServiceNotAuthorized, ErrCloudServiceNotAuthorized},
+		{tuyacloud.ErrSubscriptionExpired, ErrCloudSubscriptionExpired},
 		{tuyacloud.ErrInvalidResponse, ErrCloudInvalidResponse},
 		{context.DeadlineExceeded, ErrCloudUnreachable},
 	}

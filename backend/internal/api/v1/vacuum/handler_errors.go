@@ -33,6 +33,7 @@ var errorResponseRules = []errorResponseRule{
 	{ErrCloudUnreachable, http.StatusBadGateway, "ERROR_VACUUM_CLOUD_UNREACHABLE"},
 	{ErrCloudCredentialsRejected, http.StatusBadGateway, "ERROR_VACUUM_CLOUD_CREDENTIALS_REJECTED"},
 	{ErrCloudServiceNotAuthorized, http.StatusBadGateway, "ERROR_VACUUM_CLOUD_SERVICE_NOT_AUTHORIZED"},
+	{ErrCloudSubscriptionExpired, http.StatusBadGateway, "ERROR_VACUUM_CLOUD_SUBSCRIPTION_EXPIRED"},
 	{ErrCloudInvalidResponse, http.StatusBadGateway, "ERROR_VACUUM_CLOUD_INVALID_RESPONSE"},
 	{ErrMapChanged, http.StatusConflict, "ERROR_VACUUM_MAP_CHANGED"},
 	{ErrInvalidCloudAccessID, http.StatusBadRequest, "ERROR_VACUUM_INVALID_CLOUD_ACCESS_ID"},

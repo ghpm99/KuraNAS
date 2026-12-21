@@ -17,8 +17,8 @@ const (
 )
 
 // ReadMapLayout fetches the current layout map of the sweeping robot deviceID from the cloud.
-// It returns ErrUnreachable, ErrCredentialsRejected, ErrServiceNotAuthorized or ErrInvalidResponse
-// (wrapped) on failure.
+// It returns ErrUnreachable, ErrCredentialsRejected, ErrServiceNotAuthorized, ErrSubscriptionExpired
+// or ErrInvalidResponse (wrapped) on failure.
 func (client *Client) ReadMapLayout(ctx context.Context, credentials Credentials, deviceID string) (MapLayout, error) {
 	layoutURL, err := client.findLayoutURL(ctx, credentials, deviceID)
 	if err != nil {

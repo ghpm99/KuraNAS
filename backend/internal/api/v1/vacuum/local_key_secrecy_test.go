@@ -110,7 +110,7 @@ func TestCloudAccessSecretNeverAppearsInResponsesOrLogs(t *testing.T) {
 	call(http.MethodPost, "/vacuum/cloud-connection-test", "")
 
 	for _, failure := range []error{
-		tuyacloud.ErrUnreachable, tuyacloud.ErrCredentialsRejected, tuyacloud.ErrServiceNotAuthorized, tuyacloud.ErrInvalidResponse,
+		tuyacloud.ErrUnreachable, tuyacloud.ErrCredentialsRejected, tuyacloud.ErrServiceNotAuthorized, tuyacloud.ErrSubscriptionExpired, tuyacloud.ErrInvalidResponse,
 	} {
 		fixture.service.invalidateMap()
 		fixture.cloud.failure = fmt.Errorf("%w: cloud said no", failure)

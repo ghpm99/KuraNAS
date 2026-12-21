@@ -12,6 +12,9 @@ var (
 	// ErrServiceNotAuthorized means the cloud project is not subscribed to the sweeping robot service.
 	ErrServiceNotAuthorized = errors.New("tuyacloud: sweeping robot service not authorized for the project")
 
+	// ErrSubscriptionExpired means the IoT Core subscription of the cloud project has expired and must be renewed.
+	ErrSubscriptionExpired = errors.New("tuyacloud: IoT Core subscription expired")
+
 	// ErrInvalidResponse means the cloud or the map file answered with content that cannot be used.
 	ErrInvalidResponse = errors.New("tuyacloud: invalid response")
 

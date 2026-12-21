@@ -83,6 +83,8 @@ func translateCloudError(cloudErr error) error {
 	switch {
 	case errors.Is(cloudErr, tuyacloud.ErrServiceNotAuthorized):
 		return fmt.Errorf("%w: %w", ErrCloudServiceNotAuthorized, cloudErr)
+	case errors.Is(cloudErr, tuyacloud.ErrSubscriptionExpired):
+		return fmt.Errorf("%w: %w", ErrCloudSubscriptionExpired, cloudErr)
 	case errors.Is(cloudErr, tuyacloud.ErrCredentialsRejected), errors.Is(cloudErr, tuyacloud.ErrUnknownRegion):
 		return fmt.Errorf("%w: %w", ErrCloudCredentialsRejected, cloudErr)
 	case errors.Is(cloudErr, tuyacloud.ErrInvalidResponse):
