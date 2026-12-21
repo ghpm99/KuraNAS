@@ -86,7 +86,7 @@ Um robô, modelo KaBuM! Smart 900 (plataforma Tuya, protocolo local 3.3): cadast
 
 - **RN-25** — O mapa é lido da nuvem da Tuya com as credenciais da nuvem informadas pelo dono em Configurações. É a única leitura feita na nuvem; nenhum comando passa por ela.
 - **RN-26** — O segredo de acesso da nuvem segue RN-02: só de escrita, nunca devolvido por resposta da API nem escrito em log; a API informa apenas se há um gravado.
-- **RN-27** — Sem credenciais da nuvem, o bloco do mapa explica o que falta e leva às Configurações; os demais blocos funcionam normalmente. Falha da nuvem (sem internet, credenciais recusadas, serviço não autorizado no projeto) aparece só no bloco do mapa, cada uma com mensagem própria; "serviço não autorizado" diz para autorizar o "Sweeping Robot Open Service" no projeto.
+- **RN-27** — Sem credenciais da nuvem, o bloco do mapa explica o que falta e leva às Configurações; os demais blocos funcionam normalmente. Falha da nuvem (sem internet, credenciais recusadas, serviço não autorizado no projeto, assinatura do IoT Core vencida) aparece só no bloco do mapa, cada uma com mensagem própria; "serviço não autorizado" diz para autorizar o "Sweeping Robot Open Service" no projeto; "assinatura vencida" (código `28841002` da Tuya) diz para renovar o serviço "IoT Core" em iot.tuya.com.
 - **RN-28** — O mapa mostra as paredes, o piso de cada cômodo com uma cor própria, os obstáculos, a base de recarga, as zonas proibidas que o robô já tem (só exibidas), o caminho da limpeza em andamento e a posição atual do robô (o último ponto do caminho). Norte do mapa é o eixo y crescente.
 - **RN-29** — O mapa é pedido ao abrir a tela e, enquanto o robô está limpando, de novo a cada 30 segundos, sem piscar ([00/RN-31](00-padroes-transversais.md)). O servidor guarda o último mapa lido por 30 segundos e não consulta a nuvem mais do que isso.
 - **RN-30** — O caminho vem do robô pela rede local. Com o robô configurado, o servidor mantém uma conexão aberta com o robô para receber o caminho, e a refaz sozinho se ela cair. O caminho exibido é o da limpeza atual: quando o robô começa uma limpeza nova, o caminho anterior some. Com a tela aberta e o robô limpando, o caminho é atualizado junto com o estado (RN-07).
@@ -180,6 +180,7 @@ Mapa (`GET /vacuum/map`): coordenadas em milímetros, no mesmo sistema do caminh
 | Credenciais da nuvem não configuradas (mapa, cômodos, comandos pelo mapa) | `409` | o que falta e link para Configurações (RN-27) |
 | Nuvem inalcançável ou credenciais recusadas | `502` | mensagem própria de cada caso |
 | Serviço "Sweeping Robot Open Service" não autorizado no projeto | `502` | mensagem dizendo para autorizar o serviço (RN-27) |
+| Assinatura do serviço "IoT Core" vencida na Tuya | `502` | mensagem dizendo para renovar o serviço em iot.tuya.com (RN-27) |
 | Mapa mudou desde que a tela o carregou | `409` | mensagem dizendo que o mapa foi atualizado; a tela recarrega o mapa (RN-34) |
 | Cômodo inexistente no mapa, ponto fora do piso, nome com mais de 40 caracteres | `400` | mensagem do servidor |
 
@@ -211,6 +212,7 @@ Mapa (`GET /vacuum/map`): coordenadas em milímetros, no mesmo sistema do caminh
 - [x] **CA-24** — Dar nome a um cômodo: o nome aparece no mapa e na lista e continua depois de recarregar a página.
 - [ ] **CA-25** — No navegador do celular, o mapa cabe na largura da tela sem rolagem horizontal e o toque seleciona o cômodo certo.
 - [ ] **CA-26** — Sem internet: o bloco do mapa mostra a falha da nuvem; estado, comandos e caminho continuam funcionando.
+- [ ] **CA-27** — Com a assinatura do "IoT Core" vencida, o bloco do mapa e "Testar nuvem" mostram a mensagem que manda renová-la.
 
 ## 11. Decisões em aberto
 
