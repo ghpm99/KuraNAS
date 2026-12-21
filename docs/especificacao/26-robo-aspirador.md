@@ -87,6 +87,7 @@ Um robô, modelo KaBuM! Smart 900 (plataforma Tuya, protocolo local 3.3): cadast
 - **RN-25** — O mapa é lido da nuvem da Tuya com as credenciais da nuvem informadas pelo dono em Configurações. É a única leitura feita na nuvem; nenhum comando passa por ela.
 - **RN-26** — O segredo de acesso da nuvem segue RN-02: só de escrita, nunca devolvido por resposta da API nem escrito em log; a API informa apenas se há um gravado.
 - **RN-27** — Sem credenciais da nuvem, o bloco do mapa explica o que falta e leva às Configurações; os demais blocos funcionam normalmente. Falha da nuvem (sem internet, credenciais recusadas, serviço não autorizado no projeto, assinatura do IoT Core vencida) aparece só no bloco do mapa, cada uma com mensagem própria; "serviço não autorizado" diz para autorizar o "Sweeping Robot Open Service" no projeto; "assinatura vencida" (código `28841002` da Tuya) diz para renovar o serviço "IoT Core" em iot.tuya.com.
+- **RN-39** — Toda leitura do mapa que dá certo na nuvem é guardada no KuraNAS, só a última, com o horário da leitura e o robô a que pertence. Quando a nuvem falha (qualquer caso de RN-27 com as credenciais gravadas), o mapa e os cômodos vêm dessa cópia, e a tela avisa que é uma planta guardada, de quando é e por que a nuvem falhou. Sem cópia deste robô, vale a mensagem de RN-27. A cópia de um robô não é usada para outro. "Testar nuvem" nunca usa a cópia: responde a falha real. Falha ao guardar a cópia não impede de mostrar o mapa.
 - **RN-28** — O mapa mostra as paredes, o piso de cada cômodo com uma cor própria, os obstáculos, a base de recarga, as zonas proibidas que o robô já tem (só exibidas), o caminho da limpeza em andamento e a posição atual do robô (o último ponto do caminho). Norte do mapa é o eixo y crescente.
 - **RN-29** — O mapa é pedido ao abrir a tela e, enquanto o robô está limpando, de novo a cada 30 segundos, sem piscar ([00/RN-31](00-padroes-transversais.md)). O servidor guarda o último mapa lido por 30 segundos e não consulta a nuvem mais do que isso.
 - **RN-30** — O caminho vem do robô pela rede local. Com o robô configurado, o servidor mantém uma conexão aberta com o robô para receber o caminho, e a refaz sozinho se ela cair. O caminho exibido é o da limpeza atual: quando o robô começa uma limpeza nova, o caminho anterior some. Com a tela aberta e o robô limpando, o caminho é atualizado junto com o estado (RN-07).
@@ -96,7 +97,7 @@ Um robô, modelo KaBuM! Smart 900 (plataforma Tuya, protocolo local 3.3): cadast
 
 - **RN-32** — Limpar cômodos: o dono seleciona um ou mais cômodos (tocando no mapa ou na lista de cômodos) e manda "Limpar selecionados". O robô limpa só esses cômodos. Oferecido nos mesmos estados que "Iniciar" (RN-11).
 - **RN-33** — Limpar aqui: o dono toca num ponto do piso e confirma; o robô vai até lá e limpa um quadrado de 1,5 m × 1,5 m centrado no ponto. Ponto em parede, obstáculo ou área desconhecida não é aceito. Oferecido nos mesmos estados que "Iniciar".
-- **RN-34** — Comandos pelo mapa citam o mapa em que o dono escolheu (identificador do mapa). Se o robô refez o mapa desde então, o comando é recusado e a tela carrega o mapa novo, sem mandar o robô limpar um lugar errado.
+- **RN-34** — Comandos pelo mapa citam o mapa em que o dono escolheu (identificador do mapa). Se o robô refez o mapa desde então, o comando é recusado e a tela carrega o mapa novo, sem mandar o robô limpar um lugar errado. Com a planta guardada (RN-39) não há como conferir isso: os comandos continuam disponíveis e o aviso da tela diz que, se o robô refez o mapa desde a data mostrada, a limpeza pode ir ao lugar errado.
 - **RN-35** — Comandos pelo mapa seguem RN-12 e RN-06: a tela só mostra "limpando" quando o robô confirma.
 
 ### Nome dos cômodos
@@ -154,14 +155,14 @@ Todas as rotas são a criar. Tempos em segundos, áreas em m².
 | GET | `/vacuum/cloud-settings` | `{"access_id", "region", "has_access_secret"}` |
 | PUT | `/vacuum/cloud-settings` | corpo `{"access_id", "access_secret", "region"}`; `access_secret` ausente ou vazio mantém o gravado. `200` com o formato do GET |
 | POST | `/vacuum/cloud-connection-test` | sem corpo. `204` quando a nuvem devolveu o mapa |
-| GET | `/vacuum/map` | `{"map_id", "width", "height", "resolution", "origin_x", "origin_y", "cells", "dock", "forbidden_zones", "read_at"}` — ver abaixo |
+| GET | `/vacuum/map` | `{"map_id", "width", "height", "resolution", "origin_x", "origin_y", "cells", "dock", "forbidden_zones", "read_at", "cloud_failure"}` — ver abaixo |
 | GET | `/vacuum/rooms` | `{"map_id", "items": [{"id", "name", "area"}]}`; `name` é `null` quando o dono não deu nome; `area` em m² |
 | PUT | `/vacuum/rooms/:id` | corpo `{"map_id", "name"}`; `name` vazio apaga o nome. `200` com o item |
 | GET | `/vacuum/path` | `{"path_id", "points": [[x, y], …], "position"}`; `position` é `{"x", "y"}` do último ponto ou `null`; `path_id` `null` e `points` vazio quando não há caminho |
 | POST | `/vacuum/room-cleaning` | corpo `{"map_id", "room_ids": [n, …]}`, ao menos um cômodo existente no mapa. `204` |
 | POST | `/vacuum/spot-cleaning` | corpo `{"map_id", "x", "y"}` em mm, sobre piso de cômodo. `204` |
 
-Mapa (`GET /vacuum/map`): coordenadas em milímetros, no mesmo sistema do caminho. `resolution` é o lado da célula em mm (50). `origin_x`/`origin_y` são as coordenadas do canto da célula (0, 0). `cells` é a grade em base64, `width × height` bytes, linha a linha começando pela linha de menor y; a célula (coluna `c`, linha `r`) cobre x de `origin_x + c × resolution` a `+ resolution`, e y igual com `r`. Valor da célula: `0` parede, `1`–`126` piso do cômodo com esse número, `127` desconhecido, `255` obstáculo. `dock` é `{"x", "y"}` ou `null`. `forbidden_zones` é `[{"vertices": [[x, y], …]}]`.
+Mapa (`GET /vacuum/map`): coordenadas em milímetros, no mesmo sistema do caminho. `resolution` é o lado da célula em mm (50). `origin_x`/`origin_y` são as coordenadas do canto da célula (0, 0). `cells` é a grade em base64, `width × height` bytes, linha a linha começando pela linha de menor y; a célula (coluna `c`, linha `r`) cobre x de `origin_x + c × resolution` a `+ resolution`, e y igual com `r`. Valor da célula: `0` parede, `1`–`126` piso do cômodo com esse número, `127` desconhecido, `255` obstáculo. `dock` é `{"x", "y"}` ou `null`. `forbidden_zones` é `[{"vertices": [[x, y], …]}]`. `read_at` é quando a nuvem devolveu esta planta. `cloud_failure` é `null` quando o mapa veio da nuvem; quando é a planta guardada (RN-39), é a mensagem da falha da nuvem.
 
 `map_id` divergente do mapa atual do robô em `PUT /vacuum/rooms/:id`, `/vacuum/room-cleaning` ou `/vacuum/spot-cleaning` responde `409` (RN-34).
 
@@ -178,7 +179,8 @@ Mapa (`GET /vacuum/map`): coordenadas em milímetros, no mesmo sistema do caminh
 | Comando, direção, peça ou valor de ajuste desconhecido | `400` | mensagem do servidor |
 | Endereço, identificador ou chave em formato inválido ao salvar | `400` | mensagem no campo |
 | Credenciais da nuvem não configuradas (mapa, cômodos, comandos pelo mapa) | `409` | o que falta e link para Configurações (RN-27) |
-| Nuvem inalcançável ou credenciais recusadas | `502` | mensagem própria de cada caso |
+| Falha da nuvem com planta guardada deste robô (mapa, cômodos) | `200` | a planta guardada, com o aviso de RN-39 |
+| Nuvem inalcançável ou credenciais recusadas, sem planta guardada | `502` | mensagem própria de cada caso |
 | Serviço "Sweeping Robot Open Service" não autorizado no projeto | `502` | mensagem dizendo para autorizar o serviço (RN-27) |
 | Assinatura do serviço "IoT Core" vencida na Tuya | `502` | mensagem dizendo para renovar o serviço em iot.tuya.com (RN-27) |
 | Mapa mudou desde que a tela o carregou | `409` | mensagem dizendo que o mapa foi atualizado; a tela recarrega o mapa (RN-34) |
@@ -211,8 +213,10 @@ Mapa (`GET /vacuum/map`): coordenadas em milímetros, no mesmo sistema do caminh
 - [x] **CA-23** — Tocar num ponto do piso e "Limpar aqui": o robô vai até o ponto e limpa em volta dele.
 - [x] **CA-24** — Dar nome a um cômodo: o nome aparece no mapa e na lista e continua depois de recarregar a página.
 - [ ] **CA-25** — No navegador do celular, o mapa cabe na largura da tela sem rolagem horizontal e o toque seleciona o cômodo certo.
-- [ ] **CA-26** — Sem internet: o bloco do mapa mostra a falha da nuvem; estado, comandos e caminho continuam funcionando.
-- [ ] **CA-27** — Com a assinatura do "IoT Core" vencida, o bloco do mapa e "Testar nuvem" mostram a mensagem que manda renová-la.
+- [ ] **CA-26** — Sem internet e sem planta guardada: o bloco do mapa mostra a falha da nuvem; estado, comandos e caminho continuam funcionando.
+- [ ] **CA-27** — Com a assinatura do "IoT Core" vencida e sem planta guardada, o bloco do mapa e "Testar nuvem" mostram a mensagem que manda renová-la.
+- [ ] **CA-28** — Depois de uma leitura boa, com a nuvem falhando e o servidor reiniciado: `/vacuum` mostra a planta guardada com os cômodos e seus nomes, a data da planta e o motivo da falha; "Testar nuvem" mostra a falha.
+- [ ] **CA-29** — Quando a nuvem volta, o mapa novo substitui a planta guardada e o aviso some.
 
 ## 11. Decisões em aberto
 
@@ -223,7 +227,7 @@ Mapa (`GET /vacuum/map`): coordenadas em milímetros, no mesmo sistema do caminh
 - **D-06** — Editar o mapa (dividir e juntar cômodos, zonas proibidas, paredes virtuais) e limpar zona desenhada. Nenhum desses comandos foi visto na rede local, e a documentação aberta não os descreve. *Provisório: fora de escopo; as zonas existentes só são mostradas. Próximo passo: capturar o que o app do fabricante envia ao editar.*
 - **D-07** — Ponto 128. Muda durante a limpeza (vistos 0, 6, 22, 24, 25) sem falha nem travamento — provavelmente aviso de voz ou evento. *Provisório: ignorado.*
 - **D-08** — Fim da limpeza por cômodo. No teste do cômodo 2 o robô voltou à base sozinho depois de cerca de 2 minutos, sem ter travado. *Provisório: a tela mostra o que o robô informa (RN-06); conferir com uma limpeza completa de cômodo.*
-- **D-09** — Mapa próprio, por privacidade. Conferido em 2026-11-25: o robô envia a planta da casa e os percursos para a nuvem da Tuya, que os guarda (armazenamento nos EUA). O dono quer poder bloquear a internet do robô sem perder o mapa. Pela rede local só chega a posição do robô (ponto 123), o que permite saber por onde ele passou, mas não onde estão as paredes. *Provisório: próxima melhoria, nesta ordem:* (1) guardar no KuraNAS a última planta lida da nuvem e servir o mapa a partir dela quando a nuvem não responder; (2) acumular o caminho de todas as limpezas num mapa de cobertura próprio, mostrado sobre a planta guardada, e aprender o contorno de cada cômodo pelas limpezas por cômodo mandadas pelo KuraNAS; (3) com isso, o dono pode bloquear a internet do robô no roteador, e a nuvem passa a ser lida só quando ele pedir para atualizar a planta. Pendente: como perceber, sem a nuvem, que o robô refez o mapa (o sistema de coordenadas muda). O contrato de `/vacuum/map`, `/vacuum/rooms` e `/vacuum/path` não muda; muda a origem dos dados.
+- **D-09** — Mapa próprio, por privacidade. Conferido em 2026-11-25: o robô envia a planta da casa e os percursos para a nuvem da Tuya, que os guarda (armazenamento nos EUA). O dono quer poder bloquear a internet do robô sem perder o mapa. Pela rede local só chega a posição do robô (ponto 123), o que permite saber por onde ele passou, mas não onde estão as paredes. *Provisório, nesta ordem:* (1) guardar no KuraNAS a última planta lida da nuvem e servir o mapa a partir dela quando a nuvem falhar (decidido em 2026-12-21, RN-39); (2) acumular o caminho de todas as limpezas num mapa de cobertura próprio, mostrado sobre a planta guardada, e aprender o contorno de cada cômodo pelas limpezas por cômodo mandadas pelo KuraNAS; (3) com isso, o dono pode bloquear a internet do robô no roteador, e a nuvem passa a ser lida só quando ele pedir para atualizar a planta. Pendente: como perceber, sem a nuvem, que o robô refez o mapa (o sistema de coordenadas muda). O contrato de `/vacuum/map`, `/vacuum/rooms` e `/vacuum/path` não muda; muda a origem dos dados.
 - **D-05** — Peças que o robô não informa. Na mesma leitura só a escova principal veio; filtro e escova lateral não. *Provisório: RN-17 — a peça não aparece.*
 
 ## 12. Anexo — pontos de dados do robô
