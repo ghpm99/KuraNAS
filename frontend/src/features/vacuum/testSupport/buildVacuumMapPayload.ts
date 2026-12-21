@@ -19,5 +19,6 @@ export const buildVacuumMapPayload = (overrides: Partial<VacuumMap> = {}): Vacuu
         },
     ],
     read_at: '2026-11-25T10:00:00Z',
+    cloud_failure: null,
     ...overrides,
 });

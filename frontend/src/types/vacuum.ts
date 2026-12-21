@@ -105,6 +105,7 @@ export type VacuumMap = {
     dock: VacuumMapPoint | null;
     forbidden_zones: VacuumForbiddenZone[];
     read_at: string;
+    cloud_failure: string | null;
 };
 
 export type VacuumRoom = {

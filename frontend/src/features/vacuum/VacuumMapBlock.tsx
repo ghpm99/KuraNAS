@@ -3,6 +3,7 @@ import VacuumBlock from './VacuumBlock';
 import VacuumMapCloudNotConfigured from './VacuumMapCloudNotConfigured';
 import styles from './VacuumMapBlock.module.css';
 import VacuumMapWorkspace from './VacuumMapWorkspace';
+import VacuumSavedMapNotice from './VacuumSavedMapNotice';
 import { useVacuumCloudReadiness } from './useVacuumCloudReadiness';
 import { useVacuumMap } from './useVacuumMap';
 import { useVacuumPath } from './useVacuumPath';
@@ -37,13 +38,21 @@ const VacuumMapBlock = () => {
             return <p className={styles.empty}>{t('VACUUM_MAP_EMPTY')}</p>;
         }
         return (
-            <VacuumMapWorkspace
-                map={map}
-                rooms={rooms}
-                pathPoints={pathPoints}
-                robotPosition={robotPosition}
-                canStartCleaning={isVacuumCommandAvailable('start', state)}
-            />
+            <>
+                {mapQuery.data?.cloud_failure && (
+                    <VacuumSavedMapNotice
+                        readAt={mapQuery.data.read_at}
+                        cloudFailure={mapQuery.data.cloud_failure}
+                    />
+                )}
+                <VacuumMapWorkspace
+                    map={map}
+                    rooms={rooms}
+                    pathPoints={pathPoints}
+                    robotPosition={robotPosition}
+                    canStartCleaning={isVacuumCommandAvailable('start', state)}
+                />
+            </>
         );
     };
 

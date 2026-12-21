@@ -172,6 +172,21 @@ describe('VacuumMapBlock', () => {
         await screen.findByRole('img', { name: 'VACUUM_MAP_CANVAS_LABEL' });
     });
 
+    it('shows the saved map with its date and the cloud failure', async () => {
+        mockedMap.mockResolvedValue(buildVacuumMapPayload({ cloud_failure: 'subscription expired' }));
+
+        await renderLoadedBlock();
+
+        expect(screen.getByText('subscription expired')).toBeInTheDocument();
+        expect(screen.getByText(/^VACUUM_MAP_SAVED_TITLE:.*25/)).toBeInTheDocument();
+    });
+
+    it('shows no saved map notice when the map came from the cloud', async () => {
+        await renderLoadedBlock();
+
+        expect(screen.queryByText('VACUUM_MAP_SAVED_WARNING')).not.toBeInTheDocument();
+    });
+
     it('keeps showing the last map when a refresh fails', async () => {
         const { queryClient } = await renderLoadedBlock();
         mockedMap.mockRejectedValue(createServerFailure(502, 'cloud is down'));
