@@ -21,3 +21,9 @@ var GetRoomNamesQuery string
 
 //go:embed upsert_room_names.sql
 var UpsertRoomNamesQuery string
+
+//go:embed get_saved_map.sql
+var GetSavedMapQuery string
+
+//go:embed upsert_saved_map.sql
+var UpsertSavedMapQuery string

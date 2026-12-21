@@ -47,6 +47,20 @@ var errorResponseRules = []errorResponseRule{
 	{ErrInvalidRequest, http.StatusBadRequest, "ERROR_VACUUM_INVALID_REQUEST"},
 }
 
+func cloudFailureMessage(cloudFailure error) *string {
+	if cloudFailure == nil {
+		return nil
+	}
+	message := i18n.GetMessage("ERROR_VACUUM_FAILED")
+	for _, rule := range errorResponseRules {
+		if errors.Is(cloudFailure, rule.cause) {
+			message = i18n.GetMessage(rule.messageKey)
+			break
+		}
+	}
+	return &message
+}
+
 func respondWithError(c *gin.Context, failure error) {
 	for _, rule := range errorResponseRules {
 		if errors.Is(failure, rule.cause) {

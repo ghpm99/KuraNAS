@@ -62,6 +62,21 @@ func (r *Repository) UpsertRoomNamesDocument(document string) error {
 	return nil
 }
 
+func (r *Repository) GetSavedMapDocument() (string, bool, error) {
+	document, isFound, err := r.getDocument(queries.GetSavedMapQuery)
+	if err != nil {
+		return "", false, fmt.Errorf("GetSavedMapDocument: %w", err)
+	}
+	return document, isFound, nil
+}
+
+func (r *Repository) UpsertSavedMapDocument(document string) error {
+	if err := r.upsertDocument(queries.UpsertSavedMapQuery, document); err != nil {
+		return fmt.Errorf("UpsertSavedMapDocument: %w", err)
+	}
+	return nil
+}
+
 func (r *Repository) getDocument(query string) (string, bool, error) {
 	var document string
 	isFound := true

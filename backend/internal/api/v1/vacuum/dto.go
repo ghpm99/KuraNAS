@@ -96,6 +96,7 @@ type MapDto struct {
 	Dock           *PointDto          `json:"dock"`
 	ForbiddenZones []ForbiddenZoneDto `json:"forbidden_zones"`
 	ReadAt         time.Time          `json:"read_at"`
+	CloudFailure   *string            `json:"cloud_failure"`
 }
 
 type RoomDto struct {

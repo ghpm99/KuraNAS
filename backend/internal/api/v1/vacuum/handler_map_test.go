@@ -55,7 +55,7 @@ func TestGetMapFormat(t *testing.T) {
 
 	response := perform(router, http.MethodGet, "/vacuum/map", "")
 
-	assertJSONEquals(t, response, `{"map_id":9,"width":2,"height":1,"resolution":50,"origin_x":-100,"origin_y":200,"cells":"AX8=","dock":{"x":1,"y":2},"forbidden_zones":[{"vertices":[[1,2],[3,4]]}],"read_at":"2026-11-25T12:00:00Z"}`)
+	assertJSONEquals(t, response, `{"map_id":9,"width":2,"height":1,"resolution":50,"origin_x":-100,"origin_y":200,"cells":"AX8=","dock":{"x":1,"y":2},"forbidden_zones":[{"vertices":[[1,2],[3,4]]}],"read_at":"2026-11-25T12:00:00Z","cloud_failure":null}`)
 }
 
 func TestGetMapWithoutDockSerializesNull(t *testing.T) {
@@ -63,7 +63,7 @@ func TestGetMapWithoutDockSerializesNull(t *testing.T) {
 
 	response := perform(router, http.MethodGet, "/vacuum/map", "")
 
-	assertJSONEquals(t, response, `{"map_id":0,"width":0,"height":0,"resolution":0,"origin_x":0,"origin_y":0,"cells":"","dock":null,"forbidden_zones":[],"read_at":"0001-01-01T00:00:00Z"}`)
+	assertJSONEquals(t, response, `{"map_id":0,"width":0,"height":0,"resolution":0,"origin_x":0,"origin_y":0,"cells":"","dock":null,"forbidden_zones":[],"read_at":"0001-01-01T00:00:00Z","cloud_failure":null}`)
 }
 
 func TestGetRoomsFormat(t *testing.T) {

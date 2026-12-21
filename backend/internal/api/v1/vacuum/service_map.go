@@ -23,7 +23,15 @@ func (s *Service) currentMap(ctx context.Context) (mapSnapshot, error) {
 	if cached := s.cachedMap(); cached.isFreshAt(s.now()) {
 		return cached, nil
 	}
-	return s.fetchMap(ctx)
+	source, err := s.loadMapSource()
+	if err != nil {
+		return mapSnapshot{}, err
+	}
+	snapshot, err := s.readCloudMap(ctx, source)
+	if err != nil {
+		return s.savedMapAfterFailure(ctx, source.deviceID, err)
+	}
+	return snapshot, nil
 }
 
 func (s *Service) mapWithID(ctx context.Context, mapID int64) (mapSnapshot, error) {
@@ -37,29 +45,39 @@ func (s *Service) mapWithID(ctx context.Context, mapID int64) (mapSnapshot, erro
 	return snapshot, nil
 }
 
-func (s *Service) fetchMap(ctx context.Context) (mapSnapshot, error) {
+type mapSource struct {
+	credentials tuyacloud.Credentials
+	deviceID    string
+}
+
+func (s *Service) loadMapSource() (mapSource, error) {
 	cloudSettings, err := s.loadCloudSettings()
 	if err != nil {
-		return mapSnapshot{}, err
+		return mapSource{}, err
 	}
 	if !cloudSettings.isConfigured() {
-		return mapSnapshot{}, ErrCloudNotConfigured
+		return mapSource{}, ErrCloudNotConfigured
 	}
 	robotSettings, err := s.loadSettings()
 	if err != nil {
-		return mapSnapshot{}, err
+		return mapSource{}, err
 	}
 	if robotSettings.DeviceID == "" {
-		return mapSnapshot{}, ErrNotConfigured
+		return mapSource{}, ErrNotConfigured
 	}
+	return mapSource{credentials: cloudSettings.toCredentials(), deviceID: robotSettings.DeviceID}, nil
+}
 
-	layout, err := s.cloudClient.ReadMapLayout(ctx, cloudSettings.toCredentials(), robotSettings.DeviceID)
+func (s *Service) readCloudMap(ctx context.Context, source mapSource) (mapSnapshot, error) {
+	layout, err := s.cloudClient.ReadMapLayout(ctx, source.credentials, source.deviceID)
 	if err != nil {
 		return mapSnapshot{}, translateCloudError(err)
 	}
 
-	snapshot := mapSnapshot{layout: layout, readAt: s.now(), isRead: true}
+	readAt := s.now()
+	snapshot := mapSnapshot{layout: layout, readAt: readAt, checkedAt: readAt}
 	s.storeMap(snapshot)
+	s.keepSavedMap(source.deviceID, snapshot)
 	return snapshot, nil
 }
 

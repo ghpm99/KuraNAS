@@ -99,6 +99,7 @@ func TestRepositoryCloudSettingsAndRoomNamesDocuments(t *testing.T) {
 	}{
 		{"cloud settings", repository.GetCloudSettingsDocument, repository.UpsertCloudSettingsDocument, queries.GetCloudSettingsQuery, queries.UpsertCloudSettingsQuery},
 		{"room names", repository.GetRoomNamesDocument, repository.UpsertRoomNamesDocument, queries.GetRoomNamesQuery, queries.UpsertRoomNamesQuery},
+		{"saved map", repository.GetSavedMapDocument, repository.UpsertSavedMapDocument, queries.GetSavedMapQuery, queries.UpsertSavedMapQuery},
 	}
 	for _, document := range documents {
 		t.Run(document.name, func(t *testing.T) {

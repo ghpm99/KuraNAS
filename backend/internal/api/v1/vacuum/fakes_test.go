@@ -29,6 +29,11 @@ type fakeRepository struct {
 	roomDocument  string
 	isRoomFound   bool
 	roomUpsertErr error
+
+	savedMapDocument  string
+	isSavedMapFound   bool
+	savedMapGetErr    error
+	savedMapUpsertErr error
 }
 
 func (r *fakeRepository) GetCloudSettingsDocument() (string, bool, error) {
@@ -54,6 +59,19 @@ func (r *fakeRepository) UpsertRoomNamesDocument(document string) error {
 	}
 	r.roomDocument = document
 	r.isRoomFound = true
+	return nil
+}
+
+func (r *fakeRepository) GetSavedMapDocument() (string, bool, error) {
+	return r.savedMapDocument, r.isSavedMapFound, r.savedMapGetErr
+}
+
+func (r *fakeRepository) UpsertSavedMapDocument(document string) error {
+	if r.savedMapUpsertErr != nil {
+		return r.savedMapUpsertErr
+	}
+	r.savedMapDocument = document
+	r.isSavedMapFound = true
 	return nil
 }
 

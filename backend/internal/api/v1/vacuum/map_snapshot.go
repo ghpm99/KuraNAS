@@ -9,11 +9,12 @@ import (
 const mapLifetime = 30 * time.Second
 
 type mapSnapshot struct {
-	layout tuyacloud.MapLayout
-	readAt time.Time
-	isRead bool
+	layout       tuyacloud.MapLayout
+	readAt       time.Time
+	checkedAt    time.Time
+	cloudFailure error
 }
 
 func (snapshot mapSnapshot) isFreshAt(instant time.Time) bool {
-	return snapshot.isRead && instant.Sub(snapshot.readAt) < mapLifetime
+	return !snapshot.checkedAt.IsZero() && instant.Sub(snapshot.checkedAt) < mapLifetime
 }

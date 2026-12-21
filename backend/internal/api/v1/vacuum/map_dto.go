@@ -19,6 +19,7 @@ func newMapDto(snapshot mapSnapshot) MapDto {
 		Dock:           dockDto(layout.Dock),
 		ForbiddenZones: forbiddenZoneDtos(layout.ForbiddenZones),
 		ReadAt:         snapshot.readAt,
+		CloudFailure:   cloudFailureMessage(snapshot.cloudFailure),
 	}
 }
 

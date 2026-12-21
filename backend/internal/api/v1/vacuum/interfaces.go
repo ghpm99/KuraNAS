@@ -14,6 +14,8 @@ type RepositoryInterface interface {
 	UpsertCloudSettingsDocument(document string) error
 	GetRoomNamesDocument() (document string, isFound bool, err error)
 	UpsertRoomNamesDocument(document string) error
+	GetSavedMapDocument() (document string, isFound bool, err error)
+	UpsertSavedMapDocument(document string) error
 }
 
 type CloudMapClient interface {

@@ -76,6 +76,10 @@ func (s *Service) TestCloudConnection(ctx context.Context) error {
 	s.mapMutex.Lock()
 	defer s.mapMutex.Unlock()
 
-	_, err := s.fetchMap(ctx)
+	source, err := s.loadMapSource()
+	if err != nil {
+		return err
+	}
+	_, err = s.readCloudMap(ctx, source)
 	return err
 }
