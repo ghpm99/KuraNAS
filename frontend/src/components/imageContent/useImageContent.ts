@@ -303,6 +303,7 @@ export const useImageContent = () => {
     return {
         view,
         viewMode,
+        isContentSearchEnabled: settings.ai.image_classification,
         title,
         summary,
         groups,

@@ -67,4 +67,21 @@ describe('ImageToolbar', () => {
         );
         expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
     });
+
+    it('tells that only names are searched while the AI analysis is off', () => {
+        renderWithoutBackend(
+            <ImageToolbar
+                title="Library"
+                summary=""
+                search=""
+                isSearchVisible
+                isContentSearchEnabled={false}
+                onSearchChange={jest.fn()}
+            />
+        );
+
+        expect(
+            screen.getByRole('searchbox', { name: 'IMAGES_SEARCH_PLACEHOLDER_NAME_ONLY' })
+        ).toBeInTheDocument();
+    });
 });

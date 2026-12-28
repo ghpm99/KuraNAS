@@ -9,6 +9,7 @@ type ImageToolbarProps = {
     summary: string;
     search: string;
     isSearchVisible: boolean;
+    isContentSearchEnabled?: boolean;
     onSearchChange: (value: string) => void;
 };
 
@@ -17,10 +18,14 @@ export default function ImageToolbar({
     summary,
     search,
     isSearchVisible,
+    isContentSearchEnabled = true,
     onSearchChange,
 }: ImageToolbarProps) {
     const { t } = useI18n();
     const navigate = useNavigate();
+    const searchPlaceholder = t(
+        isContentSearchEnabled ? 'IMAGES_SEARCH_PLACEHOLDER' : 'IMAGES_SEARCH_PLACEHOLDER_NAME_ONLY'
+    );
 
     return (
         <div className={styles.toolbar}>
@@ -43,8 +48,8 @@ export default function ImageToolbar({
                         type="search"
                         value={search}
                         onChange={(event) => onSearchChange(event.target.value)}
-                        placeholder={t('IMAGES_SEARCH_PLACEHOLDER')}
-                        aria-label={t('IMAGES_SEARCH_PLACEHOLDER')}
+                        placeholder={searchPlaceholder}
+                        aria-label={searchPlaceholder}
                     />
                 </label>
             )}

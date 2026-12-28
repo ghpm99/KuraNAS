@@ -36,6 +36,7 @@ export default function ImageContent() {
     const {
         view,
         viewMode,
+        isContentSearchEnabled,
         title,
         summary,
         groups,
@@ -87,6 +88,7 @@ export default function ImageContent() {
                 summary={summary}
                 search={typedNameQuery}
                 isSearchVisible={!isAlbumPicker}
+                isContentSearchEnabled={isContentSearchEnabled}
                 onSearchChange={setTypedNameQuery}
             />
             {!isAlbumPicker && (
