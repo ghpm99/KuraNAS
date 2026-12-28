@@ -296,6 +296,9 @@ var AddAssistantConversationProviderSessionQuery string
 //go:embed queries/0095_create_auto_shutdown_run_table.sql
 var CreateAutoShutdownRunTableQuery string
 
+//go:embed queries/0097_create_system_monitor_tables.sql
+var CreateSystemMonitorTablesQuery string
+
 func defaultMigrationFunc(query string) func(tx *sql.Tx) error {
 	return func(tx *sql.Tx) error {
 		_, err := tx.Exec(query)
@@ -711,6 +714,11 @@ func aiUsageMigrationList() {
 func vaultMigrationList() {
 	addMigration("0092_create_vault_tables",
 		defaultMigrationFunc(CreateVaultTablesQuery))
+}
+
+func systemMonitorMigrationList() {
+	addMigration("0097_create_system_monitor_tables",
+		defaultMigrationFunc(CreateSystemMonitorTablesQuery))
 }
 
 func photoDateMigrationList() {

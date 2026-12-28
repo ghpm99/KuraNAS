@@ -111,6 +111,7 @@ func initMigrationList() {
 	claudeCLIProviderMigrationList()
 	autoShutdownMigrationList()
 	photoDateMigrationList()
+	systemMonitorMigrationList()
 }
 
 // migrationRunLockKey identifies the advisory lock that serializes migration
