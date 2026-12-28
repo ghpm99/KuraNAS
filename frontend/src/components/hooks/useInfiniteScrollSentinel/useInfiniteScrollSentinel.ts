@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { findScrollContainer } from '@/shared/scroll/findScrollContainer';
 
 interface UseInfiniteScrollSentinelOptions {
     hasNextPage: boolean;
@@ -36,7 +37,7 @@ export function useInfiniteScrollSentinel({
                     fetchNextPage();
                 }
             },
-            { rootMargin }
+            { root: findScrollContainer(sentinelElement), rootMargin }
         );
         observer.observe(sentinelElement);
         return () => observer.disconnect();

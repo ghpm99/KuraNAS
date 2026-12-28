@@ -6,6 +6,7 @@ interface LoadMoreSentinelProps {
     hasNextPage?: boolean;
     isFetchingNextPage?: boolean;
     fetchNextPage?: () => void;
+    loadAheadMargin?: string;
 }
 
 const doNothing = () => undefined;
@@ -14,12 +15,14 @@ const LoadMoreSentinel = ({
     hasNextPage = false,
     isFetchingNextPage = false,
     fetchNextPage = doNothing,
+    loadAheadMargin,
 }: LoadMoreSentinelProps) => {
     const { t } = useI18n();
     const { sentinelRef, loadMore } = useInfiniteScrollSentinel({
         hasNextPage,
         isFetchingNextPage,
         fetchNextPage,
+        rootMargin: loadAheadMargin,
     });
 
     if (!hasNextPage) {
