@@ -30,6 +30,8 @@ const (
 	NotificationScreenUpdate       NotificationScreenID = "update"
 	NotificationScreenAutoShutdown NotificationScreenID = "auto_shutdown"
 	NotificationScreenYtdlp        NotificationScreenID = "ytdlp"
+
+	NotificationScreenSystemMonitor NotificationScreenID = "system_monitor"
 )
 
 var entityTargetTypes = map[NotificationTargetType]bool{
@@ -50,6 +52,8 @@ var screenIDs = map[NotificationScreenID]bool{
 	NotificationScreenUpdate:       true,
 	NotificationScreenAutoShutdown: true,
 	NotificationScreenYtdlp:        true,
+
+	NotificationScreenSystemMonitor: true,
 }
 
 // NotificationTarget is where a notification leads the user. It can only be
