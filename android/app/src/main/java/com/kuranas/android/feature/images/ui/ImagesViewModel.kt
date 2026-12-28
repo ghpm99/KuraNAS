@@ -20,6 +20,7 @@ data class ImagesUiState(
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
+    val hasLoadMoreFailed: Boolean = false,
     val images: List<ImageLibraryItemDto> = emptyList(),
     val nextCursor: String = "",
     val hasMore: Boolean = false,
@@ -57,19 +58,37 @@ class ImagesViewModel @Inject constructor(
         )
     }
 
+    fun revalidate() {
+        val current = _state.value
+        if (current.images.isEmpty()) {
+            refresh()
+            return
+        }
+        if (current.isLoading || current.isRefreshing || current.isLoadingMore) return
+
+        pageLoadJob = viewModelScope.launch {
+            val result = repository.getImagesPage(cursor = null)
+            if (result is AppResult.Success) {
+                starStore.record(result.data.items.associate { it.id to it.starred })
+                _state.update { it.withRevalidatedStart(result.data) }
+            }
+        }
+    }
+
     fun loadMore() {
         val current = _state.value
         val isBusy = current.isLoading || current.isRefreshing || current.isLoadingMore
         if (!current.hasMore || isBusy) return
 
-        _state.update { it.copy(isLoadingMore = true) }
+        pageLoadJob?.cancel()
+        _state.update { it.copy(isLoadingMore = true, hasLoadMoreFailed = false) }
         pageLoadJob = viewModelScope.launch {
             when (val result = repository.getImagesPage(current.nextCursor)) {
                 is AppResult.Success -> {
                     starStore.record(result.data.items.associate { it.id to it.starred })
                     _state.update { it.withAppendedPage(result.data) }
                 }
-                is AppResult.Error -> _state.update { it.copy(isLoadingMore = false) }
+                is AppResult.Error -> _state.update { it.copy(isLoadingMore = false, hasLoadMoreFailed = true) }
             }
         }
     }
@@ -98,10 +117,19 @@ class ImagesViewModel @Inject constructor(
     private fun ImagesUiState.withFirstPage(page: ImageLibraryPageDto) = copy(
         isLoading = false,
         isRefreshing = false,
+        hasLoadMoreFailed = false,
         images = page.items,
         nextCursor = page.nextCursor,
         hasMore = page.hasNext && page.nextCursor.isNotEmpty(),
     )
+
+    private fun ImagesUiState.withRevalidatedStart(page: ImageLibraryPageDto): ImagesUiState {
+        val lastFreshIndex = images.indexOfFirst { it.fileId == page.items.lastOrNull()?.fileId }
+        if (lastFreshIndex < 0) return withFirstPage(page)
+        val imagesAfterFreshPage = images.drop(lastFreshIndex + 1)
+        if (imagesAfterFreshPage.isEmpty()) return withFirstPage(page)
+        return copy(images = (page.items + imagesAfterFreshPage).distinctBy { it.fileId })
+    }
 
     private fun ImagesUiState.withAppendedPage(page: ImageLibraryPageDto) = copy(
         isLoadingMore = false,

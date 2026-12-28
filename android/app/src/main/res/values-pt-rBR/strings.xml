@@ -283,6 +283,8 @@
     </plurals>
 
     <!-- Images -->
+    <string name="images_day_unknown">Sem data</string>
+    <string name="images_load_more_failed">Não foi possível carregar mais fotos</string>
     <string name="images_empty">Nenhuma imagem encontrada</string>
 
     <!-- Notifications -->

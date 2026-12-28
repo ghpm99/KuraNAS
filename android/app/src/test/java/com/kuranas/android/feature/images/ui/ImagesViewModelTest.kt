@@ -141,10 +141,12 @@ class ImagesViewModelTest {
         assertNull(failedState.error)
         assertFalse(failedState.isLoadingMore)
         assertTrue(failedState.hasMore)
+        assertTrue(failedState.hasLoadMoreFailed)
 
         coEvery { repository.getImagesPage("cursor-1") } returns AppResult.Success(page("", 0))
         viewModel.loadMore()
         assertEquals(3, viewModel.state.value.images.size)
+        assertFalse(viewModel.state.value.hasLoadMoreFailed)
     }
 
     @Test
@@ -189,5 +191,44 @@ class ImagesViewModelTest {
         stalePage.complete(AppResult.Success(page("", 7)))
 
         assertEquals(listOf("9"), viewModel.state.value.images.map { it.id })
+    }
+
+    @Test
+    fun `revalidate shows new images without losing the pages already loaded`() {
+        givenFirstPage(page("cursor-1", 4, 3))
+        coEvery { repository.getImagesPage("cursor-1") } returns AppResult.Success(page("cursor-2", 2, 1))
+        val viewModel = ImagesViewModel(repository, FileStarStore())
+        viewModel.loadMore()
+
+        givenFirstPage(page("cursor-9", 5, 4))
+        viewModel.revalidate()
+
+        val state = viewModel.state.value
+        assertEquals(listOf("5", "4", "3", "2", "1"), state.images.map { it.id })
+        assertEquals("cursor-2", state.nextCursor)
+    }
+
+    @Test
+    fun `revalidate restarts the list when nothing loaded is still at its start`() {
+        givenFirstPage(page("cursor-1", 2, 1))
+        val viewModel = ImagesViewModel(repository, FileStarStore())
+
+        givenFirstPage(page("cursor-9", 9, 8))
+        viewModel.revalidate()
+
+        assertEquals(listOf("9", "8"), viewModel.state.value.images.map { it.id })
+        assertEquals("cursor-9", viewModel.state.value.nextCursor)
+    }
+
+    @Test
+    fun `revalidate failure keeps the loaded images`() {
+        givenFirstPage(page("cursor-1", 2, 1))
+        val viewModel = ImagesViewModel(repository, FileStarStore())
+
+        coEvery { repository.getImagesPage(null) } returns AppResult.Error("offline")
+        viewModel.revalidate()
+
+        assertEquals(listOf("2", "1"), viewModel.state.value.images.map { it.id })
+        assertNull(viewModel.state.value.error)
     }
 }

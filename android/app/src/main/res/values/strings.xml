@@ -285,6 +285,8 @@
     </plurals>
 
     <!-- Images -->
+    <string name="images_day_unknown">No date</string>
+    <string name="images_load_more_failed">Could not load more photos</string>
     <string name="images_empty">No images found</string>
 
     <!-- Notifications -->

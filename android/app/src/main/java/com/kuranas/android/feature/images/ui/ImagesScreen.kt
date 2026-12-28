@@ -9,6 +9,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
@@ -49,6 +51,10 @@ import com.kuranas.android.core.ui.components.EmptyView
 import com.kuranas.android.core.ui.components.ErrorView
 import com.kuranas.android.core.ui.components.KNHeader
 import com.kuranas.android.core.ui.components.LoadingView
+import com.kuranas.android.feature.images.data.ImageLibraryItemDto
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 private const val PREFETCH_DISTANCE_ITEMS = 24
 
@@ -62,6 +68,7 @@ fun ImagesScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val starredById by viewModel.starredById.collectAsStateWithLifecycle()
 
+    val dayGroups = remember(state.images) { groupImagesByDay(state.images) }
     val gridState = rememberLazyGridState()
     val isNearEnd by remember {
         derivedStateOf {
@@ -75,10 +82,13 @@ fun ImagesScreen(
 
     var firstResume by rememberSaveable { mutableStateOf(true) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        if (firstResume) firstResume = false else viewModel.refresh()
+        if (firstResume) firstResume = false else viewModel.revalidate()
     }
 
-    ReconnectionRefresh(viewModel::refresh)
+    ReconnectionRefresh {
+        viewModel.revalidate()
+        if (state.hasLoadMoreFailed) viewModel.loadMore()
+    }
 
     Column(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         KNHeader(title = stringResource(R.string.nav_images), onSearchClick = onOpenSearch)
@@ -98,27 +108,17 @@ fun ImagesScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    items(state.images, key = { it.id }) { image ->
-                        Box(
-                            modifier = Modifier
-                                .aspectRatio(1f)
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable { onOpenImage(image.id) },
-                        ) {
-                            AsyncImage(
-                                model = viewModel.thumbnailUrl(image.id),
-                                contentDescription = image.name,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
+                    dayGroups.forEach { dayGroup ->
+                        item(key = "day-${dayGroup.day}", span = { GridItemSpan(maxLineSpan) }) {
+                            ImageDayHeader(dayGroup.day)
+                        }
+                        items(dayGroup.images, key = { it.id }) { image ->
+                            ImageTile(
+                                image = image,
+                                thumbnailUrl = viewModel.thumbnailUrl(image.id),
+                                isStarred = starredById[image.id] ?: image.starred,
+                                onOpen = { onOpenImage(image.id) },
                             )
-                            if (starredById[image.id] ?: image.starred) {
-                                Icon(
-                                    imageVector = Icons.Default.Star,
-                                    contentDescription = stringResource(R.string.images_starred_indicator),
-                                    tint = MaterialTheme.colorScheme.secondary,
-                                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(16.dp),
-                                )
-                            }
                         }
                     }
                     if (state.isLoadingMore) {
@@ -128,8 +128,69 @@ fun ImagesScreen(
                             )
                         }
                     }
+                    if (state.hasLoadMoreFailed) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            LoadMoreRetry(onRetry = viewModel::loadMore)
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ImageDayHeader(day: LocalDate?) {
+    val dayFormatter = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG) }
+    Text(
+        text = day?.format(dayFormatter) ?: stringResource(R.string.images_day_unknown),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
+    )
+}
+
+@Composable
+private fun ImageTile(
+    image: ImageLibraryItemDto,
+    thumbnailUrl: String,
+    isStarred: Boolean,
+    onOpen: () -> Unit,
+) {
+    Box(
+        modifier = Modifier
+            .aspectRatio(1f)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onOpen),
+    ) {
+        AsyncImage(
+            model = thumbnailUrl,
+            contentDescription = image.name,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+        )
+        if (isStarred) {
+            Icon(
+                imageVector = Icons.Default.Star,
+                contentDescription = stringResource(R.string.images_starred_indicator),
+                tint = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(16.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun LoadMoreRetry(onRetry: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.images_load_more_failed),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TextButton(onClick = onRetry) { Text(stringResource(R.string.action_retry)) }
     }
 }

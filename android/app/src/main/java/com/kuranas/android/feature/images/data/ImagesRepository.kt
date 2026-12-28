@@ -11,6 +11,8 @@ import retrofit2.Retrofit
 import javax.inject.Inject
 import javax.inject.Singleton
 
+private const val INDEXED_THUMBNAIL_SIZE = 400
+
 class ImagesRepository @Inject constructor(
     private val api: ImageLibraryApi,
     private val serverStore: ServerStore,
@@ -21,7 +23,7 @@ class ImagesRepository @Inject constructor(
 
     suspend fun getThumbnailUrl(id: String): String {
         val base = serverStore.serverUrl.first() ?: ""
-        return "$base/api/v1/files/thumbnail/$id"
+        return "$base/api/v1/files/thumbnail/$id?width=$INDEXED_THUMBNAIL_SIZE&height=$INDEXED_THUMBNAIL_SIZE"
     }
 
     suspend fun getBlobUrl(id: String): String {
