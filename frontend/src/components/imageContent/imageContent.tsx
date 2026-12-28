@@ -13,6 +13,7 @@ import ImageSelectionToolbar from './components/ImageSelectionToolbar';
 import ImageToolbar from './components/ImageToolbar';
 import ImageViewerModal from './components/ImageViewerModal';
 import { useImageContent, type ImageEmptyKind } from './useImageContent';
+import { useVisibleMonthKey } from './useVisibleMonthKey';
 import styles from './ImageContent.module.css';
 
 const emptyStateKeys: Record<ImageEmptyKind, { titleKey: string; descriptionKey: string }> = {
@@ -75,6 +76,7 @@ export default function ImageContent() {
     const isFolderSection = view.section === 'folders';
     const hasScrubber = viewMode === 'grid' && view.isKeyset && timeline.length > 0;
     const emptyKeys = emptyStateKeys[emptyKind];
+    const { galleryRef, visibleMonthKey } = useVisibleMonthKey(groups);
 
     return (
         <div className={styles.content}>
@@ -180,10 +182,11 @@ export default function ImageContent() {
                             <ImageDateScrubber
                                 buckets={timeline}
                                 onSelectMonth={controls.jumpToMonth}
+                                visibleMonthKey={visibleMonthKey}
                             />
                         </div>
                     )}
-                    <div className={styles.galleryMain}>
+                    <div className={styles.galleryMain} ref={galleryRef}>
                         {selection.hasSelection && (
                             <ImageSelectionToolbar
                                 selection={selection}

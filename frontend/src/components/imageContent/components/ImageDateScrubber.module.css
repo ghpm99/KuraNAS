@@ -3,6 +3,7 @@
     top: 16px;
     align-self: flex-start;
     flex: 0 0 auto;
+    z-index: 4;
 }
 
 .yearList,
@@ -31,6 +32,13 @@
     text-align: right;
 }
 
+.visibleMonth {
+    display: block;
+    color: var(--app-color-primary);
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
 .yearButton:hover,
 .yearButtonActive {
     background: rgba(var(--app-color-primary-rgb), 0.15);
@@ -48,17 +56,18 @@
     position: absolute;
     right: 100%;
     top: 0;
+    width: max-content;
     margin-right: 8px;
     padding: 8px;
     border: 1px solid var(--app-color-border-strong);
     border-radius: 12px;
     background: var(--app-color-surface-2);
-    z-index: 2;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
 .monthList {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(72px, 1fr));
     gap: 4px;
 }
 
@@ -78,8 +87,19 @@
     text-transform: uppercase;
 }
 
-.monthButton:hover {
+.monthButton:hover,
+.monthButtonVisible {
     border-color: var(--app-color-primary);
+}
+
+.monthButtonVisible {
+    background: rgba(var(--app-color-primary-rgb), 0.15);
+}
+
+.monthCount {
+    display: block;
+    color: var(--app-color-text-muted);
+    font-size: 0.72rem;
 }
 
 .openSheetButton {

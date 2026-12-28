@@ -94,4 +94,30 @@ describe('ImageDateScrubber', () => {
         fireEvent.click(yearButton);
         expect(yearButton).toHaveAttribute('aria-expanded', 'false');
     });
+
+    it('shows how many photos each month has and marks the month on screen', () => {
+        mockMatchMedia(true);
+        renderWithoutBackend(
+            <ImageDateScrubber
+                buckets={buckets}
+                onSelectMonth={jest.fn()}
+                visibleMonthKey="2026-1"
+            />
+        );
+
+        const visibleYearButton = screen.getByRole('button', { name: /^2026/ });
+        expect(visibleYearButton.querySelector('[aria-current="date"]')).not.toBeNull();
+        expect(
+            screen.getByRole('button', { name: '2024' }).querySelector('[aria-current="date"]')
+        ).toBeNull();
+
+        fireEvent.click(visibleYearButton);
+        const [marchButton, januaryButton] = screen.getAllByRole('button', {
+            name: 'IMAGES_SCRUBBER_MONTH_ARIA',
+        });
+        expect(marchButton).toHaveTextContent('5');
+        expect(marchButton).not.toHaveAttribute('aria-current');
+        expect(januaryButton).toHaveTextContent('2');
+        expect(januaryButton).toHaveAttribute('aria-current', 'date');
+    });
 });

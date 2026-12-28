@@ -100,7 +100,7 @@ export default function ImageGroupsGrid({
     return (
         <div className={`${styles.sections} ${hasSelection ? styles.selectionActive : ''}`}>
             {groups.map((group) => (
-                <section key={group.key} className={styles.group}>
+                <section key={group.key} className={styles.group} data-month-key={group.key}>
                     {group.label && (
                         <header className={styles.groupHeader}>
                             {selection && (
