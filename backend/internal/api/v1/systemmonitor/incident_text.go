@@ -22,7 +22,16 @@ func durationText(duration time.Duration) string {
 	}
 }
 
+var ongoingTitleKeys = map[IncidentKind]string{
+	KindLinkDown:        "SYSTEM_MONITOR_ONGOING_LINK_DOWN",
+	KindNetworkIsolated: "SYSTEM_MONITOR_ONGOING_NETWORK_ISOLATED",
+	KindVolumeMissing:   "SYSTEM_MONITOR_ONGOING_VOLUME_MISSING",
+}
+
 func incidentTitle(incident Incident, now time.Time) string {
+	if ongoingKey, canBeOngoing := ongoingTitleKeys[incident.Kind]; canBeOngoing && incident.EndedAt == nil {
+		return i18n.Translate(ongoingKey, incident.Component)
+	}
 	lasting := durationText(incident.durationAt(now))
 	switch incident.Kind {
 	case KindFreeze:

@@ -147,6 +147,18 @@ func TestDurationText(t *testing.T) {
 	}
 }
 
+func TestOngoingIncidentTitleDoesNotClaimADuration(t *testing.T) {
+	ongoing := Incident{Kind: KindVolumeMissing, Component: "Fotos", StartedAt: testEpoch}
+	if title := incidentTitle(ongoing, testEpoch); title != "SYSTEM_MONITOR_ONGOING_VOLUME_MISSING" {
+		t.Fatalf("got %q", title)
+	}
+	endedAt := testEpoch.Add(time.Minute)
+	ongoing.EndedAt = &endedAt
+	if title := incidentTitle(ongoing, testEpoch); title != "SYSTEM_MONITOR_INCIDENT_VOLUME_MISSING" {
+		t.Fatalf("got %q", title)
+	}
+}
+
 func TestEveryKindHasTitleLabelAndSeverity(t *testing.T) {
 	for kind := range severityByKind {
 		incident := toIncidentDto(Incident{Kind: kind, Component: "eth0", StartedAt: testEpoch}, testEpoch)
