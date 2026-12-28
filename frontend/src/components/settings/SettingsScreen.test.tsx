@@ -77,6 +77,10 @@ jest.mock('./AutoShutdownSettingsSection', () => ({
     __esModule: true,
     default: () => <div>Auto Shutdown Section</div>,
 }));
+jest.mock('./SystemMonitorSettingsSection', () => ({
+    __esModule: true,
+    default: () => null,
+}));
 jest.mock('./VacuumSettingsSection', () => ({
     __esModule: true,
     default: () => <div>Vacuum Section</div>,

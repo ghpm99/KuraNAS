@@ -14,6 +14,7 @@ jest.mock('./WebDAVSettingsSection', () => ({ __esModule: true, default: () => n
 jest.mock('./AIProvidersSettingsSection', () => ({ __esModule: true, default: () => null }));
 jest.mock('./ImageClassificationBackfill', () => ({ __esModule: true, default: () => null }));
 jest.mock('./AutoShutdownSettingsSection', () => ({ __esModule: true, default: () => null }));
+jest.mock('./SystemMonitorSettingsSection', () => ({ __esModule: true, default: () => null }));
 jest.mock('./BackupSettingsSection', () => ({ __esModule: true, default: () => null }));
 jest.mock('./EmailSettingsSection', () => ({ __esModule: true, default: () => null }));
 jest.mock('./LibrarySettingsSection', () => ({ __esModule: true, default: () => null }));

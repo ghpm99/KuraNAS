@@ -6,6 +6,7 @@ const settingsSectionByScreenId: Readonly<Record<string, string>> = {
     tiering: 'tiering',
     indexing: 'indexing',
     auto_shutdown: 'auto-shutdown',
+    system_monitor: 'system-monitor',
     ytdlp: 'yt-dlp',
     trash: 'trash',
     update: 'update',

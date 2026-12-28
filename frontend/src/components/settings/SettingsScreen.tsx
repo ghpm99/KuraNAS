@@ -24,6 +24,7 @@ import EmailSettingsSection from './EmailSettingsSection';
 import IndexingSettingsSection from './IndexingSettingsSection';
 import LibrarySettingsSection from './LibrarySettingsSection';
 import WatchFoldersSettingsSection from './WatchFoldersSettingsSection';
+import SystemMonitorSettingsSection from './SystemMonitorSettingsSection';
 import StorageRootsSettingsSection from './StorageRootsSettingsSection';
 import TieringSettingsSection from './TieringSettingsSection';
 import VacuumCloudSettingsSection from './VacuumCloudSettingsSection';
@@ -477,6 +478,8 @@ const SettingsScreen = () => {
                 </SettingsGroupSection>
             </>
         ),
+
+        'system-monitor': <SystemMonitorSettingsSection className={styles.panel} />,
 
         trash: <TrashSettingsSection className={styles.panel} />,
 

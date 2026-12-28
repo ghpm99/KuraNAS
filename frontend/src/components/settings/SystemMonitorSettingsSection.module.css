@@ -1,0 +1,105 @@
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-spacing-4);
+    min-width: 0;
+}
+
+.header,
+.details {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--app-spacing-2);
+}
+
+.title {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+}
+
+.muted {
+    margin: 0;
+    color: var(--app-color-text-secondary);
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+}
+
+.text {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.components,
+.incidents,
+.evidence {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-spacing-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.component {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--app-spacing-3);
+}
+
+.summary,
+.chips {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--app-spacing-2);
+}
+
+.filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: var(--app-spacing-3);
+}
+
+.incidentsViewport {
+    max-height: 32rem;
+    overflow-y: auto;
+}
+
+.incident {
+    border: 1px solid var(--app-color-border-subtle);
+    border-radius: var(--app-radius-lg);
+}
+
+.details {
+    padding: 0 var(--app-spacing-3) var(--app-spacing-3);
+}
+
+.incidentButton {
+    display: flex;
+    flex-direction: column;
+    gap: var(--app-spacing-2);
+    width: 100%;
+    padding: var(--app-spacing-3);
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.incidentTitle {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.original {
+    max-width: 100%;
+    margin: var(--app-spacing-2) 0 0;
+    font-size: 0.8rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

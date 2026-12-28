@@ -138,6 +138,13 @@ export const settingsSections = [
         searchKeywordsKey: 'SETTINGS_SEARCH_KEYWORDS_AUTO_SHUTDOWN',
     },
     {
+        id: 'system-monitor',
+        group: 'system',
+        labelKey: 'SETTINGS_SYSTEM_MONITOR_TITLE',
+        descriptionKey: 'SETTINGS_SYSTEM_MONITOR_DESCRIPTION',
+        searchKeywordsKey: 'SETTINGS_SEARCH_KEYWORDS_SYSTEM_MONITOR',
+    },
+    {
         id: 'update',
         group: 'system',
         labelKey: 'ABOUT_SECTION_UPDATE_TITLE',
