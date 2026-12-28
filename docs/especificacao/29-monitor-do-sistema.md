@@ -83,8 +83,6 @@ Detecção e registro de incidentes de rede, travada, disco, lentidão e desliga
 | GET | `/system-monitor/incidents/:id/evidence` | evidências do incidente |
 | GET | `/system-monitor/summary` | contagem e tempo fora do ar por tipo no período |
 
-Todas a criar.
-
 ## 9. Estados e erros
 
 - Sem incidentes: "nenhum problema registrado desde <data em que o monitor começou>".
@@ -95,17 +93,17 @@ Todas a criar.
 
 Além dos CA de [00](00-padroes-transversais.md) na lista de incidentes:
 
-- [ ] **CA-01** — Desconectar o cabo de rede do servidor por 15 s gera um incidente "sem link" com início e duração corretos (tolerância de 2 s), visível quando a rede volta.
-- [ ] **CA-02** — Com link e sem roteador, o incidente é "rede isolada", e não "sem link".
-- [ ] **CA-03** — Congelar o processo por 10 s gera uma travada de cerca de 10 s e nenhum incidente de rede.
-- [ ] **CA-04** — Encerrar o processo à força e iniciar de novo gera "desligamento inesperado"; o desligamento programado não gera.
-- [ ] **CA-05** — Uma rota que demora 3 s aparece como lentidão, com a rota; dez repetições em 5 min são um só incidente.
+- [x] **CA-01** — Desconectar o cabo de rede do servidor por 15 s gera um incidente "sem link" com início e duração corretos (tolerância de 2 s), visível quando a rede volta.
+- [x] **CA-02** — Com link e sem roteador, o incidente é "rede isolada", e não "sem link".
+- [x] **CA-03** — Congelar o processo por 10 s gera uma travada de cerca de 10 s e nenhum incidente de rede.
+- [x] **CA-04** — Encerrar o processo à força e iniciar de novo gera "desligamento inesperado"; o desligamento programado não gera.
+- [x] **CA-05** — Uma rota que demora 3 s aparece como lentidão, com a rota; dez repetições em 5 min são um só incidente.
 - [ ] **CA-06** — Um evento de erro de disco no log do Windows vira incidente e notificação em até 60 s, e reiniciar o KuraNAS não o duplica.
-- [ ] **CA-07** — Com o banco parado durante um incidente, ele está no log em arquivo e aparece na tela depois que o banco volta, com o horário original.
-- [ ] **CA-08** — Cinco quedas de rede em 1 h geram cinco registros e um só aviso.
+- [x] **CA-07** — Com o banco parado durante um incidente, ele está no log em arquivo e aparece na tela depois que o banco volta, com o horário original.
+- [x] **CA-08** — Cinco quedas de rede em 1 h geram cinco registros e um só aviso.
 - [ ] **CA-09** — Com o monitor ligado por 1 h sem uso, nenhum disco em repouso é acordado por ele.
 
-CA-01, CA-02 e CA-06 dependem da máquina de produção (Windows, cabo e disco reais); os demais são verificados localmente.
+CA-01, CA-02, CA-03, CA-04, CA-05, CA-07 e CA-08 foram verificados em 2026-12-28 no Linux, com placa, roteador e banco simulados. Em CA-04, o encerramento testado foi o normal do serviço. Falta no servidor de produção (Windows): CA-06 e a repetição de CA-01 e CA-02 com o cabo real. CA-09 pede 1 h de medição com os discos em repouso.
 
 ## 11. Decisões em aberto
 

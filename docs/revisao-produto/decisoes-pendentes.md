@@ -8,6 +8,10 @@ Ids estáveis: `NN-Dx` (item NN, decisão x), `NN-X-Dx` (item 16, grupo X) e `P-
 
 - **06-D58.1** — Autoplay do próximo vídeo: setting do servidor (`players.autoplay_next_video`) ou toggle local do cartão? Hoje o servidor só dá o valor inicial. Provisório: valor do servidor como inicial, toggle local por cima.
 
+## Imagens (04)
+
+- **32-D1** — Ligar a análise de fotos por IA: com o modelo atual (`gemma4:cloud`) as fotos saem da rede; a alternativa é um modelo local, mais lento. Provisório: desligada, busca só por nome.
+
 ## Favoritos (07)
 
 - **07-D24** — `prioritize_favorites` (campo só no Android, sem backend; `PriorityFavoritesStrategy` não lê estrela): remover a flag e renomear a estratégia, ou implementar peso de favoritos nas playlists de vídeo. Provisório: como está.
