@@ -16,6 +16,8 @@ import { useImageContent, type ImageEmptyKind } from './useImageContent';
 import { useVisibleMonthKey } from './useVisibleMonthKey';
 import styles from './ImageContent.module.css';
 
+const GALLERY_LOAD_AHEAD_MARGIN = '1500px';
+
 const emptyStateKeys: Record<ImageEmptyKind, { titleKey: string; descriptionKey: string }> = {
     library: { titleKey: 'IMAGES_EMPTY_TITLE', descriptionKey: 'IMAGES_EMPTY_DESC' },
     filtered: {
@@ -215,6 +217,7 @@ export default function ImageContent() {
                     hasNextPage={hasNextPage && !hasLoadError}
                     isFetchingNextPage={isFetchingNextPage}
                     fetchNextPage={loadNextPage}
+                    loadAheadMargin={GALLERY_LOAD_AHEAD_MARGIN}
                 />
             )}
             {!hasNextPage && !isAlbumPicker && groups.length + folderCards.length > 0 && (

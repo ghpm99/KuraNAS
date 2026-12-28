@@ -47,7 +47,13 @@ class FakeIntersectionObserver {
     constructor(private readonly callback: (entries: { isIntersecting: boolean }[]) => void) {
         FakeIntersectionObserver.instances.push(this);
     }
-    observe = jest.fn();
+    observedElement: Element | null = null;
+    observe = (element: Element) => {
+        this.observedElement = element;
+        if (element.matches('[data-image-grid]')) {
+            this.trigger();
+        }
+    };
     unobserve = jest.fn();
     disconnect = () => {
         this.isDisconnected = true;
@@ -57,7 +63,8 @@ class FakeIntersectionObserver {
 
 const scrollToSentinel = () => {
     const liveObservers = FakeIntersectionObserver.instances.filter(
-        (observer) => !observer.isDisconnected
+        (observer) =>
+            !observer.isDisconnected && !observer.observedElement?.matches('[data-image-grid]')
     );
     act(() => liveObservers[liveObservers.length - 1]!.trigger());
 };

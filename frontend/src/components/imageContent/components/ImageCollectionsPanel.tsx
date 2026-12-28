@@ -1,10 +1,5 @@
 import useI18n from '@/components/i18n/provider/i18nContext';
-import {
-    GRID_THUMBNAIL_SIZE,
-    gridThumbnailSizes,
-    thumbnailSrcSet,
-    thumbnailUrl,
-} from '../imageThumbnailSources';
+import { GRID_THUMBNAIL_SIZE, thumbnailUrl } from '../imageThumbnailSources';
 import styles from './ImageCollectionsPanel.module.css';
 
 export type ImageCollectionCard = {
@@ -57,8 +52,6 @@ const ImageCollectionsPanel = ({
                         {card.coverImageId ? (
                             <img
                                 src={thumbnailUrl(card.coverImageId, GRID_THUMBNAIL_SIZE)}
-                                srcSet={thumbnailSrcSet(card.coverImageId, GRID_THUMBNAIL_SIZE)}
-                                sizes={gridThumbnailSizes}
                                 alt={card.title}
                                 loading="lazy"
                             />

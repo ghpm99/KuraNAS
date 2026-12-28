@@ -1,17 +1,13 @@
 import type { MouseEvent } from 'react';
-import { CalendarDays, Star } from 'lucide-react';
-import { useFormatSize } from '@/shared/hooks/useFormatSize';
+import { CalendarDays } from 'lucide-react';
 import useI18n from '@/components/i18n/provider/i18nContext';
-import {
-    GRID_THUMBNAIL_SIZE,
-    gridThumbnailSizes,
-    thumbnailSrcSet,
-    thumbnailUrl,
-} from '../imageThumbnailSources';
 import type { ImageLibraryItem } from '@/types/imageLibrary';
 import type { ImageDateGroup } from '../imageDateGroups';
 import { useLongPress } from '../useLongPress';
 import type { ImageSelection, MonthSelectionState } from '../useImageSelection';
+import { useGridColumns } from '../useGridColumns';
+import ImageCard from './ImageCard';
+import ImageRowsWindow from './ImageRowsWindow';
 import styles from '../ImageContent.module.css';
 
 type ImageGroupsGridProps = {
@@ -20,17 +16,6 @@ type ImageGroupsGridProps = {
     onToggleStar: (fileId: number, wasStarred: boolean) => void;
     selection?: ImageSelection;
 };
-
-const imageMetadataSummary = (
-    image: ImageLibraryItem,
-    formatSize: (size: number) => string
-): string => {
-    const format = image.format ? `${image.format.replace(/^\./, '')} - ` : '';
-    return `${format}${formatSize(image.size)}`;
-};
-
-const orientationClassOf = (image: ImageLibraryItem) =>
-    image.height > image.width ? styles.portrait : styles.landscape;
 
 type MonthCheckboxProps = {
     label: string;
@@ -63,7 +48,7 @@ export default function ImageGroupsGrid({
     selection,
 }: ImageGroupsGridProps) {
     const { t } = useI18n();
-    const formatSize = useFormatSize();
+    const { gridContainerRef, columnCount, columnWidth } = useGridColumns();
     const hasSelection = selection?.hasSelection ?? false;
     const loadedImages = groups.flatMap((group) => group.items);
     const { startLongPress, cancelLongPress, consumeFiredLongPress } = useLongPress(
@@ -97,9 +82,26 @@ export default function ImageGroupsGrid({
         selection?.toggle(image);
     };
 
+    const renderCard = (image: ImageLibraryItem) => (
+        <ImageCard
+            key={image.file_id}
+            image={image}
+            isSelected={selection?.isSelected(image.file_id) ?? false}
+            isSelectable={selection !== undefined}
+            onClick={(event) => handleImageClick(event, image)}
+            onCheckboxClick={(event) => handleCheckboxClick(event, image)}
+            onPressStart={(event) => startLongPress(event, image)}
+            onPressEnd={cancelLongPress}
+            onToggleStar={() => onToggleStar(image.file_id, image.starred)}
+        />
+    );
+
     return (
-        <div className={`${styles.sections} ${hasSelection ? styles.selectionActive : ''}`}>
-            {groups.map((group) => (
+        <div
+            ref={gridContainerRef}
+            className={`${styles.sections} ${hasSelection ? styles.selectionActive : ''}`}
+        >
+            {groups.map((group, groupIndex) => (
                 <section key={group.key} className={styles.group} data-month-key={group.key}>
                     {group.label && (
                         <header className={styles.groupHeader}>
@@ -119,76 +121,13 @@ export default function ImageGroupsGrid({
                             </span>
                         </header>
                     )}
-                    <div className={styles.grid}>
-                        {group.items.map((item) => (
-                            <div
-                                key={item.file_id}
-                                className={`${styles.photoCard} ${orientationClassOf(item)} ${
-                                    selection?.isSelected(item.file_id)
-                                        ? styles.photoCardSelected
-                                        : ''
-                                }`}
-                            >
-                                <button
-                                    type="button"
-                                    className={styles.photoButton}
-                                    onClick={(event) => handleImageClick(event, item)}
-                                    onPointerDown={(event) => startLongPress(event, item)}
-                                    onPointerUp={cancelLongPress}
-                                    onPointerLeave={cancelLongPress}
-                                    onPointerCancel={cancelLongPress}
-                                    onContextMenu={(event) => {
-                                        if (selection) {
-                                            event.preventDefault();
-                                        }
-                                    }}
-                                    aria-label={t('IMAGES_OPEN_IMAGE_ARIA', { name: item.name })}
-                                >
-                                    <img
-                                        className={styles.thumbnail}
-                                        src={thumbnailUrl(item.file_id, GRID_THUMBNAIL_SIZE)}
-                                        srcSet={thumbnailSrcSet(item.file_id, GRID_THUMBNAIL_SIZE)}
-                                        sizes={gridThumbnailSizes}
-                                        alt={item.name}
-                                        loading="lazy"
-                                    />
-                                    <span className={styles.photoOverlay}>
-                                        <span className={styles.photoName}>{item.name}</span>
-                                        <span>{imageMetadataSummary(item, formatSize)}</span>
-                                    </span>
-                                </button>
-                                {selection && (
-                                    <input
-                                        type="checkbox"
-                                        className={styles.selectCheckbox}
-                                        checked={selection.isSelected(item.file_id)}
-                                        readOnly
-                                        aria-label={t('IMAGES_SELECT_IMAGE_ARIA', {
-                                            name: item.name,
-                                        })}
-                                        onClick={(event) => handleCheckboxClick(event, item)}
-                                    />
-                                )}
-                                <button
-                                    type="button"
-                                    className={
-                                        item.starred
-                                            ? `${styles.starButton} ${styles.starButtonActive}`
-                                            : styles.starButton
-                                    }
-                                    aria-pressed={item.starred}
-                                    aria-label={
-                                        item.starred
-                                            ? t('IMAGES_STAR_REMOVE_ARIA', { name: item.name })
-                                            : t('IMAGES_STAR_ADD_ARIA', { name: item.name })
-                                    }
-                                    onClick={() => onToggleStar(item.file_id, item.starred)}
-                                >
-                                    <Star size={16} fill={item.starred ? 'currentColor' : 'none'} />
-                                </button>
-                            </div>
-                        ))}
-                    </div>
+                    <ImageRowsWindow
+                        items={group.items}
+                        columnCount={columnCount}
+                        columnWidth={columnWidth}
+                        isAtGalleryStart={groupIndex === 0}
+                        renderItem={renderCard}
+                    />
                 </section>
             ))}
         </div>

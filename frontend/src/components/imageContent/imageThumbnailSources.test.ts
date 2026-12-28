@@ -3,7 +3,6 @@ import {
     FILMSTRIP_THUMBNAIL_SIZE,
     GRID_THUMBNAIL_SIZE,
     PREVIEW_IMAGE_SIZE,
-    thumbnailSrcSet,
     thumbnailUrl,
     viewerImageUrl,
 } from './imageThumbnailSources';
@@ -19,12 +18,6 @@ describe('imageThumbnailSources', () => {
         );
         expect(thumbnailUrl(7, FILMSTRIP_THUMBNAIL_SIZE)).toBe(
             '/api/v1/files/thumbnail/7?width=160&height=160'
-        );
-    });
-
-    it('offers 1x and 2x renditions through srcset', () => {
-        expect(thumbnailSrcSet(7, GRID_THUMBNAIL_SIZE)).toBe(
-            '/api/v1/files/thumbnail/7?width=400&height=400 400w, /api/v1/files/thumbnail/7?width=800&height=800 800w'
         );
     });
 

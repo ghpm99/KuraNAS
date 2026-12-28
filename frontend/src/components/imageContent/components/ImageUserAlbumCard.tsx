@@ -3,12 +3,7 @@ import { IconButton, Menu, MenuItem } from '@mui/material';
 import { MoreVertical } from 'lucide-react';
 import useI18n from '@/components/i18n/provider/i18nContext';
 import type { ImageAlbum } from '@/types/imageAlbum';
-import {
-    GRID_THUMBNAIL_SIZE,
-    gridThumbnailSizes,
-    thumbnailSrcSet,
-    thumbnailUrl,
-} from '../imageThumbnailSources';
+import { GRID_THUMBNAIL_SIZE, thumbnailUrl } from '../imageThumbnailSources';
 import collectionStyles from './ImageCollectionsPanel.module.css';
 import styles from './ImageUserAlbums.module.css';
 
@@ -46,8 +41,6 @@ export default function ImageUserAlbumCard({
                     {coverFileId ? (
                         <img
                             src={thumbnailUrl(coverFileId, GRID_THUMBNAIL_SIZE)}
-                            srcSet={thumbnailSrcSet(coverFileId, GRID_THUMBNAIL_SIZE)}
-                            sizes={gridThumbnailSizes}
                             alt={album.name}
                             loading="lazy"
                         />
