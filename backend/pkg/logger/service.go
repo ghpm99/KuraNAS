@@ -93,6 +93,7 @@ func (s *LoggerService) CompleteWithErrorLog(log LoggerModel, err error) error {
 		"error", err.Error(),
 		"stack", string(debug.Stack()),
 	)
+	applog.NotifyErrorObserver(err)
 
 	return s.UpdateLog(log)
 

@@ -120,6 +120,7 @@ func ErrorWithStack(msg string, err error, args ...any) {
 	}
 	all := append([]any{"error", errText, "stack", string(debug.Stack())}, args...)
 	logAt(slog.LevelError, msg, all...)
+	NotifyErrorObserver(err)
 }
 
 func logAt(level slog.Level, msg string, args ...any) {
