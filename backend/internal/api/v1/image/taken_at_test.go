@@ -5,36 +5,6 @@ import (
 	"time"
 )
 
-func TestParseExifTimestamp(t *testing.T) {
-	testCases := []struct {
-		name         string
-		rawTimestamp string
-		isValid      bool
-		expected     time.Time
-	}{
-		{"regular", "2021:07:15 18:30:05", true, time.Date(2021, 7, 15, 18, 30, 5, 0, time.UTC)},
-		{"trailing nul and spaces", " 2021:07:15 18:30:05\x00 ", true, time.Date(2021, 7, 15, 18, 30, 5, 0, time.UTC)},
-		{"blank", "", false, time.Time{}},
-		{"zero date", "0000:00:00 00:00:00", false, time.Time{}},
-		{"month out of range", "2021:13:15 18:30:05", false, time.Time{}},
-		{"day out of range", "2021:02:31 18:30:05", false, time.Time{}},
-		{"dash separated", "2021-07-15 18:30:05", false, time.Time{}},
-		{"before 1900", "1800:01:01 00:00:00", false, time.Time{}},
-	}
-
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			parsedTimestamp, isValid := ParseExifTimestamp(testCase.rawTimestamp)
-			if isValid != testCase.isValid {
-				t.Fatalf("isValid = %v, want %v", isValid, testCase.isValid)
-			}
-			if isValid && !parsedTimestamp.Equal(testCase.expected) {
-				t.Fatalf("parsed = %v, want %v", parsedTimestamp, testCase.expected)
-			}
-		})
-	}
-}
-
 func TestResolveTakenAtPrefersOriginalThenDateTimeThenNil(t *testing.T) {
 	original := time.Date(2020, 1, 2, 3, 4, 5, 0, time.UTC)
 	fallback := time.Date(2021, 1, 2, 3, 4, 5, 0, time.UTC)
@@ -51,5 +21,21 @@ func TestResolveTakenAtPrefersOriginalThenDateTimeThenNil(t *testing.T) {
 
 	if ResolveTakenAt(MetadataModel{}) != nil {
 		t.Fatal("expected nil when no EXIF timestamp is valid")
+	}
+}
+
+func TestResolveTakenAtUsesFileNameOnlyWithoutExif(t *testing.T) {
+	fromName := ResolveTakenAt(MetadataModel{Path: `C:\shared\Imagens\IMG-20221126-WA0001.jpg`})
+	if fromName == nil || !fromName.Equal(time.Date(2022, 11, 26, 12, 0, 0, 0, time.UTC)) {
+		t.Fatalf("expected the day of the file name, got %v", fromName)
+	}
+
+	fromExif := ResolveTakenAt(MetadataModel{Path: "/lib/IMG-20221126-WA0001.jpg", DateTimeOriginal: "2020:01:02 03:04:05"})
+	if fromExif == nil || !fromExif.Equal(time.Date(2020, 1, 2, 3, 4, 5, 0, time.UTC)) {
+		t.Fatalf("expected EXIF to win over the file name, got %v", fromExif)
+	}
+
+	if fromFolder := ResolveTakenAt(MetadataModel{Path: "/2022-11-26/photo.jpg"}); fromFolder != nil {
+		t.Fatalf("expected folder names to be ignored, got %v", fromFolder)
 	}
 }

@@ -713,6 +713,12 @@ func vaultMigrationList() {
 		defaultMigrationFunc(CreateVaultTablesQuery))
 }
 
+func photoDateMigrationList() {
+	addMigrationRequiring("0096_backfill_image_taken_at_from_file_name",
+		[]string{"0050_add_image_taken_at"},
+		BackfillImageTakenAtFromFileName)
+}
+
 func autoShutdownMigrationList() {
 	addMigration("0095_create_auto_shutdown_run_table",
 		defaultMigrationFunc(CreateAutoShutdownRunTableQuery))
