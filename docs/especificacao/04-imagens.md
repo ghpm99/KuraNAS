@@ -27,7 +27,7 @@ Galeria com linha do tempo, visualizador, busca e filtros, pastas, álbuns, favo
 
 ## 5. Conceitos
 
-- **Data da foto**: data em que a foto foi tirada (EXIF). Sem EXIF, a data de modificação do arquivo.
+- **Data da foto**: data em que a foto foi tirada (EXIF). Sem EXIF, a data escrita no nome do arquivo (`IMG-20221126-WA0001.jpg`, `Screenshot_20221126_211627.jpg`, `2022-11-26 21.16.27.jpg`); sem data válida no nome, a data de modificação do arquivo. Nome que só traz o dia vale meio-dia. Data impossível ou futura no nome é ignorada.
 - **Álbum**: coleção manual de fotos, independente das pastas. Uma foto pode estar em vários álbuns; o álbum não move nem copia arquivos.
 - **Categoria**: classificação automática (foto, captura de tela, documento, …) usada nas abas.
 
@@ -124,7 +124,7 @@ Além dos CA de [00](00-padroes-transversais.md) em cada aba, nas pastas, nos á
 - [ ] **CA-11** — Criar álbum, adicionar 30 fotos de pastas diferentes, renomear, trocar a capa e remover 5 fotos funciona; os arquivos não se moveram no disco.
 - [ ] **CA-12** — Excluir uma foto que está em um álbum a tira do álbum e a manda para a lixeira; restaurar a devolve ao álbum.
 - [ ] **CA-13** — Selecionar 50 fotos e favoritar marca as 50; a aba Favoritas mostra as 50.
-- [ ] **CA-14** — Uma imagem sem EXIF aparece na galeria, pela data do arquivo, e seus detalhes abrem sem erro.
+- [ ] **CA-14** — Uma imagem sem EXIF aparece na galeria pela data do nome do arquivo ou, sem data no nome, pela data do arquivo, e seus detalhes abrem sem erro. Fotos já indexadas antes da regra também mudam de dia.
 - [ ] **CA-15** — Detalhes de uma foto de câmera mostram data, câmera, exposição e dimensões.
 - [ ] **CA-16** — No Android: rolar a galeria além de três páginas, abrir uma foto, deslizar para a próxima, favoritar e baixar funcionam.
 
