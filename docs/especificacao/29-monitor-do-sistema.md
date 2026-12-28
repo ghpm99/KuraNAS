@@ -39,13 +39,13 @@ Detecção e registro de incidentes de rede, travada, disco, lentidão e desliga
 
 - **RN-01** — **Travada**: um relógio interno bate a cada 1 s. Intervalo de 3 s ou mais entre duas batidas é um incidente, com a duração real. Suspensão da máquina, quando informada pelo sistema operacional, não conta como travada.
 - **RN-02** — **Rede sem link**: placa de rede física em uso que perde o link é um incidente, com o nome da placa.
-- **RN-03** — **Rede isolada**: placa com link, mas o roteador padrão sem responder a 3 verificações seguidas (uma a cada 2 s), é um incidente distinto de RN-02.
+- **RN-03** — **Rede isolada**: placa com link, mas o roteador padrão sem responder a 3 verificações seguidas (uma a cada 2 s, por conexão TCP; recusar a conexão conta como resposta), é um incidente distinto de RN-02.
 - **RN-04** — As três situações acima nunca se confundem: durante uma travada as verificações de rede não rodam, então a falta de resposta nesse intervalo é atribuída à travada.
-- **RN-05** — **Erro de disco**: erro de leitura ou escrita devolvido pelo sistema operacional em uma raiz, e evento de erro, reset ou tempo esgotado de disco, controladora ou sistema de arquivos. Arquivo inexistente ou sem permissão não é erro de disco.
+- **RN-05** — **Erro de disco**: erro de leitura ou escrita devolvido pelo sistema operacional em uma raiz, e evento de erro, reset ou tempo esgotado de disco, controladora ou sistema de arquivos. Arquivo inexistente ou sem permissão não é erro de disco. Erros repetidos do mesmo disco em 5 min formam um só incidente, com contagem.
 - **RN-06** — **Volume ausente**: raiz habilitada que deixa de estar acessível é um incidente até voltar.
 - **RN-07** — **Lentidão**: requisição que passa de 2 s até a primeira resposta é registrada com rota (sem parâmetros), duração e quantas requisições estavam em andamento. Repetições da mesma rota em 5 min formam um só incidente. Transmissão, envio, download e respostas de IA não contam.
 - **RN-08** — **Desligamento inesperado**: ao iniciar, se a execução anterior não registrou encerramento, há um incidente com o último horário em que o sistema estava vivo. Desligamento programado e atualização do KuraNAS não geram incidente.
-- **RN-09** — No Windows, os eventos do log do sistema são lidos a cada 60 s, só os de rede, disco, energia e hardware, a partir do último lido; nada é lido duas vezes nem perdido entre reinícios. Eventos a até 30 s de um incidente viram evidência dele. Em outros sistemas, ou sem permissão, o monitor funciona sem essa fonte e a tela diz isso.
+- **RN-09** — No Windows, os eventos do log do sistema são lidos a cada 60 s, só os de rede, disco, energia e hardware, a partir do último lido; nada é lido duas vezes nem perdido entre reinícios. Na primeira leitura entram os últimos 7 dias. Eventos a até 30 s de um incidente viram evidência dele. Evento de placa de rede sem link e sem incidente correspondente gera o incidente. Em outros sistemas, ou sem permissão, o monitor funciona sem essa fonte e a tela diz isso.
 
 ### Registro
 
