@@ -1114,6 +1114,7 @@
 	"IMAGES_SECTION_ALBUMS": "Álbuns automáticos",
 	"IMAGES_SECTION_ALBUMS_DESCRIPTION": "Coleções rápidas por tipo de imagem: documentos, memes, arte, paisagens e retratos.",
 	"IMAGES_SEARCH_PLACEHOLDER": "Buscar por nome ou pelo que aparece na foto",
+	"IMAGES_SEARCH_PLACEHOLDER_NAME_ONLY": "Buscar por nome (busca por conteúdo desligada)",
 	"IMAGES_EMPTY_TITLE": "Nenhuma imagem ainda",
 	"IMAGES_EMPTY_DESC": "As imagens encontradas nas suas bibliotecas aparecerão aqui.",
 	"IMAGES_PHOTOS_COUNT": "{{count}} fotos",

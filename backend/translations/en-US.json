@@ -1114,6 +1114,7 @@
 	"IMAGES_SECTION_ALBUMS": "Automatic albums",
 	"IMAGES_SECTION_ALBUMS_DESCRIPTION": "Quick collections by image type: documents, memes, art, landscapes and portraits.",
 	"IMAGES_SEARCH_PLACEHOLDER": "Search by name or by what appears in the photo",
+	"IMAGES_SEARCH_PLACEHOLDER_NAME_ONLY": "Search by name (content search is off)",
 	"IMAGES_EMPTY_TITLE": "No images yet",
 	"IMAGES_EMPTY_DESC": "Images found in your libraries will show up here.",
 	"IMAGES_PHOTOS_COUNT": "{{count}} photos",
