@@ -31,6 +31,7 @@ func RegisterRoutes(router *gin.Engine, context *AppContext) {
 	router.Use(newResponseCompressionMiddleware())
 	registerSwaggerRoutes(router)
 	routesV1 := router.Group("/api/v1")
+	registerSystemMonitorMiddleware(routesV1, context)
 	RegisterFilesRoutes(routesV1, context)
 	RegisterDiaryRoutes(routesV1, context)
 	RegisterMusicRoutes(routesV1, context)
@@ -57,6 +58,7 @@ func RegisterRoutes(router *gin.Engine, context *AppContext) {
 	RegisterBackupRoutes(routesV1, context)
 	RegisterTieringRoutes(routesV1, context)
 	RegisterAutoShutdownRoutes(routesV1, context)
+	RegisterSystemMonitorRoutes(routesV1, context)
 	RegisterVacuumRoutes(routesV1, context)
 	RegisterStorageRootsRoutes(routesV1, context)
 	RegisterStoragePathsRoutes(routesV1, context)
@@ -265,6 +267,27 @@ func RegisterAutoShutdownRoutes(router *gin.RouterGroup, context *AppContext) {
 	group.GET("/status", context.AutoShutdown.Handler.GetStatusHandler)
 	group.POST("/cancel", context.AutoShutdown.Handler.CancelHandler)
 	group.GET("/last-run", context.AutoShutdown.Handler.GetLastRunHandler)
+}
+
+func registerSystemMonitorMiddleware(router *gin.RouterGroup, context *AppContext) {
+	if context == nil || context.SystemMonitor == nil {
+		return
+	}
+	router.Use(context.SystemMonitor.Middleware())
+}
+
+func RegisterSystemMonitorRoutes(router *gin.RouterGroup, context *AppContext) {
+	if context == nil || context.SystemMonitor == nil {
+		return
+	}
+
+	handler := context.SystemMonitor.Handler
+	group := router.Group("/system-monitor")
+	group.GET("/status", handler.GetStatusHandler)
+	group.GET("/summary", handler.GetSummaryHandler)
+	group.GET("/incidents", handler.ListIncidentsHandler)
+	group.GET("/incidents/:id", handler.GetIncidentHandler)
+	group.GET("/incidents/:id/evidence", handler.ListEvidenceHandler)
 }
 
 func RegisterVacuumRoutes(router *gin.RouterGroup, context *AppContext) {

@@ -65,12 +65,18 @@ func (supervisor *rootWatcherSupervisor) syncWithRegistry() {
 
 func (supervisor *rootWatcherSupervisor) collectWatchableRoots() map[string]bool {
 	watchableRoots := make(map[string]bool)
+	availableRoots, missingRoots := []roots.Root{}, []roots.Root{}
 	for _, root := range roots.Enabled() {
 		if !supervisor.isRootAvailable(root) {
 			supervisor.rootsMissingEvents[root.Path] = true
+			missingRoots = append(missingRoots, root)
 			continue
 		}
 		watchableRoots[root.Path] = true
+		availableRoots = append(availableRoots, root)
+	}
+	if supervisor.context != nil && supervisor.context.RootAvailabilityObserver != nil {
+		supervisor.context.RootAvailabilityObserver.ObserveRoots(availableRoots, missingRoots)
 	}
 	return watchableRoots
 }

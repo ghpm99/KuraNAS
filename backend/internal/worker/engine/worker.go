@@ -45,34 +45,41 @@ type CapturePromoter interface {
 }
 
 type WorkerContext struct {
-	Tasks                   chan utils.Task
-	FilesService            files.ServiceInterface
-	LibrariesService        libraries.ServiceInterface
-	VideoService            video.ServiceInterface
-	MusicService            music.ServiceInterface
-	JobsRepository          jobs.RepositoryInterface
-	VideoMetadataRepository video.VideoMetadataRepositoryInterface
-	ImageRepository         imagedom.RepositoryInterface
-	DocumentTextRepository  documenttext.RepositoryInterface
-	AudioMetadataRepository music.AudioMetadataRepositoryInterface
-	Logger                  logger.LoggerServiceInterface
-	NotificationService     notifications.ServiceInterface
-	AIService               ai.ServiceInterface
-	AISettings              AISettingsReader
-	IndexingPreferences     configuration.IndexingPreferencesReader
-	SystemEvents            systemevent.ServiceInterface
-	BackupService           backupapi.WorkerInterface
-	TieringService          tieringapi.WorkerInterface
-	RunReportRecorder       storagerunreport.RecorderInterface
-	EmailService            emailapi.WorkerInterface
-	CapturesService         CapturePromoter
-	DownloadRecorder        ingestapi.DownloadRecorderInterface
-	TakeoutImports          takeout.ImportRecorderInterface
-	TakeoutSidecarRecorder  takeout.SidecarRecorderInterface
-	TakeoutSidecars         takeout.SidecarFinderInterface
-	JobScheduler            *JobScheduler
-	JobOrchestrator         *JobOrchestrator
-	VideoPlaylistRebuild    *VideoPlaylistRebuildCoordinator
+	Tasks                    chan utils.Task
+	FilesService             files.ServiceInterface
+	LibrariesService         libraries.ServiceInterface
+	VideoService             video.ServiceInterface
+	MusicService             music.ServiceInterface
+	JobsRepository           jobs.RepositoryInterface
+	VideoMetadataRepository  video.VideoMetadataRepositoryInterface
+	ImageRepository          imagedom.RepositoryInterface
+	DocumentTextRepository   documenttext.RepositoryInterface
+	AudioMetadataRepository  music.AudioMetadataRepositoryInterface
+	Logger                   logger.LoggerServiceInterface
+	NotificationService      notifications.ServiceInterface
+	AIService                ai.ServiceInterface
+	AISettings               AISettingsReader
+	IndexingPreferences      configuration.IndexingPreferencesReader
+	SystemEvents             systemevent.ServiceInterface
+	BackupService            backupapi.WorkerInterface
+	TieringService           tieringapi.WorkerInterface
+	RunReportRecorder        storagerunreport.RecorderInterface
+	EmailService             emailapi.WorkerInterface
+	CapturesService          CapturePromoter
+	DownloadRecorder         ingestapi.DownloadRecorderInterface
+	TakeoutImports           takeout.ImportRecorderInterface
+	TakeoutSidecarRecorder   takeout.SidecarRecorderInterface
+	TakeoutSidecars          takeout.SidecarFinderInterface
+	JobScheduler             *JobScheduler
+	JobOrchestrator          *JobOrchestrator
+	VideoPlaylistRebuild     *VideoPlaylistRebuildCoordinator
+	RootAvailabilityObserver RootAvailabilityObserver
+}
+
+// RootAvailabilityObserver is told, on every check, which enabled storage roots
+// are available and which are missing.
+type RootAvailabilityObserver interface {
+	ObserveRoots(available []roots.Root, missing []roots.Root)
 }
 
 func aiServiceWhenImageClassificationEnabled(context *WorkerContext) ai.ServiceInterface {

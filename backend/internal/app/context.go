@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"nas-go/api/internal/api/v1/systemmonitor"
 	"net/http"
 	"strings"
 	"time"
@@ -105,6 +106,7 @@ type AppContext struct {
 	Tiering       *TieringContext
 	RunReports    storagerunreport.RepositoryInterface
 	AutoShutdown  *AutoShutdownContext
+	SystemMonitor *systemmonitor.Monitor
 	Vacuum        *VacuumContext
 	Distribution  *DistributionContext
 	Ingest        *IngestContext
@@ -431,6 +433,7 @@ func NewContext(db *sql.DB) *AppContext {
 		Tiering:       tieringContext,
 		RunReports:    runReportsRepository,
 		AutoShutdown:  autoShutdownContext,
+		SystemMonitor: systemmonitor.NewMonitor(systemmonitor.NewRepository(dbContext), notificationContext.Service),
 		Vacuum:        vacuumContext,
 		Distribution:  distributionContext,
 		Ingest:        ingestContext,

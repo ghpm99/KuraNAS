@@ -8,6 +8,7 @@ import (
 	ingest "nas-go/api/internal/api/v1/ingest"
 	"nas-go/api/internal/api/v1/notifications"
 	ollamamgmt "nas-go/api/internal/api/v1/ollama"
+	"nas-go/api/internal/api/v1/systemmonitor"
 	"nas-go/api/internal/api/v1/trash"
 	"nas-go/api/internal/api/v1/updater"
 	"nas-go/api/internal/api/v1/vacuum"
@@ -79,6 +80,7 @@ type Application struct {
 	UpdateChecker         *updater.UpdateChecker
 	AutoShutdownSched     *autoshutdown.Scheduler
 	AutoShutdownDiagnoser *autoshutdown.Diagnoser
+	SystemMonitor         *systemmonitor.Monitor
 	UploadReaper          *files.UploadSessionReaper
 	VacuumPathListener    *vacuum.PathListener
 	SystemEvents          systemevent.ServiceInterface
@@ -184,6 +186,11 @@ func InitializeApp() (*Application, error) {
 		workerFileContext.DownloadRecorder = appContext.Ingest.Downloads
 	}
 
+	if appContext.SystemMonitor != nil {
+		workerFileContext.RootAvailabilityObserver = appContext.SystemMonitor
+		appContext.SystemMonitor.Start()
+	}
+
 	failInterruptedDownloads(appContext)
 	startWorkersFn(workerFileContext, 200)
 
@@ -236,6 +243,7 @@ func InitializeApp() (*Application, error) {
 		UpdateChecker:         updateChecker,
 		AutoShutdownSched:     autoShutdownSched,
 		AutoShutdownDiagnoser: autoShutdownDiagnoser,
+		SystemMonitor:         appContext.SystemMonitor,
 		UploadReaper:          uploadReaper,
 		VacuumPathListener:    vacuumPathListener,
 		SystemEvents:          systemEvents,
@@ -488,6 +496,10 @@ func (app *Application) Stop() error {
 		if err := app.SystemEvents.RecordShutdown(); err != nil {
 			log.Printf("[APP] Failed to record shutdown system event: %v", err)
 		}
+	}
+
+	if app.SystemMonitor != nil {
+		app.SystemMonitor.Stop()
 	}
 
 	if app.FolderWatcher != nil {
