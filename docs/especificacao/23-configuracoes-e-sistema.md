@@ -88,7 +88,7 @@ Seções com spec própria — a tela de Configurações só as hospeda: Armazen
 
 ### Configurações (`/settings`)
 
-- **RF-01** — Índice lateral das seções (em tela estreita, lista que leva a cada seção), agrupadas: **Geral** (Aparência, Idioma, Players) · **Arquivos** (Armazenamento, Bibliotecas, Indexação, Pastas monitoradas, Lixeira, Backup, Tiering) · **Rede** (Acesso, WebDAV) · **Mídia e IA** (IA, Ferramenta de download, Capturas, E-mail) · **Sistema** (Desligamento automático, Atualização, Sobre).
+- **RF-01** — Índice lateral das seções (em tela estreita, lista que leva a cada seção), agrupadas: **Geral** (Aparência, Idioma, Players) · **Arquivos** (Armazenamento, Bibliotecas, Indexação, Pastas monitoradas, Lixeira, Backup, Tiering) · **Rede** (Acesso, WebDAV) · **Mídia e IA** (IA, Ferramenta de download, Capturas, E-mail) · **Sistema** (Monitor, Desligamento automático, Atualização, Sobre).
 - **RF-02** — Busca dentro das configurações.
 
 ### Aparência, Idioma, Players

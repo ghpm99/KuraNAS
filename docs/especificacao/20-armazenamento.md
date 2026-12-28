@@ -19,7 +19,7 @@ Raízes de armazenamento (cadastrar, editar, desabilitar, remover), tier quente/
 
 ## 4. Fora de escopo
 
-- Gestão de discos, volumes, RAID, SMART. Redundância é do sistema operacional.
+- Gestão de discos, volumes, RAID, SMART. Redundância é do sistema operacional. O registro de erros de disco é de [29](29-monitor-do-sistema.md).
 - Quotas por raiz.
 - Mais de dois tiers; cache de leitura.
 - Backup para nuvem ou para fora de casa; deduplicação, compressão e criptografia do backup.

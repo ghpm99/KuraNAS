@@ -33,7 +33,7 @@ Notificações dentro do aplicativo (sino, tela, tipos, lidas/não lidas, destin
 
 ### Notificações
 
-- **RN-01** — Geram notificação: conclusão e falha de download por URL; envio, promoção e falha de captura; início, conclusão e falha de importação Takeout; conclusão com falhas e falha de backup; falha de migração de tier; falha de indexação; importação por pasta monitorada; aviso de desligamento automático; atualização disponível (sistema e ferramenta de download); conta de e-mail que precisa ser revinculada; e-mail suspeito ou importante; falha da limpeza automática da lixeira.
+- **RN-01** — Geram notificação: conclusão e falha de download por URL; envio, promoção e falha de captura; início, conclusão e falha de importação Takeout; conclusão com falhas e falha de backup; falha de migração de tier; falha de indexação; importação por pasta monitorada; aviso de desligamento automático; atualização disponível (sistema e ferramenta de download); conta de e-mail que precisa ser revinculada; e-mail suspeito ou importante; falha da limpeza automática da lixeira; erro de disco, volume ausente, desligamento inesperado e quedas repetidas de rede ou travadas ([29/RN-16](29-monitor-do-sistema.md)).
 - **RN-02** — Operação que o dono fez e viu terminar na tela (renomear, favoritar, enviar um arquivo com o painel aberto) não gera notificação.
 - **RN-03** — Toda notificação tem título e mensagem traduzidos, compreensíveis sem contexto, sem erro interno nem caminho do servidor.
 - **RN-04** — Notificação com destino leva, ao clique, exatamente ao item ou à tela que resolve: o arquivo baixado, o vídeo capturado, a tela de backup, a conta de e-mail. Não existe notificação clicável que não leva a lugar nenhum.

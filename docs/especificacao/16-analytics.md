@@ -18,7 +18,7 @@ Uso de armazenamento (total, por tipo, por extensão, por pasta, ao longo do tem
 
 ## 4. Fora de escopo
 
-- Monitoramento de hardware (temperatura, SMART, CPU, memória).
+- Monitoramento de hardware (temperatura, SMART, CPU, memória). Falhas de rede e disco são de [29](29-monitor-do-sistema.md).
 - Estatísticas de uso por pessoa ou por dispositivo.
 - Exportar relatórios.
 - Remoção automática de duplicados.
