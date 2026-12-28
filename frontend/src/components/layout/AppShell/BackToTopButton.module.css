@@ -1,5 +1,5 @@
 .button {
-    position: fixed;
+    position: fixed !important;
     right: var(--app-spacing-5);
     bottom: calc(var(--app-safe-area-bottom) + var(--app-spacing-5));
     z-index: 1050;
